@@ -1,0 +1,11 @@
+SLOŽKA OBRAZKY
+==============
+  nazev.png ...... nápis BALROG nad hrou
+  pozadi.png ..... pozadí hry
+  balrog.png ..... hráč (Balrog)
+  gandalf.png .... Gandalf (boss)
+  skret.png ...... skřet
+  skurut.png ..... skurut – střelec (od vlny 5), ořezaný od průhledných okrajů
+  troll.png ....... troll
+  vybuch.png ..... výbuch při zásahu
+Průhledné PNG vypadají nejlépe. Pozadí se roztáhne na poměr 3:2.

@@ -1,0 +1,28 @@
+SLOŽKA ZVUKY – jak pojmenovat soubory
+=====================================
+Nejlépe MP3 (funguje i .wav, .ogg, .m4a). Název musí být přesně takhle:
+
+HUDBA
+  hudba.mp3 ............ hlavní hudba na pozadí, hraje po celou hru dokola
+  hudba_boss.mp3 ....... hudba při souboji s Gandalfem (vlna 10)
+                         (když chybí, hraje hudba.mp3)
+
+EFEKTY
+  plivani_ohne.mp3 ..... Balrog chrlí oheň (mezerník). DÉLKA SOUBORU URČUJE, JAK DLOUHO
+                         oheň chrlí (1 až 4,5 s) – sedí to samo na zvuk.
+  skok.mp3 ............. rychlý skok (Shift)
+  zabiti_skreta.mp3 .... Balrog sežere skřeta
+  zabiti_trolla.mp3 .... zabití trolla ohněm
+  zraneni.mp3 .......... Balrog přišel o život
+  prolog.mp3 ........... namluvený prolog (karty textu se samy sladí s délkou nahrávky;
+                         s hlasem jde prolog přeskočit mezerníkem nebo Esc)
+  skurut_strelba.mp3 ... skurut vystřelí šíp
+  combo_vyssi.mp3 ...... vyšší násobič combo
+  combo_ztraceno.mp3 ... ztráta combo
+  zasah_gandalfa.mp3 ... zásah Gandalfa (výbuch)
+  gandalf_strelba.mp3 .. Gandalf vystřelí kouzlo
+  vlna_dokoncena.mp3 ... dokončená vlna
+  konec_hry.mp3 ........ prohra
+  vyhra.mp3 ............ výhra nad Gandalfem
+
+Tip: efekty dej krátké (do 1–2 s), skřeti se zabíjejí často.

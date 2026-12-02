@@ -1,0 +1,65 @@
+BALROG – NÁVOD KE SLOŽCE
+========================
+
+SPUŠTĚNÍ
+  Dvojklikem otevři soubor  index.html  (otevře se v prohlížeči).
+  Po otevření jednou klikni do hry, aby fungovala klávesnice.
+
+OVLÁDÁNÍ
+  Šipky nebo WASD ..... pohyb
+  Mezerník ............ chrlení ohně (~2 s, míří samo, spálí vše v dosahu, pak 5 s dobíjení)
+  Shift ............... rychlý skok (v tu chvíli jsi nezranitelný)
+  M ................... vypnout / zapnout zvuk
+  Mobil ............... tah prstem = pohyb, tlačítko 🔥 v rohu = oheň,
+                        dvojité ťuknutí na místo = skok tím směrem
+
+BODY
+  skřet 1 · troll 5 · skurut 10 · poražení Gandalfa 100 (a výhra)
+
+POZASTAVENÍ
+  PC: Esc nebo P. Telefon: tlačítko ⏸ vpravo nahoře. Ovladač: tlačítko uprostřed (touchpad, Select/View) nebo Start.
+  V menu pauzy lze vypnout zvuk a přepnout celou obrazovku. Hra se pozastaví i při přepnutí na jinou aplikaci.
+
+CELÁ OBRAZOVKA
+  Tlačítko ⛶ vpravo nahoře nebo klávesa F. Hra se přepne na poměr 16:9 (širší hrací plocha).
+
+OVLADAČ (Xbox / PlayStation)
+  Levá páčka nebo křížek = pohyb, A / ✕ nebo RT / R2 = oheň, B / ○, X / □ nebo RB / LB = skok,
+  Start = spustit / pokračovat. Při chrlení ohně ovladač lehce zavibruje.
+  Po připojení stiskni na ovladači libovolné tlačítko, jinak ho prohlížeč nevidí.
+
+ANIMACE
+  Balrog se vznáší a naklání, oči i hlava žhnou, tlama se rozžhaví před ohněm
+  a při chrlení ucukne. Skřeti i trollové se kývají při chůzi (trollové dupou),
+  po zabití se rozsypou. Skuruti před výstřelem míří červenou čárou.
+  Zabití trolla a skuruta a zásah Gandalfa na okamžik zastaví hru (hit-stop).
+
+COMBO
+  Každé zabití zvyšuje combo (skřet +1, troll +2, skurut +3). Každých 5 = další
+  násobič skóre (×2 … max ×8). Každé zabití zároveň zkracuje dobíjení ohně.
+  Combo se ztratí, když skřet proběhne na druhou stranu obrazovky (i po konci vlny)
+  nebo tě něco zasáhne.
+  Oheň roztaví šípy skurutů – plamen se sám stočí na šíp, který na tebe letí.
+  Počet zabitých na vlnu se nemění.
+
+PRŮBĚH
+  Start -> prolog (Mezerník = dál, Esc = přeskočit) -> video uvod -> vlny 1–10
+  (vlna N = N×10 zabitých nepřátel, od vlny 5 skuruti) -> video boss -> Gandalf (vlna 11). Prohra = video youshallnotpass.
+
+CO JE VE SLOŽKÁCH
+  obrazky\  ... postavy a pozadí (PNG)
+  zvuky\    ... hudba a zvukové efekty (MP3)
+  videa\    ... krátké ukázky (MP4)
+
+JAK NĚCO VYMĚNIT
+  1) Připrav si vlastní soubor.
+  2) Pojmenuj ho PŘESNĚ jako soubor ve vedlejším seznamu (malými písmeny,
+     bez háčků a čárek, např.  plivani_ohne.mp3 ).
+  3) Vlož ho do správné složky (zvuky\ nebo videa\ nebo obrazky\).
+  4) V prohlížeči obnov stránku klávesou Ctrl + F5.
+
+  Co ve složce chybí, to hra nahradí vestavěným zvukem, nebo to přeskočí
+  (u videí). Hra tedy funguje, i když složky zvuky\ a videa\ jsou prázdné.
+  Chceš se vrátit k původnímu zvuku? Soubor ze složky smaž.
+
+Podrobné seznamy jsou v souborech  CO_SEM_PATRI.txt  uvnitř každé složky.

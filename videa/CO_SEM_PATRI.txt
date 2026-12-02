@@ -1,0 +1,15 @@
+SLOŽKA VIDEA – jak pojmenovat soubory
+=====================================
+Nejlépe MP4 (funguje i .webm). Název musí být přesně takhle:
+
+  uvod.mp4 ....... ukázka na začátku, před první vlnou (po stisku startu)
+  boss.mp4 ....... ukázka těsně před soubojem s Gandalfem (před vlnou 10)
+  youshallnotpass.mp4  přehraje se PO KAŽDÉ prohře (když dojdou životy)
+  vyhra.mp4 ...... ukázka po porážce Gandalfa, před závěrečnou obrazovkou
+
+Přeskočit video jde mezerníkem, Enterem, Esc nebo kliknutím.
+Před úvodním videem běží krátký prolog s textem (text je v index.html, proměnná PROLOG).
+Úvod a boss se při opakování hry v jednom otevření stránky ukážou jen jednou.
+Videa se přehrávají přes celou hru včetně zvuku. Chybí-li soubor, přeskočí se.
+
+Další ukázku potřebuješ? Napiš mi a přidám ji (např. po vlně 5).
