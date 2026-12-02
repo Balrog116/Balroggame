@@ -21,6 +21,11 @@ body.fs{position:fixed;inset:0;height:100dvh;min-height:0;overflow:hidden;backgr
 body.fs #title,body.fs #rot{display:none}
 body.fs #wrap{width:min(100vw,calc(100dvh*16/9))}
 body.fs canvas{border:0;border-radius:0}
+#lb{z-index:7;position:absolute;right:106px;top:10px;font-size:20px;background:#0008;color:var(--fg);border:1px solid #fff4;border-radius:6px;padding:2px 8px;cursor:pointer}
+body.inplay #lb{display:none}
+#nickbox{display:none;position:absolute;inset:0;z-index:9;background:#000c;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:22px;color:#ffd9a0}
+#nickbox input{font:inherit;font-size:26px;text-align:center;padding:8px 12px;width:min(320px,70%);border-radius:8px;border:2px solid #8a5a2a;background:#1a0d05;color:#fff;outline:none}
+#nickbox button{font:inherit;font-size:24px;padding:8px 26px;border-radius:8px;border:2px solid #ffd23a;background:#ff8a20;color:#1a0d05;cursor:pointer}
 #vid{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:5;border-radius:6px}
 #vidhint{display:none;position:absolute;bottom:14px;left:0;right:0;z-index:6;color:#fffa;font-size:18px;pointer-events:none;text-shadow:0 1px 3px #000}
 #btns{display:none;position:absolute;right:12px;bottom:12px;gap:14px}#btns button{width:62px;height:62px;border-radius:50%;font-size:24px;background:#0009;border:2px solid #fff5;color:#fff;touch-action:none}
@@ -31,7 +36,7 @@ body.pad #btns,body.paused #btns{display:none!important}
 </style></head><body>
 <img id="title" alt="BALROG" src="obrazky/nazev.png">
 <div id="rot">Pro pohodlnější hraní otoč telefon na šířku</div>
-<div id="wrap"><canvas id="c" tabindex="0" style="outline:none"></canvas><div id="btns"><button id="bF">🔥</button></div><video id="vid" playsinline preload="auto"></video><div id="vidhint">Přeskočit: mezerník nebo klik</div><button id="pause" tabindex="-1" title="Pauza">⏸</button><button id="fs" tabindex="-1" title="Celá obrazovka (F)">⛶</button><button id="mute" tabindex="-1" title="Zvuk (M)">🔊</button></div>
+<div id="wrap"><canvas id="c" tabindex="0" style="outline:none"></canvas><div id="btns"><button id="bF">🔥</button></div><video id="vid" playsinline preload="auto"></video><div id="vidhint">Přeskočit: mezerník nebo klik</div><div id="nickbox"><div>Zadej svůj nick pro žebříček</div><input id="nick" maxlength="16" autocomplete="off" placeholder="Nick"><button id="nickok">Hrát</button></div><button id="lb" tabindex="-1" title="Žebříček (B)">🏆</button><button id="pause" tabindex="-1" title="Pauza">⏸</button><button id="fs" tabindex="-1" title="Celá obrazovka (F)">⛶</button><button id="mute" tabindex="-1" title="Zvuk (M)">🔊</button></div>
 <script>
 const OBR={balrog:'balrog.png',gandalf:'gandalf.png',troll:'troll.png',goblin:'skret.png',background:'pozadi.png',boom:'vybuch.png',skurut:'skurut.png'};
 let W=1200;const cv=document.getElementById('c'),ctx=cv.getContext('2d'),H=800;cv.width=W;cv.height=H;
@@ -130,7 +135,7 @@ function nextWave(){gainLife=false;const w=wave+1;if(w===BOSSW)playVideo('boss',
 function finishWave(){done=true;doneT=0;wT=0;bannerW=wave+1;bannerT=210;bolts=[];enemies.forEach(e=>{e.vx*=2;e.vy*=2});enemies.filter(e=>e.sk).forEach(e=>burst(cx(e),cy(e),14,['#888','#ccc','#ff7a00'],4));enemies=enemies.filter(e=>!e.sk);gainLife=[3,6,9].includes(wave)&&lives<5;if(gainLife)lives++;sfx.level()}
 function burst(x,y,n,cols,sp){for(let i=0;i<n&&parts.length<500;i++){const a=rnd(0,6.28),s=rnd(1,sp);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(25,50),m:50,c:cols[i%cols.length],s:rnd(3,7)})}}
 function hurt(){if(invuln>0||dashT>0)return false;lives--;hurtFlash=14;loseCombo(cx(balrog),balrog.y);invuln=100;shake=22;sfx.hit();boom={x:cx(balrog)-90,y:cy(balrog)-90};boomT=40;burst(cx(balrog),cy(balrog),30,['#fff','#ff6a00','#c00'],7);
-if(lives<=0){saveBest();playVideo('youshallnotpass',()=>{state='over';stateT=0;sfx.lose()})}return true}
+if(lives<=0){saveBest();endRun(false);playVideo('youshallnotpass',()=>{state='over';stateT=0;sfx.lose()})}return true}
 function spawn(c){for(let i=0;i<c.count;i++){const s=c.sides[Math.floor(Math.random()*c.sides.length)],t=Math.random()<c.troll,z=t?240:100,zw=t?175:100,sp=(t?rnd(1.3,1.8):rnd(2.5,5))*c.spd;
 const e={w:zw,h:z,troll:t,hp:t?c.thp:1,vx:0,vy:0,ph:rnd(0,6.28)};if(t)trollSeen=true;
 if(s==='L'){e.x=-zw;e.y=rnd(50,H-z);e.vx=sp}else if(s==='R'){e.x=W;e.y=rnd(50,H-z);e.vx=-sp}else if(s==='T'){e.x=rnd(0,W-zw);e.y=-z;e.vy=sp}else{e.x=rnd(0,W-zw);e.y=H;e.vy=-sp}
@@ -174,8 +179,28 @@ if(!dx&&!dy&&(padX||padY)){const m=Math.min(1,Math.hypot(padX,padY));const l=Mat
 const l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
 function doDash(dir){if(state!=='play'||introT>0||dashCD>0||dashT>0)return;ac();let d=dir||inputDir();if(!d[0]&&!d[1])d=[1,0];dashV=[d[0]*26,d[1]*26];dashT=7;dashCD=70;sfx.dash()}
 // ---- vstup ----
-function tryStart(){if(state==='title'||((state==='over'||state==='win')&&stateT>40))startGame()}
-window.addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&(paused||state==='play')){e.preventDefault();if(!e.repeat)setPause(!paused);return}
+const SB_URL='https://uwgeroezmjgmvwkcynej.supabase.co',SB_KEY='sb_publishable_IeJQ4cg_EsMtTEJUXJn2rQ_RTsGchrO';
+let nick='',boardOpen=false,board=null,boardMsg='',nickOpen=false;
+try{nick=localStorage.getItem('balrog_nick')||''}catch(e){}
+const nb=document.getElementById('nickbox'),ni=document.getElementById('nick');
+function cleanNick(s){return String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16)}
+function askNick(cb){nickOpen=true;nb.style.display='flex';ni.value=nick;setTimeout(()=>ni.focus(),50);
+const ok=()=>{const v=cleanNick(ni.value);if(!v){ni.focus();return}nick=v;try{localStorage.setItem('balrog_nick',nick)}catch(e){}nb.style.display='none';nickOpen=false;ni.blur();grab();if(cb)cb()};
+document.getElementById('nickok').onclick=ok;ni.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();ok()}}}
+function sbHead(){return{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'}}
+async function loadBoard(){boardMsg='Načítám…';try{const r=await fetch(SB_URL+'/rest/v1/skore?select=nick,skore,dokonceno&order=skore.desc&limit=200',{headers:sbHead()});if(!r.ok)throw 0;const rows=await r.json(),seenN=new Set();board=[];for(const x of rows){const k=String(x.nick).toLowerCase();if(seenN.has(k))continue;seenN.add(k);board.push(x);if(board.length>=10)break}boardMsg=board.length?'':'Zatím tu nikdo není.'}catch(e){board=null;boardMsg='Žebříček se nepodařilo načíst.'}}
+async function submitScore(won){if(!nick||!(score>0))return false;try{const r=await fetch(SB_URL+'/rest/v1/skore',{method:'POST',headers:{...sbHead(),Prefer:'return=minimal'},body:JSON.stringify({nick,skore:Math.min(1000000,Math.round(score)),dokonceno:!!won})});return r.ok}catch(e){return false}}
+let boardPending=false;
+async function endRun(won){boardPending=false;await submitScore(won);await loadBoard();boardPending=true}
+function openBoard(){if(state==='play')return;boardOpen=true;loadBoard()}
+document.getElementById('lb').onclick=e=>{e.stopPropagation();e.currentTarget.blur();cv.focus();openBoard()};
+function drawBoard(){if(!boardOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,.97)';ctx.fillRect(0,0,W,H);txt('Žebříček',W/2,110,56,'#ff9a2e',0,1);
+const x0=W/2-330,cw=[70,300,160,130];txt('#',x0+30,175,22,'#bbb','center');txt('Nick',x0+cw[0],175,22,'#bbb','left');txt('Skóre',x0+cw[0]+cw[1]+120,175,22,'#bbb','right');txt('Dokončil',x0+660,175,22,'#bbb','right');
+if(board)board.forEach((r,i)=>{const y=225+i*50,me=nick&&String(r.nick).toLowerCase()===nick.toLowerCase();ctx.fillStyle=me?'rgba(255,138,32,.25)':i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';ctx.fillRect(x0-10,y-30,680,42);const c=me?'#ffd23a':'#fff';txt(String(i+1),x0+30,y,26,c,'center');txt(String(r.nick),x0+cw[0],y,26,c,'left');txt(String(r.skore),x0+cw[0]+cw[1]+120,y,26,c,'right');txt(r.dokonceno?'ANO':'NE',x0+660,y,26,r.dokonceno?'#7f7':'#f88','right')});
+if(boardMsg)txt(boardMsg,W/2,380,30,'#ffd9a0');txt(touch?'Ťukni – zavřít':'Mezerník / Esc – zavřít',W/2,H-50,24,'#ffd23a');ctx.restore()}
+function tryStart(){if(nickOpen||boardOpen)return;if(state==='title'||((state==='over'||state==='win')&&stateT>40)){if(!nick)askNick(startGame);else startGame()}}
+window.addEventListener('keydown',e=>{if(e.target&&e.target.id==='nick')return;if(boardOpen){e.preventDefault();if(!e.repeat&&['Space','Enter','Escape','KeyB'].includes(e.code))boardOpen=false;return}if(e.code==='KeyB'&&state!=='play'&&state!=='prolog'&&state!=='video'&&!paused){openBoard();return}if(e.code==='KeyN'&&(state==='title'||state==='over'||state==='win')&&!nickOpen){askNick();return}
+if((e.code==='Escape'||e.code==='KeyP')&&(paused||state==='play')){e.preventDefault();if(!e.repeat)setPause(!paused);return}
 if(paused){e.preventDefault();if(e.repeat)return;if(e.code==='ArrowUp'||e.code==='KeyW')psel=(psel+2)%3;else if(e.code==='ArrowDown'||e.code==='KeyS')psel=(psel+1)%3;else if(e.code==='Enter'||e.code==='Space')pauseAct(psel);else if(e.code==='KeyM')pauseAct(1);else if(e.code==='KeyF')pauseAct(2);return}
 if(state==='prolog'){e.preventDefault();if(!e.repeat){if(e.code==='Escape')endProlog();else if(e.code==='Space'||e.code==='Enter')nextPage()}return}if(state==='video'){e.preventDefault();if(!e.repeat&&['Space','Enter','Escape'].includes(e.code))skipVideo();return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space'||e.code==='Enter')tryStart();if(e.code==='ShiftLeft'||e.code==='ShiftRight')doDash();if(e.code==='KeyM')setMute(!muted);if(e.code==='KeyF')toggleFS()});
 window.addEventListener('keyup',e=>keys[e.code]=false);
@@ -186,6 +211,8 @@ if(m<.22){x=y=0}else{const s=(m-.22)/.78/m;x*=s;y*=s}
 if(b(14))x=-1;if(b(15))x=1;if(b(12))y=-1;if(b(13))y=1;padX=x;padY=y;
 const now={pause:b(8)||b(9)||b(16)||b(17),up:y<-.5,dn:y>.5,fire:b(0)||b(7)||b(5)&&false,dash:b(1)||b(2)||b(5)||b(4)||b(6),start:b(9)||b(0)};
 const pr=k=>now[k]&&!padOld[k];document.body.classList.toggle('pad',true);
+if(boardOpen){if(pr('start')||pr('fire')||pr('dash')||pr('pause'))boardOpen=false;padOld=now;padHeldFire=false;return}
+if(nickOpen){padOld=now;return}
 if(pr('pause')&&(paused||state==='play')){setPause(!paused);padOld=now;padHeldFire=false;return}
 if(paused){if(pr('up'))psel=(psel+2)%3;if(pr('dn'))psel=(psel+1)%3;if(pr('fire'))pauseAct(psel);padOld=now;padHeldFire=false;return}
 if(state==='prolog'){if(pr('start')||pr('fire'))nextPage();else if(b(8)&&!padOld.sel)endProlog()}
@@ -196,10 +223,10 @@ padHeldFire=now.fire&&state==='play'}
 let padHeldFire=false;
 function rumble(ms){try{const a=padRef&&padRef.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{startDelay:0,duration:Math.min(4500,ms),weakMagnitude:.25,strongMagnitude:.12}).catch(()=>{})}catch(e){}}
 window.addEventListener('blur',()=>{keys={};fireHeld=false});
-function grab(){try{window.focus();cv.focus({preventScroll:true})}catch(x){}}
+function grab(){if(document.activeElement&&document.activeElement.id==='nick')return;try{window.focus();cv.focus({preventScroll:true})}catch(x){}}
 document.addEventListener('pointerdown',grab,true);document.addEventListener('mousedown',grab,true);grab();
 function setT(e){const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-cv.addEventListener('pointerdown',e=>{grab();ac();if(paused){pauseClick(e);return}if(state==='prolog'){nextPage();return}if(e.pointerType==='mouse'){tryStart();return}tryStart();down=true;setT(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}
+cv.addEventListener('pointerdown',e=>{if(boardOpen){boardOpen=false;return}if(nickOpen)return;grab();ac();if(paused){pauseClick(e);return}if(state==='prolog'){nextPage();return}if(e.pointerType==='mouse'){tryStart();return}tryStart();down=true;setT(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}
 if(state==='play'){const now=performance.now();if(lastTap&&now-lastTap.t<330&&Math.hypot(target.x-lastTap.x,target.y-lastTap.y)<90){const dx=target.x-cx(balrog),dy=target.y-cy(balrog),l=Math.hypot(dx,dy)||1;doDash([dx/l,dy/l]);lastTap=null}else lastTap={t:now,x:target.x,y:target.y}}});
 cv.addEventListener('pointermove',e=>{if(down&&e.pointerType!=='mouse')setT(e)});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{down=false;target=null}));
@@ -245,7 +272,7 @@ if(g.inv<=0&&hit(hb(balrog,.7),hb(g,.9)))hitBoss(true)}
 else if(!done&&kills>=c.target)finishWave();
 if(done&&!g){doneT+=dt;if(enemies.length===0){if(bannerT<=0)nextWave()}else if(doneT>360){enemies.forEach(e=>burst(cx(e),cy(e),8,['#888','#ccc'],4));enemies=[]}}}
 function hitBoss(touch){g.hp--;g.inv=90;shake=18;hitStop=Math.max(hitStop,8);sfx.boom();boom={x:cx(g)-90,y:cy(g)-90};boomT=45;burst(cx(g),cy(g),40,['#fff','#6cf','#ffd23a'],8);bolts=[];
-if(g.hp<=0){score+=100*mult();saveBest();sfx.win();playVideo('vyhra',()=>{state='win';stateT=0});return}
+if(g.hp<=0){score+=100*mult();saveBest();endRun(true);sfx.win();playVideo('vyhra',()=>{state='win';stateT=0});return}
 const cs=[[0,0],[W-g.w,0],[0,H-g.h],[W-g.w,H-g.h]];let bd=-1;cs.forEach(q=>{const dd=Math.hypot(q[0]+g.w/2-cx(balrog),q[1]+g.h/2-cy(balrog));if(dd>bd){bd=dd;g.x=q[0];g.y=q[1]}})}
 // ---- kresleni ----
 function txt(s,x,y,size,col,al,bold){ctx.font=(bold?'bold ':'')+size+'px Georgia,serif';ctx.fillStyle=col||'#f3e6cf';ctx.textAlign=al||'center';ctx.fillText(s,x,y)}
@@ -302,6 +329,7 @@ bolts.forEach(s=>{if(s.k==='a'){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Mat
 drawFx();drawPops();
 if(boomT>0){ctx.globalAlpha=Math.min(1,boomT/20);di(img.boom,boom.x,boom.y,180,180*(img.boom.naturalHeight/img.boom.naturalWidth||1));ctx.globalAlpha=1}
 hud()}
+if(state==='title'&&nick)txt('Hráč: '+nick+(touch?'':'   (N – změnit nick,  B – žebříček)'),W/2,720,22,'#ffd9a0');
 if(state==='title')panel('Balrog',['Skřeti jsou neškodní, zabíjej je dotykem.','Trolly zabije jen oheň (mezerník) a dotyk trolla stojí život.','Od vlny 5 střílejí skuruti šípy zpoza okraje, dotykem je zabiješ.','Přežij 10 vln a zastav Gandalfa.','Body: skřet 1 · troll 5 · skurut 10 · Gandalf 100 (× combo)','Série zabití = combo: násobí skóre a zkracuje dobití ohně. Skřet, který proběhne, combo zruší!',touch?'Táhni prstem · tlačítko 🔥 = oheň · 2× ťuk = skok':'Šipky/WASD · mezerník = oheň (míří sám, blízko) · Shift = skok · M = zvuk','Rekord: '+best],touch?'Ťukni pro start':'Mezerník nebo klik pro start');
 if(state==='prolog'){const P=PROLOG[proPage],d=proVoice?proDurCur:proDur(proPage),al=Math.max(0,Math.min(1,proT/40,(d-proT)/30));ctx.fillStyle='rgba(6,3,2,.94)';ctx.fillRect(0,0,W,H);txt('Durinova zhouba',W/2,190,46,'#ff9a2e',0,1);
 ctx.globalAlpha=al;wrap(P,W/2,320,900,56,34);ctx.globalAlpha=1;txt(PROLOG.map((_,k)=>k===proPage?'●':'○').join(' '),W/2,620,24,'#ff9a2e');txt(proVoice?(touch?'Ťukni – přeskočit':'Mezerník / Esc – přeskočit prolog'):touch?'Ťukni – dál':'Mezerník – dál   ·   Esc – přeskočit prolog',W/2,670,22,'#bbb')}
@@ -322,5 +350,5 @@ const bw=260,bx=W/2-bw/2;ctx.fillStyle='#0008';ctx.fillRect(bx,30,bw,12);ctx.fil
 ctx.fillStyle='#0008';ctx.fillRect(16,H-34,150,18);ctx.fillStyle=dashCD>0?'#567':'#8cf';ctx.fillRect(16,H-34,150*(1-Math.max(0,dashCD)/70),18);txt(touch?'2× ťuk – skok':'Shift – skok',91,H-20,15,'#fff');
 ctx.fillStyle='#0008';ctx.fillRect(180,H-34,150,18);ctx.fillStyle=flame?'#ffd23a':fireCD>0?'#654':'#ff8a20';ctx.fillRect(180,H-34,150*(flame?1-flame.t/flame.dur:1-fireCD/FCD),18);txt(touch?'oheň':'Mezerník – oheň',255,H-20,15,'#fff')}
 let last=performance.now(),inPlayCls=false;
-function loop(now){const dt=Math.min(2.5,(now-last)/16.667);last=now;pollPad();const ip=state==='play'||paused;if(ip!==inPlayCls){inPlayCls=ip;document.body.classList.toggle('inplay',ip)}if(paused){}else if(hitStop>0)hitStop-=dt;else{animT+=dt;update(dt);stepDying(dt)}draw();drawPause();requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(2.5,(now-last)/16.667);last=now;pollPad();if(boardPending&&(state==='over'||state==='win')){boardPending=false;boardOpen=true}const ip=state==='play'||paused;if(ip!==inPlayCls){inPlayCls=ip;document.body.classList.toggle('inplay',ip)}if(paused){}else if(hitStop>0)hitStop-=dt;else{animT+=dt;update(dt);stepDying(dt)}draw();drawPause();drawBoard();requestAnimationFrame(loop)}
 </script></body></html>
