@@ -245,3 +245,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v10.1 (20261205-0130) – obchod
 - Upgrade `dosah` je nově „Oheň“: +20 % délka a +12 % šířka plamene za stupeň (Moria i Khazad). Upgrade `ohen` je nově „Zkrácení přebíjecích dob“: −8 % dobíjení ohně, skoku, zmenšení i biče za stupeň (CDM()). Id v databázi beze změny, takže staré nákupy platí.
 - Khazad: při skoku pozice Balroga >150 px v jednom snímku se vypíše hláška + console.warn (ladění teleportu; v testech nereprodukováno, ani napravo od krystalu).
+
+## v10.2 (20261205-0200) – ceny
+- Pořadí obchodu: Život, Rychlost, Zkrácení dob, Oheň, Bič, Skok, Zmenšení. Bič a Skok mají standardní ceny 1000/1500/2500/3500/5000, bič má 5 stupňů. Zmenšení dvojnásobně: 2000/3000/5000/7000/10000.
+- Ceny hlídá i Supabase funkce `koupit` (migrace koupit_nove_ceny_bic_dash_mensi) – při změně cen upravit OBOJE (UPG v index.html + funkce).
