@@ -269,3 +269,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v11.1 (20261205-0400) – kamera v Khazad-dûm
 - Příčina „Balrog se objeví na kraji obrazovky“: kamera se zastavila o okraj obrázku mapy (clamp na 0..EXW-VW), Balrog šel dál k rohu → byl u okraje obrazovky/useknutý. Nově kamera smí přetáhnout okraj o EXOV=300 (mimo obrázek černo s měkkým přechodem) a Balrog je omezen x∈[700,EXW-700], y≤EXH-250 → zůstává blízko středu.
 - Balrog vepředu menší: výška × exBF(y)=1-0.32·(y/EXH)² (vzadu skoro beze změny, úplně vepředu −32 %); ústa/oheň používají stejné měřítko.
+
+## v11.2 (20261205-0430) – SKUTEČNÁ příčina „postavy vepředu se kreslí v pravém dolním rohu“
+- V drawEx měla větev kreslení trpaslíka o jedno `ctx.restore()` navíc → zrušila `ctx.scale(EXZ)` pro všechno, co se kreslilo po prvním trpaslíkovi (řazení podle y = postavy blíž ke kameře) → kreslily se 1/EXZ× větší a posunuté doprava dolů. Bez trpaslíků (testy) se to neprojevilo. Opraveno, save/restore v drawEx teď vyvážené.
+- Zmenšení vepředu: exBF(y) – od poloviny mapy směrem ke kameře plynule až na 55 % (smoothstep), platí pro Balroga i trpaslíky.
+- Kontrola do budoucna: počet ctx.save()/ctx.restore() v každé funkci musí sedět.
