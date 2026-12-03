@@ -174,3 +174,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - **Cooldowny na této mapě** `EXCD`: oheň 8 (+28 plamen), bič 300, zmenšení 360, skok 45 (dřív 29/720/600/70).
 - **Vlna 11 = Durin** (obrazky/durin.png), 8 „životů“ (oheň 0.05/tik, bič 0.75). Schopnosti: seknutí kladivem (telegraf), dupnutí (kruh – uhnout/skočit Shiftem), nájezd po cestách (po něm vyčerpaný = dvojnásobné zranění), štít po 1.6 uděleného zranění (150 framů, pomalejší), při ≤5.5 a ≤2.5 HP volá 5/6 trpaslíků, při ≤4 HP zuří (rychlejší). Srdce se doplní na 5 na začátku souboje. Konec: Durin padne = výhra.
 - Ladění: `EXC`, `EXCD`, konstanty ve funkcích `exWave`, `exBossStep`, `exBossHit`.
+
+## Khazad-dûm v6 – schopnosti jako v hlavní hře
+- Oheň = stejný jako v hlavní hře: chrlí `120` framů (2 s), pak cooldown `FCD` (480 framů, −8 %/úroveň „ohen“; 70 framů když nic nezasáhl), dosah `FL` z obchodu (222–444), kužel `22+s*.22+w*.38`, automatické mířené na nejbližšího; v EX zabíjí každého trpaslíka v kuželu okamžitě. Durinovi ubírá 0.0125/frame (≈1.5 HP za celý plamen).
+- Skok = `DCDV()`, Zmenšení = `SHR_T` (180) + 600 cooldown a velikost `1−0.1·úroveň`.
+- Bič (jediná úleva): cooldown `EXWC()` = 60 framů (−6 za úroveň od 2.), zabije jen **jednoho** nejbližšího trpaslíka; Durinovi dá 0.3.
+- Skok/zmenšení/bič jsou odemčené jen když je mají hráči koupené v obchodě (`UP.dash/mensi/bic ≥ 1`); vypnout: `EXGATE=false`. HUD ukazuje zamčené schopnosti šedě.
