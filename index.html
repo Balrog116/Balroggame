@@ -12,8 +12,8 @@ html{height:100%}
 canvas,#btns button,#joy{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,'Times New Roman',serif;text-align:center;overscroll-behavior:none}
 body{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#title{height:clamp(36px,8vh,76px);margin:6px 0;pointer-events:none}
-#wrap{position:relative;width:min(100vw,1500px,calc((100vh - 100px)*1.7778))}
+#title{display:none}
+#wrap{position:relative;width:min(100vw,calc((100vh - 8px)*1.7778))}
 canvas{display:block;width:100%;height:auto;touch-action:none;border:2px solid #3a2a1a;border-radius:6px;background:#000;box-sizing:border-box}
 #mute{z-index:7;position:absolute;right:10px;top:10px;font-size:20px;background:#0008;color:var(--fg);border:1px solid #fff4;border-radius:6px;padding:2px 8px;cursor:pointer}
 #fs{z-index:7;position:absolute;right:58px;top:10px;font-size:20px;background:#0008;color:var(--fg);border:1px solid #fff4;border-radius:6px;padding:2px 8px;cursor:pointer}
@@ -98,8 +98,8 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261204-2010';let updPending='';
-async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2010'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
+const BUILD='20261204-2030';let updPending='';
+async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2030'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});window.addEventListener('pageshow',()=>checkUpdate());
@@ -946,7 +946,7 @@ function drawPops(){pops.forEach(q=>{ctx.globalAlpha=Math.min(1,q.t/30);txt(q.s,
 function drawFx(){ctx.globalCompositeOperation='lighter';parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l/p.m)*(p.a||1);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s*(p.gr?.1+.9*(1-p.l/p.m):.4+p.l/p.m*.6),0,6.28);ctx.fill()});
 eachP(()=>{if(flame&&state==='play'&&balrog){const[ox,oy]=flameOrigin();ctx.save();ctx.translate(ox,oy);ctx.rotate(flame.ang);const gr=ctx.createLinearGradient(0,0,FL,0);const cn=skin().pal.cn;gr.addColorStop(0,cn[0]);gr.addColorStop(1,cn[1]);ctx.globalAlpha=Math.min(1,(flame.dur-flame.t)/20,flame.t/6+.3);ctx.fillStyle=gr;ctx.beginPath();const k0=12*balrog.w/300;ctx.moveTo(0,-k0);ctx.lineTo(FL,-95*scl());ctx.lineTo(FL,95*scl());ctx.lineTo(0,k0);ctx.closePath();ctx.fill();ctx.restore()}});
 ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
-function drawBg(){const bs=wave===BOSSW&&(state==='play'||state==='clear'),im=bs?img.bgg:img.bg1;if(!(im&&im.naturalWidth)){di(img.background,0,(H-W*2/3)/2,W,W*2/3);return}
+function drawBg(){const bs=wave===BOSSW&&(state==='play'||state==='clear'),im=state==='title'&&img.background&&img.background.naturalWidth?img.background:bs?img.bgg:img.bg1;if(!(im&&im.naturalWidth)){di(img.background,0,(H-W*2/3)/2,W,W*2/3);return}
 const iw=im.naturalWidth,ih=im.naturalHeight,ar=W/H;let sw=iw,sh=iw/ar;if(sh>ih){sh=ih;sw=ih*ar}ctx.drawImage(im,(iw-sw)/2,(ih-sh)*(bs?.75:.5),sw,sh,0,0,W,H);if(bs){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,0,W,H)}}
 function draw(){ctx.save();if(shake>0&&SET.shk)ctx.translate(rnd(-shake,shake)*.5,rnd(-shake,shake)*.5);
 drawBg();
