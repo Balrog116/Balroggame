@@ -3,6 +3,7 @@ SLOŽKA OBRAZKY
   nazev.png ...... nápis BALROG nad hrou
   pozadi.png ..... pozadí hry
   balrog.png ..... hráč (Balrog)
+  balrog2.png .... Balrog hráče 2 (modrý)
   gandalf.png .... Gandalf (boss)
   skret.png ...... skřet
   skurut.png ..... skurut – střelec (od vlny 5), ořezaný od průhledných okrajů
