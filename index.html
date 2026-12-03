@@ -98,8 +98,8 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261204-2030';let updPending='';
-async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2030'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
+const BUILD='20261204-2040';let updPending='';
+async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2040'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});window.addEventListener('pageshow',()=>checkUpdate());
@@ -372,7 +372,7 @@ txt('Trvalá vylepšení',W/2,238,15,'#a88');txt('Schopnosti',W/2,458,15,'#a88')
 ctx.fillStyle='rgba(40,24,14,.9)';ctx.fillRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);ctx.strokeStyle='#8a5a2a';ctx.strokeRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);txt('Zpět',W/2,SBACK.y+36,26,'#ffd9a0');
 ctx.restore()}
 function goTitle(){EX.on=false;if(NET.on)netLeave();LOC.stage='';skinOpen=false;LB.open&&lbShut();mapOpen=false;state='title';stateT=0;msel=0;boardOpen=helpOpen=setOpen=false}
-const MN=9,MBOX=i=>({x:W/2-160,y:204+i*55,w:320,h:46});
+const MN=8,MBOX=i=>({x:W/2-160,y:204+i*55,w:320,h:46});
 let setOpen=false,setSel=0,helpPage=0,setMode=0;
 const OO=v=>v?'zapnuto':'vypnuto',SITEMS=[()=>'Zvuk celkově: '+(muted?'vypnutý':'zapnutý'),()=>'Hudba: '+LVN[SET.mus],()=>'Efekty: '+LVN[SET.sfx],()=>'Vibrace ovladače: '+OO(SET.rum),()=>'Otřesy obrazovky: '+OO(SET.shk),()=>'Zobrazit FPS: '+OO(SET.fps),()=>'Celá obrazovka: '+OO(document.body.classList.contains('fs')),()=>'Zpět'],TWOITEMS=[()=>'Lokálně',()=>'Hostovat online',()=>'Připojit se',()=>'Zpět'],PROFITEMS=[()=>acct?'Účet: '+acct.nick+' – změnit':'Přihlásit se',()=>'Vzhled',()=>'Barva: '+['zlatá','modrá','zelená','červená'][mSkin],()=>'Zpět'],sItems=()=>setMode===2?PROFITEMS:setMode?TWOITEMS:SITEMS,SBOX=i=>{const c=sItems().length>5;return{x:W/2-190,y:(c?215:250)+i*(c?62:84),w:380,h:c?52:62}};
 function twoAct(i){ac();setOpen=false;if(i===3)return;
@@ -385,8 +385,8 @@ function setHit(e){const[x,y]=cpos(e);for(let i=0;i<sItems().length;i++){const b
 function drawSet(){if(!setOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,1)';ctx.fillRect(0,0,W,H);if(setMode===1){const z=230,P=[[10,H-z-10,0],[W-z-10,H-z-10,2],[10,70,3],[W-z-10,70,4]];P.forEach((p,k)=>{ctx.save();ctx.globalAlpha=.8;ctx.translate(p[0]+(p[0]>W/2?z:0),p[1]);if(p[0]>W/2)ctx.scale(-1,1);const sk=k===0?SKINS[0]:SKINS[p[2]];if(sk.flt)ctx.filter=sk.flt;di(img[sk.im],0,0,z,z);ctx.restore()})}txt(setMode===2?'Profil':setMode?'Více hráčů':'Nastavení',W/2,150,60,'#ff9a2e',0,1);if(setMode===1)txt('max 4 hráči',W/2,198,26,'#ffd9a0');
 sItems().forEach((f,i)=>{const b=SBOX(i),s=i===setSel;fbtn(b,s);txt(f(),W/2,b.y+b.h/2+10,28,s?'#fff':'#ffd9a0')});
 txt(touch?'Ťukni na volbu':'↑↓ + Enter  ·  Esc – zpět',W/2,H-70,22,'#bbb');ctx.restore()}
-function menuItems(){return['Hrát','Více hráčů','Obchod','Žebříček','Profil','Příběh','Mapa','Nápověda','Nastavení']}
-function menuAct(i){ac();if(i===0){if(!acct)askNick(worldOpen);else worldOpen()}else if(i===1){setOpen=true;setMode=1;setSel=0}else if(i===2){shopOpen=true;ssel=0;shopMsg=''}else if(i===3)openBoard();else if(i===4){setOpen=true;setMode=2;setSel=0}else if(i===5){try{const w=window.open('pribeh.html','_blank');if(!w)location.href='pribeh.html'}catch(e){location.href='pribeh.html'}}else if(i===6){mapOpen=true;mapLvl=0}else if(i===7){helpOpen=true;helpPage=0}else{setOpen=true;setMode=0;setSel=0}}
+function menuItems(){return['Hrát','Více hráčů','Obchod','Žebříček','Profil','Příběh','Nápověda','Nastavení']}
+function menuAct(i){ac();if(i===0){if(!acct)askNick(worldOpen);else worldOpen()}else if(i===1){setOpen=true;setMode=1;setSel=0}else if(i===2){shopOpen=true;ssel=0;shopMsg=''}else if(i===3)openBoard();else if(i===4){setOpen=true;setMode=2;setSel=0}else if(i===5){try{const w=window.open('pribeh.html','_blank');if(!w)location.href='pribeh.html'}catch(e){location.href='pribeh.html'}}else if(i===6){helpOpen=true;helpPage=0}else{setOpen=true;setMode=0;setSel=0}}
 function cpos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
 function menuHit(e){const[x,y]=cpos(e);for(let i=0;i<MN;i++){const b=MBOX(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i}return-1}
 function drawMenu(){ctx.save();ctx.fillStyle='rgba(8,4,2,.6)';ctx.fillRect(0,0,W,H);txt('Balrog',W/2,130,84,'#ff9a2e',0,1);
