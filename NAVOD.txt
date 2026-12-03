@@ -37,7 +37,7 @@ OVLADAČ (Xbox / PlayStation)
   Při chrlení ohně ovladač lehce zavibruje. Po připojení stiskni libovolné tlačítko.
 
 TELEFON
-  Tah prstem = pohyb · tlačítko 🔥 = oheň · dvojité ťuknutí na místo = skok tím směrem
+  Joystick vlevo dole = pohyb · vpravo tlačítka 🔥 oheň, 💨 skok, 🤏 zmenšení, ➰ bič (barevný kruh = dobíjení; tlačítko se objeví, až schopnost koupíš)
   Tlačítka 🤏 (zmenšení) a ➰ (bič) se objeví po koupi. ⏸ vpravo nahoře = pauza.
 
 MENU

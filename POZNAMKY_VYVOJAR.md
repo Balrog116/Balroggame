@@ -24,7 +24,7 @@ Chybějící soubory (zvuky, videa) hra přeskočí: zvuky nahradí syntetizáto
 - Smyčka `loop(now)` přes `requestAnimationFrame`, `dt` v „snímcích při 60 fps“ (max 2.5), `hitStop` zastavuje logiku.
 - Rozlišení `H=800`, `W=1200` (v celé obrazovce 1422, poměr 16:9). `W` je `let`.
 - Stavy: `title`, `prolog`, `video`, `play`, `over`, `win`. Příznaky: `paused`, `launched`, překryvy `boardOpen`, `helpOpen`, `shopOpen`, `setOpen`, `nickOpen`.
-- Vstupy: klávesnice (`keys`), myš/dotyk (pointer události, tah prstem = pohyb, dvojité ťuknutí = skok), gamepad (`pollPad()`, standardní mapování), tlačítka na telefonu (`#btns`: 🔥, 🤏 zmenšení, ➰ bič).
+- Vstupy: klávesnice (`keys`), myš (pointer události), gamepad (`pollPad()`, standardní mapování), dotyk: virtuální joystick vlevo dole (`#joy`, `joyX/joyY`, vrací ho `inputDir()`) a sloupec tlačítek po pravém boku (`#btns`: 🔥, 💨 skok, 🤏 zmenšení, ➰ bič; zobrazení a kruhový cooldown řídí `syncAbilBtns()`). Na dotyku se nekreslí spodní levý HUD (lišty schopností).
 - Zvuk: WebAudio buffery (`fetch` + `decodeAudioData`, `playBuf`), na `file://` záložní HTMLAudio. Zvuk se odemyká prvním dotykem/klávesou (`unlockAudio`). Pauza uspí `AudioContext`.
 - Video: `<video id="vid" playsinline webkit-playsinline>`, `playVideo(name, done, once)` s událostmi a 15 s timeoutem, přeskočitelné. (Oprava pro iPhone „aplikace na ploše“ je nasazená, **ale nevyzkoušená na reálném iPhonu**.)
 
@@ -58,7 +58,7 @@ Prolog (po prvním ťuknutí/klávese, jen jednou za spuštění aplikace) → m
 | `bic` | Bič | 3 | 500 / 3000 / 5000 |
 
 - Extra životy: při startu hry klient zavolá `zacit_hru`, která `zivot` v databázi vynuluje (záměrně, aby peníze stále „žraly“).
-- Žebříček: top 10 podle skóre, jeden řádek na nick; sloupce Skóre, Vlna, Zabití (skřet 1 + troll 3 + skurut 5, Gandalf se nepočítá; součet se skládá až při zobrazení ze tří uložených počtů), Dokončil ANO/NE. Starší záznamy mají u zabití „–“.
+- Žebříček: top 10 podle skóre; nedokončené hry: jen nejlepší skóre na nick, každá dokončená hra má vždy vlastní řádek (načítá se 500 řádků a skládá se na klientu); sloupce Skóre, Vlna, Zabití (skřet 1 + troll 3 + skurut 5, Gandalf se nepočítá; součet se skládá až při zobrazení ze tří uložených počtů), Dokončil ANO/NE. Starší záznamy mají u zabití „–“.
 
 ## 4. Supabase
 
@@ -103,3 +103,5 @@ Dohodnuté pořadí: **menu a účty (hotovo) → obchod (hotovo) → levely a p
 3. **Menu hudba:** Patrik dodá klidnou skladbu `hudba_menu.mp3`.
 4. **Příběh:** kapitoly, mapa Středozemě, nepřátelé s rozdílnými slabinami (Strážce, jeskynní troll, vargové, enti hoří, Shelob – pavučiny hoří, Smaug – imunní vůči ohni, Nazgûl ve vzduchu, tajný level Tom Bombadil). **Otevřeno:** kdo nebo co je „Odula“ (Patrik zmínil, upřesnit); jméno Balroga před „Durinovou zhoubou“.
 5. **Online duo:** místnosti přes kód, poslední fáze.
+
+- Konec vlny: unikající skřeti zrychlí ×1.4 (`finishWave`, dřív ×2), aby nerozbíjeli kombo.
