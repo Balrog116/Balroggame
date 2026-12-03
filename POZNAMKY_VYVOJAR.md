@@ -126,3 +126,9 @@ Originál zlatá (oranžová) · modrá · zelená · červená. Zatím existuj�
 
 ## Plamen
 Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; modří Balrogové mají modrý plamen i kužel.
+
+## Režim pro 4 hráče (online)
+- Menu „Více hráčů“ → Hostovat online: lobby s kódem, hostitel + až 3 hosté, hostitel spouští tlačítkem / Enterem. Lokálně zůstává pro 2 hráče na jedné klávesnici.
+- Barvy: zlatý (originál), modrý, zelený (hue-rotate 95°), červený (hue-rotate −28° + saturace). Každá barva má vlastní plamen, bič, jiskry a záři (PALS v kódu).
+- Při 3–4 hráčích je měřítko postav 0,5 (při 2 hráčích 0,6). Přenos je řidší (20–25×/s), kvůli limitu zpráv Supabase Realtime.
+- Nepřipojí se hráč, když hra už běží nebo je plno (4).
