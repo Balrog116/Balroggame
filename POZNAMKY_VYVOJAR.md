@@ -137,3 +137,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Menu „Více hráčů“ → Lokálně: lobby. K = klávesnice zapnout/vypnout (2 hráči: WASD + šipky), ovladače se přidávají libovolným tlačítkem, Start na ovladači / Enter spouští. Max 4 zařízení.
 - Hráč 1 = přihlášený účet, ostatní jsou hosté (bez ukládání), klik na řádek = přihlášení nickem+PINem.
 - Kód: `LOC` (lobby, zařízení), `locPoll` (ovladače), `locKey` (klávesy), `inputDir`/`fireKey` čtou zařízení podle slotu.
+
+## Profil a Vzhled (menu)
+- Profil: Účet / Vzhled / Barva / Zpět. Barva (zlatá, modrá, zelená, červená) platí i pro hru jednoho hráče i pro více hráčů.
+- Vzhled: obrazovka se dvěma velkými ikonami skinů (výchozí a modrý prémiový z originální hry). Zamčený prémiový je zešedlý se zámkem do dokončení hry.
+- Nastavení: hlasitost hudby/efektů, vibrace ovladače, otřesy obrazovky, FPS, celá obrazovka.
