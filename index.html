@@ -281,7 +281,8 @@ if(state==='prolog'){proAge+=dt;
 if(proVoice){if(proVoice.duration>0){const d=proVoice.duration,f=Math.min(1,proVoice.currentTime/d),tot=PROLOG.reduce((s,x)=>s+x.length,0);let c0=0,pg=0,b0=0,b1=1;
 for(let i=0;i<PROLOG.length;i++){const s=c0/tot,e=(c0+PROLOG[i].length)/tot;if(f>=s){pg=i;b0=s;b1=e}c0+=PROLOG[i].length}
 proPage=pg;proT=(f-b0)*d*60;proDurCur=Math.max(60,(b1-b0)*d*60);
-if(proVoice.ended||f>=.995){if((proEndT+=dt)>90)endProlog()}}}
+if(proVoice.ended||f>=.995){if((proEndT+=dt)>90)endProlog()}}
+else{proDurCur=proDur(proPage);proT=Math.min(proT+dt,proDurCur-1);if(proAge>240&&proVoice.paused){proVoice=null;proT=0}}}
 else{proDurCur=proDur(proPage);proT+=dt;if(proT>proDurCur)nextPage()}}
 if(state==='title'||state==='over'||state==='win'||state==='video'||state==='prolog'){if(state==='win'&&Math.random()<.08*dt)burst(rnd(100,W-100),rnd(80,400),30,['#ffd35a','#ff6a00','#fff','#6cf'],6);updateParts(dt);return}
 const px=balrog.x,py=balrog.y;
@@ -372,6 +373,8 @@ if(boomT>0){ctx.globalAlpha=Math.min(1,boomT/20);di(img.boom,boom.x,boom.y,180,1
 hud()}
 if(state==='title'&&!launched&&!boardOpen)drawSplash();else if(state==='title'&&!helpOpen&&!boardOpen)drawMenu();
 if(state==='title'&&helpOpen)drawHelp();
+if(state==='prolog'){const P=PROLOG[proPage],d=proVoice?proDurCur:proDur(proPage),al=Math.max(0,Math.min(1,proT/40,(d-proT)/30));ctx.fillStyle='rgba(6,3,2,.94)';ctx.fillRect(0,0,W,H);txt('Durinova zhouba',W/2,190,46,'#ff9a2e',0,1);
+ctx.globalAlpha=al;wrap(P,W/2,320,900,56,34);ctx.globalAlpha=1;txt(PROLOG.map((_,k)=>k===proPage?'●':'○').join(' '),W/2,620,24,'#ff9a2e');txt(proVoice?(touch?'Ťukni – přeskočit':'Mezerník / Esc – přeskočit prolog'):touch?'Ťukni – dál':'Mezerník – dál   ·   Esc – přeskočit prolog',W/2,670,22,'#bbb')}
 if(state==='over')panel('Konec hry',['Dostal ses do vlny '+wave,'Skóre: '+score,'Rekord: '+best].concat(tokMsg?[tokMsg]:[]),touch?'Ťukni = znovu':'Mezerník = znovu  ·  Esc = menu','#e33');
 if(state==='win'){ctx.fillStyle='rgba(8,4,2,.6)';ctx.fillRect(0,0,W,H);txt('Vítězství!',W/2,200,72,'#ffd23a',0,1);txt('Skóre: '+score+'   Rekord: '+best,W/2,270,30);if(tokMsg)txt(tokMsg,W/2,315,26,'#ffd23a');
 wrap('Gratulujeme, zmastil jste Gandalfa jako pravý Balrog! Pokud se Vám hra líbila, poděkujte vývojáři Patriku Honovi. LOTRUM ZDAR!',W/2,360,820,44,30);txt('Mezerník nebo ťuknutí = hrát znovu',W/2,650,28,'#ffd23a')}
