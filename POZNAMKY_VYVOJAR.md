@@ -34,7 +34,7 @@ Prolog (po prvním ťuknutí/klávese, jen jednou za spuštění aplikace) → m
 ### Hra
 - Vlny 1–10, vlna 11 = Gandalf (`BOSSW=11`, 8 životů). `wcfg(w)` dává počty, rychlost, interval, šanci na trolla. Skuruti (střelci) od vlny 5.
 - Body: skřet 1, troll 5, skurut 10, Gandalf 100 × násobek combo (až ×8). Combo zkracuje dobití ohně. Skřet, který proběhne, combo zruší.
-- Oheň (mezerník / A / 🔥): ~2 s kužel, `FCD` dobití (základ 480 snímků), `FL` délka (základ 330 px).
+- Oheň (mezerník / A / 🔥): ~2 s kužel, `FCD` dobití (základ 480 snímků), `FL` délka (základ 150 px, na max stupni obchodu 333 px; rychlost částic ohně se škáluje s `FL`, automatické míření bere cíle do `FL+120`).
 - Skok (Shift / B / dvojité ťuknutí): `dashT=7`, cooldown `DCDV()` = 70 snímků, nezranitelný.
 - Zmenšení (Q / △ / 🤏): 3 s (`SHR_T=180`), `300*(1-.1*stupeň)` px, pak 10 s pauza.
 - Bič (E / □ / ➰): 2 s (`WHIP_T=120`), pauza `whipCDV()` = 12 s, každý stupeň od 2. ji zkrátí o 2 s. Dosah `WHIP_R` = 150 px od středu Balroga (škáluje se s velikostí Balroga). Nepřítel padne, jakmile se jeho **první neprůhledný pixel** dotkne dosahu (`whipTouch`: maska 40×40 z alfa kanálu obrázku nepřítele, odzrcadlená podle směru; na `file://` kde nejde číst pixely se použije obdélník). Pořád sahá dál než hitbox (~87 px), takže bič nesebere život. Gandalfa zraní o 1.
@@ -51,7 +51,7 @@ Prolog (po prvním ťuknutí/klávese, jen jednou za spuštění aplikace) → m
 | `zivot` | Extra život (1 hra) | 3 | 1000 / 2500 / 5000 |
 | `rychlost` | Rychlost +5 % | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
 | `ohen` | Dobití ohně −8 % | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
-| `dosah` | Dosah ohně +10 % | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
+| `dosah` | Dosah ohně 150 → 333 px (+~37 px za stupeň) | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
 | `dash` | Skok (odemčení; další −10 % cooldown) | 5 | 500 / 1500 / 2500 / 3500 / 5000 |
 | `mensi` | Zmenšení (nejsilnější, proto drahé) | 5 | 500 / 4000 / 15000 / 60000 / 250000 |
 | `bic` | Bič | 3 | 500 / 3000 / 5000 |
