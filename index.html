@@ -43,6 +43,7 @@ body.inplay #lb{display:none}
 #vid{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:5;border-radius:6px}
 #vidhint{display:none;position:absolute;bottom:14px;left:0;right:0;z-index:6;color:#fffa;font-size:18px;pointer-events:none;text-shadow:0 1px 3px #000}
 #joy{display:none;position:absolute;left:12px;bottom:12px;width:clamp(96px,30vh,132px);height:clamp(96px,30vh,132px);border-radius:50%;background:radial-gradient(#fff3,#fff1);border:2px solid #fff6;touch-action:none;z-index:4}
+@media (orientation:portrait){#joy{width:clamp(60px,19vw,80px)!important;height:clamp(60px,19vw,80px)!important;left:8px!important;bottom:8px!important}#btns button{width:clamp(38px,11vw,48px)!important;height:clamp(38px,11vw,48px)!important;font-size:clamp(16px,5vw,22px)!important}}
 #joyk{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:#ffd23acc;border:2px solid #fff;pointer-events:none}
 #btns{display:none;position:absolute;right:10px;top:52px;bottom:10px;flex-direction:column-reverse;justify-content:space-between;align-items:flex-end;z-index:4}
 #btns button{width:clamp(46px,14vh,64px);height:clamp(46px,14vh,64px);padding:0;border-radius:50%;font-size:clamp(20px,6vh,28px);background:conic-gradient(rgba(255,210,60,.65) calc(var(--r,1)*360deg),rgba(0,0,0,.65) 0);border:2px solid #fff5;color:#fff;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -100,7 +101,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-0630';let updPending='';
+const BUILD='20261205-0645';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!((!EX.on&&!mapOpen&&['title','over','win'].includes(state))||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);

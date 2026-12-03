@@ -292,3 +292,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Bez hlášky o zkrácení dobíjení ohně (efekt zůstal tichý).
 - Dosah biče ×1.7 → ×2.1 (i kroužek animace).
 - Dosah ohně ×1.25 → ×1.125. Animace ohně: částice letí přesně na vzdálenost FR (rychlost = FR/životnost), užší rozptyl jako zásahový kužel, větší a nemizí tak rychle → viditelný plamen = dosah zásahu.
+
+## v11.7 (20261205-0645)
+- Na výšku (orientation:portrait) menší joystick (max 80 px) a tlačítka schopností (max 48 px); na šířku beze změny.
+
