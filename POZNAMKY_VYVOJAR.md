@@ -112,3 +112,11 @@ Dohodnuté pořadí: **menu a účty (hotovo) → obchod (hotovo) → levely a p
 - Srážka hráčů v coopu: `bump(dt)` – když jsou středy Balrogů blíž než 100 px, rozdělí je (min. vzdálenost 100) a odrazí (`kx,ky`, utlumí se ×.85/snímek, cooldown 22 snímků, každý ztratí život přes `hurt()`, tj. s nesmrtelností po zásahu max 1× za ~100 snímků); při skoku (dash) se jeden druhým proletí.
 - Spodní lišty schopností: `drawBars()` (pevné sloty: oheň oranžová, bič žlutá, skok modrá, zmenšení fialová; hráč 2 zrcadlově podle svislé osy); stejná funkce je i pro jednoho hráče.
 - Konec vlny: unikající skřeti zrychlí ×1.4 (`finishWave`, dřív ×2), aby nerozbíjeli kombo.
+
+## Online hra pro 2 hráče (kód)
+- Menu „2 hráči“ → Lokálně / Hostovat online / Připojit se kódem. Hostitel dostane 5znakový kód, druhý ho zadá.
+- Přenos: Supabase Realtime (broadcast kanál `balrog-<KÓD>`, bez databáze). Hostitel počítá celou hru, host jen posílá vstupy a kreslí snímky (~15×/s).
+- Skóre hosta ukládá jeho vlastní prohlížeč na jeho účet; hostitelova hra skóre hosta neukládá.
+- Online se pauza nepoužívá; Esc 2× rychle = opustit hru.
+- Nezkoušeno na skutečném Realtime serveru (jen simulace) – je potřeba test ze dvou zařízení.
+- Modré kuličky (výfuk) mají oba modří Balrogové.
