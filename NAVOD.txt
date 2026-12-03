@@ -78,4 +78,4 @@ DVA HRÁČI (jedna klávesnice)
 
 PRÉMIOVÝ SKIN
   Kdo s účtem alespoň jednou dohraje hru (porazí Gandalfa), odemkne si prémiového modrého Balroga s modrým ohněm a bičem. Zapíná se v Nastavení → Skin a platí ve hře jednoho hráče.
-  Hráči se do sebe nabourají: když jsou středy blíž než 100 px, odrazí se od sebe (bez škody). Skok (dash) projde skrz.
+  Hráči se do sebe nabourají: když jsou středy blíž než 100 px, odrazí se od sebe a oba ztratí život. Skok (dash) projde skrz.
