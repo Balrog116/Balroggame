@@ -235,3 +235,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## Okraje mapy Khazad-dûmu
 - Maska cest sahá až na pravý a spodní okraj obrázku, Balrog tam mohl zajít půlkou těla mimo obrazovku (kamera se u okraje zastaví). Pohyb je omezen na `x ∈ [300, EXW-300]` a `y ≤ EXH-40` (cesty ani maska se nezměnily; spawny 1, 4, 5, 9, 10 u okraje fungují jen pro trpaslíky).
+
+## v10 (20261205-0100)
+- Moria: v vlnách 1–5 se skřeti častěji objevují v rozích (šance na okraj 38 % místo 20 %); od vlny 6 beze změny. Pravidlo „žádné protilehlé rohy do 3 s“ platí dál.
+- Combo: strop zvýšen z ×8 na ×11 (Moria i Khazad-dûm). Refund ohně má vlastní strop ×4, beze změny.
+- Khazad-dûm: oheň vychází z tlamy (skin().mouth), combo (každých 5 zabití +1 násobek, max ×11, HUD + skóre), combo se ruší při zásahu a při úderu bičem do štítu (bič štítonoše nezabije, jen se odrazí).
+- Teleport Balroga: fuzz test (i s nepřáteli a vlnou 9) nenašel skok > 100 px/snímek; zatím nereprodukováno.
