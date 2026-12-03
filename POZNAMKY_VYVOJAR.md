@@ -188,3 +188,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Pozadí a zvuk biče
 - `obrazky/pozadi_vlny.jpg` = pozadí vln 1–10, `obrazky/pozadi_gandalf.jpg` = pozadí vlny 11 (Gandalf; ztmaveno o 25 %, ořez na 16:9 z 3:2 s posunem dolů). Vybírá `drawBg()` (fallback `pozadi.png`). Podpis autora je ve spodním rohu obrázku s Gandalfem.
 - `zvuky/bic.mp3` = zvuk biče (`SFX_SOUBORY.whip`, `sfx.whip()`); použit v hlavní hře i v Khazad-dûmu, bez souboru se přehraje syntetický zvuk.
+
+## v8 – Nový tok hry: menu → mapa Středozemě → Mlžné hory → Khazad-dûm / Moria
+- Prolog → menu → **Hrát** → mapa Středozemě (`MAPS[0]`) → klik na **Mlžné hory** → mapa zevnitř (`MAPS[1]`, `obrazky/mlzne_hory.jpg`) → **Khazad-dûm** (trpaslíci, mithril) nebo **Moria** (skřeti 1–10 + Gandalf).
+- Mapy a značky jsou v `MAPS` (souřadnice jako zlomky obrázku). Esc/Zpět: vnitřní mapa → Středozemě → menu.
+- 5 budoucích míst (Fangorn, Erebor, Cirith Ungol, Mordor, Starý les) – šedá značka, po kliknutí hláška „Zatím není přístupné – je ve vývoji“. Přidat nové = řádek s `wip:1` v `MAPS[0].locs`.
+- Videa (`videa/`): `uvod.mp4` = první vstup do Khazad-dûmu, `odletel.mp4` = po poražení Duřina, `uvod_morie.mp4` = první vstup do Morie (level s Gandalfem), `boss.mp4` = nové (před Gandalfem). Úvody se přehrají jen jednou za spuštění (`seen`).
+- uvod.mp4 byl přeměněn na 1280 px / CRF 26 (42 MB → 16 MB).
