@@ -195,3 +195,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - 5 budoucích míst (Fangorn (východní strana Mlžných hor), Erebor, Minas Morgul (plánovaný boj s Černokněžným králem z Angmaru), Cirith Ungol, Mordor) – šedá značka, po kliknutí hláška „Zatím není přístupné – je ve vývoji“. Přidat nové = řádek s `wip:1` v `MAPS[0].locs`.
 - Videa (`videa/`): `uvod.mp4` = první vstup do Khazad-dûmu, `odletel.mp4` = po poražení Duřina, `uvod_morie.mp4` = první vstup do Morie (level s Gandalfem), `boss.mp4` = nové (před Gandalfem). Úvody se přehrají jen jednou za spuštění (`seen`).
 - uvod.mp4 byl přeměněn na 1280 px / CRF 26 (42 MB → 16 MB).
+
+## Inspirace pro mapu a odkazy
+- https://lotromap.com/middle-earth.html – interaktivní mapa, kterou Patrik chválí (otevírání míst, přehledná navigace). Nepodařilo se ji otevřít (blokuje robots.txt, prohlížeč nebyl připojen), **poznámky z ní zatím chybí** – projít ji, až bude připojený Chrome.
+- Z lotro-wiki: v LOTRO má mapa vrstvy Land > Region > Area > Settlement, otevírají se klikem a zpět pravým klikem. Podobně je to teď v naší hře (Středozemě → Mlžné hory → Khazad-dûm / Moria).
+- Příběhová stránka `pribeh.html` je aktualizovaná o mapu, Khazad-dûm a Minas Morgul.
