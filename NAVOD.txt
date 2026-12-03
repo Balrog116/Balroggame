@@ -74,4 +74,7 @@ DVA HRÁČI (jedna klávesnice)
   Každý má své skóre, životy, combo a vylepšení ze svého účtu a skóre se každému ukládá do žebříčku zvlášť.
   Kdo přijde o všechny životy, vypadne (jeho skóre se hned uloží); hra končí, až padnou oba.
   Oživení: do 3 sekund po smrti spoluhráče se přeživší postaví na jeho mrtvolu a zmáčkne oheň a bič naráz (obojí musí být nabité, bič musí mít koupený). Oživený dostane 1 život; kdo to nestihne, ten hráč zmizí a nejde už oživit. Jeho skóre se uloží až když zmizí (nebo hra skončí).
-  Druhý hráč má modrý skin Balroga s modrým ohněm a bičem.
+  Druhý hráč má modře zbarveného Balroga.
+
+PRÉMIOVÝ SKIN
+  Kdo s účtem alespoň jednou dohraje hru (porazí Gandalfa), odemkne si prémiového modrého Balroga s modrým ohněm a bičem. Zapíná se v Nastavení → Skin a platí ve hře jednoho hráče.
