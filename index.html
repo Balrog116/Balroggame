@@ -95,7 +95,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-1510';let updPending='';
+const BUILD='20261203-1555';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -294,7 +294,7 @@ if(!dx&&!dy&&(joyX||joyY))return[joyX,joyY];
 if(!dx&&!dy&&(padX||padY)){const m=Math.min(1,Math.hypot(padX,padY));const l=Math.hypot(padX,padY)||1;return[padX/l*m,padY/l*m]}
 const l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
 const DCDV=()=>Math.round(70*(1-.1*Math.max(0,UP.dash-1)));
-function doDash(dir){if(NET.on&&!NET.host){netKey('d',dir||(PL[1].balrog?asP(1,inputDir):null));return}if(out||state!=='play'||introT>0||UP.dash<1||dashCD>0||dashT>0)return;ac();let d=dir||inputDir();if(!d[0]&&!d[1])d=[1,0];dashV=[d[0]*26,d[1]*26];dashT=7;dashCD=DCDV();sfx.dash()}
+function doDash(dir){if(NET.on&&!NET.host){const d0=dir||(PL[1].balrog?asP(1,inputDir):null);netKey('d',d0);asP(1,()=>{if(out||state!=='play'||UP.dash<1||dashCD>0||dashT>0||!balrog)return;let d=d0;if(!d||(!d[0]&&!d[1]))d=[1,0];dashV=[d[0]*26,d[1]*26];dashT=7;dashCD=DCDV();sfx.dash()});return}if(out||state!=='play'||introT>0||UP.dash<1||dashCD>0||dashT>0)return;ac();let d=dir||inputDir();if(!d[0]&&!d[1])d=[1,0];dashV=[d[0]*26,d[1]*26];dashT=7;dashCD=DCDV();sfx.dash()}
 // ---- vstup ----
 const SB_URL='https://uwgeroezmjgmvwkcynej.supabase.co',SB_KEY='sb_publishable_IeJQ4cg_EsMtTEJUXJn2rQ_RTsGchrO';
 let nick='',boardOpen=false,board=null,boardMsg='',nickOpen=false;
@@ -478,11 +478,11 @@ asP(1,()=>{if(!out){out=true;lives=0}gone=true;deadT=0;subd=true;flame=null});po
 function netTick(dt){const now=performance.now();
 if(NET.ws&&NET.ready&&now-NET.hb>25000){NET.hb=now;try{NET.ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++NET.ref)}))}catch(e){}}
 if(NET.note&&NET.note.t>0)NET.note.t-=dt;
-if(NET.host){if(NET.joined&&!NET.guestLost){if(now-NET.lastIn>1500)NET.rin={dx:0,dy:0,f:0};if(now-NET.snapAt>66){NET.snapAt=now;netSendSnap()}if(now-NET.lastRx>7000)netGuestGone('Spoluhráč se odpojil.')}}
+if(NET.host){if(NET.joined&&!NET.guestLost){if(now-NET.lastIn>1500)NET.rin={dx:0,dy:0,f:0};if(now-NET.snapAt>33){NET.snapAt=now;netSendSnap()}if(now-NET.lastRx>7000)netGuestGone('Spoluhráč se odpojil.')}}
 else{
 if(NET.stage==='join'&&!NET.joined&&NET.ready&&now-NET.helloAt>1000){if(++NET.tries>6){netFail('Hra s kódem '+NET.code+' nebyla nalezena.');return}NET.helloAt=now;sendHello()}
 if(NET.joined){let dx=0,dy=0,f=0;if(PL[1].balrog&&state==='play'){const d=asP(1,inputDir);dx=Math.round(d[0]*100)/100;dy=Math.round(d[1]*100)/100;f=asP(1,fireKey)?1:0}
-if(now-NET.inAt>50&&(dx!==NET.sx||dy!==NET.sy||f!==NET.sf||now-NET.inAt>250)){NET.inAt=now;NET.sx=dx;NET.sy=dy;NET.sf=f;netSend({t:'i',id:NET.id,dx,dy,f})}
+if(now-NET.inAt>33&&(dx!==NET.sx||dy!==NET.sy||f!==NET.sf||now-NET.inAt>250)){NET.inAt=now;NET.sx=dx;NET.sy=dy;NET.sf=f;netSend({t:'i',id:NET.id,dx,dy,f})}
 if(now-NET.lastRx>7000)netLost('Spojení s hostitelem bylo ztraceno.')}}}
 function pk(){const b=balrog;return{b:b?[Math.round(b.x),Math.round(b.y),Math.round(b.w),Math.round(b.h),b.speed]:0,lv:lives,sc:score,cb:combo,UP:UP,FCD:FCD,FL:FL,fl:flame?{t:Math.round(flame.t),dur:flame.dur,ang:+flame.ang.toFixed(2)}:0,fc:Math.round(fireCD),dT:Math.round(dashT),dC:Math.round(dashCD),iv:Math.round(invuln),sT:Math.round(shrinkT),sC:Math.round(shrinkCD),wT:Math.round(whipT),wC:Math.round(whipCD),hf:Math.round(hurtFlash),o:out?1:0,dd:Math.round(deadT),gn:gone?1:0,kS,kT,kK,bx:+bvx.toFixed(1),by:+bvy.toFixed(1)}}
 function netSendSnap(){const P=[asP(0,pk),asP(1,pk)];
@@ -521,7 +521,7 @@ for(let i=pops.length-1;i>=0;i--){const q=pops[i];q.t-=dt;q.y-=.7*dt;if(q.t<=0)p
 eachAll(()=>{if(!balrog)return;
 if(dashT>0){dashT-=dt;ghosts.push({x:balrog.x,y:balrog.y,t:16,o:curP});parts.push({x:cx(balrog),y:cy(balrog)+rnd(-60,60),vx:0,vy:0,l:14,m:14,c:'#9cf',s:14})}
 if(dashCD>0)dashCD-=dt;if(shrinkT>0)shrinkT-=dt;if(shrinkCD>0)shrinkCD-=dt;if(whipT>0)whipT-=dt;if(whipCD>0)whipCD-=dt;if(invuln>0)invuln-=dt;if(fireCD>0&&!flame)fireCD-=dt;
-if(balrog.tx!==undefined){if(curP===1&&!out&&dashT<=0){const d=inputDir();balrog.x=clamp(balrog.x+d[0]*balrog.speed*dt,0,W-balrog.w);balrog.y=clamp(balrog.y+d[1]*balrog.speed*dt,0,H-balrog.h);const k=Math.min(1,.04*dt);balrog.x+=(balrog.tx-balrog.x)*k;balrog.y+=(balrog.ty-balrog.y)*k}
+if(balrog.tx!==undefined){if(curP===1&&!out&&dashT>0){balrog.x=clamp(balrog.x+dashV[0]*dt,0,W-balrog.w);balrog.y=clamp(balrog.y+dashV[1]*dt,0,H-balrog.h)}else if(curP===1&&!out){const d=inputDir();balrog.x=clamp(balrog.x+d[0]*balrog.speed*dt,0,W-balrog.w);balrog.y=clamp(balrog.y+d[1]*balrog.speed*dt,0,H-balrog.h);const k=Math.min(1,.04*dt);balrog.x+=(balrog.tx-balrog.x)*k;balrog.y+=(balrog.ty-balrog.y)*k}
 else{const k=Math.min(1,.3*dt);balrog.x+=(balrog.tx-balrog.x)*k;balrog.y+=(balrog.ty-balrog.y)*k}
 if(Math.hypot(balrog.tx-balrog.x,balrog.ty-balrog.y)>160){balrog.x=balrog.tx;balrog.y=balrog.ty}}
 if(!out){for(let i=0;i<2;i++)parts.push({x:balrog.x+rnd(30,110),y:balrog.y+rnd(80,230),vx:rnd(-1.5,-.3),vy:rnd(-2,-.5),l:rnd(15,30),m:30,c:trailCol(),s:rnd(4,9)})}
