@@ -257,3 +257,11 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v10.4 (20261205-0245)
 - Obchod: Oheň přesunut do sekce Schopnosti (nadpis a mezera posunuty o řádek výš).
 
+
+## v11 (20261205-0330) – opravy a optimalizace
+- **Automatická aktualizace byla rozbitá** (regex v checkUpdate se přepsal při zvyšování BUILD na pevnou starou hodnotu) → hra nepoznala novou verzi, na iPhonu z plochy mohla běžet stará verze. Opraveno na `/const BUILD='([\w-]+)'/`. POZOR: BUILD zvyšovat jen přesnou náhradou celé hodnoty, ne regexem `const BUILD='...'`.
+- applyUpdate už nikdy nepřenačte stránku uprostřed Khazad-dûm ani na mapě (Khazad běží se state 'title').
+- Khazad pohyb: krok se přijme jen pokud vede na pochozí buňku (i po ořezu okrajů); návrat na cestu max. 120 px; skluz po zdi max ~80° od směru (už necouvá).
+- Perspektiva exK: min. měřítko .16 → .28 (vzadu menší rozdíl velikosti).
+- exFlow: předalokované pole + fronta, přepočet jen když Balrog změní buňku (exStep s 50 trpaslíky 1,45 ms → 0,1 ms).
+- fimg(): filtry (barevné skiny, záblesk zásahu, stun) se počítají jednou a ukládají; když prohlížeč nemá ctx.filter (Safari/iPhone), obarví se přes matici pixelů → skiny teď fungují i na iPhonu.
