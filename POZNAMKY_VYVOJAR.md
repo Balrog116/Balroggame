@@ -279,3 +279,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - exK(y)=.28+.40·(y/EXH) lineárně → postavy rovnoměrně rostou směrem dopředu (dřív k·exBF mělo maximum uprostřed). exBF zrušeno (=1). Všechny dosahy/rychlosti se řídí stejným k.
 - Dotyková tlačítka (zdola): Oheň, Bič, Skok, Zmenšení – Morie i Khazad. V Khazad tlačítka nastavují TP.* (jednorázové stisky) / fireHeld, čte je exInput; exSyncBtns() ukazuje nabíjení a zamčené skryje. Skok jen při pohybu joystickem (jako Shift).
 - Na dotykovém zařízení se v Khazad skryjí textové ukazatele schopností a nápověda kláves; po prohře ťuknutí vlevo = znovu, vpravo = zpět na mapu (po výhře ťuknutí = zpět).
+
+## v11.4 (20261205-0530) – vlny 1–5 jako jedna fáze
+- Vlna 1 = „Vlny 1–5“: 150 trpaslíků (10+20+30+40+50), přicházejí průběžně po 1–2 z náhodného otvoru (druhý o 30 snímků později stejným otvorem → chodí v řadách), interval 40–70 snímků, max. 45 živých naráz. Typ (štítonoši) podle postupu jako by šlo o vlnu 1→5. Po vyčištění pauza a pak vlna 6.
