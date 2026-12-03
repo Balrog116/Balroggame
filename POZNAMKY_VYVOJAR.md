@@ -106,4 +106,5 @@ Dohodnuté pořadí: **menu a účty (hotovo) → obchod (hotovo) → levely a p
 
 - Fullscreen: `toggleFS()` zkouší `requestFullscreen` znovu při dalším `pointerup`/`click`/`keydown` (na dotyku `pointerdown` není platné gesto); iPhone Safari API nemá → okno `#iosfs` s návodem „Přidat na plochu“ (standalone běží bez lišt). Zvuk: `setMute` → `applyMuteNow()` ztlumí hned i v pauze.
 - Aktualizace: `BUILD` v index.html (před každým pushem změnit, např. datum-čas); hra si každých 5 min a při návratu do popředí stáhne `index.html` bez cache, a když se BUILD liší, sama se načte znovu (jen v menu/pauze, max 1× na verzi). Nutné pro appku na ploše iPhonu. iPhone Safari: `body.fsios` = stránka je delší než okno, hráč přejede prstem nahoru a lišta se zmenší.
+- Rozlišení v fullscreenu/appce na ploše: `fitFS()` přizpůsobí šířku herního plátna poměru stran obrazovky (1.5–2.2, výška vždy 800), respektuje safe-area (`#safe`) a při otočení se přepočítá; v standalone režimu se zapne automaticky.
 - Konec vlny: unikající skřeti zrychlí ×1.4 (`finishWave`, dřív ×2), aby nerozbíjeli kombo.
