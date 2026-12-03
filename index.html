@@ -81,21 +81,23 @@ function stopSrc(){if(mSrc){try{mSrc.stop()}catch(e){}mSrc=null}}
 function playBuf(buf,vol,loop){const c=ac();if(!c||c.state!=='running')return null;const s=c.createBufferSource(),gn=c.createGain();s.buffer=buf;s.loop=!!loop;gn.gain.value=vol;s.connect(gn);gn.connect(c.destination);s.start();return s}
 function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}const c=ac();if(c){try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(e){}}}
 ['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,true));
-let curM=null;
+const SET={mus:2,sfx:2,rum:1,shk:1,fps:0};try{Object.assign(SET,JSON.parse(localStorage.getItem('balrog_set')||'{}'))}catch(e){}
+const saveSet=()=>{try{localStorage.setItem('balrog_set',JSON.stringify(SET))}catch(e){}},LVN=['vypnuto','nízká','střední','vysoká'],musVol=()=>[0,.25,.5,.8][SET.mus|0]||0,SFXV=()=>[0,.4,.8,1][SET.sfx|0]||0,musOff=()=>muted||musVol()<=0;
+let curM=null,fpsV=60;
 function wantMusic(){return state==='title'?'hudba_menu':(state==='play'||state==='clear')?(wave===BOSSW?'hudba_boss':'hudba'):null}
 function pickTrack(){const w=wantMusic();if(!w)return null;if(snd[w].ok)return w;if(w==='hudba_boss'&&snd.hudba.ok)return'hudba';return null}
 var paused=false,psel=0,pc=false;
 setInterval(()=>{if(paused)return;const use=pickTrack();
-if(use!==curM){if(curM){stopSrc();snd[curM].a.pause()}curM=use;if(use&&!snd[use].buf){const a=snd[use].a;a.currentTime=0;a.loop=true;a.volume=.5;if(!muted)a.play().catch(()=>{})}}
-else if(use&&!snd[use].buf){const a=snd[use].a;if(muted&&!a.paused)a.pause();else if(!muted&&a.paused)a.play().catch(()=>{})}
-if(use&&snd[use].buf){if(muted)stopSrc();else if(!mSrc)mSrc=playBuf(snd[use].buf,.5,true)}
-if(!use&&(state==='play'||state==='clear')&&!muted&&AC){const b=BASS[mstep%8];tone(b,.22,'triangle',.06);if(mstep%2)tone(ARP[(mstep>>1)%4]*(mstep%16>7?1.5:1),.18,'sine',.025);mstep++}},240);
+if(use!==curM){if(curM){stopSrc();snd[curM].a.pause()}curM=use;if(use&&!snd[use].buf){const a=snd[use].a;a.currentTime=0;a.loop=true;a.volume=musVol();if(!musOff())a.play().catch(()=>{})}}
+else if(use&&!snd[use].buf){const a=snd[use].a;a.volume=musVol();if(musOff()&&!a.paused)a.pause();else if(!musOff()&&a.paused)a.play().catch(()=>{})}
+if(use&&snd[use].buf){if(musOff())stopSrc();else if(!mSrc)mSrc=playBuf(snd[use].buf,musVol(),true)}
+if(!use&&(state==='play'||state==='clear')&&!musOff()&&AC){const b=BASS[mstep%8];tone(b,.22,'triangle',.06);if(mstep%2)tone(ARP[(mstep>>1)%4]*(mstep%16>7?1.5:1),.18,'sine',.025);mstep++}},240);
 function fitFS(){const on=document.body.classList.contains('fs'),r=document.documentElement.style;let nw=1200;if(on){const q=getComputedStyle(document.getElementById('safe')),f=k=>parseFloat(q[k])||0,sl=f('paddingLeft'),sr=f('paddingRight'),st=f('paddingTop'),sb=f('paddingBottom');r.setProperty('--sl',sl+'px');r.setProperty('--sr',sr+'px');r.setProperty('--st',st+'px');r.setProperty('--sb',sb+'px');const ar=Math.max(1.5,Math.min(2.2,(innerWidth-sl-sr)/Math.max(1,innerHeight-st-sb)));r.setProperty('--ar',ar);nw=Math.round(H*ar)}if(nw!==W){W=nw;cv.width=W;if(typeof balrog!=='undefined'&&balrog)balrog.x=Math.min(balrog.x,W-balrog.w);if(typeof g!=='undefined'&&g)g.x=Math.min(g.x,W-g.w)}}
 function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.classList.remove('fsios');fitFS()}
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-1850';let updPending='';
+const BUILD='20261203-1920';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -137,7 +139,7 @@ synth.win=synth.level;synth.arrow=()=>tone(700,.1,'triangle',.05,-450);synth.com
 // názvy souborů ve složce zvuky/ (přípona mp3, ogg, wav nebo m4a)
 const SFX_SOUBORY={fire:'plivani_ohne',dash:'skok',eat:'zabiti_skreta',troll:'zabiti_trolla',hit:'zraneni',boom:'zasah_gandalfa',shoot:'gandalf_strelba',level:'vlna_dokoncena',lose:'konec_hry',win:'vyhra',arrow:'skurut_strelba',comboUp:'combo_vyssi',comboLost:'combo_ztraceno'};
 const sfx={};
-Object.keys(SFX_SOUBORY).forEach(k=>{loadSnd(SFX_SOUBORY[k]);sfx[k]=()=>{const o=snd[SFX_SOUBORY[k]];if(o.ok){if(!muted){if(o.buf)playBuf(o.buf,.8);else{const c=o.a.cloneNode();c.volume=.8;c.play().catch(()=>{})}}}else synth[k]()}});
+Object.keys(SFX_SOUBORY).forEach(k=>{loadSnd(SFX_SOUBORY[k]);sfx[k]=()=>{const o=snd[SFX_SOUBORY[k]];if(o.ok){if(!muted&&SFXV()>0){if(o.buf)playBuf(o.buf,SFXV());else{const c=o.a.cloneNode();c.volume=SFXV();c.play().catch(()=>{})}}}else if(SFXV()>0)synth[k]()}});
 Object.keys(sfx).forEach(k=>{const f=sfx[k];sfx[k]=()=>{if(NET.host&&NET.joined&&NET.ev.length<90)NET.ev.push(['s',k]);f()}});
 loadSnd('hudba');loadSnd('hudba_boss');loadSnd('prolog');loadSnd('hudba_menu');
 // ---- videa (složka videa/) ----
@@ -365,19 +367,19 @@ ctx.restore()}
 function goTitle(){if(NET.on)netLeave();LOC.stage='';state='title';stateT=0;msel=0;boardOpen=helpOpen=setOpen=false}
 const MN=8,MBOX=i=>({x:W/2-230,y:212+i*60,w:460,h:50});
 let setOpen=false,setSel=0,helpPage=0,setMode=0;
-const SITEMS=[()=>'Zvuk: '+(muted?'vypnutý':'zapnutý'),()=>'Celá obrazovka: '+(document.body.classList.contains('fs')?'zapnutá':'vypnutá'),()=>'Zpět'],TWOITEMS=[()=>'Lokálně',()=>'Hostovat online',()=>'Připojit se kódem',()=>'Zpět'],PROFITEMS=[()=>acct?'Účet: '+acct.nick+' – změnit':'Přihlásit se',()=>acct&&acct.dokoncil?'Skin – 1 hráč: '+(skinPick==='premium'?'prémiový modrý':'klasický zlatý'):'Skin – 1 hráč: prémiový zamčený',()=>'Barva – více hráčů: '+['zlatá','modrá','zelená','červená'][mSkin],()=>'Zpět'],sItems=()=>setMode===2?PROFITEMS:setMode?TWOITEMS:SITEMS,SBOX=i=>({x:W/2-230,y:250+i*84,w:460,h:62});
+const OO=v=>v?'zapnuto':'vypnuto',SITEMS=[()=>'Zvuk celkově: '+(muted?'vypnutý':'zapnutý'),()=>'Hudba: '+LVN[SET.mus],()=>'Efekty: '+LVN[SET.sfx],()=>'Vibrace ovladače: '+OO(SET.rum),()=>'Otřesy obrazovky: '+OO(SET.shk),()=>'Zobrazit FPS: '+OO(SET.fps),()=>'Celá obrazovka: '+OO(document.body.classList.contains('fs')),()=>'Zpět'],TWOITEMS=[()=>'Lokálně',()=>'Hostovat online',()=>'Připojit se kódem',()=>'Zpět'],PROFITEMS=[()=>acct?'Účet: '+acct.nick+' – změnit':'Přihlásit se',()=>acct&&acct.dokoncil?'Skin – 1 hráč: '+(skinPick==='premium'?'prémiový modrý':'klasický zlatý'):'Skin – 1 hráč: prémiový zamčený',()=>'Barva – více hráčů: '+['zlatá','modrá','zelená','červená'][mSkin],()=>'Zpět'],sItems=()=>setMode===2?PROFITEMS:setMode?TWOITEMS:SITEMS,SBOX=i=>{const c=sItems().length>5;return{x:W/2-230,y:(c?215:250)+i*(c?62:84),w:460,h:c?52:62}};
 function twoAct(i){ac();setOpen=false;if(i===3)return;
 if(i===0){if(!acct)askNick(locOpen);else locOpen()}
 else if(i===1){if(!acct)askNick(netHost);else netHost()}
 else{if(!acct)askNick(askCode);else askCode()}}
 function profAct(i){ac();if(i===0){setOpen=false;askNick()}else if(i===1){if(acct&&acct.dokoncil){skinPick=skinPick==='premium'?'klasik':'premium';try{localStorage.setItem('balrog_skin',skinPick)}catch(e){}}}else if(i===2){mSkin=(mSkin+1)%4;try{localStorage.setItem('balrog_mskin',mSkin)}catch(e){}}else setOpen=false}
-function setAct(i){if(setMode===1){twoAct(i);return}if(setMode===2){profAct(i);return}ac();if(i===0){setMute(!muted);if(vid)vid.muted=muted}else if(i===1)toggleFS();else setOpen=false}
+function setAct(i){if(setMode===1){twoAct(i);return}if(setMode===2){profAct(i);return}ac();if(i===0){setMute(!muted);if(vid)vid.muted=muted}else if(i===1){SET.mus=(SET.mus+1)%4;stopSrc();saveSet()}else if(i===2){SET.sfx=(SET.sfx+1)%4;saveSet();sfx.eat()}else if(i===3){SET.rum=SET.rum?0:1;saveSet();if(SET.rum)rumble(300)}else if(i===4){SET.shk=SET.shk?0:1;saveSet()}else if(i===5){SET.fps=SET.fps?0:1;saveSet()}else if(i===6)toggleFS();else setOpen=false}
 function setHit(e){const[x,y]=cpos(e);for(let i=0;i<sItems().length;i++){const b=SBOX(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i}return-1}
 function drawSet(){if(!setOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,1)';ctx.fillRect(0,0,W,H);txt(setMode===2?'Profil':setMode?'Více hráčů':'Nastavení',W/2,150,60,'#ff9a2e',0,1);if(setMode===1)txt('max 4 hráči',W/2,198,26,'#ffd9a0');
 sItems().forEach((f,i)=>{const b=SBOX(i),s=i===setSel;ctx.fillStyle=s?'rgba(255,138,32,.92)':'rgba(40,24,14,.9)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=s?'#ffd23a':'#8a5a2a';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);txt(f(),W/2,b.y+b.h/2+10,28,s?'#1a0d05':'#ffd9a0')});
 txt(touch?'Ťukni na volbu':'↑↓ + Enter  ·  Esc – zpět',W/2,H-70,22,'#bbb');ctx.restore()}
-function menuItems(){return['Hrát','Více hráčů','Obchod','Žebříček','Nápověda','Příběh',acct?'Profil: '+acct.nick:'Profil','Nastavení']}
-function menuAct(i){ac();if(i===0){if(!acct)askNick(()=>startGame(false));else startGame(false)}else if(i===1){setOpen=true;setMode=1;setSel=0}else if(i===2){shopOpen=true;ssel=0;shopMsg=''}else if(i===3)openBoard();else if(i===4){helpOpen=true;helpPage=0}else if(i===5){try{const w=window.open('pribeh.html','_blank');if(!w)location.href='pribeh.html'}catch(e){location.href='pribeh.html'}}else if(i===6){setOpen=true;setMode=2;setSel=0}else{setOpen=true;setMode=0;setSel=0}}
+function menuItems(){return['Hrát','Více hráčů','Obchod','Žebříček','Profil','Příběh','Nápověda','Nastavení']}
+function menuAct(i){ac();if(i===0){if(!acct)askNick(()=>startGame(false));else startGame(false)}else if(i===1){setOpen=true;setMode=1;setSel=0}else if(i===2){shopOpen=true;ssel=0;shopMsg=''}else if(i===3)openBoard();else if(i===4){setOpen=true;setMode=2;setSel=0}else if(i===5){try{const w=window.open('pribeh.html','_blank');if(!w)location.href='pribeh.html'}catch(e){location.href='pribeh.html'}}else if(i===6){helpOpen=true;helpPage=0}else{setOpen=true;setMode=0;setSel=0}}
 function cpos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
 function menuHit(e){const[x,y]=cpos(e);for(let i=0;i<MN;i++){const b=MBOX(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i}return-1}
 function drawMenu(){ctx.save();ctx.fillStyle='rgba(8,4,2,.6)';ctx.fillRect(0,0,W,H);txt('Balrog',W/2,130,84,'#ff9a2e',0,1);
@@ -424,7 +426,7 @@ else{if(state==='play'&&!(coop&&!NET.on)){if(pr('tri'))doShrink();if(pr('sq'))do
 padOld=now;padOld.sel=b(8);
 padHeldFire=now.fire&&state==='play'}
 let padHeldFire=false;
-function rumble(ms){try{const a=padRef&&padRef.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{startDelay:0,duration:Math.min(4500,ms),weakMagnitude:.25,strongMagnitude:.12}).catch(()=>{})}catch(e){}}
+function rumble(ms){if(!SET.rum)return;try{const a=padRef&&padRef.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{startDelay:0,duration:Math.min(4500,ms),weakMagnitude:.25,strongMagnitude:.12}).catch(()=>{})}catch(e){}}
 window.addEventListener('blur',()=>{keys={};fireHeld=false});
 function grab(){if(nickOpen)return;try{window.focus();cv.focus({preventScroll:true})}catch(x){}}
 document.addEventListener('pointerdown',grab,true);document.addEventListener('mousedown',grab,true);grab();
@@ -696,7 +698,7 @@ function drawPops(){pops.forEach(q=>{ctx.globalAlpha=Math.min(1,q.t/30);txt(q.s,
 function drawFx(){ctx.globalCompositeOperation='lighter';parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l/p.m)*(p.a||1);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s*(p.gr?.1+.9*(1-p.l/p.m):.4+p.l/p.m*.6),0,6.28);ctx.fill()});
 eachP(()=>{if(flame&&state==='play'&&balrog){const[ox,oy]=flameOrigin();ctx.save();ctx.translate(ox,oy);ctx.rotate(flame.ang);const gr=ctx.createLinearGradient(0,0,FL,0);const cn=skin().pal.cn;gr.addColorStop(0,cn[0]);gr.addColorStop(1,cn[1]);ctx.globalAlpha=Math.min(1,(flame.dur-flame.t)/20,flame.t/6+.3);ctx.fillStyle=gr;ctx.beginPath();const k0=12*balrog.w/300;ctx.moveTo(0,-k0);ctx.lineTo(FL,-95*scl());ctx.lineTo(FL,95*scl());ctx.lineTo(0,k0);ctx.closePath();ctx.fill();ctx.restore()}});
 ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
-function draw(){ctx.save();if(shake>0)ctx.translate(rnd(-shake,shake)*.5,rnd(-shake,shake)*.5);
+function draw(){ctx.save();if(shake>0&&SET.shk)ctx.translate(rnd(-shake,shake)*.5,rnd(-shake,shake)*.5);
 di(img.background,0,(H-W*2/3)/2,W,W*2/3);
 ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W/2,H+40,50,W/2,H+40,760);lg.addColorStop(0,'rgba(255,110,30,'+(.14+Math.sin(animT*.03)*.05)+')');lg.addColorStop(1,'rgba(255,110,30,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore();
 if(!(state!=='title'&&balrog))drawFx();
@@ -733,6 +735,6 @@ txt('Rekord: '+Math.max(best,score),W-130,34,22,'#bbb','right');const boss=wave=
 const bw=260,bx=W/2-bw/2;ctx.fillStyle='#0008';ctx.fillRect(bx,30,bw,12);ctx.fillStyle=boss?'#8cf':'#ff7a00';ctx.fillRect(bx,30,bw*(boss&&g?g.hp/g.max:Math.min(1,kills/t)),12);
 if(!touch)drawBars()}
 let last=performance.now(),inPlayCls=false;
-function loop(now){const dt=Math.min(2.5,(now-last)/16.667);last=now;pollPad();locPoll();if(boardPending&&(state==='over'||state==='win')){boardPending=false;boardOpen=true}const ip=state==='play'||paused;if(ip!==inPlayCls){inPlayCls=ip;document.body.classList.toggle('inplay',ip)}if(NET.on&&!NET.host)guestStep(dt);else if(paused){}else if(hitStop>0)hitStop-=dt;else{animT+=dt;update(dt);stepDying(dt)}if(NET.on)netTick(dt);draw();drawMenuBtn();drawPause();drawBoard();drawShop();drawSet();drawNet();drawLoc();requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(2.5,(now-last)/16.667);last=now;pollPad();locPoll();if(boardPending&&(state==='over'||state==='win')){boardPending=false;boardOpen=true}const ip=state==='play'||paused;if(ip!==inPlayCls){inPlayCls=ip;document.body.classList.toggle('inplay',ip)}if(NET.on&&!NET.host)guestStep(dt);else if(paused){}else if(hitStop>0)hitStop-=dt;else{animT+=dt;update(dt);stepDying(dt)}if(NET.on)netTick(dt);draw();drawMenuBtn();drawPause();drawBoard();drawShop();drawSet();drawNet();drawLoc();if(SET.fps){fpsV+=(60/Math.max(.2,dt)-fpsV)*.05;ctx.save();ctx.font='16px monospace';ctx.fillStyle='#8f8';ctx.textAlign='right';ctx.fillText(Math.round(fpsV)+' FPS',W-10,H-8);ctx.restore()}requestAnimationFrame(loop)}
 if(STANDALONE)setFS(true);
 </script></body></html>
