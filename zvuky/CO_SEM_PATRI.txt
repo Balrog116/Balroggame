@@ -26,3 +26,6 @@ EFEKTY
   vyhra.mp3 ............ výhra nad Gandalfem
 
 Tip: efekty dej krátké (do 1–2 s), skřeti se zabíjejí často.
+
+
+hudba_menu.mp3 – klidná hudba v hlavním menu (volitelná)
