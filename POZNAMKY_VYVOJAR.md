@@ -159,3 +159,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ### Khazad-dûm – souboj s trpaslíky (v2)
 - Chůze jen po cestách: polygony `EXP` (souřadnice v obrázku 1672×941) se rastrují do masky 418×235 (`exMask`), `exWalk(x,y)`. Klávesa G v mapě zobrazí zelené hranice cest a červené spawn body (`EXS`: schody vlevo, schody vpravo, most vlevo, brána dole, horní mosty).
 - Trpaslíci (`obrazky/trpaslik.png`, výška 115·k) chodí po cestách k Balrogovi (BFS pole `exFlow`), útočí na blízko, perspektiva `exK(y)`. Balrog: Mezerník oheň (míří na nejbližšího), E bič (kruh), Q zmenšení, Shift skok (přeletí propast a dopadne na nejbližší cestu). 5 životů, Enter = znovu po smrti.
+
+## Khazad-dûm v3 – nová mapa (khazad2.jpg)
+- Cesty se už nekreslí jako polygony, ale jako **silnice**: pole `EXR` = polyline bodů `[x,y,šířka]` v souřadnicích obrázku 1672×941; kreslí se kruhy v bodech + čtyřúhelníky mezi nimi (zaoblené, bez rohů, kde by se Balrog zasekl). `EXBL` = neprůchozí elipsy (krystal mithrilu). `EXS` = 9 spawnů trpaslíků (konce tunelů).
+- Úprava: změň čísla v `EXR`/`EXS` (klávesa G ve hře ukáže hranice). Zdroj + generátor schématu: build/roads2.py, build/schema2.py.
