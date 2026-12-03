@@ -228,3 +228,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Pauza v Khazad-dûmu
 - Esc / P / Start na ovladači pozastaví hru (stejná obrazovka „Pozastaveno" jako v Morii: pokračovat, zvuk, celá obrazovka, „Zpět na mapu" s potvrzením). Po smrti nebo výhře Esc vede rovnou na mapu. Hra se i sama pozastaví po přepnutí na jinou záložku.
 - Pozor: v Khazad-dûmu je `state==='title'`, proto menu klávesy v `keydown` mají podmínku `!EX.on`.
+
+## Morie: spawnování skřetů
+- `pickSide()` nepustí skřeta z protější strany, než uplyne 3 s od posledního spawnu na druhé straně (L×R, T×B; `spawnClk`/`spawnLog`). Víc skřetů v jednom spawnu jde vždy ze stejné strany.
+- `edgeU()`: pozice podél okraje je v 80 % případů v prostředních 50 % (od 1/4 do 3/4), jinak kdekoli 6–94 %, takže rohy jsou vzácné. Obojí lze ladit konstantami `3000` a `.8`.
