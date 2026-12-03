@@ -210,3 +210,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## Bič v Khazad-dûmu – dlouhý švih
 - Bič trvá `EXWT`=99 snímků (délka zvuku `bic.mp3`, ~1,65 s); během švihu zabije nejbližšího trpaslíka hned a pak znovu každých 25 snímků (~0,4 s) – pořád jen jednoho najednou. Durin dostane zásah jen jednou za švih. Cooldown 2 s začíná až po konci švihu (`EXWC`), každé vylepšení biče ho zkrátí o 0,2 s (min. 1 s).
+
+## Khazad-dûm v9 – sekery, těžba u zdi, vlny 1–5 naráz, zoom
+- **Zoom:** `EXZ=.7` – svět se kreslí zmenšený (`VW=W/EXZ`, `VH=H/EXZ` = výřez kamery ve světových px); HUD je mimo zoom. Postavy ve světě zvětšeny: trpaslík 340, Durin 640, Balrog 600 (ve světových px × k). Úměrně zvětšeny dosahy (oheň ×1,4, bič ×1,4, zásah trpaslíka, rány Durina).
+- **Útok trpaslíků:** místo červeného kolečka se kreslí červená sekera (`exAxe`/`exAxes`) mířící od trpaslíka k Balrogovi; úder = červený oblouk. Směr se zamkne ~0,3 s před úderem (`d.ga`, `d.aa`) → dá se uhnout; zásah jen když je Balrog v dosahu a v kuželu ±63° od sekery (nebo těsně u trpaslíka).
+- **Těžba:** trpaslík těží, jen když stojí na dlaždici hned vedle vnitřní uzavřené stěny (nepruchozí oblast se středem v `EXC`, hledaná záplavou v `exFlowM`). Při těžbě se kreslí sekera mířící do ložiska.
+- **Vlny 1–5:** všichni trpaslíci se objeví hned na začátku vlny (`EX.left` se vyprázdní při přechodu do `run`), pohybují se rychlostí ×0,5; pořád platí, že po zahlédnutí Balroga míří na něj.
