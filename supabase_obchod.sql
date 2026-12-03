@@ -21,6 +21,7 @@ begin
   elsif p_id = 'zivot'    then mx := 3; base := 3000;
   elsif p_id = 'dosah'    then mx := 5; base := 2000;
   elsif p_id = 'mensi'    then mx := 5; base := 2500;
+  elsif p_id = 'bic'      then mx := 3; base := 4000;
   else return json_build_object('ok', false, 'chyba', 'neznama');
   end if;
 
