@@ -152,3 +152,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## Mapa
 - Menu → Mapa: `obrazky/mapa.jpg` (Středozem 1920×1080), lokace dungeonů v poli `MAPLOC` (x, y jako podíl šířky/výšky obrázku). Zatím: Khazad-dûm (Moria) pod Mlžnými horami.
+
+## Khazad-dûm – velká mapa s perspektivou (zkušební verze)
+- Mapa → klik na značku Khazad-dûm (nebo Enter) → `exOpen()`. Svět 4600×2588 (cca 10× plocha obrazovky) z `obrazky/khazad.jpg`, kamera plynule sleduje Balroga, měřítko postav podle výšky na mapě (`exK(y)`: nahoře ~16 %, dole 100 %), skok Shift/Mezerník, vzadu pobíhají zástupní skřeti. Zatím volný pohyb po celé mapě; další krok: maska cest (kam se dá chodit) a přelétávání mezi cestami.
