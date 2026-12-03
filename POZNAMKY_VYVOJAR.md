@@ -184,3 +184,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Khazad-dûm v7 – animace a útok trpaslíků
 - Stavy trpaslíka `d.st`: walk (kolébání), mine (zvednutí–úder–zpět, synchronní jiskry/úlomky mithrilu každých 30 framů), alert (žluté „!“ a poskok 24 framů po spatření Balroga), wind (60 framů nápřah, červené blikání, červený „!“ a kruh na zemi = dosah), strike (úder, 10 framů).
 - Zásah proběhne až na konci nápřahu (1 s) a jen pokud je Balrog v dosahu `R=95·k+25+40·k_balroga·exSc()` a neskáče (`EX.dT`). Uhnout = odejít z kruhu nebo skok; nebo trpaslíka zabít dřív (mrtvý neudeří). Po úderu cooldown 70 framů.
+
+## Pozadí a zvuk biče
+- `obrazky/pozadi_vlny.jpg` = pozadí vln 1–10, `obrazky/pozadi_gandalf.jpg` = pozadí vlny 11 (Gandalf; ztmaveno o 25 %, ořez na 16:9 z 3:2 s posunem dolů). Vybírá `drawBg()` (fallback `pozadi.png`). Podpis autora je ve spodním rohu obrázku s Gandalfem.
+- `zvuky/bic.mp3` = zvuk biče (`SFX_SOUBORY.whip`, `sfx.whip()`); použit v hlavní hře i v Khazad-dûmu, bez souboru se přehraje syntetický zvuk.
