@@ -287,3 +287,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Balrog vepředu větší: exBF(y)=1+0.3·clamp((y/EXH−0.3)/0.7) (jen Balrog + ústa), vzadu beze změny.
 - Bič v Khazad: jedno použití zabije až 10 nejbližších trpaslíků v dosahu (EX.whN), štítonoš otočený k Balrogovi dál blokuje a ruší combo. Každé zabití bičem zkrátí zbývající dobíjení ohně o 8 % (max. na 0).
 - Dosah ohně v Khazad: násobek 1.6 → 1.25.
+
+## v11.6 (20261205-0630)
+- Bez hlášky o zkrácení dobíjení ohně (efekt zůstal tichý).
+- Dosah biče ×1.7 → ×2.1 (i kroužek animace).
+- Dosah ohně ×1.25 → ×1.125. Animace ohně: částice letí přesně na vzdálenost FR (rychlost = FR/životnost), užší rozptyl jako zásahový kužel, větší a nemizí tak rychle → viditelný plamen = dosah zásahu.
