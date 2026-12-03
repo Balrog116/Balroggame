@@ -163,3 +163,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Khazad-dûm v3 – nová mapa (khazad2.jpg)
 - Cesty se už nekreslí jako polygony, ale jako **silnice**: pole `EXR` = polyline bodů `[x,y,šířka]` v souřadnicích obrázku 1672×941; kreslí se kruhy v bodech + čtyřúhelníky mezi nimi (zaoblené, bez rohů, kde by se Balrog zasekl). `EXBL` = neprůchozí elipsy (krystal mithrilu). `EXS` = 9 spawnů trpaslíků (konce tunelů).
 - Úprava: změň čísla v `EXR`/`EXS` (klávesa G ve hře ukáže hranice). Zdroj + generátor schématu: build/roads2.py, build/schema2.py.
+
+## Khazad-dûm v4 – cesty podle ručně namalované masky
+- Uživatel přemaloval schéma (zelená = cesty, červené čáry/křížek = zákaz). Skript build/mask_from_paint.py z obrázku vytáhne zelenou, odřízne slepé výběžky za červenými čarami, zaoblí hrany (gauss + opening) a uloží jako RLE řetězec `EXMS` (418×235 buněk) přímo do index.html. `EXS` = 10 spawnů. `EXR/EXBL` zrušeny.
+- Další úprava: znovu namalovat schéma a spustit skript, nebo upravit `EXMS`.
