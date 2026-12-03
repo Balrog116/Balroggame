@@ -37,7 +37,7 @@ Prolog (po prvním ťuknutí/klávese, jen jednou za spuštění aplikace) → m
 - Oheň (mezerník / A / 🔥): ~2 s kužel, `FCD` dobití (základ 480 snímků), `FL` délka (základ 330 px).
 - Skok (Shift / B / dvojité ťuknutí): `dashT=7`, cooldown `DCDV()` = 70 snímků, nezranitelný.
 - Zmenšení (Q / △ / 🤏): 3 s (`SHR_T=180`), `300*(1-.1*stupeň)` px, pak 10 s pauza.
-- Bič (E / □ / ➰): 2 s (`WHIP_T=120`), pauza `whipCDV()` = 12 s, každý stupeň od 2. ji zkrátí o 2 s. Dosah `whipR()` = vzdálenost nejvzdálenějšího neprůhledného pixelu `obrazky/balrog.png` od středu (při velikosti 300 px ≈ 197 px; počítá se za běhu z alfa kanálu, záložní hodnota 202 na `file://`) a škáluje se s velikostí Balroga. Měří se od středu nepřítele, pořád je to víc než hitbox (~87 px), takže bič nesebere život. Ničí vše v dosahu, Gandalfa zraní o 1.
+- Bič (E / □ / ➰): 2 s (`WHIP_T=120`), pauza `whipCDV()` = 12 s, každý stupeň od 2. ji zkrátí o 2 s. Dosah `WHIP_R` = 150 px od středu Balroga (škáluje se s velikostí Balroga). Nepřítel padne, jakmile se jeho **první neprůhledný pixel** dotkne dosahu (`whipTouch`: maska 40×40 z alfa kanálu obrázku nepřítele, odzrcadlená podle směru; na `file://` kde nejde číst pixely se použije obdélník). Pořád sahá dál než hitbox (~87 px), takže bič nesebere život. Gandalfa zraní o 1.
 - Všechny tři schopnosti jsou zamčené, dokud je hráč nekoupí (stupeň ≥ 1).
 
 ## 3. Účty, tokeny, obchod
@@ -53,10 +53,10 @@ Prolog (po prvním ťuknutí/klávese, jen jednou za spuštění aplikace) → m
 | `ohen` | Dobití ohně −8 % | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
 | `dosah` | Dosah ohně +10 % | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
 | `dash` | Skok (odemčení; další −10 % cooldown) | 5 | 500 / 1500 / 2500 / 3500 / 5000 |
-| `mensi` | Zmenšení | 5 | 500 / 2200 / 3000 / 4000 / 5000 |
+| `mensi` | Zmenšení (nejsilnější, proto drahé) | 5 | 500 / 4000 / 15000 / 60000 / 250000 |
 | `bic` | Bič | 3 | 500 / 3000 / 5000 |
 
-- Extra životy: při startu hry klient zavolá `zacit_hru`, která `zivot` v databázi vynuluje (a započítá hru) (záměrně, aby peníze stále „žraly“).
+- Extra životy: při startu hry klient zavolá `zacit_hru`, která `zivot` v databázi vynuluje (záměrně, aby peníze stále „žraly“).
 - Žebříček: top 10 podle skóre, jeden řádek na nick; sloupce Skóre, Vlna, Zabití (skřet 1 + troll 3 + skurut 5, Gandalf se nepočítá; součet se skládá až při zobrazení ze tří uložených počtů), Dokončil ANO/NE. Starší záznamy mají u zabití „–“.
 
 ## 4. Supabase
@@ -65,13 +65,13 @@ Projekt `uwgeroezmjgmvwkcynej` (region eu-west-1, „Balrog116's Project“). Cl
 
 **Tabulky** (obě mají zapnuté RLS)
 - `skore` – `id`, `nick`, `skore`, `dokonceno`, `vlna`, `zabito_skret`, `zabito_troll`, `zabito_skurut`, `created_at`. Anonymní uživatel smí jen **číst**; zapisuje se jen přes funkci.
-- `hraci` – `nick` (PK, unikátní i bez ohledu na velikost písmen), `pin_hash` (bcrypt, `pgcrypto` ve schématu `extensions`), `tokeny`, `vylepseni` (jsonb), `skin`, `her` (počet spuštěných her; zatím jen zapisovaný, ve hře se nezobrazuje), `vytvoreno`. Pro anonymního uživatele zamčená úplně.
+- `hraci` – `nick` (PK, unikátní i bez ohledu na velikost písmen), `pin_hash` (bcrypt, `pgcrypto` ve schématu `extensions`), `tokeny`, `vylepseni` (jsonb), `skin`, `her` (počet her se skóre nad 100; zatím jen zapisovaný, ve hře se nezobrazuje), `vytvoreno`. Pro anonymního uživatele zamčená úplně.
 
 **Funkce** (security definer, `execute` jen pro `anon`, ověřují nick + PIN)
 - `prihlas(p_nick, p_pin)` – přihlásí nebo vytvoří účet, vrací tokeny a vylepšení.
-- `ulozit_skore(p_nick, p_pin, p_skore, p_dokonceno, p_vlna, p_skret, p_troll, p_skurut)` – uloží záznam a přičte tokeny.
+- `ulozit_skore(p_nick, p_pin, p_skore, p_dokonceno, p_vlna, p_skret, p_troll, p_skurut)` – uloží záznam, přičte tokeny a **zvýší `her`, jen když je skóre nad 100** (hry do 100 bodů se jako hry nepočítají).
 - `koupit(p_nick, p_pin, p_id)` – kontroluje cenu, maximum a tokeny.
-- `zacit_hru(p_nick, p_pin)` – volá se při každém startu hry přihlášeného hráče: zvýší `her` a vynuluje extra životy. (`her` bylo při zavedení dopočítáno ze záznamů ve `skore`.)
+- `zacit_hru(p_nick, p_pin)` – volá se při startu hry, jen když má hráč koupené extra životy; vynuluje je.
 
 Bezpečnostní lint hlásí „anon může spouštět security definer funkce“ a „hraci má RLS bez policy“ – obojí je záměr (bez přihlášení přes Supabase Auth se ověřuje PINem uvnitř funkcí).
 
