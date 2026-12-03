@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balrog – příběh a plán hry</title>
+<style>
+:root{--bg:#0b0604;--card:#1a0f08;--line:#5a3a1c;--fire:#ff9a2e;--gold:#ffd23a;--text:#f1e2c8;--dim:#b9a58a}
+html{background:#0b0604}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#3a1608 0%,var(--bg) 60%) fixed;color:var(--text);font:18px/1.65 Georgia,'Times New Roman',serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 80px}
+h1{font-size:clamp(34px,7vw,58px);color:var(--fire);text-align:center;margin:.2em 0 0;letter-spacing:.02em;text-shadow:0 0 24px #ff6a0066}
+.sub{text-align:center;color:var(--dim);margin:0 0 26px;font-style:italic}
+h2{color:var(--gold);font-size:28px;margin:46px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+h3{color:var(--fire);font-size:22px;margin:0 0 6px}
+p{margin:.5em 0}
+.play{display:block;width:max-content;margin:18px auto 0;padding:12px 28px;border:2px solid var(--gold);border-radius:6px;color:var(--gold);text-decoration:none;font-size:20px}
+.play:hover{background:#ff9a2e22}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:14px 0}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;margin-left:8px;vertical-align:middle;font-family:system-ui,sans-serif;letter-spacing:.03em}
+.done{background:#1d4a24;color:#aef5b4}.soon{background:#5a3d0b;color:#ffd98a}.later{background:#2a2a45;color:#b9c0ff}
+ul{margin:.4em 0;padding-left:1.2em}
+li{margin:.25em 0}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#2a160a;color:var(--gold)}
+.path{border-left:3px solid var(--fire);margin:0 0 0 10px;padding-left:18px}
+.path .card{position:relative}
+.path .card::before{content:'';position:absolute;left:-28px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--fire);box-shadow:0 0 10px var(--fire)}
+.note{color:var(--dim);font-size:16px}
+footer{margin-top:50px;text-align:center;color:var(--dim);font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>BALROG</h1>
+<p class="sub">Durinova zhouba – příběh a plán hry</p>
+<p style="text-align:center">Fanouškovská hra z prostředí Středozemě. Tady se dozvíš, co už hra umí, jak půjdou levely po sobě a kam se bude příběh dál ubírat. Všechno níže označené jako <span class="tag soon">brzy</span> nebo <span class="tag later">později</span> se ještě staví a může se změnit.</p>
+<a class="play" href="index.html">▶ Hrát</a>
+
+<h2>Příběh v kostce</h2>
+<div class="card">
+<p>Hluboko pod horami, hlouběji než kdy dosáhl pick a krumpáč, spí něco, co nemělo být nikdy vzbuzeno. Trpaslíci z Khazad-dûmu se za mithrilem dostali příliš hluboko – a probudili ho. Stín a plamen. <b>Balrog</b>.</p>
+<p>Hra začíná ve chvíli, kdy se z hlubin vynořuje a tma kolem něj ožívá skřety, trolly a lučištníky. Na konci čeká na mostě šedý čaroděj s holí. Ale tam příběh nekončí – a hlavně se nemusí skončit tak, jak ho znáš z knih.</p>
+</div>
+
+<h2>Co už můžeš hrát <span class="tag done">hotovo</span></h2>
+<div class="card">
+<ul>
+<li><b>Moria:</b> deset vln skřetů, trollů a skurutů a souboj s Gandalfem (vlna 11) s úvodním prologem a videi.</li>
+<li><b>Účet s nickem a PINem</b> a žebříček (skóre, vlna, počet zabitých, zda jsi hru dokončil).</li>
+<li><b>Tokeny:</b> skóre z každé hry se ti přičte jako měna.</li>
+<li><b>Obchod:</b> vylepšení (rychlost, oheň, dosah), schopnosti (skok, zmenšení, prasknutí bičem) a jednorázové extra životy.</li>
+<li><b>Ovládání:</b> klávesnice, ovladač (Xbox / PlayStation) i dotyk na telefonu, instalace na plochu jako aplikace.</li>
+</ul>
+</div>
+
+<h2>Cesta hrou – jak půjdou levely po sobě</h2>
+<p>Hra se bude hrát jako řada kapitol. Každý level má vlastní pozadí, nepřátele a po dokončení se skóre změní na tokeny, za které si vylepšuješ Balroga. Nižší levely můžeš opakovat a farmit tokeny, než se pustíš do dalšího.</p>
+
+<div class="path">
+
+<div class="card">
+<h3>Kapitola 0 – Probuzení <span class="tag later">později</span></h3>
+<p><i>Předehra.</i> Zahraješ si, jak to celé začalo. Trpaslíci kopou dál a dál, až narazí na to, co nikdo nechtěl najít. Nepřátelé jsou drobní trpaslíci a na konci stojí jejich král <b>Durin VI</b> – poslední, kdo stojí mezi probuzeným Balrogem a svobodou.</p>
+</div>
+
+<div class="card">
+<h3>Kapitola 1 – Moria <span class="tag soon">brzy</span></h3>
+<p>To, co hraješ dnes, se rozdělí na tři levely:</p>
+<ul>
+<li><b>Level 1 – Vlny 1–5:</b> první hlubiny, skřeti, první trollové a od páté vlny skuruti.</li>
+<li><b>Level 2 – Vlny 6–10:</b> temnější sály, víc nepřátel a tvrdší trollové.</li>
+<li><b>Level 3 – Gandalf:</b> souboj na mostě v Khazad-dûmu.</li>
+</ul>
+<p class="note">Zatím se ještě rozhoduje, co se stane, když level nedokončíš: buď přijdeš jen o tokeny z té hry (to je ve hře favorit), nebo o všechna vylepšení.</p>
+</div>
+
+<div class="card">
+<h3>Kapitola 2 – Jiná historie <span class="tag later">později</span></h3>
+<p>Co kdyby Balrog šedého čaroděje porazil? Ve vlastní větvi příběhu se tak stane. Balrog vyleze z hor a začne pronásledovat Společenstvo. Cesta ho zavede až do <b>Fangornu</b>, kde proti němu nestojí meče, ale <b>enti</b> – obři ze dřeva, kteří ale mají jednu slabinu…</p>
+</div>
+
+<div class="card">
+<h3>Kapitola 3 – Prsten <span class="tag later">později</span></h3>
+<p>Balrog se zmocní Prstenu. Dá ti obrovskou sílu, ale má svou cenu. Bude to mocné vylepšení, které si budeš muset pečlivě vybírat, kdy použít.</p>
+</div>
+
+<div class="card">
+<h3>Kapitola 4 – Mapa Středozemě <span class="tag later">později</span></h3>
+<p>Na mapě si zvolíš cestu:</p>
+<ul>
+<li><b>Odbočka k Šmakovi:</b> těžký volitelný boss. Drak je odolný vůči ohni, takže budeš muset zapojit jiné schopnosti. Odměnou je poklad.</li>
+<li><b>Cesta do Mordoru:</b> <b>Černokněžný král</b> (útočí ze vzduchu), <b>Pavoučice Šelob</b> (její pavučiny hoří) a nakonec sám <b>Sauron</b>.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Konec <span class="tag later">později</span></h3>
+<p>Pokud porazíš Saurona, staneš se <b>pánem Středozemě</b>. Hra bude mít dva konce – ten druhý si necháváme jako tajemství.</p>
+</div>
+
+</div>
+
+<h2>Nepřátelé a jejich slabiny <span class="tag later">plán</span></h2>
+<p>Každý nový nepřítel bude chtít trochu jiný přístup než „prostě chrlit oheň“.</p>
+<table>
+<tr><th>Nepřítel</th><th>Kde</th><th>Slabina / zvláštnost</th></tr>
+<tr><td>Skřet, troll, skurut</td><td>Moria (hotovo)</td><td>Skřet padne dotykem, troll ohněm nebo bičem, skurut střílí šípy zpoza okraje.</td></tr>
+<tr><td>Strážce ve vodě</td><td>Moria</td><td>Připravuje se.</td></tr>
+<tr><td>Jeskynní troll</td><td>Moria</td><td>Tvrdší než obyčejný troll.</td></tr>
+<tr><td>Vargové</td><td>Pronásledování Společenstva</td><td>Slabinu ještě ladíme.</td></tr>
+<tr><td>Enti</td><td>Fangorn</td><td>Hoří.</td></tr>
+<tr><td>Pavoučice Šelob</td><td>Mordor</td><td>Její pavučiny hoří.</td></tr>
+<tr><td>Šmak</td><td>Odbočka</td><td>Odolný vůči ohni – potřebuješ jiné schopnosti.</td></tr>
+<tr><td>Černokněžný král a Nazgûlové</td><td>Mordor</td><td>Útočí ze vzduchu.</td></tr>
+<tr><td>Sauron</td><td>Mordor</td><td>Poslední boss.</td></tr>
+<tr><td>Tom Bombadil</td><td>Tajný level</td><td>Co přesně na něj platí, se dozvíš, až ho najdeš.</td></tr>
+</table>
+
+<h2>Režimy</h2>
+<div class="card">
+<h3>Hra dvou hráčů na jednom zařízení <span class="tag soon">brzy</span></h3>
+<ul>
+<li>Každý hráč má jiného Balroga (vlastní vzhled) a vlastní skóre a životy.</li>
+<li>Padlého kamaráda oživíš tím, že chvíli stojíš na jeho hrobě – za to dostane jeden život.</li>
+<li>Když do sebe vrazíte, přijdete oba o život.</li>
+<li>Ovládání: jeden na WASD + mezerník + Shift, druhý na šipkách + Enter + pravý Shift, nebo dva ovladače, nebo ovladač a klávesnice.</li>
+</ul>
+</div>
+<div class="card">
+<h3>Online hra dvou na dvou telefonech <span class="tag later">později</span></h3>
+<p>Dva hráči se připojí do jedné hry každý na svém telefonu (přes kód místnosti). To je poslední věc, kterou přidáme.</p>
+</div>
+
+<h2>Menu a hudba</h2>
+<div class="card">
+<p>Hlavní menu dostane klidnou, oddechovou hudbu. Postupně přibudou i nová pozadí pro každý level a další vzhledy Balroga.</p>
+</div>
+
+<h2>Tajemství, která se teprve odhalí</h2>
+<ul>
+<li>Jak se Balrog jmenoval, než se z něj stala „Durinova zhouba“?</li>
+<li>Kdo nebo co je „Odula“? Jméno už padlo, ale zatím ho teprve vymýšlíme.</li>
+<li>Co si ukrývá Tom Bombadil?</li>
+<li>A jaký je ten druhý konec?</li>
+</ul>
+
+<footer>
+Balrog – Durinova zhouba · hra Patrika Hona · fanouškovský projekt, není oficiálním dílem.<br>
+<a href="index.html" style="color:var(--gold)">Zpět do hry</a>
+</footer>
+</main>
+</body>
+</html>

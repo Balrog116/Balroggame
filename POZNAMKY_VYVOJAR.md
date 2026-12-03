@@ -1,0 +1,102 @@
+# Balrog – poznámky pro vývojáře
+
+Stav k 3. 12. 2026. Hra: **Balrog – Durinova zhouba** (autor Patrik Hon). Interní poznámky, žádná tajemství (klíč Supabase `sb_publishable_…` je veřejný a je i v `index.html`).
+
+## 1. Kde co je
+
+| Co | Kde |
+|---|---|
+| Hra (celý kód) | `index.html` – jeden soubor, canvas + JS, ~67 kB |
+| Hostování | GitHub Pages: https://balrog116.github.io/Balroggame/ |
+| Repozitář | `Balrog116/Balroggame`, větev `main` (Claude pushuje rovnou do `main`, bez pull requestů) |
+| PWA | `manifest.webmanifest`, `ikona-192.png`, `ikona-512.png`, apple meta tagy v `index.html` |
+| Obrázky | `obrazky/` (balrog, gandalf, skret, skurut, troll, vybuch, pozadi, nazev) |
+| Videa | `videa/` (uvod, boss, vyhra, youshallnotpass – mp4, H.264) |
+| Zvuky | `zvuky/` (hudba, hudba_boss, plivani_ohne, prolog, …; seznam názvů v `zvuky/CO_SEM_PATRI.txt`; menu hudba = `hudba_menu.mp3`, zatím chybí) |
+| SQL | `supabase_ucty.sql`, `supabase_obchod.sql`, `supabase_vlna.sql`, `supabase_zabiti.sql` |
+| Příběh pro hráče | `pribeh.html` (veřejná stránka) |
+| Starý návod | `NAVOD.txt` – **zastaralý** (skok je už schopnost z obchodu, □ už není skok, chybí menu/účty/obchod) |
+
+Chybějící soubory (zvuky, videa) hra přeskočí: zvuky nahradí syntetizátor, videa se nepřehrají.
+
+## 2. Architektura hry
+
+- Smyčka `loop(now)` přes `requestAnimationFrame`, `dt` v „snímcích při 60 fps“ (max 2.5), `hitStop` zastavuje logiku.
+- Rozlišení `H=800`, `W=1200` (v celé obrazovce 1422, poměr 16:9). `W` je `let`.
+- Stavy: `title`, `prolog`, `video`, `play`, `over`, `win`. Příznaky: `paused`, `launched`, překryvy `boardOpen`, `helpOpen`, `shopOpen`, `setOpen`, `nickOpen`.
+- Vstupy: klávesnice (`keys`), myš/dotyk (pointer události, tah prstem = pohyb, dvojité ťuknutí = skok), gamepad (`pollPad()`, standardní mapování), tlačítka na telefonu (`#btns`: 🔥, 🤏 zmenšení, ➰ bič).
+- Zvuk: WebAudio buffery (`fetch` + `decodeAudioData`, `playBuf`), na `file://` záložní HTMLAudio. Zvuk se odemyká prvním dotykem/klávesou (`unlockAudio`). Pauza uspí `AudioContext`.
+- Video: `<video id="vid" playsinline webkit-playsinline>`, `playVideo(name, done, once)` s událostmi a 15 s timeoutem, přeskočitelné. (Oprava pro iPhone „aplikace na ploše“ je nasazená, **ale nevyzkoušená na reálném iPhonu**.)
+
+### Průběh spuštění
+Prolog (po prvním ťuknutí/klávese, jen jednou za spuštění aplikace) → menu → Hrát → video „úvod“ (jen jednou za spuštění) → vlna 1.
+
+### Hra
+- Vlny 1–10, vlna 11 = Gandalf (`BOSSW=11`, 8 životů). `wcfg(w)` dává počty, rychlost, interval, šanci na trolla. Skuruti (střelci) od vlny 5.
+- Body: skřet 1, troll 5, skurut 10, Gandalf 100 × násobek combo (až ×8). Combo zkracuje dobití ohně. Skřet, který proběhne, combo zruší.
+- Oheň (mezerník / A / 🔥): ~2 s kužel, `FCD` dobití (základ 480 snímků), `FL` délka (základ 330 px).
+- Skok (Shift / B / dvojité ťuknutí): `dashT=7`, cooldown `DCDV()` = 70 snímků, nezranitelný.
+- Zmenšení (Q / △ / 🤏): 3 s (`SHR_T=180`), `300*(1-.1*stupeň)` px, pak 10 s pauza.
+- Bič (E / □ / ➰): 2 s (`WHIP_T=120`), dosah `whipR()` = 250 px (+15 % za stupeň od 2.), 12 s pauza. Dosah je větší než hitbox, aby bič nesebral život. Ničí vše v dosahu, Gandalfa zraní o 1.
+- Všechny tři schopnosti jsou zamčené, dokud je hráč nekoupí (stupeň ≥ 1).
+
+## 3. Účty, tokeny, obchod
+
+- Účet = nick (1–16 znaků, nezávisle na velikosti písmen) + 4místný PIN. První přihlášení s novým nickem účet **vytvoří**, další vyžadují stejný PIN. Přihlášení uloženo v `localStorage` (`balrog_acct`). Při nedostupném serveru lze druhým klikem hrát „bez ukládání“.
+- Skóre z každé hry se po jejím konci (i po odchodu z pauzy do menu) přičte jako **tokeny** (`ulozit_skore`).
+- Obchod (`drawShop`, `buyUpg`): sekce Extra život (jen na 1 hru, max 3), Trvalá vylepšení, Schopnosti. Ceny jsou na serveru, klient má stejnou tabulku jen pro zobrazení (`UPG[].pr`).
+
+| id | Název | Stupně | Ceny |
+|---|---|---|---|
+| `zivot` | Extra život (1 hra) | 3 | 1000 / 2500 / 5000 |
+| `rychlost` | Rychlost +5 % | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
+| `ohen` | Dobití ohně −8 % | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
+| `dosah` | Dosah ohně +10 % | 5 | 1000 / 1500 / 2500 / 3500 / 5000 |
+| `dash` | Skok (odemčení; další −10 % cooldown) | 5 | 500 / 1500 / 2500 / 3500 / 5000 |
+| `mensi` | Zmenšení | 5 | 500 / 2200 / 3000 / 4000 / 5000 |
+| `bic` | Bič | 3 | 500 / 3000 / 5000 |
+
+- Extra životy: při startu hry klient zavolá `zacit_hru`, která `zivot` v databázi vynuluje (záměrně, aby peníze stále „žraly“).
+- Žebříček: top 10 podle skóre, jeden řádek na nick; sloupce Skóre, Vlna, Zabití (skřet 1 + troll 3 + skurut 5, Gandalf se nepočítá; součet se skládá až při zobrazení ze tří uložených počtů), Dokončil ANO/NE. Starší záznamy mají u zabití „–“.
+
+## 4. Supabase
+
+Projekt `uwgeroezmjgmvwkcynej` (region eu-west-1, „Balrog116's Project“). Claude je připojený přes Supabase konektor a mění databázi přímo (migrace jsou vidět v `list_migrations`).
+
+**Tabulky** (obě mají zapnuté RLS)
+- `skore` – `id`, `nick`, `skore`, `dokonceno`, `vlna`, `zabito_skret`, `zabito_troll`, `zabito_skurut`, `created_at`. Anonymní uživatel smí jen **číst**; zapisuje se jen přes funkci.
+- `hraci` – `nick` (PK, unikátní i bez ohledu na velikost písmen), `pin_hash` (bcrypt, `pgcrypto` ve schématu `extensions`), `tokeny`, `vylepseni` (jsonb), `skin`, `vytvoreno`. Pro anonymního uživatele zamčená úplně.
+
+**Funkce** (security definer, `execute` jen pro `anon`, ověřují nick + PIN)
+- `prihlas(p_nick, p_pin)` – přihlásí nebo vytvoří účet, vrací tokeny a vylepšení.
+- `ulozit_skore(p_nick, p_pin, p_skore, p_dokonceno, p_vlna, p_skret, p_troll, p_skurut)` – uloží záznam a přičte tokeny.
+- `koupit(p_nick, p_pin, p_id)` – kontroluje cenu, maximum a tokeny.
+- `zacit_hru(p_nick, p_pin)` – vynuluje extra životy.
+
+Bezpečnostní lint hlásí „anon může spouštět security definer funkce“ a „hraci má RLS bez policy“ – obojí je záměr (bez přihlášení přes Supabase Auth se ověřuje PINem uvnitř funkcí).
+
+Zdroj pravdy je **databáze** a její migrace; `.sql` soubory v repu jsou přehledná kopie (u `supabase_zabiti.sql` je plná definice jen v migraci).
+
+## 5. Postup práce a testování
+
+- Úpravy se dělají v `index.html` a rovnou se pushují do `main`; GitHub Pages se aktualizují za pár minut. PWA/iPhone může držet starou verzi v cache (zavřít a znovu otevřít aplikaci).
+- Test bez prohlížeče uživatele: Playwright (headless Chromium) proti lokálnímu `python3 -m http.server`, volání Supabase se v testech mockují (`route('**/*.supabase.co/**')`). Syntaxe: vytáhnout `<script>` a `node --check`.
+- Headless Chromium nepřehraje H.264 mp4, takže videa se tam testují jen po timeout.
+- Dosud jen mockované nebo ručně ověřené věci: reálný nákup v obchodě na živé DB, iPhone aplikace na ploše (videa), vibrace ovladače, dotykové ovládání schopností.
+
+## 6. Známé dluhy
+
+- `NAVOD.txt` je zastaralý (viz výše).
+- Tokeny se přičítají i za nedohranou hru a odchod z pauzy – lze „farmit“ krátkými hrami; zatím záměr.
+- Hráči bez schopnosti skoku ho teď nemají (od zavedení nákupu); případný dárek 500 tokenů zatím nepřidán.
+- Offline hra bez ukládání umožňuje zadat libovolný nick (jen pro sebe, na serveru se nic neukládá).
+
+## 7. Plán (viz `pribeh.html`) a otevřené otázky
+
+Dohodnuté pořadí: **menu a účty (hotovo) → obchod (hotovo) → levely a pozadí → lokální hra dvou → příběh a další nepřátelé → online duo na dvou telefonech.**
+
+1. **Levely:** L1 = vlny 1–5, L2 = vlny 6–10, L3 = Gandalf. Každý má vlastní pozadí (dodá Patrik, 16:9: `pozadi1–3`). Dokončení levelu změní skóre na tokeny, nižší levely lze opakovat kvůli tokenům. **Otevřeno:** co se stane při neúspěchu – varianta A (přijdeš o všechna vylepšení) nebo B (doporučeno: přijdeš jen o tokeny z té hry).
+2. **Hra dvou lokálně:** každý hráč jiný skin (žádné duplicity na jedné obrazovce), vlastní skóre a životy, oživení stoupnutím na hrob partnera ~2 s (dá 1 život), srážka hráčů stojí oba život (krátká nezranitelnost), ovládání WASD + mezerník + Shift vs. šipky + Enter + pravý Shift, dva ovladače nebo ovladač + klávesnice.
+3. **Menu hudba:** Patrik dodá klidnou skladbu `hudba_menu.mp3`.
+4. **Příběh:** kapitoly, mapa Středozemě, nepřátelé s rozdílnými slabinami (Strážce, jeskynní troll, vargové, enti hoří, Shelob – pavučiny hoří, Smaug – imunní vůči ohni, Nazgûl ve vzduchu, tajný level Tom Bombadil). **Otevřeno:** kdo nebo co je „Odula“ (Patrik zmínil, upřesnit); jméno Balroga před „Durinovou zhoubou“.
+5. **Online duo:** místnosti přes kód, poslední fáze.
