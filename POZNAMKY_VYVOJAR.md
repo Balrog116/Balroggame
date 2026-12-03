@@ -265,3 +265,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Perspektiva exK: min. měřítko .16 → .28 (vzadu menší rozdíl velikosti).
 - exFlow: předalokované pole + fronta, přepočet jen když Balrog změní buňku (exStep s 50 trpaslíky 1,45 ms → 0,1 ms).
 - fimg(): filtry (barevné skiny, záblesk zásahu, stun) se počítají jednou a ukládají; když prohlížeč nemá ctx.filter (Safari/iPhone), obarví se přes matici pixelů → skiny teď fungují i na iPhonu.
+
+## v11.1 (20261205-0400) – kamera v Khazad-dûm
+- Příčina „Balrog se objeví na kraji obrazovky“: kamera se zastavila o okraj obrázku mapy (clamp na 0..EXW-VW), Balrog šel dál k rohu → byl u okraje obrazovky/useknutý. Nově kamera smí přetáhnout okraj o EXOV=300 (mimo obrázek černo s měkkým přechodem) a Balrog je omezen x∈[700,EXW-700], y≤EXH-250 → zůstává blízko středu.
+- Balrog vepředu menší: výška × exBF(y)=1-0.32·(y/EXH)² (vzadu skoro beze změny, úplně vepředu −32 %); ústa/oheň používají stejné měřítko.
