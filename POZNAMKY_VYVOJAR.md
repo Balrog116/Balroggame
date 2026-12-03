@@ -104,4 +104,5 @@ Dohodnuté pořadí: **menu a účty (hotovo) → obchod (hotovo) → levely a p
 4. **Příběh:** kapitoly, mapa Středozemě, nepřátelé s rozdílnými slabinami (Strážce, jeskynní troll, vargové, enti hoří, Shelob – pavučiny hoří, Smaug – imunní vůči ohni, Nazgûl ve vzduchu, tajný level Tom Bombadil). **Otevřeno:** kdo nebo co je „Odula“ (Patrik zmínil, upřesnit); jméno Balroga před „Durinovou zhoubou“.
 5. **Online duo:** místnosti přes kód, poslední fáze.
 
+- Fullscreen: `toggleFS()` zkouší `requestFullscreen` znovu při dalším `pointerup`/`click`/`keydown` (na dotyku `pointerdown` není platné gesto); iPhone Safari API nemá → okno `#iosfs` s návodem „Přidat na plochu“ (standalone běží bez lišt). Zvuk: `setMute` → `applyMuteNow()` ztlumí hned i v pauze.
 - Konec vlny: unikající skřeti zrychlí ×1.4 (`finishWave`, dřív ×2), aby nerozbíjeli kombo.
