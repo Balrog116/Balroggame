@@ -98,8 +98,8 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261204-2040';let updPending='';
-async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2040'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
+const BUILD='20261204-2050';let updPending='';
+async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2050'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});window.addEventListener('pageshow',()=>checkUpdate());
@@ -672,11 +672,11 @@ const WIP='Zatím není přístupné – je ve vývoji';
 const wip=n=>()=>{mapMsg=n+': '+WIP;mapMsgT=180};
 const MAPS=[{im:'mapa',locs:[
 {n:'Mlžné hory',x:1010/1920,y:270/1080,go:()=>{mapLvl=1;mapMsg=''}},
-{n:'Fangorn',x:880/1920,y:400/1080,go:wip('Fangorn'),wip:1},
+{n:'Fangorn',x:1075/1920,y:398/1080,go:wip('Fangorn'),wip:1},
 {n:'Erebor',x:1285/1920,y:225/1080,go:wip('Erebor'),wip:1},
-{n:'Cirith Ungol',x:1235/1920,y:610/1080,go:wip('Cirith Ungol'),wip:1},
-{n:'Mordor',x:1400/1920,y:665/1080,go:wip('Mordor'),wip:1},
-{n:'Starý les',x:775/1920,y:310/1080,go:wip('Starý les'),wip:1}]},
+{n:'Cirith Ungol',x:1250/1920,y:600/1080,go:wip('Cirith Ungol'),wip:1},
+{n:'Mordor',x:1500/1920,y:705/1080,go:wip('Mordor'),wip:1},
+{n:'Minas Morgul',x:1185/1920,y:672/1080,go:wip('Minas Morgul'),wip:1}]},
 {im:'mlz',locs:[
 {n:'Khazad-dûm',x:300/1365,y:250/768,go:()=>{mapOpen=false;playVideo('uvod',()=>{state='title';exOpen()},true)}},
 {n:'Moria',x:1000/1365,y:390/768,go:()=>{mapOpen=false;startGame(false)}}]}];
