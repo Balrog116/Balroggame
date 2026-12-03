@@ -180,3 +180,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Skok = `DCDV()`, Zmenšení = `SHR_T` (180) + 600 cooldown a velikost `1−0.1·úroveň`.
 - Bič (jediná úleva): cooldown `EXWC()` = 60 framů (−6 za úroveň od 2.), zabije jen **jednoho** nejbližšího trpaslíka; Durinovi dá 0.3.
 - Skok/zmenšení/bič jsou odemčené jen když je mají hráči koupené v obchodě (`UP.dash/mensi/bic ≥ 1`); vypnout: `EXGATE=false`. HUD ukazuje zamčené schopnosti šedě.
+
+## Khazad-dûm v7 – animace a útok trpaslíků
+- Stavy trpaslíka `d.st`: walk (kolébání), mine (zvednutí–úder–zpět, synchronní jiskry/úlomky mithrilu každých 30 framů), alert (žluté „!“ a poskok 24 framů po spatření Balroga), wind (60 framů nápřah, červené blikání, červený „!“ a kruh na zemi = dosah), strike (úder, 10 framů).
+- Zásah proběhne až na konci nápřahu (1 s) a jen pokud je Balrog v dosahu `R=95·k+25+40·k_balroga·exSc()` a neskáče (`EX.dT`). Uhnout = odejít z kruhu nebo skok; nebo trpaslíka zabít dřív (mrtvý neudeří). Po úderu cooldown 70 framů.
