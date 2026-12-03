@@ -207,3 +207,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## Čitelnost nepřátel na pozadí Morie
 - Skřeti, trollové a skuruti se při načtení přes `rimify()` předpočítají do canvasu s tenkým oranžovým obrysem (světlo od pochodní) a o 30 % jasnější. Barva/síla: `RIM` a `brightness(1.3)` v `rimify`. Vypnout = smazat položku z `RIM`.
+
+## Bič v Khazad-dûmu – dlouhý švih
+- Bič trvá `EXWT`=99 snímků (délka zvuku `bic.mp3`, ~1,65 s); během švihu zabije nejbližšího trpaslíka hned a pak znovu každých 25 snímků (~0,4 s) – pořád jen jednoho najednou. Durin dostane zásah jen jednou za švih. Cooldown 2 s začíná až po konci švihu (`EXWC`), každé vylepšení biče ho zkrátí o 0,2 s (min. 1 s).

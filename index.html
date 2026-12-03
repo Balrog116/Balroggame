@@ -100,7 +100,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261204-2155';let updPending='';
+const BUILD='20261204-2200';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2100'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -727,7 +727,7 @@ if(!dx&&!dy&&(joyX||joyY)){dx=joyX;dy=joyY}o.dash=!!(k.ShiftLeft||k.ShiftRight);
 try{const gp=(navigator.getGamepads?navigator.getGamepads():[])[0];if(gp){const ax=gp.axes[0]||0,ay=gp.axes[1]||0;if(!dx&&!dy&&Math.hypot(ax,ay)>.25){dx=ax;dy=ay}const b=i=>gp.buttons[i]&&gp.buttons[i].pressed;if(b(0))o.fire=true;if(b(1))o.dash=true;if(b(2))o.whip=true;if(b(3))o.shr=true}}catch(e){}
 const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}o.dx=dx;o.dy=dy;return o}
 const exSc=()=>EX.sh>0?Math.max(.4,1-.1*UP.mensi):1;
-const EXGATE=true,EXWC=()=>Math.max(30,60-6*Math.max(0,UP.bic-1)),exLk=n=>EXGATE&&UP[n]<1;
+const EXGATE=true,EXWT=99,EXWC=()=>EXWT+Math.max(60,120-12*Math.max(0,UP.bic-1)),exLk=n=>EXGATE&&UP[n]<1;
 function exHurt(){if(EX.inv>0||EX.dead)return;EX.hp--;EX.inv=80;sfx.hit&&sfx.hit();if(EX.hp<=0){EX.dead=true;EX.why='hp'}}
 function exKill(d){d.dead=true;EX.sc++;for(let i=0;i<10;i++)EX.pt.push({x:d.x,y:d.y-40*exK(d.y),vx:rnd(-3,3),vy:rnd(-5,-1),l:rnd(18,34),m:34,s:rnd(5,10),c:'255,120,20'})}
 function exStep(dt){EX.t+=dt;const I=exInput(),pv=EX.prev,k=exK(EX.y);
@@ -740,7 +740,7 @@ if(I.shr&&!pv.sr&&EX.sh<=0&&EX.shC<=0&&!exLk('mensi')){EX.sh=SHR_T;EX.shC=SHR_T+
 let near=null,nd=1e9;EX.dw.forEach(d=>{const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.5);if(q<nd){nd=q;near=d}});
 const FR=(FL||222)*(.55+.45*k)*1.15;
 if(I.fire&&!pv.fi&&EX.fl<=0&&EX.flC<=0){EX.fl=120;EX.fh=0;EX.fon=1;EX.fa=EX.face>0?0:Math.PI;if(near&&nd<FR*1.35)EX.fa=Math.atan2(near.y-EX.y,near.x-EX.x);sfx.fire&&sfx.fire()}
-if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=22;EX.whC=EXWC();EX.whId++;exWhipOne(k);EX.rings.push({t:0});sfx.whip&&sfx.whip()}
+if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=EXWT;EX.whK=25;EX.whC=EXWC();EX.whId++;exWhipOne(k);EX.rings.push({t:0});sfx.whip&&sfx.whip()}
 pv.da=I.dash;pv.fi=I.fire;pv.wp=I.whip;pv.sr=I.shr;
 let sp=3+8.5*k;if(EX.dT>0){EX.dT-=dt;sp*=2.8}
 const mx=dx*sp*dt,my=dy*sp*dt,fly=EX.dT>0;
@@ -755,7 +755,7 @@ for(let i=0;i<7;i++){const a=Math.atan2(ay,ax)+rnd(-.3,.3),v=rnd(7,12)*(.5+.5*k)
 const cone=(x,y,w)=>{const rx=x-ox,ry=y-oy,s2=rx*ax+ry*ay,pp=Math.abs(-rx*ay+ry*ax);if(s2<-w*.3||s2>FR+w*.4)return false;return pp<=(22+Math.max(0,s2)*.22)*fw+w*.38};
 EX.dw.forEach(d=>{if(d.dead)return;const kk=exK(d.y);if(cone(d.x,d.y-68*kk,115*kk)){EX.fh++;d.hit=8;exKill(d)}});
 if(bb&&bb.hp>0){const kb=exK(bb.y);if(cone(bb.x,bb.y-150*kb,180*kb)){EX.fh++;exBossHit(.0125*dt)}}}
-if(EX.wh>0){const R=170*(.5+.5*k);{const b=EX.bs;if(b&&b.hp>0&&b.wid!==EX.whId&&Math.hypot(b.x-EX.x,(b.y-EX.y)*1.8)<R*1.4){b.wid=EX.whId;exBossHit(.3)}}}
+if(EX.wh>0){EX.whK-=dt;if(EX.whK<=0){EX.whK=25;exWhipOne(k);EX.rings.push({t:0})}const R=170*(.5+.5*k);{const b=EX.bs;if(b&&b.hp>0&&b.wid!==EX.whId&&Math.hypot(b.x-EX.x,(b.y-EX.y)*1.8)<R*1.4){b.wid=EX.whId;exBossHit(.3)}}}
 EX.rings.forEach(r=>r.t+=dt);EX.rings=EX.rings.filter(r=>r.t<22);
 // trpaslíci
 const alive=EX.dw.filter(d=>!d.dead).length;
@@ -857,7 +857,7 @@ const b=EX.bs;if(b&&b.hp>0){const w2=520,x2=W/2-w2/2,y2=80;ctx.fillStyle='rgba(0
 if(EX.wst==='intro'){const a=Math.max(0,Math.min(1,EX.wt/40,(170-EX.wt)/30));ctx.save();ctx.globalAlpha=a;txt(EX.wave<11?'Vlna '+EX.wave:'DURIN',W/2,H*.34,76,'#ffcf5a',0,1);txt(EX.wave<11?(EX.wave<=4?'Trpaslíci přicházejí z několika tunelů':EX.wave===5?'Trpaslíci přicházejí ze všech tunelů!':'Ubraň mithril!'):'Král trpaslíků se chce pomstít',W/2,H*.34+42,26,'#fff',0,1);ctx.restore()}
 else if(EX.wst==='break'){const a=Math.min(1,EX.wt/30,(230-EX.wt)/30);ctx.save();ctx.globalAlpha=a;txt('Vlna '+EX.wave+' zvládnuta   ♥ +1',W/2,H*.34,40,'#9fe08a',0,1);ctx.restore()}
 if(EX.msg){ctx.save();ctx.globalAlpha=Math.min(1,EX.msg.t/25);txt(EX.msg.s,W/2,H*.5,46,'#ff8a4a',0,1);ctx.restore()}}
-const B=[['Oheň (Mezerník)',EX.fl>0?EX.fl/120:-1,EX.flC,EX.flT||FCD,0],['Bič (E)',EX.wh>0?EX.wh/22:-1,EX.whC,EXWC(),exLk('bic')],['Zmenšení (Q)',EX.sh>0?EX.sh/SHR_T:-1,EX.shC,SHR_T+600,exLk('mensi')],['Skok (Shift)',EX.dT>0?EX.dT/16:-1,EX.dC,DCDV(),exLk('dash')]];
+const B=[['Oheň (Mezerník)',EX.fl>0?EX.fl/120:-1,EX.flC,EX.flT||FCD,0],['Bič (E)',EX.wh>0?EX.wh/EXWT:-1,EX.whC,EXWC(),exLk('bic')],['Zmenšení (Q)',EX.sh>0?EX.sh/SHR_T:-1,EX.shC,SHR_T+600,exLk('mensi')],['Skok (Shift)',EX.dT>0?EX.dT/16:-1,EX.dC,DCDV(),exLk('dash')]];
 B.forEach((b,i)=>{const x=16,y=H-30-i*26,r=b[1]>=0?b[1]:1-Math.max(0,Math.min(1,b[2]/b[3]));ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(x,y,190,20);ctx.fillStyle=b[4]?'#444':b[1]>=0?'#ffd23a':r>=1?'#ff9a2e':'#7a5530';ctx.fillRect(x,y,190*(b[4]?1:r),20);txt(b[0]+(b[4]?' – zamčeno (obchod)':''),x+95,y+16,b[4]?13:15,b[4]?'#999':(b[1]>=0?'#1a0d05':'#fff'))});
 txt('WASD / šipky = pohyb   Esc = zpět   G = zobrazit hranice cest',W-16,H-14,16,'#bbb','right',1);
 if(EX.dead||EX.win){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);if(EX.win){txt('Vítězství!',W/2,H/2-30,70,'#ffd35a',0,1);txt('Durin padl a mithril je zachráněn  (zbývá '+Math.ceil(EX.mit/EXC.max*100)+' %)',W/2,H/2+20,26,'#fff',0,1);txt('Zabito trpaslíků: '+EX.sc+'   –   Enter = znovu, Esc = zpět',W/2,H/2+60,24,'#ffd9a0',0,1)}
