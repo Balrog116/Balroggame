@@ -100,7 +100,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-0005';let updPending='';
+const BUILD='20261205-0020';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2100'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -750,7 +750,7 @@ if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=EXWT;EX.whK=25;EX.wh
 pv.da=I.dash;pv.fi=I.fire;pv.wp=I.whip;pv.sr=I.shr;
 let sp=(3+8.5*k)*1.25;if(EX.dT>0){EX.dT-=dt;sp*=2.8}
 const mx=dx*sp*dt,my=dy*sp*dt;
-{if(!exWalk(EX.x,EX.y)){const n=exNearest(EX.x,EX.y);if(n){EX.x=n[0];EX.y=n[1]}}const ns=Math.max(1,Math.ceil(Math.hypot(mx,my)/4));for(let i=0;i<ns;i++){const mv=exSlide(EX.x,EX.y,mx/ns,my/ns);EX.x+=mv[0];EX.y+=mv[1]}}
+{if(!exWalk(EX.x,EX.y)){const n=exNearest(EX.x,EX.y);if(n){EX.x=n[0];EX.y=n[1]}}const ns=Math.max(1,Math.ceil(Math.hypot(mx,my)/4));for(let i=0;i<ns;i++){const mv=exSlide(EX.x,EX.y,mx/ns,my/ns),nx=EX.x+mv[0],ny=EX.y+mv[1];EX.x=Math.max(300,Math.min(EXW-300,nx));EX.y=Math.min(EXH-40,ny)}}
 if(Math.abs(dx)>.15)EX.face=dx>0?1:-1;
 // plamen
 if(EX.fl>0){let tg=null,td=1e9;EX.dw.forEach(d=>{if(d.dead)return;const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.2);if(q<FR*1.35&&q<td){td=q;tg=d}});const bb=EX.bs;if(bb&&bb.hp>0){const q=Math.hypot(bb.x-EX.x,(bb.y-EX.y)*1.2);if(q<FR*1.35&&q<td*1.6){td=q;tg=bb}}

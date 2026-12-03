@@ -232,3 +232,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Morie: spawnování skřetů
 - `pickSide()` nepustí skřeta z protější strany, než uplyne 3 s od posledního spawnu na druhé straně (L×R, T×B; `spawnClk`/`spawnLog`). Víc skřetů v jednom spawnu jde vždy ze stejné strany.
 - `edgeU()`: pozice podél okraje je v 80 % případů v prostředních 50 % (od 1/4 do 3/4), jinak kdekoli 6–94 %, takže rohy jsou vzácné. Obojí lze ladit konstantami `3000` a `.8`.
+
+## Okraje mapy Khazad-dûmu
+- Maska cest sahá až na pravý a spodní okraj obrázku, Balrog tam mohl zajít půlkou těla mimo obrazovku (kamera se u okraje zastaví). Pohyb je omezen na `x ∈ [300, EXW-300]` a `y ≤ EXH-40` (cesty ani maska se nezměnily; spawny 1, 4, 5, 9, 10 u okraje fungují jen pro trpaslíky).
