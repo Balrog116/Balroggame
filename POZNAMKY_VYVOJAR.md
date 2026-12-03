@@ -220,3 +220,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Oprava teleportace a těžby (v9.1)
 - Příčina teleportu: skok (Shift) letěl přes zdi a na konci ho `exNearest` vrátil na nejbližší cestu (i o 200–500 px). Teď se veškerý pohyb (i skok) dělí na kroky max. 4 px a kolidují se zdmi (`exSlide`), takže se Balrog nikdy nepřemístí.
 - Těžba: povolené jsou jen dlaždice u vnitřní stěny, které nejsou na severní (zadní) straně hromady (`EXC.y-40`), protože tam by trpaslík vizuálně stál „v krystalech".
+
+## Trpaslík se štítem + hudba Khazad-dûmu
+- `obrazky/trpaslik_stit.png` (`img.trps`): od vlny 3 je část trpaslíků štítonošů (šance `min(.4, .1+.04*vlna)`, `d.sh`). Štít míří k Balrogovi: oheň zepředu je blokuje (jiskry); po ~40 snímcích (≈0,7 s) souvislého ohně se štít rozbije, trpaslík je 28 snímků omráčený a další oheň ho zabije. Bič, oheň zboku/zezadu a oheň na těžícího trpaslíka (míří do ložiska) zabijí hned.
+- `zvuky/hudba_khazad.mp3` (225 s) hraje v Khazad-dûmu (`wantMusic`: `EX.on`), při videu odletel utichne. Chybí-li soubor, hraje `hudba`.
