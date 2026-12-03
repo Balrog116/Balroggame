@@ -149,3 +149,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Společný oheň (multiplayer)
 - Všichni živí hráči (min. 2) stisknou připravený oheň do 0,5 s od sebe → zabijí se všichni nepřátelé na mapě, Gandalf ztratí 1 život, ohně se spotřebují, sdílený cooldown 30 s (`teamCD`, `teamFire`, `teamBlast`; online posílá hostitel událost `tf`).
 - Skuruti po konci vlny nemizí, zůstávají a střílí, dokud je hráči nezničí (i do další vlny).
+
+## Mapa
+- Menu → Mapa: `obrazky/mapa.jpg` (Středozem 1920×1080), lokace dungeonů v poli `MAPLOC` (x, y jako podíl šířky/výšky obrázku). Zatím: Khazad-dûm (Moria) pod Mlžnými horami.
