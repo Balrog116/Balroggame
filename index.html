@@ -98,7 +98,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-2110';let updPending='';
+const BUILD='20261203-2150';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -132,7 +132,7 @@ function di(im,...a){if(im&&im.naturalWidth)ctx.drawImage(im,...a)}
 const touch=matchMedia('(pointer:coarse)').matches;
 // ---- data ----
 const SIDES=w=>w<=2?['L','R']:['L','R','T','B'];
-const wcfg=w=>({sides:SIDES(w),interval:Math.round(Math.max(450,720-w*30)*Math.min(1,.7+(w-1)*.1)),count:1+Math.floor((w-1)/5),troll:w<2?0:Math.min(.1,.03+(w-2)*.012),thp:1,target:w*10,spd:1+w*.05});
+const wcfg=w=>({sides:SIDES(w),interval:Math.round(Math.max(450,720-w*30)*Math.min(1,.7+(w-1)*.1)/Math.max(1,1.5-(w-1)*.125)),count:1+Math.floor((w-1)/5),troll:w<2?0:Math.min(.1,.03+(w-2)*.012),thp:1,target:w*10,spd:1+w*.05});
 const BC={sides:['L','T','R','B'],interval:1500,count:1,troll:.1,thp:2,spd:1.2},BOSSW=11;
 const HINT={1:'Skřeti jdou zleva i zprava. Jsou neškodní, zabij jich 10.',2:'Pozor na trolly! Zvládne je jen oheň (mezerník).',3:'Teď přicházejí ze všech stran.',5:'Skuruti střílejí šípy zpoza okraje. Dotkni se jich!'};
 synth.fire=()=>{noise(.12,.1);tone(170,.15,'sawtooth',.05,-90)};synth.dash=()=>tone(300,.12,'sine',.06,600);
@@ -186,11 +186,11 @@ const skin=()=>coop?SKINS[[0,2,3,4][COL[curP]]||0]:(acct&&acct.dokoncil&&skinPic
 const RV=[{},{},{},{}];
 const trailCol=()=>{const t=skin().pal.tr;return t[Math.random()<.5?0:1]};
 function reviveKey(i,kind){if(!coop||state!=='play'||paused||(NET.on&&!NET.host))return false;const now=performance.now();let done=false;
-asP(i,()=>{if(out)return;const ok=kind==='f'?(!flame&&fireCD<=0):(UP.bic>=1&&whipCD<=0&&whipT<=0);RV[i][kind]={t:now,ok:ok};const o=RV[i][kind==='f'?'w':'f'];if(!ok||!o||!o.ok||now-o.t>300)return;
+if(kind!=='f')return false;asP(i,()=>{if(out)return;if(flame||fireCD>0)return;
 let j=-1;for(let k=0;k<np();k++){if(k===i)continue;const q=PL[k];if(q.out&&!q.gone&&q.deadT>0&&q.balrog&&hit(hb(balrog,.62),hb(q.balrog,.7))){j=k;break}}if(j<0)return;
 asP(j,()=>{out=false;deadT=0;gone=false;lives=1;invuln=170;combo=0;flame=null;hurtFlash=0;burst(cx(balrog),cy(balrog),40,['#fff','#6cf','#ffd23a'],8);pops.push({x:cx(balrog),y:Math.max(110,balrog.y),t:100,s:'Oživen!',c:'#9f9',z:36})});
-fireCD=FCD;flame=null;whipCD=whipCDV();whipT=0;sfx.level();done=true});return done}
-function drawCorpse(){if(!coop||!out||gone||!(deadT>0)||!balrog)return;const b=balrog,sk=skin(),x=cx(b),y=cy(b),f=Math.max(0,deadT/180);ctx.save();ctx.globalAlpha=.32+.08*Math.sin(animT*.25);if(sk.flt)ctx.filter=sk.flt;di(img[sk.im],b.x,b.y,b.w,b.h);ctx.filter='none';ctx.globalAlpha=1;ctx.lineWidth=8;ctx.strokeStyle=f>.34?'#6cf':'#f55';ctx.beginPath();ctx.arc(x,y,b.w*.42,-Math.PI/2,-Math.PI/2+6.2832*f);ctx.stroke();ctx.restore();txt((deadT/60).toFixed(1),x,y+12,36,'#fff','center',1);txt('Postav se na něj: Oheň + Bič = oživit',x,Math.max(112,b.y-6),20,'#bfe9ff','center',1)}
+fireCD=FCD;flame=null;sfx.level();done=true});return done}
+function drawCorpse(){if(!coop||!out||gone||!(deadT>0)||!balrog)return;const b=balrog,sk=skin(),x=cx(b),y=cy(b),f=Math.max(0,deadT/300);ctx.save();ctx.globalAlpha=.32+.08*Math.sin(animT*.25);if(sk.flt)ctx.filter=sk.flt;di(img[sk.im],b.x,b.y,b.w,b.h);ctx.filter='none';ctx.globalAlpha=1;ctx.lineWidth=8;ctx.strokeStyle=f>.34?'#6cf':'#f55';ctx.beginPath();ctx.arc(x,y,b.w*.42,-Math.PI/2,-Math.PI/2+6.2832*f);ctx.stroke();ctx.restore();txt((deadT/60).toFixed(1),x,y+12,36,'#fff','center',1);txt('Postav se na něj a použij oheň = oživit',x,Math.max(112,b.y-6),20,'#bfe9ff','center',1)}
 function bump(dt){if(!coop)return;const n=np(),G=i=>i===curP?{o:out,b:balrog,d:dashT}:{o:PL[i].out,b:PL[i].balrog,d:PL[i].dashT};
 for(let i=0;i<n;i++){const A=G(i);if(!A.o&&A.b)A.b.bumpT=(A.b.bumpT||0)-dt}
 for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=G(i),B=G(j);if(A.o||B.o||!A.b||!B.b)continue;const a=A.b,b=B.b;
@@ -203,7 +203,7 @@ const A=[[1,flame?1-flame.t/flame.dur:1-fireCD/FCD,!!flame,'#ff8a20',LB?LB[0]:'M
 [UP.bic,whipT>0?whipT/WHIP_T:1-whipCD/whipCDV(),whipT>0,'#ffd23a',LB?LB[1]:(padRef?'□':'E')+' – bič'],
 [UP.dash,1-Math.max(0,dashCD)/Math.max(1,DCDV()),dashT>0,'#4cc8ff',LB?LB[2]:(padRef?'B':'Shift')+' – skok'],
 [UP.mensi,shrinkT>0?shrinkT/SHR_T:1-shrinkCD/(SHR_T+600),shrinkT>0,'#b56cff',LB?LB[3]:(padRef?'△':'Q')+' – zmenšení']];
-A.forEach((q,i)=>{if(q[0]<1)return;const x=s?W-12-BW-i*(BW+GAP):12+i*(BW+GAP),f=Math.max(0,Math.min(1,q[1])),ready=f>=.999&&!q[2];ctx.fillStyle='#000a';ctx.fillRect(x,by,BW,18);ctx.globalAlpha=ready?1:.55;ctx.fillStyle=q[3];ctx.fillRect(x,by,BW*f,18);ctx.globalAlpha=1;if(ready||q[2]){ctx.strokeStyle=q[3];ctx.lineWidth=2;ctx.strokeRect(x,by,BW,18)}ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;txt(q[4],x+BW/2,by+14,coop?12:14,'#fff');ctx.restore()})}
+if(coop){const pc=pcol(curP);A.forEach(q=>q[3]=pc)}A.forEach((q,i)=>{if(q[0]<1)return;const x=s?W-12-BW-i*(BW+GAP):12+i*(BW+GAP),f=Math.max(0,Math.min(1,q[1])),ready=f>=.999&&!q[2];ctx.fillStyle='#000a';ctx.fillRect(x,by,BW,18);ctx.globalAlpha=ready?1:.55;ctx.fillStyle=q[3];ctx.fillRect(x,by,BW*f,18);ctx.globalAlpha=1;if(ready||q[2]){ctx.strokeStyle=q[3];ctx.lineWidth=2;ctx.strokeRect(x,by,BW,18)}ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;txt(q[4],x+BW/2,by+14,coop?12:14,'#fff');ctx.restore()})}
 function nearB(x,y){let b=null,bd=1e9;for(let i=0;i<np();i++){const o=i===curP?{out:out,balrog:balrog}:PL[i];if(o.out||!o.balrog)continue;const d=Math.hypot(cx(o.balrog)-x,cy(o.balrog)-y);if(d<bd){bd=d;b=o.balrog}}return b||balrog}
 function setTok(me,m){if(me===curP)tokMsg=m;else PL[me].tokMsg=m}
 function fireKey(){if(NET.on)return NET.host&&curP>=1?!!NET.rin[curP].f:!!(keys.Space||fireHeld||padHeldFire);if(coop){const d=LOC.dev[curP];return d==='k1'?!!keys.Space:d==='k2'?!!(keys.Enter||keys.NumpadEnter):!!(LOC.pin[curP]&&LOC.pin[curP].f)}return coop&&curP===1?(keys.Enter||keys.NumpadEnter):(keys.Space||fireHeld||padHeldFire)}
@@ -234,7 +234,7 @@ function nextWave(){gainLife=false;const w=wave+1;if(w===BOSSW)playVideo('boss',
 function finishWave(){done=true;doneT=0;wT=0;bannerW=wave+1;bannerT=210;bolts=[];enemies.forEach(e=>{e.vx*=1.4;e.vy*=1.4});enemies.filter(e=>e.sk).forEach(e=>burst(cx(e),cy(e),14,['#888','#ccc','#ff7a00'],4));enemies=enemies.filter(e=>!e.sk);gainLife=false;eachP(()=>{if([3,6,9].includes(wave)&&lives<5){lives++;gainLife=true}});sfx.level()}
 function burst(x,y,n,cols,sp){if(NET.host&&NET.joined&&NET.ev.length<90)NET.ev.push(['b',Math.round(x),Math.round(y),n,cols,sp]);for(let i=0;i<n&&parts.length<500;i++){const a=rnd(0,6.28),s=rnd(1,sp);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(25,50),m:50,c:cols[i%cols.length],s:rnd(3,7)})}}
 function hurt(){if(invuln>0||dashT>0)return false;lives--;hurtFlash=14;loseCombo(cx(balrog),balrog.y);invuln=100;shake=22;sfx.hit();boom={x:cx(balrog)-90,y:cy(balrog)-90};boomT=40;burst(cx(balrog),cy(balrog),30,['#fff','#ff6a00','#c00'],7);
-if(lives<=0){saveBest();out=true;if(coop&&anyOther()){deadT=180;gone=false;pops.push({x:cx(balrog),y:Math.max(110,balrog.y),t:90,s:'Padl!',c:'#6cf',z:26})}else{endAll(false);playVideo('youshallnotpass',()=>{state='over';stateT=0;sfx.lose()})}}return true}
+if(lives<=0){saveBest();out=true;if(coop&&anyOther()){deadT=300;gone=false;pops.push({x:cx(balrog),y:Math.max(110,balrog.y),t:90,s:'Padl!',c:'#6cf',z:26})}else{endAll(false);playVideo('youshallnotpass',()=>{state='over';stateT=0;sfx.lose()})}}return true}
 function spawn(c){for(let i=0;i<c.count;i++){const s=c.sides[Math.floor(Math.random()*c.sides.length)],t=Math.random()<c.troll,z=(t?240:100)*scl(),zw=(t?175:100)*scl(),sp=(t?rnd(1.3,1.8):rnd(2.5,5))*c.spd*(coop?.8:1);
 const e={w:zw,h:z,troll:t,hp:t?c.thp:1,vx:0,vy:0,ph:rnd(0,6.28)};if(t)trollSeen=true;
 if(s==='L'){e.x=-zw;e.y=rnd(50,H-z);e.vx=sp}else if(s==='R'){e.x=W;e.y=rnd(50,H-z);e.vx=-sp}else if(s==='T'){e.x=rnd(0,W-zw);e.y=-z;e.vy=sp}else{e.x=rnd(0,W-zw);e.y=H;e.vy=-sp}
@@ -768,9 +768,9 @@ if(!document.hasFocus()&&state!=='title'){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fil
 ctx.restore()}
 function hud(){if(coop)hudC();else hud1()}
 function hudC(){const boss=wave===BOSSW,t=wcfg(Math.min(wave,BOSSW-1)).target;ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,50);txt(boss?'Vlna '+BOSSW+' – Gandalf':'Vlna '+wave+'  ('+Math.min(kills,t)+'/'+t+')',W/2,22,20,'#ffd9a0');const bw=260,bx=W/2-bw/2;ctx.fillStyle='#0008';ctx.fillRect(bx,30,bw,12);ctx.fillStyle=boss?'#8cf':'#ff7a00';ctx.fillRect(bx,30,bw*(boss&&g?g.hp/g.max:Math.min(1,kills/t)),12);eachAll(hudP)}
-function hudP(){const s=(curP&1)===1,oy=(curP>>1)*120,al=s?'right':'left',x0=s?W-16:16,col=pcol(curP),nm=(acct&&acct.nick)||('Hráč '+(curP+1));
-if(oy){ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(s?W-370:0,oy+4,370,120)}txt('Skóre: '+Math.round(shownScore),s?W-170:16,34+oy,24,'#fff',al);txt(out?('✖'+(deadT>0&&!gone?' '+(deadT/60).toFixed(1)+' s':'')):'♥'.repeat(Math.max(0,lives)),s?W-345:190,36+oy,26,'#f33',al);txt(nm,x0,72+oy,18,col,al,1);
-if(combo>0){const m=mult(),pr=m>=8?1:(combo%5)/5;txt('Combo '+combo+'   ×'+m,x0,98+oy,22+Math.max(0,comboPulse)*.6,m>1?'#ffd23a':'#fff',al,1);ctx.fillStyle='#0008';ctx.fillRect(s?W-186:16,106+oy,170,8);ctx.fillStyle='#ff9a2e';ctx.fillRect(s?W-186:16,106+oy,170*pr,8)}
+function hudP(){const s=(curP&1)===1,oy=(curP>>1)*52,al=s?'right':'left',x0=s?W-16:16,col=pcol(curP),nm=(acct&&acct.nick)||('Hráč '+(curP+1));
+txt('Skóre: '+Math.round(shownScore),s?W-170:16,34+oy,24,'#fff',al);txt(out?('✖'+(deadT>0&&!gone?' '+(deadT/60).toFixed(1)+' s':'')):'♥'.repeat(Math.max(0,lives)),s?W-345:190,36+oy,26,'#f33',al);txt(nm,x0,58+oy,18,col,al,1);
+if(combo>0){const m=mult(),pr=m>=8?1:(combo%5)/5;txt('Combo '+combo+'   ×'+m,s?W-150:166,58+oy,18+Math.max(0,comboPulse)*.5,m>1?'#ffd23a':'#fff',al,1);ctx.fillStyle='#0008';ctx.fillRect(s?W-186:16,64+oy,170,5);ctx.fillStyle='#ff9a2e';ctx.fillRect(s?W-186:16,64+oy,170*pr,5)}
 if(out)return;drawBars()}
 function hud1(){if(combo>0){const m=mult(),pr=m>=8?1:(combo%5)/5;txt('Combo '+combo+'   ×'+m,16,84,26+Math.max(0,comboPulse)*.7,m>1?'#ffd23a':'#fff','left',1);ctx.fillStyle='#0008';ctx.fillRect(16,92,170,8);ctx.fillStyle='#ff9a2e';ctx.fillRect(16,92,170*pr,8)}
 ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,50);txt('Skóre: '+Math.round(shownScore),16,34,26,'#fff','left');txt('♥'.repeat(lives),190,36,28,'#f33','left');
