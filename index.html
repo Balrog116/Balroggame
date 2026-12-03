@@ -100,7 +100,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-0020';let updPending='';
+const BUILD='20261205-0030';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2100'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -244,11 +244,11 @@ function burst(x,y,n,cols,sp){if(NET.host&&NET.joined&&NET.ev.length<90)NET.ev.p
 function hurt(){if(invuln>0||dashT>0)return false;lives--;hurtFlash=14;loseCombo(cx(balrog),balrog.y);invuln=100;shake=22;sfx.hit();boom={x:cx(balrog)-90,y:cy(balrog)-90};boomT=40;burst(cx(balrog),cy(balrog),30,['#fff','#ff6a00','#c00'],7);
 if(lives<=0){saveBest();out=true;if(coop&&anyOther()){deadT=300;gone=false;pops.push({x:cx(balrog),y:Math.max(110,balrog.y),t:90,s:'Padl!',c:'#6cf',z:26})}else{endAll(false);playVideo('youshallnotpass',()=>{state='over';stateT=0;sfx.lose()})}}return true}
 let spawnClk=0,spawnLog=[];
-function pickSide(sides){const OP={L:'R',R:'L',T:'B',B:'T'};spawnLog=spawnLog.filter(q=>spawnClk-q.t<3000);let ok=sides.filter(s=>!spawnLog.some(q=>q.s===OP[s]));if(!ok.length)ok=sides;const s=ok[Math.floor(Math.random()*ok.length)];spawnLog.push({s,t:spawnClk});return s}
-const edgeU=()=>Math.random()<.8?rnd(.25,.75):rnd(.06,.94);
-function spawn(c){const s=pickSide(c.sides);for(let i=0;i<c.count;i++){const t=Math.random()<c.troll,z=(t?240:100)*scl(),zw=(t?175:100)*scl(),sp=(t?rnd(1.3,1.8):rnd(2.5,5))*c.spd*(coop?.8:1);
+// pozice podél okraje: většinou uprostřed (1/4–3/4), rohy vzácně a nikdy v protilehlých rozích během 3 s
+function edgeU(side){let u=Math.random()<.8?rnd(.25,.75):rnd(.06,.94);if(u<.25||u>.75){const qx=side==='L'?0:side==='R'?1:(u<.5?0:1),qy=side==='T'?0:side==='B'?1:(u<.5?0:1),q=qx*2+qy;spawnLog=spawnLog.filter(o=>spawnClk-o.t<3000);if(spawnLog.some(o=>o.q===3-q))u=rnd(.25,.75);else spawnLog.push({q,t:spawnClk})}return u}
+function spawn(c){for(let i=0;i<c.count;i++){const s=c.sides[Math.floor(Math.random()*c.sides.length)],t=Math.random()<c.troll,z=(t?240:100)*scl(),zw=(t?175:100)*scl(),sp=(t?rnd(1.3,1.8):rnd(2.5,5))*c.spd*(coop?.8:1);
 const e={w:zw,h:z,troll:t,hp:t?c.thp:1,vx:0,vy:0,ph:rnd(0,6.28)};if(t)trollSeen=true;
-if(s==='L'){e.x=-zw;e.y=50+edgeU()*(H-z-50);e.vx=sp}else if(s==='R'){e.x=W;e.y=50+edgeU()*(H-z-50);e.vx=-sp}else if(s==='T'){e.x=edgeU()*(W-zw);e.y=-z;e.vy=sp}else{e.x=edgeU()*(W-zw);e.y=H;e.vy=-sp}
+if(s==='L'){e.x=-zw;e.y=50+edgeU(s)*(H-z-50);e.vx=sp}else if(s==='R'){e.x=W;e.y=50+edgeU(s)*(H-z-50);e.vx=-sp}else if(s==='T'){e.x=edgeU(s)*(W-zw);e.y=-z;e.vy=sp}else{e.x=edgeU(s)*(W-zw);e.y=H;e.vy=-sp}
 enemies.push(e)}}
 function loseCombo(x,y){if(combo>=3){pops.push({x:Math.max(90,Math.min(W-90,x)),y:Math.max(100,Math.min(H-60,y)),t:90,s:'Combo ztraceno!',c:'#ff5a4a',z:30});sfx.comboLost()}combo=0}
 // Zkrácení dobití ohně za zabití: poměrná část dobití (skřet 6 %, troll 19 %, skurut 25 %), combo bonus max ×1.75, s každým stupněm vylepšení ohně slábne (na max stupni na polovinu)
