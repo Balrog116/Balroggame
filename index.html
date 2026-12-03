@@ -100,7 +100,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-0200';let updPending='';
+const BUILD='20261205-0230';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2100'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -704,7 +704,7 @@ function exDraw(x,s,col){const M=exMask(),cw=GW?IMW/GW*s:0;x.fillStyle=col;for(l
 const EXW=4600,EXH=2588,GW=418,GH=235,IMW=1672;
 const EXC={x:840,y:440,rx:250,ry:92,max:1000,rate:.02},EXCD={f:8,w:300,q:360,d:45};
 const EX={on:false,x:0,y:0,face:1,dT:0,dC:0,cx:0,cy:0,t:0,dw:[],pt:[],fl:0,flC:0,wh:0,whC:0,sh:0,shC:0,hp:5,inv:0,sc:0,sp:0,dead:false,dbg:false,flow:null,flowT:0,prev:{},sx:0,sy:0,fdir:[1,0],rings:[],wave:1,wst:'intro',wt:0,left:0,spN:[],mit:1000,bs:null,whId:0,sl:[],msg:null,win:false,why:''};
-const EXZ=.7,VW=W/EXZ,VH=H/EXZ;
+const EXZ=.56,VW=W/EXZ,VH=H/EXZ;
 const exK=y=>.16+.84*Math.pow(Math.max(0,Math.min(1,y/EXH)),1.15);
 let EXM=null;
 function exMask(){if(EXM)return EXM;EXM=new Uint8Array(GW*GH);EXMS.split('|').forEach((row,j)=>{let i=0,v=0;row.split(',').forEach(t=>{const n=parseInt(t,36);if(v)EXM.fill(1,j*GW+i,j*GW+i+n);i+=n;v^=1})});return EXM}

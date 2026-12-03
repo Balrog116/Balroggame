@@ -249,3 +249,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v10.2 (20261205-0200) – ceny
 - Pořadí obchodu: Život, Rychlost, Zkrácení dob, Oheň, Bič, Skok, Zmenšení. Bič a Skok mají standardní ceny 1000/1500/2500/3500/5000, bič má 5 stupňů. Zmenšení dvojnásobně: 2000/3000/5000/7000/10000.
 - Ceny hlídá i Supabase funkce `koupit` (migrace koupit_nove_ceny_bic_dash_mensi) – při změně cen upravit OBOJE (UPG v index.html + funkce).
+
+## v10.3 (20261205-0230)
+- Khazad: oddálení kamery EXZ .7 → .56 (vidět víc mapy, postavy menší).
+
