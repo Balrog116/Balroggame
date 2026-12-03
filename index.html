@@ -98,7 +98,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-2210';let updPending='';
+const BUILD='20261203-2220';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -678,7 +678,7 @@ bump(dt);eachAll(()=>{if(out&&!gone&&deadT>0){deadT-=dt;if(deadT<=0){deadT=0;gon
 if(bannerT>0){bannerT-=dt;const sp=bannerW===BOSSW?330:170;for(let k=0;k<3;k++)parts.push({x:W/2+rnd(-sp,sp),y:rnd(255,340),vx:rnd(-.6,.6),vy:rnd(-3.5,-1),l:rnd(25,45),m:45,c:Math.random()<.5?'#ff7a00':'#ffd23a',s:rnd(4,9)})}
 if(eachP(()=>{if(invuln>0)invuln-=dt;fireCD=Math.max(0,fireCD-dt);if(!flame&&fireCD<=0&&fireKey())startFlame();updateFlame(dt);if(state!=='play')return true;if(whipT>0){whipT-=dt;whipTick(dt)}if(state!=='play')return true}))return;if(state!=='play')return;
 const c=wave===BOSSW?BC:wcfg(wave),bh=hb(balrog,.58);
-if(!done&&(spawnT-=dt*16.667)<=0){spawn(c);spawnT=c.interval}
+if(!done&&(spawnT-=dt*16.667)<=0){spawn(c);spawnT=c.interval/(coop?2:1)}
 if(!done&&wave>=2&&wave<BOSSW&&!trollSeen&&kills>=Math.floor(c.target*.7))spawn({sides:c.sides,count:1,troll:1,thp:1,spd:c.spd});
 if(!done&&wave>=5&&wave<BOSSW&&(skT-=dt*16.667)<=0){skT=Math.max(3500,7000-(wave-5)*500);spawnSkurut()}
 for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(!e)continue;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.troll){const s=Math.sin(animT*.1+(e.ph||0));if(e.ps>0&&s<=0&&e.x+e.w>0&&e.x<W&&e.y+e.h>0&&e.y<H)shake=Math.max(shake,3);e.ps=s}if(e.sk&&(e.sT-=dt*16.667)<=0){shootArrow(e);e.sT=3000}
