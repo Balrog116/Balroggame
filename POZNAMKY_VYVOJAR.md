@@ -120,3 +120,9 @@ Dohodnuté pořadí: **menu a účty (hotovo) → obchod (hotovo) → levely a p
 - Online se pauza nepoužívá; Esc 2× rychle = opustit hru.
 - Nezkoušeno na skutečném Realtime serveru (jen simulace) – je potřeba test ze dvou zařízení.
 - Modré kuličky (výfuk) mají oba modří Balrogové.
+
+## Plán: hra pro 4 hráče – barvy Balrogů
+Originál zlatá (oranžová) · modrá · zelená · červená. Zatím existují zlatý a modrý (hráč 2 / prémiový skin); zelený a červený se přidají (hue-rotate nebo vlastní obrázky) spolu s režimem pro 4 hráče.
+
+## Plamen
+Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; modří Balrogové mají modrý plamen i kužel.
