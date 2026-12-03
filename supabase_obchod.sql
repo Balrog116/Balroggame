@@ -12,10 +12,10 @@ begin
   if    p_id = 'rychlost' then ceny := array[1000,1500,2500,3500,5000];
   elsif p_id = 'ohen'     then ceny := array[1000,1500,2500,3500,5000];
   elsif p_id = 'dosah'    then ceny := array[1000,1500,2500,3500,5000];
-  elsif p_id = 'mensi'    then ceny := array[1500,2200,3000,4000,5000];
-  elsif p_id = 'dash'     then ceny := array[1000,1500,2500,3500,5000];
+  elsif p_id = 'mensi'    then ceny := array[500,2200,3000,4000,5000];
+  elsif p_id = 'dash'     then ceny := array[500,1500,2500,3500,5000];
   elsif p_id = 'zivot'    then ceny := array[1000,2500,5000];
-  elsif p_id = 'bic'      then ceny := array[1500,3000,5000];
+  elsif p_id = 'bic'      then ceny := array[500,3000,5000];
   else return json_build_object('ok', false, 'chyba', 'neznama');
   end if;
   lvl := coalesce((r.vylepseni ->> p_id)::int, 0);
