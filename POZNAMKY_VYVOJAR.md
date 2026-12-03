@@ -216,3 +216,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - **Útok trpaslíků:** místo červeného kolečka se kreslí červená sekera (`exAxe`/`exAxes`) mířící od trpaslíka k Balrogovi; úder = červený oblouk. Směr se zamkne ~0,3 s před úderem (`d.ga`, `d.aa`) → dá se uhnout; zásah jen když je Balrog v dosahu a v kuželu ±63° od sekery (nebo těsně u trpaslíka).
 - **Těžba:** trpaslík těží, jen když stojí na dlaždici hned vedle vnitřní uzavřené stěny (nepruchozí oblast se středem v `EXC`, hledaná záplavou v `exFlowM`). Při těžbě se kreslí sekera mířící do ložiska.
 - **Vlny 1–5:** všichni trpaslíci se objeví hned na začátku vlny (`EX.left` se vyprázdní při přechodu do `run`), pohybují se rychlostí ×0,5; pořád platí, že po zahlédnutí Balroga míří na něj.
+
+## Oprava teleportace a těžby (v9.1)
+- Příčina teleportu: skok (Shift) letěl přes zdi a na konci ho `exNearest` vrátil na nejbližší cestu (i o 200–500 px). Teď se veškerý pohyb (i skok) dělí na kroky max. 4 px a kolidují se zdmi (`exSlide`), takže se Balrog nikdy nepřemístí.
+- Těžba: povolené jsou jen dlaždice u vnitřní stěny, které nejsou na severní (zadní) straně hromady (`EXC.y-40`), protože tam by trpaslík vizuálně stál „v krystalech".
