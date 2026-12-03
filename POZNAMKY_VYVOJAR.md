@@ -253,3 +253,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v10.3 (20261205-0230)
 - Khazad: oddálení kamery EXZ .7 → .56 (vidět víc mapy, postavy menší).
 
+
+## v10.4 (20261205-0245)
+- Obchod: Oheň přesunut do sekce Schopnosti (nadpis a mezera posunuty o řádek výš).
+
