@@ -16,10 +16,11 @@ begin
     return json_build_object('ok', false, 'chyba', 'pin_spatny');
   end if;
 
-  if    p_id = 'rychlost' then mx := 5; base := 150;
-  elsif p_id = 'ohen'     then mx := 5; base := 200;
-  elsif p_id = 'zivot'    then mx := 3; base := 300;
-  elsif p_id = 'dosah'    then mx := 5; base := 200;
+  if    p_id = 'rychlost' then mx := 5; base := 1500;
+  elsif p_id = 'ohen'     then mx := 5; base := 2000;
+  elsif p_id = 'zivot'    then mx := 3; base := 3000;
+  elsif p_id = 'dosah'    then mx := 5; base := 2000;
+  elsif p_id = 'mensi'    then mx := 5; base := 2500;
   else return json_build_object('ok', false, 'chyba', 'neznama');
   end if;
 
