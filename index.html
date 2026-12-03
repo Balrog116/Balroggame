@@ -149,9 +149,11 @@ const e={w:zw,h:z,troll:t,hp:t?c.thp:1,vx:0,vy:0,ph:rnd(0,6.28)};if(t)trollSeen=
 if(s==='L'){e.x=-zw;e.y=rnd(50,H-z);e.vx=sp}else if(s==='R'){e.x=W;e.y=rnd(50,H-z);e.vx=-sp}else if(s==='T'){e.x=rnd(0,W-zw);e.y=-z;e.vy=sp}else{e.x=rnd(0,W-zw);e.y=H;e.vy=-sp}
 enemies.push(e)}}
 function loseCombo(x,y){if(combo>=3){pops.push({x:Math.max(90,Math.min(W-90,x)),y:Math.max(100,Math.min(H-60,y)),t:90,s:'Combo ztraceno!',c:'#ff5a4a',z:30});sfx.comboLost()}combo=0}
+// Zkrácení dobití ohně za zabití: poměrná část dobití (skřet 6 %, troll 19 %, skurut 25 %), combo bonus max ×1.75, s každým stupněm vylepšení ohně slábne (na max stupni na polovinu)
+function refundFire(e,m){const pct=e.troll?.1875:e.sk?.25:.0625;return FCD*pct*(1+(Math.min(m,4)-1)*.25)*(1-.1*UP.ohen)}
 function killEnemy(e,pts){if(e.troll)kT++;else if(e.sk)kK++;else kS++;const m=mult();score+=pts*m;kills++;pops.push({x:cx(e),y:cy(e)-20,t:60,s:'+'+pts*m,c:m>1?'#ffd23a':'#fff'});
 combo+=e.troll?2:e.sk?3:1;if(mult()>m){sfx.comboUp();pops.push({x:cx(balrog),y:balrog.y,t:90,s:'Combo ×'+mult()+'!',c:'#ff9a2e',z:34})}
-if(!flame&&fireCD>0)fireCD=Math.max(0,fireCD-(e.troll?90:e.sk?120:30)*(1+(m-1)*.25));
+if(!flame&&fireCD>0)fireCD=Math.max(0,fireCD-refundFire(e,m));
 dying.push({im:e.sk?img.skurut:e.troll?img.troll:img.goblin,x:e.x,y:e.y,w:e.w,h:e.h,fl:e.sk?cx(balrog)<cx(e):e.vx>0,t:0,dur:e.troll?55:34,vx:(e.vx||0)*.35+rnd(-1.2,1.2),vy:-rnd(2,4),rot:rnd(-.25,.25)*(e.troll?.5:1)});
 if(e.troll)hitStop=Math.max(hitStop,5);else if(e.sk)hitStop=Math.max(hitStop,4);comboPulse=14;
 e.troll?sfx.troll():sfx.eat();burst(cx(e),cy(e),e.troll?26:12,['#ff7a00','#ffd23a','#fff'],6);enemies.splice(enemies.indexOf(e),1)}
