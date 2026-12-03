@@ -98,7 +98,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261204-0245';let updPending='';
+const BUILD='20261204-0305';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -685,10 +685,14 @@ const EXW=4600,EXH=2588,GW=418,GH=235,IMW=1672;
 const EX={on:false,x:0,y:0,face:1,dT:0,dC:0,cx:0,cy:0,t:0,dw:[],pt:[],fl:0,flC:0,wh:0,whC:0,sh:0,shC:0,hp:5,inv:0,sc:0,sp:0,dead:false,dbg:false,flow:null,flowT:0,prev:{},sx:0,sy:0,fdir:[1,0],rings:[]};
 const exK=y=>.16+.84*Math.pow(Math.max(0,Math.min(1,y/EXH)),1.15);
 let EXM=null;
-function exMask(){if(EXM)return EXM;const c=document.createElement('canvas');c.width=GW;c.height=GH;const x=c.getContext('2d');x.fillStyle='#fff';const s=GW/IMW;EXP.forEach(p=>{x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0]*s,q[1]*s):x.moveTo(q[0]*s,q[1]*s));x.closePath();x.fill()});
-const d=x.getImageData(0,0,GW,GH).data;EXM=new Uint8Array(GW*GH);for(let i=0;i<GW*GH;i++)EXM[i]=d[i*4+3]>110?1:0;return EXM}
+function exMask(){if(EXM)return EXM;const c=document.createElement('canvas');c.width=GW;c.height=GH;const x=c.getContext('2d');x.fillStyle='#fff';x.strokeStyle='#fff';x.lineWidth=4;x.lineJoin='round';const s=GW/IMW;
+EXP.forEach(p=>{x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0]*s,q[1]*s):x.moveTo(q[0]*s,q[1]*s));x.closePath();x.fill();x.stroke()});
+const c2=document.createElement('canvas');c2.width=GW;c2.height=GH;const y=c2.getContext('2d');y.filter='blur(3px)';y.drawImage(c,0,0);y.filter='none';
+const d=y.getImageData(0,0,GW,GH).data;EXM=new Uint8Array(GW*GH);for(let i=0;i<GW*GH;i++)EXM[i]=d[i*4+3]>120?1:0;return EXM}
 const exWalk=(wx,wy)=>{const ix=Math.floor(wx/EXW*GW),iy=Math.floor(wy/EXH*GH);return ix>=0&&iy>=0&&ix<GW&&iy<GH&&exMask()[iy*GW+ix]===1};
 function exNearest(wx,wy){if(exWalk(wx,wy))return[wx,wy];const cw=EXW/GW,ch=EXH/GH;for(let r=1;r<60;r++)for(let a=0;a<16;a++){const t=a/16*6.2832,x=wx+Math.cos(t)*r*cw,y=wy+Math.sin(t)*r*ch;if(exWalk(x,y))return[x,y]}return null}
+function exSlide(x,y,mx,my){if(!mx&&!my)return[0,0];if(exWalk(x+mx,y+my))return[mx,my];const sg=EX.slg||1;
+for(const a of[.35,.7,1.05,1.4,1.75,2.1]){for(const q of[sg,-sg]){const c=Math.cos(a*q),s=Math.sin(a*q),nx=mx*c-my*s,ny=mx*s+my*c,f=.55+.45*Math.max(0,c);if(exWalk(x+nx*f,y+ny*f)){EX.slg=q;return[nx*f,ny*f]}}}return[0,0]}
 function exFlow(){const M=exMask(),D=new Int16Array(GW*GH).fill(-1),px=Math.floor(EX.x/EXW*GW),py=Math.floor(EX.y/EXH*GH);let sx=px,sy=py;
 if(!(sx>=0&&sy>=0&&sx<GW&&sy<GH&&M[sy*GW+sx])){const n=exNearest(EX.x,EX.y);if(!n){EX.flow=D;return}sx=Math.floor(n[0]/EXW*GW);sy=Math.floor(n[1]/EXH*GH)}
 const q=[sy*GW+sx];D[q[0]]=0;for(let h=0;h<q.length;h++){const c=q[h],cx=c%GW,cy=(c-cx)/GW,d=D[c]+1;for(let k=0;k<8;k++){const nx=cx+(k===0||k===4||k===5?1:k===1||k===6||k===7?-1:0),ny=cy+(k===2||k===4||k===6?1:k===3||k===5||k===7?-1:0);if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(D[n]<0&&M[n]){D[n]=d;q.push(n)}}}EX.flow=D}
@@ -715,7 +719,7 @@ pv.da=I.dash;pv.fi=I.fire;pv.wp=I.whip;pv.sr=I.shr;
 let sp=(3+8.5*k)*(EX.sh>0?1.15:1);if(EX.dT>0){EX.dT-=dt;sp*=2.8}
 const mx=dx*sp*dt,my=dy*sp*dt,fly=EX.dT>0;
 if(fly){EX.x=Math.max(40,Math.min(EXW-40,EX.x+mx));EX.y=Math.max(160,Math.min(EXH-4,EX.y+my));if(EX.dT<=0&&!exWalk(EX.x,EX.y)){const n=exNearest(EX.x,EX.y);if(n){EX.x=n[0];EX.y=n[1]}else{EX.x=EX.sx;EX.y=EX.sy}}}
-else{if(exWalk(EX.x+mx,EX.y+my)){EX.x+=mx;EX.y+=my}else{if(mx&&exWalk(EX.x+mx,EX.y))EX.x+=mx;else if(my&&exWalk(EX.x,EX.y+my))EX.y+=my}}
+else{if(!exWalk(EX.x,EX.y)){const n=exNearest(EX.x,EX.y);if(n){EX.x=n[0];EX.y=n[1]}}const mv=exSlide(EX.x,EX.y,mx,my);EX.x+=mv[0];EX.y+=mv[1]}
 if(Math.abs(dx)>.15)EX.face=dx>0?1:-1;
 // plamen
 if(EX.fl>0){const[ax,ay]=EX.fdir,ox=EX.x+ax*30*k,oy=EX.y-110*k*exSc()+ay*20*k;for(let i=0;i<7;i++){const a=Math.atan2(ay,ax)+rnd(-.3,.3),v=rnd(7,12)*(.5+.5*k)*(FR/220);EX.pt.push({x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.75,l:rnd(10,17),m:17,s:rnd(10,20)*(.35+.65*k),c:Math.random()<.5?'255,150,30':'255,220,80'})}
