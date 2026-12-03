@@ -224,3 +224,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Trpaslík se štítem + hudba Khazad-dûmu
 - `obrazky/trpaslik_stit.png` (`img.trps`): od vlny 3 je část trpaslíků štítonošů (šance `min(.4, .1+.04*vlna)`, `d.sh`). Štít míří k Balrogovi: oheň zepředu je blokuje (jiskry); po ~40 snímcích (≈0,7 s) souvislého ohně se štít rozbije, trpaslík je 28 snímků omráčený a další oheň ho zabije. Bič, oheň zboku/zezadu a oheň na těžícího trpaslíka (míří do ložiska) zabijí hned.
 - `zvuky/hudba_khazad.mp3` (225 s) hraje v Khazad-dûmu (`wantMusic`: `EX.on`), při videu odletel utichne. Chybí-li soubor, hraje `hudba`.
+
+## Pauza v Khazad-dûmu
+- Esc / P / Start na ovladači pozastaví hru (stejná obrazovka „Pozastaveno" jako v Morii: pokračovat, zvuk, celá obrazovka, „Zpět na mapu" s potvrzením). Po smrti nebo výhře Esc vede rovnou na mapu. Hra se i sama pozastaví po přepnutí na jinou záložku.
+- Pozor: v Khazad-dûmu je `state==='title'`, proto menu klávesy v `keydown` mají podmínku `!EX.on`.
