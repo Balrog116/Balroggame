@@ -98,7 +98,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-2150';let updPending='';
+const BUILD='20261203-2210';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -767,10 +767,17 @@ if(done&&gainLife&&doneT<200)txt('+1 život',W/2,450,40,'#f66',0,1)
 if(!document.hasFocus()&&state!=='title'){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,H-70,W,40);txt('Klikni do hry, aby fungovala klávesnice',W/2,H-42,24,'#ffd23a')}
 ctx.restore()}
 function hud(){if(coop)hudC();else hud1()}
-function hudC(){const boss=wave===BOSSW,t=wcfg(Math.min(wave,BOSSW-1)).target;ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,50);txt(boss?'Vlna '+BOSSW+' – Gandalf':'Vlna '+wave+'  ('+Math.min(kills,t)+'/'+t+')',W/2,22,20,'#ffd9a0');const bw=260,bx=W/2-bw/2;ctx.fillStyle='#0008';ctx.fillRect(bx,30,bw,12);ctx.fillStyle=boss?'#8cf':'#ff7a00';ctx.fillRect(bx,30,bw*(boss&&g?g.hp/g.max:Math.min(1,kills/t)),12);eachAll(hudP)}
-function hudP(){const s=(curP&1)===1,oy=(curP>>1)*52,al=s?'right':'left',x0=s?W-16:16,col=pcol(curP),nm=(acct&&acct.nick)||('Hráč '+(curP+1));
-txt('Skóre: '+Math.round(shownScore),s?W-170:16,34+oy,24,'#fff',al);txt(out?('✖'+(deadT>0&&!gone?' '+(deadT/60).toFixed(1)+' s':'')):'♥'.repeat(Math.max(0,lives)),s?W-345:190,36+oy,26,'#f33',al);txt(nm,x0,58+oy,18,col,al,1);
-if(combo>0){const m=mult(),pr=m>=8?1:(combo%5)/5;txt('Combo '+combo+'   ×'+m,s?W-150:166,58+oy,18+Math.max(0,comboPulse)*.5,m>1?'#ffd23a':'#fff',al,1);ctx.fillStyle='#0008';ctx.fillRect(s?W-186:16,64+oy,170,5);ctx.fillStyle='#ff9a2e';ctx.fillRect(s?W-186:16,64+oy,170*pr,5)}
+const SBY=[0,0,0,0];
+function hudC(){const boss=wave===BOSSW,E=[];let tot=0;
+eachAll(()=>{tot+=kS+kT+kK;E.push({i:curP,n:(acct&&acct.nick)||('Hráč '+(curP+1)),sc:Math.round(shownScore),col:pcol(curP),out:out,m:mult()})});
+E.sort((a,b)=>b.sc-a.sc||a.i-b.i);const F=22;ctx.fillStyle='rgba(0,0,0,.42)';ctx.fillRect(6,6,270,40+E.length*26);ctx.fillRect(W-350,6,156,boss?84:62);
+txt('Skóre',16,32,F,'#fff','left',1);
+E.forEach((e,k)=>{const ty=60+k*26;if(!SBY[e.i])SBY[e.i]=ty;SBY[e.i]+=(ty-SBY[e.i])*.18;ctx.save();ctx.globalAlpha=e.out?.5:1;txt(e.n+'  '+e.sc+(e.m>1?'  ×'+e.m:''),16,SBY[e.i],F,e.col,'left',1);ctx.restore()});
+txt(boss?'Vlna '+BOSSW+' – Gandalf':'Vlna '+wave,W-200,32,F,'#ffd9a0','right',1);txt('Zabito: '+tot,W-200,58,F,'#ffd9a0','right',1);
+if(boss&&g){const bw=200,bx=W-200-bw;ctx.fillStyle='#0008';ctx.fillRect(bx,68,bw,8);ctx.fillStyle='#8cf';ctx.fillRect(bx,68,bw*Math.max(0,g.hp/g.max),8)}
+eachAll(hudP)}
+function hudP(){const s=(curP&1)===1,by=H-34-(curP>>1)*24,hx=s?W-12-456-6:12+456+6;
+txt(out?('✖'+(deadT>0&&!gone?' '+(deadT/60).toFixed(1)+' s':'')):'♥'.repeat(Math.max(0,lives)),hx,by+16,20,out?'#6cf':'#f33',s?'right':'left',1);
 if(out)return;drawBars()}
 function hud1(){if(combo>0){const m=mult(),pr=m>=8?1:(combo%5)/5;txt('Combo '+combo+'   ×'+m,16,84,26+Math.max(0,comboPulse)*.7,m>1?'#ffd23a':'#fff','left',1);ctx.fillStyle='#0008';ctx.fillRect(16,92,170,8);ctx.fillStyle='#ff9a2e';ctx.fillRect(16,92,170*pr,8)}
 ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,50);txt('Skóre: '+Math.round(shownScore),16,34,26,'#fff','left');txt('♥'.repeat(lives),190,36,28,'#f33','left');
