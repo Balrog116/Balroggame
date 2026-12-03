@@ -142,3 +142,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Profil: Účet / Vzhled / Barva / Zpět. Barva (zlatá, modrá, zelená, červená) platí i pro hru jednoho hráče i pro více hráčů.
 - Vzhled: obrazovka se dvěma velkými ikonami skinů (výchozí a modrý prémiový z originální hry). Zamčený prémiový je zešedlý se zámkem do dokončení hry.
 - Nastavení: hlasitost hudby/efektů, vibrace ovladače, otřesy obrazovky, FPS, celá obrazovka.
+
+## Seznam otevřených her (bez kódu)
+- Host (Hostovat online) každých 1,5 s vysílá `adv` na veřejný Realtime kanál `balrog-lobby`, po startu/zrušení pošle `gone`. „Připojit se“ otevře seznam her (platnost záznamu 5 s), klik/Enter = připojení. Kód zůstává jako záloha („Zadat kód“).
