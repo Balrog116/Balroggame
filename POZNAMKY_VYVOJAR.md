@@ -155,3 +155,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## Khazad-dûm – velká mapa s perspektivou (zkušební verze)
 - Mapa → klik na značku Khazad-dûm (nebo Enter) → `exOpen()`. Svět 4600×2588 (cca 10× plocha obrazovky) z `obrazky/khazad.jpg`, kamera plynule sleduje Balroga, měřítko postav podle výšky na mapě (`exK(y)`: nahoře ~16 %, dole 100 %), skok Shift/Mezerník, vzadu pobíhají zástupní skřeti. Zatím volný pohyb po celé mapě; další krok: maska cest (kam se dá chodit) a přelétávání mezi cestami.
+
+### Khazad-dûm – souboj s trpaslíky (v2)
+- Chůze jen po cestách: polygony `EXP` (souřadnice v obrázku 1672×941) se rastrují do masky 418×235 (`exMask`), `exWalk(x,y)`. Klávesa G v mapě zobrazí zelené hranice cest a červené spawn body (`EXS`: schody vlevo, schody vpravo, most vlevo, brána dole, horní mosty).
+- Trpaslíci (`obrazky/trpaslik.png`, výška 115·k) chodí po cestách k Balrogovi (BFS pole `exFlow`), útočí na blízko, perspektiva `exK(y)`. Balrog: Mezerník oheň (míří na nejbližšího), E bič (kruh), Q zmenšení, Shift skok (přeletí propast a dopadne na nejbližší cestu). 5 životů, Enter = znovu po smrti.
