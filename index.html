@@ -134,7 +134,7 @@ const PROLOG=["Pod Mlžnými horami leží Khazad-dûm, zvaný Morie. Trpaslíci
 const proDur=i=>180+PROLOG[i].length*2.8;
 function endProlog(){if(proVoice){proVoice.pause();proVoice=null}const f=proDone;proDone=null;if(f)f()}
 function nextPage(){if(proAge<25)return;if(proVoice){endProlog();return}if(proT<25)return;proPage++;proT=0;if(proPage>=PROLOG.length)endProlog()}
-function startGame(){ac();tokMsg='';kS=kT=kK=0;score=0;shownScore=0;applyUpg();lives=3+UP.zivot;if(acct&&acct.pin&&UP.zivot>0){const a=acct;if(a.vylepseni)delete a.vylepseni.zivot;saveAcct();rpc('zacit_hru',{p_nick:a.nick,p_pin:a.pin}).catch(()=>{})}combo=0;pops=[];playVideo('uvod',()=>startWave(1),true)}
+function startGame(){ac();tokMsg='';kS=kT=kK=0;score=0;shownScore=0;applyUpg();lives=3+UP.zivot;if(acct&&acct.pin&&UP.zivot>0){const a=acct;if(a.vylepseni)delete a.vylepseni.zivot;saveAcct();rpc('zacit_hru',{p_nick:a.nick,p_pin:a.pin}).then(r=>{if(r&&r.ok&&acct===a){a.vylepseni=r.vylepseni||{};saveAcct()}}).catch(()=>{})}combo=0;pops=[];playVideo('uvod',()=>startWave(1),true)}
 let launched=false;
 function launchProlog(){if(launched)return;ac();launched=true;proSeen=true;proPage=0;proT=0;proAge=0;proEndT=0;proDone=()=>goTitle();state='prolog';proVoice=null;const o=snd.prolog;if(o&&o.ok&&!muted){proVoice=o.a;try{o.a.currentTime=0}catch(x){}o.a.volume=1;o.a.play().catch(()=>{proVoice=null})}}
 function startWave(w,keep){wave=w;state='play';kills=0;enemies=[];bolts=[];fires=[];done=false;doneT=0;wT=0;skT=2500;bannerW=w;trollSeen=false;introT=0;if(keep&&balrog){bannerT=w===BOSSW?200:0;spawnT=500}else{bannerT=210;spawnT=3900}

@@ -77,6 +77,9 @@ Bezpečnostní lint hlásí „anon může spouštět security definer funkce“
 
 Zdroj pravdy je **databáze** a její migrace; `.sql` soubory v repu jsou přehledná kopie (u `supabase_zabiti.sql` je plná definice jen v migraci).
 
+### Testovací účet
+Nick `TEST` (PIN je v konverzaci s Claudem, v repu záměrně není), všechna vylepšení na maximu, v tabulce `hraci` má `skryty = true`. Jeho záznamy ve `skore` mají také `skryty = true` a RLS politika `cist` je anonymnímu uživateli nevrací, takže v žebříčku nikdy není (ověřeno). `zacit_hru` mu extra životy nemaže. Další skrytý účet = nastavit `hraci.skryty = true`.
+
 ## 5. Postup práce a testování
 
 - Úpravy se dělají v `index.html` a rovnou se pushují do `main`; GitHub Pages se aktualizují za pár minut. PWA/iPhone může držet starou verzi v cache (zavřít a znovu otevřít aplikaci).
