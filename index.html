@@ -59,7 +59,7 @@ body.pad #joy,body.pad #btns,body.paused #joy,body.paused #btns{display:none!imp
 <script>
 const OBR={balrog:'balrog.png',balrog2:'balrog2.png',gandalf:'gandalf.png',troll:'troll.png',goblin:'skret.png',background:'pozadi.png',boom:'vybuch.png',skurut:'skurut.png',tlac:'tlacitko.png'};
 let W=1200;const cv=document.getElementById('c'),ctx=cv.getContext('2d'),H=800;cv.width=W;cv.height=H;
-const img={};function fbtn(b,sel,k){const m=img.tlac;if(!m||!m.naturalWidth){ctx.fillStyle=sel?'rgba(255,138,32,.92)':'rgba(40,24,14,.9)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=sel?'#ffd23a':'#8a5a2a';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);return}const px=b.w*(sel?.12:.07),py=b.h*(sel?.5:.28);ctx.save();ctx.globalAlpha=sel?1:.6;if(sel)ctx.filter='brightness(1.35) saturate(1.2)';ctx.drawImage(m,b.x-px,b.y-py,b.w+2*px,b.h+2*py);ctx.restore();if(sel){ctx.save();ctx.globalAlpha=.18;ctx.globalCompositeOperation='lighter';ctx.fillStyle='#ff9a2e';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.restore()}}
+const img={};function fbtn(b,sel,k){const m=img.tlac;if(!m||!m.naturalWidth){ctx.fillStyle=sel?'rgba(255,138,32,.92)':'rgba(40,24,14,.9)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=sel?'#ffd23a':'#8a5a2a';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);return}const fw=b.w/.91,fh=b.h/.65;ctx.save();ctx.globalAlpha=sel?1:.6;if(sel)ctx.filter='brightness(1.35) saturate(1.2)';ctx.drawImage(m,b.x-.047*fw,b.y-.18*fh,fw,fh);ctx.restore();if(sel){ctx.save();ctx.globalAlpha=.18;ctx.globalCompositeOperation='lighter';ctx.fillStyle='#ff9a2e';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.restore()}}
 let loaded=0;const names=Object.keys(OBR);
 names.forEach(n=>{const i=new Image();const f=()=>{if(++loaded===names.length)requestAnimationFrame(loop)};i.onload=f;i.onerror=f;i.src='obrazky/'+OBR[n];img[n]=i});
 // ---- zvuk ----
@@ -98,7 +98,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-2020';let updPending='';
+const BUILD='20261203-2040';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -366,9 +366,9 @@ txt('Trvalá vylepšení',W/2,238,15,'#a88');txt('Schopnosti',W/2,458,15,'#a88')
 ctx.fillStyle='rgba(40,24,14,.9)';ctx.fillRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);ctx.strokeStyle='#8a5a2a';ctx.strokeRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);txt('Zpět',W/2,SBACK.y+36,26,'#ffd9a0');
 ctx.restore()}
 function goTitle(){if(NET.on)netLeave();LOC.stage='';skinOpen=false;state='title';stateT=0;msel=0;boardOpen=helpOpen=setOpen=false}
-const MN=8,MBOX=i=>({x:W/2-230,y:212+i*60,w:460,h:50});
+const MN=8,MBOX=i=>({x:W/2-160,y:212+i*60,w:320,h:50});
 let setOpen=false,setSel=0,helpPage=0,setMode=0;
-const OO=v=>v?'zapnuto':'vypnuto',SITEMS=[()=>'Zvuk celkově: '+(muted?'vypnutý':'zapnutý'),()=>'Hudba: '+LVN[SET.mus],()=>'Efekty: '+LVN[SET.sfx],()=>'Vibrace ovladače: '+OO(SET.rum),()=>'Otřesy obrazovky: '+OO(SET.shk),()=>'Zobrazit FPS: '+OO(SET.fps),()=>'Celá obrazovka: '+OO(document.body.classList.contains('fs')),()=>'Zpět'],TWOITEMS=[()=>'Lokálně',()=>'Hostovat online',()=>'Připojit se kódem',()=>'Zpět'],PROFITEMS=[()=>acct?'Účet: '+acct.nick+' – změnit':'Přihlásit se',()=>'Vzhled',()=>'Barva: '+['zlatá','modrá','zelená','červená'][mSkin],()=>'Zpět'],sItems=()=>setMode===2?PROFITEMS:setMode?TWOITEMS:SITEMS,SBOX=i=>{const c=sItems().length>5;return{x:W/2-230,y:(c?215:250)+i*(c?62:84),w:460,h:c?52:62}};
+const OO=v=>v?'zapnuto':'vypnuto',SITEMS=[()=>'Zvuk celkově: '+(muted?'vypnutý':'zapnutý'),()=>'Hudba: '+LVN[SET.mus],()=>'Efekty: '+LVN[SET.sfx],()=>'Vibrace ovladače: '+OO(SET.rum),()=>'Otřesy obrazovky: '+OO(SET.shk),()=>'Zobrazit FPS: '+OO(SET.fps),()=>'Celá obrazovka: '+OO(document.body.classList.contains('fs')),()=>'Zpět'],TWOITEMS=[()=>'Lokálně',()=>'Hostovat online',()=>'Připojit se kódem',()=>'Zpět'],PROFITEMS=[()=>acct?'Účet: '+acct.nick+' – změnit':'Přihlásit se',()=>'Vzhled',()=>'Barva: '+['zlatá','modrá','zelená','červená'][mSkin],()=>'Zpět'],sItems=()=>setMode===2?PROFITEMS:setMode?TWOITEMS:SITEMS,SBOX=i=>{const c=sItems().length>5;return{x:W/2-190,y:(c?215:250)+i*(c?62:84),w:380,h:c?52:62}};
 function twoAct(i){ac();setOpen=false;if(i===3)return;
 if(i===0){if(!acct)askNick(locOpen);else locOpen()}
 else if(i===1){if(!acct)askNick(netHost);else netHost()}
