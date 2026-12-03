@@ -274,3 +274,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - V drawEx měla větev kreslení trpaslíka o jedno `ctx.restore()` navíc → zrušila `ctx.scale(EXZ)` pro všechno, co se kreslilo po prvním trpaslíkovi (řazení podle y = postavy blíž ke kameře) → kreslily se 1/EXZ× větší a posunuté doprava dolů. Bez trpaslíků (testy) se to neprojevilo. Opraveno, save/restore v drawEx teď vyvážené.
 - Zmenšení vepředu: exBF(y) – od poloviny mapy směrem ke kameře plynule až na 55 % (smoothstep), platí pro Balroga i trpaslíky.
 - Kontrola do budoucna: počet ctx.save()/ctx.restore() v každé funkci musí sedět.
+
+## v11.3 (20261205-0510) – perspektiva a telefon
+- exK(y)=.28+.40·(y/EXH) lineárně → postavy rovnoměrně rostou směrem dopředu (dřív k·exBF mělo maximum uprostřed). exBF zrušeno (=1). Všechny dosahy/rychlosti se řídí stejným k.
+- Dotyková tlačítka (zdola): Oheň, Bič, Skok, Zmenšení – Morie i Khazad. V Khazad tlačítka nastavují TP.* (jednorázové stisky) / fireHeld, čte je exInput; exSyncBtns() ukazuje nabíjení a zamčené skryje. Skok jen při pohybu joystickem (jako Shift).
+- Na dotykovém zařízení se v Khazad skryjí textové ukazatele schopností a nápověda kláves; po prohře ťuknutí vlevo = znovu, vpravo = zpět na mapu (po výhře ťuknutí = zpět).
