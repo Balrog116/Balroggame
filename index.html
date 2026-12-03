@@ -98,7 +98,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-2330';let updPending='';
+const BUILD='20261203-2345';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -194,12 +194,12 @@ if(state==='play')al.forEach(k=>asP(k,()=>{flame=null;fireCD=FCD}));shake=Math.m
 function reviveKey(i,kind){if(!coop||state!=='play'||paused||(NET.on&&!NET.host))return false;const now=performance.now();let done=false;
 if(kind!=='f')return false;if(teamFire(i))return true;asP(i,()=>{if(out)return;if(flame||fireCD>0)return;
 let j=-1;for(let k=0;k<np();k++){if(k===i)continue;const q=PL[k];if(q.out&&!q.gone&&q.deadT>0&&q.balrog&&hit(hb(balrog,.62),hb(q.balrog,.7))){j=k;break}}if(j<0)return;
-asP(j,()=>{out=false;deadT=0;gone=false;lives=1;invuln=170;combo=0;flame=null;hurtFlash=0;burst(cx(balrog),cy(balrog),40,['#fff','#6cf','#ffd23a'],8);pops.push({x:cx(balrog),y:Math.max(110,balrog.y),t:100,s:'Oživen!',c:'#9f9',z:36})});
+asP(j,()=>{out=false;deadT=0;gone=false;lives=1;invuln=180;balrog.ghost=180;combo=0;flame=null;hurtFlash=0;burst(cx(balrog),cy(balrog),40,['#fff','#6cf','#ffd23a'],8);pops.push({x:cx(balrog),y:Math.max(110,balrog.y),t:100,s:'Oživen!',c:'#9f9',z:36})});
 fireCD=FCD;flame=null;sfx.level();done=true});return done}
 function drawCorpse(){if(!coop||!out||gone||!(deadT>0)||!balrog)return;const b=balrog,sk=skin(),x=cx(b),y=cy(b),f=Math.max(0,deadT/300);ctx.save();ctx.globalAlpha=.32+.08*Math.sin(animT*.25);if(sk.flt)ctx.filter=sk.flt;di(img[sk.im],b.x,b.y,b.w,b.h);ctx.filter='none';ctx.globalAlpha=1;ctx.lineWidth=8;ctx.strokeStyle=f>.34?'#6cf':'#f55';ctx.beginPath();ctx.arc(x,y,b.w*.42,-Math.PI/2,-Math.PI/2+6.2832*f);ctx.stroke();ctx.restore();txt((deadT/60).toFixed(1),x,y+12,36,'#fff','center',1);txt('Postav se na něj a použij oheň = oživit',x,Math.max(112,b.y-6),20,'#bfe9ff','center',1)}
 function bump(dt){if(!coop)return;const n=np(),G=i=>i===curP?{o:out,b:balrog,d:dashT}:{o:PL[i].out,b:PL[i].balrog,d:PL[i].dashT};
-for(let i=0;i<n;i++){const A=G(i);if(!A.o&&A.b)A.b.bumpT=(A.b.bumpT||0)-dt}
-for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=G(i),B=G(j);if(A.o||B.o||!A.b||!B.b)continue;const a=A.b,b=B.b;
+for(let i=0;i<n;i++){const A=G(i);if(!A.o&&A.b){A.b.bumpT=(A.b.bumpT||0)-dt;if(A.b.ghost>0)A.b.ghost-=dt}}
+for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=G(i),B=G(j);if(A.o||B.o||!A.b||!B.b)continue;const a=A.b,b=B.b;if(a.ghost>0||b.ghost>0)continue;
 let dx=cx(b)-cx(a),dy=cy(b)-cy(a),d=Math.hypot(dx,dy);if(d>=100*scl()||A.d>0||B.d>0)continue;
 if(d<1){dx=1;dy=0;d=1}const nx=dx/d,ny=dy/d,pen=(100*scl()-d)/2;
 a.x=clamp(a.x-nx*pen,0,W-a.w);a.y=clamp(a.y-ny*pen,0,H-a.h);b.x=clamp(b.x+nx*pen,0,W-b.w);b.y=clamp(b.y+ny*pen,0,H-b.h);
