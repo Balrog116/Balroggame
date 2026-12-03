@@ -241,3 +241,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Combo: strop zvýšen z ×8 na ×11 (Moria i Khazad-dûm). Refund ohně má vlastní strop ×4, beze změny.
 - Khazad-dûm: oheň vychází z tlamy (skin().mouth), combo (každých 5 zabití +1 násobek, max ×11, HUD + skóre), combo se ruší při zásahu a při úderu bičem do štítu (bič štítonoše nezabije, jen se odrazí).
 - Teleport Balroga: fuzz test (i s nepřáteli a vlnou 9) nenašel skok > 100 px/snímek; zatím nereprodukováno.
+
+## v10.1 (20261205-0130) – obchod
+- Upgrade `dosah` je nově „Oheň“: +20 % délka a +12 % šířka plamene za stupeň (Moria i Khazad). Upgrade `ohen` je nově „Zkrácení přebíjecích dob“: −8 % dobíjení ohně, skoku, zmenšení i biče za stupeň (CDM()). Id v databázi beze změny, takže staré nákupy platí.
+- Khazad: při skoku pozice Balroga >150 px v jednom snímku se vypíše hláška + console.warn (ladění teleportu; v testech nereprodukováno, ani napravo od krystalu).
