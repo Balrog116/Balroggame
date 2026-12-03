@@ -200,3 +200,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - https://lotromap.com/middle-earth.html – interaktivní mapa, kterou Patrik chválí (otevírání míst, přehledná navigace). Nepodařilo se ji otevřít (blokuje robots.txt, prohlížeč nebyl připojen), **poznámky z ní zatím chybí** – projít ji, až bude připojený Chrome.
 - Z lotro-wiki: v LOTRO má mapa vrstvy Land > Region > Area > Settlement, otevírají se klikem a zpět pravým klikem. Podobně je to teď v naší hře (Středozemě → Mlžné hory → Khazad-dûm / Moria).
 - Příběhová stránka `pribeh.html` je aktualizovaná o mapu, Khazad-dûm a Minas Morgul.
+
+## Zvuky a velikost postav (Khazad-dûm)
+- `zvuky/bic.mp3` nahrazen kratším zvukem biče (1,6 s), nový `zvuky/skok.mp3` = zvuk skoku/dashe (Shift; používá se i u zmenšení, `SFX_SOUBORY.dash`).
+- Khazad-dûm: postavy zvětšeny ×1,5 (trpaslíci 115→170, Durin 215→320 px) a Balrog ×1,27 (300→380). Úměrně zvětšeny i zásahové oblasti ohně a dosah útoku trpaslíků (`exStep`, `exTel`).
