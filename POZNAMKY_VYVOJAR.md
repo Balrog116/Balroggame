@@ -132,3 +132,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Barvy: zlatý (originál), modrý, zelený (hue-rotate 95°), červený (hue-rotate −28° + saturace). Každá barva má vlastní plamen, bič, jiskry a záři (PALS v kódu).
 - Při 3–4 hráčích je měřítko postav 0,5 (při 2 hráčích 0,6). Přenos je řidší (20–25×/s), kvůli limitu zpráv Supabase Realtime.
 - Nepřipojí se hráč, když hra už běží nebo je plno (4).
+
+## Místní hra pro 2–4 (klávesnice + ovladače)
+- Menu „Více hráčů“ → Lokálně: lobby. K = klávesnice zapnout/vypnout (2 hráči: WASD + šipky), ovladače se přidávají libovolným tlačítkem, Start na ovladači / Enter spouští. Max 4 zařízení.
+- Hráč 1 = přihlášený účet, ostatní jsou hosté (bez ukládání), klik na řádek = přihlášení nickem+PINem.
+- Kód: `LOC` (lobby, zařízení), `locPoll` (ovladače), `locKey` (klávesy), `inputDir`/`fireKey` čtou zařízení podle slotu.

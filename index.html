@@ -95,7 +95,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-1730';let updPending='';
+const BUILD='20261203-1815';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -160,6 +160,7 @@ let flame=null,skT=0,proPage=0,proT=0,proDone=null,proSeen=false,proVoice=null,p
 let coop=false,out=false,subd=false,curP=0,deadT=0,gone=false;const PL=[{},{},{},{}];
 function savePl(p){p.balrog=balrog;p.acct=acct;p.UP=UP;p.FCD=FCD;p.FL=FL;p.lives=lives;p.score=score;p.shownScore=shownScore;p.combo=combo;p.kS=kS;p.kT=kT;p.kK=kK;p.flame=flame;p.fireCD=fireCD;p.dashT=dashT;p.dashCD=dashCD;p.dashV=dashV;p.invuln=invuln;p.shrinkT=shrinkT;p.shrinkCD=shrinkCD;p.whipT=whipT;p.whipCD=whipCD;p.bvx=bvx;p.bvy=bvy;p.hurtFlash=hurtFlash;p.comboPulse=comboPulse;p.tokMsg=tokMsg;p.out=out;p.subd=subd;p.deadT=deadT;p.gone=gone;}
 function loadPl(p){balrog=p.balrog;acct=p.acct;UP=p.UP;FCD=p.FCD;FL=p.FL;lives=p.lives;score=p.score;shownScore=p.shownScore;combo=p.combo;kS=p.kS;kT=p.kT;kK=p.kK;flame=p.flame;fireCD=p.fireCD;dashT=p.dashT;dashCD=p.dashCD;dashV=p.dashV;invuln=p.invuln;shrinkT=p.shrinkT;shrinkCD=p.shrinkCD;whipT=p.whipT;whipCD=p.whipCD;bvx=p.bvx;bvy=p.bvy;hurtFlash=p.hurtFlash;comboPulse=p.comboPulse;tokMsg=p.tokMsg;out=p.out;subd=p.subd;deadT=p.deadT;gone=p.gone;}
+const LOC={stage:'',kb:true,pads:[],dev:[],pin:[],old:{}};
 let NP=2;const np=()=>coop?NP:1;
 const scl=()=>coop?(NP>2?.5:.6):1;
 const pcol=i=>['#ffb02e','#6cf','#7f7','#f66'][i]||'#fff';
@@ -192,15 +193,15 @@ let dx=cx(b)-cx(a),dy=cy(b)-cy(a),d=Math.hypot(dx,dy);if(d>=100*scl()||A.d>0||B.
 if(d<1){dx=1;dy=0;d=1}const nx=dx/d,ny=dy/d,pen=(100*scl()-d)/2;
 a.x=clamp(a.x-nx*pen,0,W-a.w);a.y=clamp(a.y-ny*pen,0,H-a.h);b.x=clamp(b.x+nx*pen,0,W-b.w);b.y=clamp(b.y+ny*pen,0,H-b.h);
 if(a.bumpT<=0&&b.bumpT<=0){a.bumpT=b.bumpT=22;const k=13;a.kx=-nx*k;a.ky=-ny*k;b.kx=nx*k;b.ky=ny*k;burst((cx(a)+cx(b))/2,(cy(a)+cy(b))/2,16,['#fff','#ffd23a','#ff7a00'],6);shake=Math.max(shake,7);hitStop=Math.max(hitStop,3);sfx.hit();asP(i,hurt);asP(j,hurt)}}}
-function drawBars(){const s=coop&&(curP&1)===1,BW=coop?108:150,GAP=coop?6:14,by=H-34-(coop?(curP>>1)*24:0);
-const A=[[1,flame?1-flame.t/flame.dur:1-fireCD/FCD,!!flame,'#ff8a20',(s&&!NET.on)?'Enter – oheň':'Mezerník – oheň'],
-[UP.bic,whipT>0?whipT/WHIP_T:1-whipCD/whipCDV(),whipT>0,'#ffd23a',((s&&!NET.on)?'.':padRef?'□':'E')+' – bič'],
-[UP.dash,1-Math.max(0,dashCD)/Math.max(1,DCDV()),dashT>0,'#4cc8ff',((s&&!NET.on)?'R-Shift':padRef?'B':'Shift')+' – skok'],
-[UP.mensi,shrinkT>0?shrinkT/SHR_T:1-shrinkCD/(SHR_T+600),shrinkT>0,'#b56cff',((s&&!NET.on)?',':padRef?'△':'Q')+' – zmenšení']];
+function drawBars(){const dv=coop&&!NET.on?LOC.dev[curP]:null,LB=dv==='k2'?['Enter – oheň','. – bič','R-Shift – skok',', – zmenšení']:dv&&dv[0]==='p'?['A – oheň','□ – bič','B – skok','△ – zmenšení']:dv==='k1'?['Mezerník – oheň','E – bič','Shift – skok','Q – zmenšení']:null,s=coop&&(curP&1)===1,BW=coop?108:150,GAP=coop?6:14,by=H-34-(coop?(curP>>1)*24:0);
+const A=[[1,flame?1-flame.t/flame.dur:1-fireCD/FCD,!!flame,'#ff8a20',LB?LB[0]:'Mezerník – oheň'],
+[UP.bic,whipT>0?whipT/WHIP_T:1-whipCD/whipCDV(),whipT>0,'#ffd23a',LB?LB[1]:(padRef?'□':'E')+' – bič'],
+[UP.dash,1-Math.max(0,dashCD)/Math.max(1,DCDV()),dashT>0,'#4cc8ff',LB?LB[2]:(padRef?'B':'Shift')+' – skok'],
+[UP.mensi,shrinkT>0?shrinkT/SHR_T:1-shrinkCD/(SHR_T+600),shrinkT>0,'#b56cff',LB?LB[3]:(padRef?'△':'Q')+' – zmenšení']];
 A.forEach((q,i)=>{if(q[0]<1)return;const x=s?W-12-BW-i*(BW+GAP):12+i*(BW+GAP),f=Math.max(0,Math.min(1,q[1])),ready=f>=.999&&!q[2];ctx.fillStyle='#000a';ctx.fillRect(x,by,BW,18);ctx.globalAlpha=ready?1:.55;ctx.fillStyle=q[3];ctx.fillRect(x,by,BW*f,18);ctx.globalAlpha=1;if(ready||q[2]){ctx.strokeStyle=q[3];ctx.lineWidth=2;ctx.strokeRect(x,by,BW,18)}ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;txt(q[4],x+BW/2,by+14,coop?12:14,'#fff');ctx.restore()})}
 function nearB(x,y){let b=null,bd=1e9;for(let i=0;i<np();i++){const o=i===curP?{out:out,balrog:balrog}:PL[i];if(o.out||!o.balrog)continue;const d=Math.hypot(cx(o.balrog)-x,cy(o.balrog)-y);if(d<bd){bd=d;b=o.balrog}}return b||balrog}
 function setTok(me,m){if(me===curP)tokMsg=m;else PL[me].tokMsg=m}
-function fireKey(){if(NET.on)return NET.host&&curP>=1?!!NET.rin[curP].f:!!(keys.Space||fireHeld||padHeldFire);return coop&&curP===1?(keys.Enter||keys.NumpadEnter):(keys.Space||fireHeld||padHeldFire)}
+function fireKey(){if(NET.on)return NET.host&&curP>=1?!!NET.rin[curP].f:!!(keys.Space||fireHeld||padHeldFire);if(coop){const d=LOC.dev[curP];return d==='k1'?!!keys.Space:d==='k2'?!!(keys.Enter||keys.NumpadEnter):!!(LOC.pin[curP]&&LOC.pin[curP].f)}return coop&&curP===1?(keys.Enter||keys.NumpadEnter):(keys.Space||fireHeld||padHeldFire)}
 function p2do(fn){if(coop&&PL[1].acct)asP(1,fn)}
 async function endAll(won){if(NET.host&&NET.joined)NET.ev.push(['e',won?1:0]);boardPending=false;const ps=[];eachAll(()=>{if(!subd){subd=true;ps.push(submitScore(won))}});try{await Promise.all(ps)}catch(e){}await loadBoard();boardPending=true}
 function coopLines(){const r=['Dostali jste se do vlny '+wave];eachAll(()=>{r.push(((acct&&acct.nick)||'Hráč '+(curP+1))+': '+score+(tokMsg?'   ('+tokMsg+')':''))});return r}
@@ -296,7 +297,7 @@ const tb=nearB(cx(e),cy(e));if(Math.hypot(cx(e)-cx(tb),cy(e)-cy(tb))>320)break}
 enemies.push(e)}
 function shootBolt(){const tb=nearB(cx(g),cy(g)),a0=Math.atan2(cy(tb)-cy(g),cx(tb)-cx(g));[-.28,0,.28].forEach(d=>bolts.push({x:cx(g),y:cy(g),vx:Math.cos(a0+d)*6,vy:Math.sin(a0+d)*6,r:16}));sfx.shoot()}
 let padX=0,padY=0,padOld={},padRef=null;
-function inputDir(){if(NET.on&&NET.host&&curP>=1)return[NET.rin[curP].dx,NET.rin[curP].dy];let dx=0,dy=0;const lc=coop&&!NET.on,k=keys,p2=lc&&curP===1,L=lc?(p2?k.ArrowLeft:k.KeyA):(k.ArrowLeft||k.KeyA),R=lc?(p2?k.ArrowRight:k.KeyD):(k.ArrowRight||k.KeyD),U=lc?(p2?k.ArrowUp:k.KeyW):(k.ArrowUp||k.KeyW),D=lc?(p2?k.ArrowDown:k.KeyS):(k.ArrowDown||k.KeyS);if(L)dx--;if(R)dx++;if(U)dy--;if(D)dy++;if(p2){const l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
+function inputDir(){if(NET.on&&NET.host&&curP>=1)return[NET.rin[curP].dx,NET.rin[curP].dy];if(coop&&!NET.on){const d=LOC.dev[curP];if(d==='k1'||d==='k2'){const k=keys,a=d==='k1';let x=(a?k.KeyD:k.ArrowRight?1:0)?1:0;x=((a?k.KeyD:k.ArrowRight)?1:0)-((a?k.KeyA:k.ArrowLeft)?1:0);const y=((a?k.KeyS:k.ArrowDown)?1:0)-((a?k.KeyW:k.ArrowUp)?1:0),l=Math.hypot(x,y)||1;return[x/l,y/l]}const q=LOC.pin[curP];return q?[q.x,q.y]:[0,0]}let dx=0,dy=0;const lc=coop&&!NET.on,k=keys,p2=lc&&curP===1,L=lc?(p2?k.ArrowLeft:k.KeyA):(k.ArrowLeft||k.KeyA),R=lc?(p2?k.ArrowRight:k.KeyD):(k.ArrowRight||k.KeyD),U=lc?(p2?k.ArrowUp:k.KeyW):(k.ArrowUp||k.KeyW),D=lc?(p2?k.ArrowDown:k.KeyS):(k.ArrowDown||k.KeyS);if(L)dx--;if(R)dx++;if(U)dy--;if(D)dy++;if(p2){const l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
 if(!dx&&!dy&&target){const ex=target.x-cx(balrog),ey=target.y-cy(balrog),d=Math.hypot(ex,ey);if(d>10)return[ex/d,ey/d]}
 if(!dx&&!dy&&(joyX||joyY))return[joyX,joyY];
 if(!dx&&!dy&&(padX||padY)){const m=Math.min(1,Math.hypot(padX,padY));const l=Math.hypot(padX,padY)||1;return[padX/l*m,padY/l*m]}
@@ -314,14 +315,14 @@ if(acct)nick=acct.nick;
 function saveAcct(){try{if(acct&&acct.pin)localStorage.setItem('balrog_acct',JSON.stringify(acct));else localStorage.removeItem('balrog_acct')}catch(e){}}
 function cleanNick(s){return String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16)}
 async function rpc(fn,args){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:sbHead(),body:JSON.stringify(args)});if(!r.ok)throw new Error('http');return r.json()}
-function askNick(cb,who){const w=who|0;nickOpen=true;failOnce=false;nb.style.display='flex';nb.firstChild.textContent=w?'Přihlášení – hráč 2':'Přihlášení hráče';ni.value=w?'':nick;pi.value='';ne.textContent='';setTimeout(()=>((w?'':nick)?pi:ni).focus(),50);
+function askNick(cb,who){const w=who|0;nickOpen=true;failOnce=false;nb.style.display='flex';nb.firstChild.textContent=w?'Přihlášení – hráč '+(w+1):'Přihlášení hráče';ni.value=w?'':nick;pi.value='';ne.textContent='';setTimeout(()=>((w?'':nick)?pi:ni).focus(),50);
 const close=()=>{nb.style.display='none';nickOpen=false;ni.blur();pi.blur();grab()};
 const ok=async()=>{const v=cleanNick(ni.value),p=pi.value.trim();if(!v){ni.focus();return}if(!/^\d{4}$/.test(p)){ne.textContent='PIN musí mít přesně 4 číslice.';pi.focus();return}if(w&&acct&&v.toLowerCase()===String(acct.nick).toLowerCase()){ne.textContent='Hráč 2 musí mít jiný účet než hráč 1.';return}
 okb.disabled=true;ne.style.color='#ffd9a0';ne.textContent='Přihlašuji…';let res=null;try{res=await rpc('prihlas',{p_nick:v,p_pin:p})}catch(e){res=null}okb.disabled=false;ne.style.color='';
-if(res&&res.ok){const na={nick:res.nick,pin:p,tokeny:+res.tokeny||0,vylepseni:res.vylepseni||{},dokoncil:!!res.dokoncil};if(w)PL[1].acct=na;else{acct=na;nick=acct.nick;saveAcct()}if(res.novy){ne.style.color='#9f9';ne.textContent='Nový účet vytvořen. PIN si zapamatuj!';setTimeout(()=>{ne.style.color='';close();if(cb)cb()},1600)}else{close();if(cb)cb()}}
+if(res&&res.ok){const na={nick:res.nick,pin:p,tokeny:+res.tokeny||0,vylepseni:res.vylepseni||{},dokoncil:!!res.dokoncil};if(w)PL[w].acct=na;else{acct=na;nick=acct.nick;saveAcct()}if(res.novy){ne.style.color='#9f9';ne.textContent='Nový účet vytvořen. PIN si zapamatuj!';setTimeout(()=>{ne.style.color='';close();if(cb)cb()},1600)}else{close();if(cb)cb()}}
 else if(res&&res.chyba==='pin_spatny'){ne.textContent='Špatný PIN! Tento nick už existuje s jiným PINem.';pi.value='';pi.focus()}
 else if(res&&res.chyba){ne.textContent='Nick nebo PIN nejsou v pořádku.'}
-else if(failOnce){const na={nick:v,pin:'',tokeny:0,offline:true};if(w)PL[1].acct=na;else{acct=na;nick=v}close();if(cb)cb()}
+else if(failOnce){const na={nick:v,pin:'',tokeny:0,offline:true};if(w)PL[w].acct=na;else{acct=na;nick=v}close();if(cb)cb()}
 else{failOnce=true;ne.textContent='Nepodařilo se připojit. Stiskni Přihlásit znovu pro hru bez ukládání.'}};
 okb.onclick=ok;document.getElementById('nickx').onclick=()=>{close()};
 ni.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();pi.focus()}if(e.key==='Escape'){close()}};
@@ -359,12 +360,12 @@ txt(max?'MAX':c+' tok.',b.x+b.w-24,b.y+44,25,max?'#7f7':can?(sel?'#1a0d05':'#ffd
 txt('Trvalá vylepšení',W/2,238,15,'#a88');txt('Schopnosti',W/2,458,15,'#a88');if(shopMsg)txt(shopMsg,W/2,H-125,24,'#ffd9a0');
 ctx.fillStyle='rgba(40,24,14,.9)';ctx.fillRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);ctx.strokeStyle='#8a5a2a';ctx.strokeRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);txt('Zpět',W/2,SBACK.y+36,26,'#ffd9a0');
 ctx.restore()}
-function goTitle(){if(NET.on)netLeave();state='title';stateT=0;msel=0;boardOpen=helpOpen=setOpen=false}
+function goTitle(){if(NET.on)netLeave();LOC.stage='';state='title';stateT=0;msel=0;boardOpen=helpOpen=setOpen=false}
 const MN=8,MBOX=i=>({x:W/2-230,y:212+i*60,w:460,h:50});
 let setOpen=false,setSel=0,helpPage=0,setMode=0;
-const SITEMS=[()=>'Zvuk: '+(muted?'vypnutý':'zapnutý'),()=>'Celá obrazovka: '+(document.body.classList.contains('fs')?'zapnutá':'vypnutá'),()=>acct&&acct.dokoncil?'Skin: '+(skinPick==='premium'?'prémiový (modrý)':'klasický'):'Prémiový skin: zamčený',()=>'Zpět'],TWOITEMS=[()=>'Lokálně – 2 hráči (jedna klávesnice)',()=>'Hostovat online (až 4 hráči)',()=>'Připojit se kódem',()=>'Zpět'],sItems=()=>setMode?TWOITEMS:SITEMS,SBOX=i=>({x:W/2-230,y:250+i*84,w:460,h:62});
+const SITEMS=[()=>'Zvuk: '+(muted?'vypnutý':'zapnutý'),()=>'Celá obrazovka: '+(document.body.classList.contains('fs')?'zapnutá':'vypnutá'),()=>acct&&acct.dokoncil?'Skin: '+(skinPick==='premium'?'prémiový (modrý)':'klasický'):'Prémiový skin: zamčený',()=>'Zpět'],TWOITEMS=[()=>'Lokálně – až 4 (klávesnice / ovladače)',()=>'Hostovat online (až 4 hráči)',()=>'Připojit se kódem',()=>'Zpět'],sItems=()=>setMode?TWOITEMS:SITEMS,SBOX=i=>({x:W/2-230,y:250+i*84,w:460,h:62});
 function twoAct(i){ac();setOpen=false;if(i===3)return;
-if(i===0){NP=2;const go=()=>askNick(()=>startGame(true),1);if(!acct)askNick(go);else go()}
+if(i===0){if(!acct)askNick(locOpen);else locOpen()}
 else if(i===1){if(!acct)askNick(netHost);else netHost()}
 else{if(!acct)askNick(askCode);else askCode()}}
 function setAct(i){if(setMode){twoAct(i);return}ac();if(i===0){setMute(!muted);if(vid)vid.muted=muted}else if(i===1)toggleFS();else if(i===2){if(acct&&acct.dokoncil){skinPick=skinPick==='premium'?'klasik':'premium';try{localStorage.setItem('balrog_skin',skinPick)}catch(e){}}}else setOpen=false}
@@ -384,20 +385,20 @@ function drawSplash(){ctx.save();ctx.fillStyle='rgba(8,4,2,.6)';ctx.fillRect(0,0
 const HELP=[
 ['Cíl hry',['Přežij 10 vln a v 11. vlně zastav Gandalfa.','','Skřeti (1 bod) – neškodní, zabiješ je dotykem nebo ohněm.','Trollové (5 bodů) – zabije je jen oheň nebo bič, dotyk trolla stojí život.','Skuruti (10 bodů, od vlny 5) – střílejí šípy zpoza okraje, dotykem je zabiješ.','Gandalf (100 bodů) – střílí kouzla, zasáhni ho dotykem nebo ohněm.','','Série zabití = combo: násobí skóre (až ×8) a zkracuje dobití ohně.','Skřet, který proběhne, combo zruší!']],
 ['Ovládání',touch?['Telefon:','Joystick vlevo dole = pohyb','Tlačítka vpravo: 🔥 oheň · 💨 skok · 🤏 zmenšení · ➰ bič','Skok, zmenšení a bič se objeví po koupi v obchodě,','barevné kolečko na tlačítku ukazuje dobíjení.','⏸ vpravo nahoře = pauza','','Ovladač:','Páčka = pohyb · A/✕ = oheň · B/○ = skok','△ = zmenšení · □ = bič · Start/touchpad = pauza']:['Klávesnice:','Šipky / WASD = pohyb · mezerník = oheň (míří sám)','Shift = skok · Q = zmenšení · E = bič','Esc / P = pauza · M = zvuk · F = celá obrazovka','','Ovladač:','Páčka / křížek = pohyb · A/✕ = oheň · B/○ nebo ramena = skok','△ = zmenšení · □ = bič · Start / touchpad = pauza','','Skok, zmenšení a bič musíš nejdřív koupit v obchodě.']],
-['Dva hráči',['Hlavní menu → „Více hráčů“: lokálně (2), nebo online (až 4).','','Lokálně – hráč 1: WASD, mezerník = oheň, Shift / Q / E','hráč 2: šipky, Enter = oheň, pravý Shift / , / .','Online: „Hostovat“ ukáže kód, ostatní zvolí „Připojit se kódem“,','pak hostitel spustí hru. Barvy: zlatý, modrý, zelený, červený. Ovládání: WASD/šipky, mezerník, Shift, Q, E.','','Každý má vlastní skóre, životy, combo i vylepšení ze svého účtu.','Oživení do 3 s: postav se na mrtvolu a zmáčkni oheň + bič naráz.','Hra končí, až padnou oba.']],
+['Více hráčů',['Hlavní menu → „Více hráčů“: lokálně (až 4), nebo online (až 4).','','Lokálně: K = klávesnice pro 2 hráče, ovladače se přidají','libovolným tlačítkem. Start na ovladači / Enter = spustit.','Klávesnice 1: WASD, mezerník, Shift / Q / E','Klávesnice 2: šipky, Enter, pravý Shift / , / .','Online: „Hostovat“ ukáže kód, ostatní zvolí „Připojit se kódem“.','Barvy: zlatý, modrý, zelený, červený. Každý má své skóre i životy.','Oživení do 3 s: postav se na mrtvolu a zmáčkni oheň + bič naráz.','Hra končí, až padnou všichni.']],
 ['Účet, tokeny a obchod',['Přihlas se nickem a 4místným PINem. Nový nick vytvoří nový účet – PIN si zapamatuj!','Skóre z každé hry se ti přičte jako tokeny (i když hru nedohraješ).','','V obchodě za tokeny kupuješ:','Vylepšení – rychlost, rychlejší oheň, dosah ohně.','Schopnosti – skok, zmenšení (na 3 s) a prasknutí bičem (na 2 s).','Extra životy – platí jen na jednu hru, pak se vynulují.','','Žebříček ukazuje skóre, vlnu, zabití (skřet 1 · troll 3 · skurut 5) a dokončení hry.']]];
 function helpNext(){if(helpPage>=HELP.length-1)helpOpen=false;else helpPage++}
 function drawHelp(){const P=HELP[helpPage];ctx.save();ctx.fillStyle='rgba(8,4,2,.86)';ctx.fillRect(0,0,W,H);txt('Nápověda – '+P[0],W/2,130,48,'#ff9a2e',0,1);
 P[1].forEach((l,i)=>txt(l,W/2,215+i*44,25,/^(Klávesnice|Ovladač|Telefon):$|^V obchodě/.test(l)?'#ffd23a':'#fff'));
 txt((helpPage+1)+' / '+HELP.length,W/2,H-95,24,'#ff9a2e');txt(touch?'Ťukni – dál':'Mezerník – dál  ·  ← zpět  ·  Esc – zavřít',W/2,H-55,24,'#ffd23a');ctx.restore()}
-window.addEventListener('keydown',e=>{if(e.target&&(e.target.id==='nick'||e.target.id==='pin'||e.target.id==='code'))return;if(NET.stage){e.preventDefault();if(!e.repeat){if(e.code==='Escape')netLeave();else if(e.code==='Enter'||e.code==='Space')hostStart()}return}
+window.addEventListener('keydown',e=>{if(e.target&&(e.target.id==='nick'||e.target.id==='pin'||e.target.id==='code'))return;if(LOC.stage){e.preventDefault();if(!e.repeat){if(e.code==='Escape')LOC.stage='';else if(e.code==='KeyK')locToggleKb();else if(e.code==='Enter'||e.code==='Space')locStart()}return}if(NET.stage){e.preventDefault();if(!e.repeat){if(e.code==='Escape')netLeave();else if(e.code==='Enter'||e.code==='Space')hostStart()}return}
 if(setOpen){e.preventDefault();if(e.repeat)return;const c=e.code,n=sItems().length;if(c==='Escape')setOpen=false;else if(c==='ArrowUp'||c==='KeyW')setSel=(setSel+n-1)%n;else if(c==='ArrowDown'||c==='KeyS')setSel=(setSel+1)%n;else if(c==='Enter'||c==='Space')setAct(setSel);return}if(helpOpen){e.preventDefault();if(e.repeat)return;const c=e.code;if(c==='Escape'||c==='KeyB')helpOpen=false;else if(c==='ArrowLeft'||c==='KeyA')helpPage=Math.max(0,helpPage-1);else if(c==='Space'||c==='Enter'||c==='ArrowRight'||c==='KeyD')helpNext();return}if(shopOpen){e.preventDefault();if(e.repeat&&!['ArrowUp','ArrowDown'].includes(e.code))return;const c=e.code;if(c==='Escape'||c==='KeyB')shopOpen=false;else if(c==='ArrowUp'||c==='KeyW')ssel=(ssel+UPG.length-1)%UPG.length;else if(c==='ArrowDown'||c==='KeyS')ssel=(ssel+1)%UPG.length;else if(c==='Enter'||c==='Space')buyUpg(ssel);return}if(boardOpen||helpOpen){e.preventDefault();if(!e.repeat&&['Space','Enter','Escape','KeyB'].includes(e.code)){boardOpen=false;helpOpen=false}return}if(e.code==='KeyB'&&launched&&state!=='play'&&state!=='prolog'&&state!=='video'&&!paused){openBoard();return}if(e.code==='KeyN'&&launched&&(state==='title'||state==='over'||state==='win')&&!nickOpen){askNick();return}
 if((state==='over'||state==='win')&&e.code==='Escape'){goTitle();return}
 if(state==='title'&&!launched&&!nickOpen){e.preventDefault();if(!e.repeat)launchProlog();return}
 if(state==='title'&&!nickOpen){const c=e.code;if(c==='ArrowUp'||c==='KeyW'){msel=(msel+MN-1)%MN;e.preventDefault();return}if(c==='ArrowDown'||c==='KeyS'){msel=(msel+1)%MN;e.preventDefault();return}if((c==='Enter'||c==='Space')&&!e.repeat){e.preventDefault();menuAct(msel);return}}
 if(NET.on&&e.code==='Escape'&&state==='play'){e.preventDefault();if(!e.repeat){const n=performance.now();if(n-NET.escT<1500)leaveOnline();else{NET.escT=n;NET.note={s:'Esc ještě jednou = opustit hru',t:100}}}return}if((e.code==='Escape'||e.code==='KeyP')&&(paused||state==='play')){e.preventDefault();if(!e.repeat)setPause(!paused);return}
 if(paused){e.preventDefault();if(e.repeat)return;if(e.code==='ArrowUp'||e.code==='KeyW'){psel=(psel+PITEMS.length-1)%PITEMS.length;pc=false}else if(e.code==='ArrowDown'||e.code==='KeyS'){psel=(psel+1)%PITEMS.length;pc=false}else if(e.code==='Enter'||e.code==='Space')pauseAct(psel);else if(e.code==='KeyM')pauseAct(1);else if(e.code==='KeyF')pauseAct(2);return}
-if(state==='prolog'){e.preventDefault();if(!e.repeat){if(e.code==='Escape')endProlog();else if(e.code==='Space'||e.code==='Enter')nextPage()}return}if(state==='video'){e.preventDefault();if(!e.repeat&&['Space','Enter','Escape'].includes(e.code))skipVideo();return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space'||e.code==='Enter')tryStart();if(e.code==='ShiftLeft')doDash();else if(e.code==='ShiftRight'){if(coop&&!NET.on)p2do(()=>doDash());else doDash()}if(!e.repeat&&e.code==='KeyQ')doShrink();if(!e.repeat&&e.code==='KeyE'&&!reviveKey(0,'w'))doWhip();if(NET.on&&!NET.host&&!e.repeat&&e.code==='Space')netKey('f');if(coop&&!e.repeat){if(!NET.on){if(e.code==='Comma')p2do(()=>doShrink());if(e.code==='Period'&&!reviveKey(1,'w'))p2do(()=>doWhip());if(e.code==='Enter'||e.code==='NumpadEnter')reviveKey(1,'f')}if(e.code==='Space')reviveKey(0,'f')}if(e.code==='KeyM')setMute(!muted);if(e.code==='KeyF')toggleFS()});
+if(state==='prolog'){e.preventDefault();if(!e.repeat){if(e.code==='Escape')endProlog();else if(e.code==='Space'||e.code==='Enter')nextPage()}return}if(state==='video'){e.preventDefault();if(!e.repeat&&['Space','Enter','Escape'].includes(e.code))skipVideo();return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space'||e.code==='Enter')tryStart();if(coop&&!NET.on)locKey(e);else{if(e.code==='ShiftLeft')doDash();else if(e.code==='ShiftRight'){if(coop&&!NET.on)p2do(()=>doDash());else doDash()}if(!e.repeat&&e.code==='KeyQ')doShrink();if(!e.repeat&&e.code==='KeyE'&&!reviveKey(0,'w'))doWhip();if(NET.on&&!NET.host&&!e.repeat&&e.code==='Space')netKey('f');if(coop&&!e.repeat){if(!NET.on){if(e.code==='Comma')p2do(()=>doShrink());if(e.code==='Period'&&!reviveKey(1,'w'))p2do(()=>doWhip());if(e.code==='Enter'||e.code==='NumpadEnter')reviveKey(1,'f')}if(e.code==='Space')reviveKey(0,'f')}}if(e.code==='KeyM')setMute(!muted);if(e.code==='KeyF')toggleFS()});
 window.addEventListener('keyup',e=>keys[e.code]=false);
 function pollPad(){const L=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const x of L)if(x&&x.connected){gp=x;break}
 if(!gp){padX=padY=0;padRef=null;document.body.classList.remove('pad');return}padRef=gp;
@@ -409,14 +410,14 @@ const pr=k=>now[k]&&!padOld[k];document.body.classList.toggle('pad',true);
 if(setOpen){if(pr('up'))setSel=(setSel+sItems().length-1)%sItems().length;if(pr('dn'))setSel=(setSel+1)%sItems().length;if(pr('fire'))setAct(setSel);if(pr('dash')||pr('pause'))setOpen=false;padOld=now;padHeldFire=false;return}if(helpOpen){if(pr('start')||pr('fire'))helpNext();if(pr('dash')||pr('pause'))helpOpen=false;padOld=now;padHeldFire=false;return}
 if(shopOpen){if(pr('up'))ssel=(ssel+UPG.length-1)%UPG.length;if(pr('dn'))ssel=(ssel+1)%UPG.length;if(pr('fire'))buyUpg(ssel);if(pr('dash')||pr('pause'))shopOpen=false;padOld=now;padHeldFire=false;return}
 if(boardOpen||helpOpen){if(pr('start')||pr('fire')||pr('dash')||pr('pause')){boardOpen=false;helpOpen=false}padOld=now;padHeldFire=false;return}
-if(nickOpen||NET.stage){padOld=now;return}
+if(nickOpen||NET.stage||LOC.stage){padOld=now;return}
 if(pr('pause')&&(paused||state==='play')){setPause(!paused);padOld=now;padHeldFire=false;return}
 if(paused){if(pr('up')){psel=(psel+PITEMS.length-1)%PITEMS.length;pc=false}if(pr('dn')){psel=(psel+1)%PITEMS.length;pc=false}if(pr('fire'))pauseAct(psel);padOld=now;padHeldFire=false;return}
 if(state==='prolog'){if(pr('start')||pr('fire'))nextPage();else if(b(8)&&!padOld.sel)endProlog()}
 else if(state==='video'){if(pr('start')||pr('fire')||pr('dash'))skipVideo()}
 else if(state==='title'&&!launched){if(pr('start')||pr('fire')||pr('dash'))launchProlog()}
 else if(state==='title'){if(pr('up'))msel=(msel+MN-1)%MN;if(pr('dn'))msel=(msel+1)%MN;if(pr('fire')||pr('start'))menuAct(msel)}
-else{if(state==='play'){if(pr('tri'))doShrink();if(pr('sq'))doWhip()}if(NET.on&&!NET.host&&pr('fire'))netKey('f');if(pr('start')||pr('fire'))tryStart();if(pr('dash')){if(state==='over'||state==='win')goTitle();else doDash()}}
+else{if(state==='play'&&!(coop&&!NET.on)){if(pr('tri'))doShrink();if(pr('sq'))doWhip()}if(NET.on&&!NET.host&&pr('fire'))netKey('f');if(pr('start')||pr('fire'))tryStart();if(pr('dash')){if(state==='over'||state==='win')goTitle();else if(!(coop&&!NET.on))doDash()}}
 padOld=now;padOld.sel=b(8);
 padHeldFire=now.fire&&state==='play'}
 let padHeldFire=false;
@@ -425,7 +426,7 @@ window.addEventListener('blur',()=>{keys={};fireHeld=false});
 function grab(){if(nickOpen)return;try{window.focus();cv.focus({preventScroll:true})}catch(x){}}
 document.addEventListener('pointerdown',grab,true);document.addEventListener('mousedown',grab,true);grab();
 function setT(e){const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-cv.addEventListener('pointerdown',e=>{if(NET.stage){netClick(e);return}if(setOpen){grab();const i=setHit(e);if(i>=0){setSel=i;setAct(i)}return}if(helpOpen){grab();helpNext();return}if(shopOpen){grab();shopClick(e);return}if(boardOpen||helpOpen){boardOpen=false;helpOpen=false;return}if(nickOpen)return;grab();ac();if(state==='title'&&!launched){launchProlog();return}if(state==='title'){const i=menuHit(e);if(i>=0){msel=i;menuAct(i)}return}if((state==='over'||state==='win')&&stateT>20){const[px2,py2]=cpos(e);if(px2<220&&py2>H-90){goTitle();return}}if(paused){pauseClick(e);return}if(state==='prolog'){nextPage();return}if(e.pointerType==='mouse'||touch){tryStart();return}tryStart();down=true;setT(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}
+cv.addEventListener('pointerdown',e=>{if(LOC.stage){locClick(e);return}if(NET.stage){netClick(e);return}if(setOpen){grab();const i=setHit(e);if(i>=0){setSel=i;setAct(i)}return}if(helpOpen){grab();helpNext();return}if(shopOpen){grab();shopClick(e);return}if(boardOpen||helpOpen){boardOpen=false;helpOpen=false;return}if(nickOpen)return;grab();ac();if(state==='title'&&!launched){launchProlog();return}if(state==='title'){const i=menuHit(e);if(i>=0){msel=i;menuAct(i)}return}if((state==='over'||state==='win')&&stateT>20){const[px2,py2]=cpos(e);if(px2<220&&py2>H-90){goTitle();return}}if(paused){pauseClick(e);return}if(state==='prolog'){nextPage();return}if(e.pointerType==='mouse'||touch){tryStart();return}tryStart();down=true;setT(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}
 if(state==='play'){const now=performance.now();if(lastTap&&now-lastTap.t<330&&Math.hypot(target.x-lastTap.x,target.y-lastTap.y)<90){const dx=target.x-cx(balrog),dy=target.y-cy(balrog),l=Math.hypot(dx,dy)||1;doDash([dx/l,dy/l]);lastTap=null}else lastTap={t:now,x:target.x,y:target.y}}});
 cv.addEventListener('pointermove',e=>{if(setOpen){const i=setHit(e);if(i>=0)setSel=i;return}if(shopOpen){const i=shopHit(e);if(i>=0)ssel=i;return}if(state==='title'&&!nickOpen&&!boardOpen&&!helpOpen){const i=menuHit(e);if(i>=0)msel=i}if(down&&e.pointerType!=='mouse')setT(e)});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{down=false;target=null}));
@@ -578,6 +579,35 @@ const ok=()=>{const c=ci.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.lengt
 document.getElementById('codeok').onclick=ok;document.getElementById('codex').onclick=close;
 ci.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();ok()}if(e.key==='Escape')close()}}
 
+// ---- místní hra pro 2–4 (klávesnice + ovladače) ----
+const locDevs=()=>(LOC.kb?['k1','k2']:[]).concat(LOC.pads.map(i=>'p'+i)).slice(0,4);
+function locOpen(){for(let i=1;i<4;i++)if(PL[i].acct&&PL[i].acct.guest)PL[i].acct=null;LOC.stage='lobby';LOC.pads=[];LOC.kb=true;LOC.old={}}
+function locToggleKb(){LOC.kb=!LOC.kb;LOC.pads=LOC.pads.slice(0,4-(LOC.kb?2:0))}
+function locStart(){const d=locDevs();if(LOC.stage!=='lobby'||d.length<2)return;LOC.dev=d;LOC.stage='';NP=d.length;coop=true;for(let i=1;i<NP;i++)if(!PL[i].acct)PL[i].acct={nick:'Hráč '+(i+1),pin:'',tokeny:0,vylepseni:{},guest:true};startGame(true)}
+function padRead(idx){const L=navigator.getGamepads?navigator.getGamepads():[];const gp=L[idx];if(!gp||!gp.connected)return null;const b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);let x=gp.axes[0]||0,y=gp.axes[1]||0;const m=Math.hypot(x,y);if(m<.22){x=y=0}else{const k=(m-.22)/.78/m;x*=k;y*=k}if(b(14))x=-1;if(b(15))x=1;if(b(12))y=-1;if(b(13))y=1;
+let any=false;for(let i=0;i<gp.buttons.length;i++)if(i!==9&&b(i))any=true;return{x,y,f:b(0)||b(7),dash:b(1)||b(5)||b(4)||b(6),tri:b(3),sq:b(2),start:b(9),any}}
+function locPoll(){
+if(LOC.stage){const L=navigator.getGamepads?navigator.getGamepads():[];for(const gp of L){if(!gp||!gp.connected)continue;const q=padRead(gp.index),o=LOC.old[gp.index]||{};
+if(!LOC.pads.includes(gp.index)){if(q.any&&!o.any&&LOC.pads.length<4-(LOC.kb?2:0))LOC.pads.push(gp.index)}else if(q.start&&!o.start)locStart();LOC.old[gp.index]=q}return}
+if(!coop||NET.on)return;
+LOC.dev.forEach((d,i)=>{if(!d||d[0]!=='p')return;const idx=+d.slice(1),q=padRead(idx);if(!q){LOC.pin[i]=null;return}const o=LOC.old[idx]||{};LOC.pin[i]=q;
+if(state==='play'&&!paused){if(q.dash&&!o.dash)asP(i,()=>doDash());if(q.tri&&!o.tri)asP(i,()=>doShrink());if(q.sq&&!o.sq&&!reviveKey(i,'w'))asP(i,()=>doWhip());if(q.f&&!o.f)reviveKey(i,'f')}
+LOC.old[idx]=q})}
+function locKey(e){const a=LOC.dev.indexOf('k1'),b=LOC.dev.indexOf('k2'),c=e.code;
+if(a>=0){if(c==='ShiftLeft')asP(a,()=>doDash());if(!e.repeat){if(c==='KeyQ')asP(a,()=>doShrink());if(c==='KeyE'&&!reviveKey(a,'w'))asP(a,()=>doWhip());if(c==='Space')reviveKey(a,'f')}}
+if(b>=0){if(c==='ShiftRight')asP(b,()=>doDash());if(!e.repeat){if(c==='Comma')asP(b,()=>doShrink());if(c==='Period'&&!reviveKey(b,'w'))asP(b,()=>doWhip());if(c==='Enter'||c==='NumpadEnter')reviveKey(b,'f')}}}
+const LKB={x:W/2-300,y:150,w:600,h:44},LST={x:W/2-260,y:590,w:220,h:60},LCN={x:W/2+40,y:590,w:220,h:60},LROW=i=>({x:W/2-300,y:215+i*78,w:600,h:64});
+function locClick(e){const[x,y]=cpos(e),inB=b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
+if(inB(LCN))LOC.stage='';else if(inB(LST))locStart();else if(inB(LKB))locToggleKb();else for(let i=1;i<4;i++)if(inB(LROW(i)))askNick(null,i)}
+function drawLoc(){if(!LOC.stage)return;const d=locDevs();ctx.save();ctx.fillStyle='rgba(6,3,2,.97)';ctx.fillRect(0,0,W,H);txt('Místní hra – až 4 hráči',W/2,100,50,'#ff9a2e',0,1);
+ctx.fillStyle='rgba(40,24,14,.9)';ctx.fillRect(LKB.x,LKB.y,LKB.w,LKB.h);ctx.strokeStyle='#8a5a2a';ctx.lineWidth=2;ctx.strokeRect(LKB.x,LKB.y,LKB.w,LKB.h);txt('K – klávesnice (2 hráči): '+(LOC.kb?'ZAPNUTO':'vypnuto'),W/2,LKB.y+30,24,LOC.kb?'#9f9':'#ffd9a0');
+for(let i=0;i<4;i++){const b=LROW(i),dv=d[i],a=i===0?acct:PL[i].acct,nm=(a&&a.nick)||('Hráč '+(i+1));ctx.fillStyle=dv?'rgba(60,36,20,.95)':'rgba(25,15,10,.9)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=dv?pcol(i):'#444';ctx.strokeRect(b.x,b.y,b.w,b.h);
+if(dv){txt((i+1)+'. '+nm,b.x+16,b.y+28,26,pcol(i),'left',1);txt(dv==='k1'?'Klávesnice – WASD, mezerník, Shift/Q/E':dv==='k2'?'Klávesnice – šipky, Enter, pravý Shift / , / .':'Ovladač '+(+dv.slice(1)+1),b.x+16,b.y+54,19,'#ffd9a0','left');if(i>0)txt(a&&a.pin?'přihlášen':'host – klikni = přihlásit',b.x+b.w-14,b.y+54,17,'#9cf','right')}
+else txt((i+1)+'. – stiskni libovolné tlačítko na ovladači –',W/2,b.y+40,22,'#777')}
+if(d.length>=2){ctx.fillStyle='rgba(255,138,32,.92)';ctx.fillRect(LST.x,LST.y,LST.w,LST.h);ctx.strokeStyle='#ffd23a';ctx.strokeRect(LST.x,LST.y,LST.w,LST.h);txt('Spustit (Enter)',LST.x+LST.w/2,LST.y+39,26,'#1a0d05')}else txt('Potřeba aspoň 2 hráči',LST.x+LST.w/2,LST.y+39,22,'#9cf');
+ctx.fillStyle='rgba(40,24,14,.9)';ctx.fillRect(LCN.x,LCN.y,LCN.w,LCN.h);ctx.strokeStyle='#8a5a2a';ctx.strokeRect(LCN.x,LCN.y,LCN.w,LCN.h);txt('Zpět (Esc)',LCN.x+LCN.w/2,LCN.y+39,26,'#ffd9a0');
+txt('Start na ovladači = spustit',W/2,H-30,18,'#888');ctx.restore()}
+
 // ---- logika ----
 function updateParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.l<=0)parts.splice(i,1)}}
 function update(dt){syncAbilBtns();stateT+=dt;if(shake>0)shake=Math.max(0,shake-dt);
@@ -699,6 +729,6 @@ txt('Rekord: '+Math.max(best,score),W-130,34,22,'#bbb','right');const boss=wave=
 const bw=260,bx=W/2-bw/2;ctx.fillStyle='#0008';ctx.fillRect(bx,30,bw,12);ctx.fillStyle=boss?'#8cf':'#ff7a00';ctx.fillRect(bx,30,bw*(boss&&g?g.hp/g.max:Math.min(1,kills/t)),12);
 if(!touch)drawBars()}
 let last=performance.now(),inPlayCls=false;
-function loop(now){const dt=Math.min(2.5,(now-last)/16.667);last=now;pollPad();if(boardPending&&(state==='over'||state==='win')){boardPending=false;boardOpen=true}const ip=state==='play'||paused;if(ip!==inPlayCls){inPlayCls=ip;document.body.classList.toggle('inplay',ip)}if(NET.on&&!NET.host)guestStep(dt);else if(paused){}else if(hitStop>0)hitStop-=dt;else{animT+=dt;update(dt);stepDying(dt)}if(NET.on)netTick(dt);draw();drawMenuBtn();drawPause();drawBoard();drawShop();drawSet();drawNet();requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(2.5,(now-last)/16.667);last=now;pollPad();locPoll();if(boardPending&&(state==='over'||state==='win')){boardPending=false;boardOpen=true}const ip=state==='play'||paused;if(ip!==inPlayCls){inPlayCls=ip;document.body.classList.toggle('inplay',ip)}if(NET.on&&!NET.host)guestStep(dt);else if(paused){}else if(hitStop>0)hitStop-=dt;else{animT+=dt;update(dt);stepDying(dt)}if(NET.on)netTick(dt);draw();drawMenuBtn();drawPause();drawBoard();drawShop();drawSet();drawNet();drawLoc();requestAnimationFrame(loop)}
 if(STANDALONE)setFS(true);
 </script></body></html>
