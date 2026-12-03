@@ -97,7 +97,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-1950';let updPending='';
+const BUILD='20261203-2000';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -375,7 +375,7 @@ else{if(!acct)askNick(askCode);else askCode()}}
 function profAct(i){ac();if(i===0){setOpen=false;askNick()}else if(i===1){setOpen=false;skinOpen=true;skinSel=(acct&&acct.dokoncil&&skinPick==='premium')?1:0}else if(i===2){mSkin=(mSkin+1)%4;try{localStorage.setItem('balrog_mskin',mSkin)}catch(e){}}else setOpen=false}
 function setAct(i){if(setMode===1){twoAct(i);return}if(setMode===2){profAct(i);return}ac();if(i===0){setMute(!muted);if(vid)vid.muted=muted}else if(i===1){SET.mus=(SET.mus+1)%4;stopSrc();saveSet()}else if(i===2){SET.sfx=(SET.sfx+1)%4;saveSet();sfx.eat()}else if(i===3){SET.rum=SET.rum?0:1;saveSet();if(SET.rum)rumble(300)}else if(i===4){SET.shk=SET.shk?0:1;saveSet()}else if(i===5){SET.fps=SET.fps?0:1;saveSet()}else if(i===6)toggleFS();else setOpen=false}
 function setHit(e){const[x,y]=cpos(e);for(let i=0;i<sItems().length;i++){const b=SBOX(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i}return-1}
-function drawSet(){if(!setOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,1)';ctx.fillRect(0,0,W,H);txt(setMode===2?'Profil':setMode?'Více hráčů':'Nastavení',W/2,150,60,'#ff9a2e',0,1);if(setMode===1)txt('max 4 hráči',W/2,198,26,'#ffd9a0');
+function drawSet(){if(!setOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,1)';ctx.fillRect(0,0,W,H);if(setMode===1){const z=230,P=[[10,H-z-10,0],[W-z-10,H-z-10,2],[10,70,3],[W-z-10,70,4]];P.forEach((p,k)=>{ctx.save();ctx.globalAlpha=.8;ctx.translate(p[0]+(p[0]>W/2?z:0),p[1]);if(p[0]>W/2)ctx.scale(-1,1);const sk=k===0?SKINS[0]:SKINS[p[2]];if(sk.flt)ctx.filter=sk.flt;di(img[sk.im],0,0,z,z);ctx.restore()})}txt(setMode===2?'Profil':setMode?'Více hráčů':'Nastavení',W/2,150,60,'#ff9a2e',0,1);if(setMode===1)txt('max 4 hráči',W/2,198,26,'#ffd9a0');
 sItems().forEach((f,i)=>{const b=SBOX(i),s=i===setSel;ctx.fillStyle=s?'rgba(255,138,32,.92)':'rgba(40,24,14,.9)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=s?'#ffd23a':'#8a5a2a';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);txt(f(),W/2,b.y+b.h/2+10,28,s?'#1a0d05':'#ffd9a0')});
 txt(touch?'Ťukni na volbu':'↑↓ + Enter  ·  Esc – zpět',W/2,H-70,22,'#bbb');ctx.restore()}
 function menuItems(){return['Hrát','Více hráčů','Obchod','Žebříček','Profil','Příběh','Nápověda','Nastavení']}
