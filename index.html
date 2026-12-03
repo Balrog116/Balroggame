@@ -61,7 +61,9 @@ const OBR={balrog:'balrog.png',balrog2:'balrog2.png',gandalf:'gandalf.png',troll
 const W=1422,H=800,RS=1.35;const cv=document.getElementById('c'),ctx=cv.getContext('2d');cv.width=1920;cv.height=1080;
 const img={};function fbtn(b,sel,k){const m=img.tlac;if(!m||!m.naturalWidth){ctx.fillStyle=sel?'rgba(255,138,32,.92)':'rgba(40,24,14,.9)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=sel?'#ffd23a':'#8a5a2a';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);return}const fw=b.w/.91,fh=b.h/.65;ctx.save();ctx.globalAlpha=sel?1:.6;if(sel)ctx.filter='brightness(1.35) saturate(1.2)';ctx.drawImage(m,b.x-.047*fw,b.y-.18*fh,fw,fh);ctx.restore();if(sel){ctx.save();ctx.globalAlpha=.18;ctx.globalCompositeOperation='lighter';ctx.fillStyle='#ff9a2e';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.restore()}}
 let loaded=0;const names=Object.keys(OBR);
-names.forEach(n=>{const i=new Image();const f=()=>{if(++loaded===names.length)requestAnimationFrame(loop)};i.onload=f;i.onerror=f;i.src='obrazky/'+OBR[n];img[n]=i});
+const RIM={goblin:'#ff8a3a',troll:'#ff8a3a',skurut:'#ff8a3a'};
+function rimify(i,col){try{const w=i.naturalWidth,h=i.naturalHeight,r=Math.max(2,Math.round(w/110)),c=document.createElement('canvas');c.width=w+2*r;c.height=h+2*r;const x=c.getContext('2d'),t=document.createElement('canvas');t.width=c.width;t.height=c.height;const y=t.getContext('2d');y.drawImage(i,r,r);y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,t.width,t.height);x.globalAlpha=.85;for(let k=0;k<16;k++){const q=k/16*6.2832;x.drawImage(t,Math.cos(q)*r,Math.sin(q)*r)}x.globalAlpha=1;x.filter='brightness(1.3) contrast(1.1)';x.drawImage(i,r,r);c.naturalWidth=c.width;c.naturalHeight=c.height;return c}catch(e){return i}}
+names.forEach(n=>{const i=new Image();const f=()=>{if(RIM[n]&&i.naturalWidth)img[n]=rimify(i,RIM[n]);if(++loaded===names.length)requestAnimationFrame(loop)};i.onload=f;i.onerror=f;i.src='obrazky/'+OBR[n];img[n]=i});
 // ---- zvuk ----
 let AC=null,muted=false;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
@@ -98,7 +100,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261204-2130';let updPending='';
+const BUILD='20261204-2145';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2100'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
