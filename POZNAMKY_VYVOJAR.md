@@ -167,3 +167,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Khazad-dûm v4 – cesty podle ručně namalované masky
 - Uživatel přemaloval schéma (zelená = cesty, červené čáry/křížek = zákaz). Skript build/mask_from_paint.py z obrázku vytáhne zelenou, odřízne slepé výběžky za červenými čarami, zaoblí hrany (gauss + opening) a uloží jako RLE řetězec `EXMS` (418×235 buněk) přímo do index.html. `EXS` = 10 spawnů. `EXR/EXBL` zrušeny.
 - Další úprava: znovu namalovat schéma a spustit skript, nebo upravit `EXMS`.
+
+## Khazad-dûm v5 – bránění mithrilu, vlny, Durin
+- **Ložisko mithrilu** (elipsa `EXC`, uprostřed): trpaslíci k němu chodí po cestách (BFS pole `EXFM`) a těží – každý těžící ubírá `EXC.rate` (0.02/frame) z `EXC.max` (1000). Nahoře lišta „MITHRIL xx %“. Při 0 % konec hry. Pokud je Balrog blízko (dosah ≈ 560·perspektiva), trpaslík ho napadne a pak se zase vrací těžit.
+- **Vlny** `exWave(n)`: vlna n = 10·n trpaslíků (jako v hlavní hře), spawn interval `max(22,100-5n)`, max naráz `min(30,8+2n)`, rychlost +3 %/vlnu, od vlny 8 mají 4 HP. Vlny 1–4: každou vlnu náhodné 3 spawnery, od 5: všech 10. Po vlně pauza 230 framů a +1 srdce.
+- **Cooldowny na této mapě** `EXCD`: oheň 8 (+28 plamen), bič 300, zmenšení 360, skok 45 (dřív 29/720/600/70).
+- **Vlna 11 = Durin** (obrazky/durin.png), 8 „životů“ (oheň 0.05/tik, bič 0.75). Schopnosti: seknutí kladivem (telegraf), dupnutí (kruh – uhnout/skočit Shiftem), nájezd po cestách (po něm vyčerpaný = dvojnásobné zranění), štít po 1.6 uděleného zranění (150 framů, pomalejší), při ≤5.5 a ≤2.5 HP volá 5/6 trpaslíků, při ≤4 HP zuří (rychlejší). Srdce se doplní na 5 na začátku souboje. Konec: Durin padne = výhra.
+- Ladění: `EXC`, `EXCD`, konstanty ve funkcích `exWave`, `exBossStep`, `exBossHit`.
