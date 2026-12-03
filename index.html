@@ -89,7 +89,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261203-1230';let updPending='';
+const BUILD='20261203-1250';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -169,6 +169,11 @@ const j=1-i,q=PL[j];if(!q.out||q.gone||!(q.deadT>0)||!q.balrog||!hit(hb(balrog,.
 asP(j,()=>{out=false;deadT=0;gone=false;lives=1;invuln=170;combo=0;flame=null;hurtFlash=0;burst(cx(balrog),cy(balrog),40,['#fff','#6cf','#ffd23a'],8);pops.push({x:cx(balrog),y:Math.max(110,balrog.y),t:100,s:'Oživen!',c:'#9f9',z:36})});
 fireCD=FCD;flame=null;whipCD=whipCDV();whipT=0;sfx.level();done=true});return done}
 function drawCorpse(){if(!coop||!out||gone||!(deadT>0)||!balrog)return;const b=balrog,sk=skin(),x=cx(b),y=cy(b),f=Math.max(0,deadT/180);ctx.save();ctx.globalAlpha=.32+.08*Math.sin(animT*.25);if(sk.hue)ctx.filter='hue-rotate(200deg)';di(img[sk.im],b.x,b.y,b.w,b.h);ctx.filter='none';ctx.globalAlpha=1;ctx.lineWidth=8;ctx.strokeStyle=f>.34?'#6cf':'#f55';ctx.beginPath();ctx.arc(x,y,b.w*.42,-Math.PI/2,-Math.PI/2+6.2832*f);ctx.stroke();ctx.restore();txt((deadT/60).toFixed(1),x,y+12,36,'#fff','center',1);txt('Postav se na něj: Oheň + Bič = oživit',x,Math.max(112,b.y-6),20,'#bfe9ff','center',1)}
+function bump(dt){if(!coop||out)return;const q=PL[1];if(q.out||!q.balrog||!balrog)return;const a=balrog,b=q.balrog;a.bumpT=(a.bumpT||0)-dt;
+let dx=cx(b)-cx(a),dy=cy(b)-cy(a),d=Math.hypot(dx,dy);if(d>=100||dashT>0||q.dashT>0)return;
+if(d<1){dx=1;dy=0;d=1}const nx=dx/d,ny=dy/d,pen=(100-d)/2;
+a.x=clamp(a.x-nx*pen,0,W-a.w);a.y=clamp(a.y-ny*pen,0,H-a.h);b.x=clamp(b.x+nx*pen,0,W-b.w);b.y=clamp(b.y+ny*pen,0,H-b.h);
+if(a.bumpT<=0){a.bumpT=22;const k=13;a.kx=-nx*k;a.ky=-ny*k;b.kx=nx*k;b.ky=ny*k;burst((cx(a)+cx(b))/2,(cy(a)+cy(b))/2,16,['#fff','#ffd23a','#ff7a00'],6);shake=Math.max(shake,7);hitStop=Math.max(hitStop,3);sfx.hit()}}
 function nearB(x,y){let b=null,bd=1e9;for(let i=0;i<np();i++){const o=i===curP?{out:out,balrog:balrog}:PL[i];if(o.out||!o.balrog)continue;const d=Math.hypot(cx(o.balrog)-x,cy(o.balrog)-y);if(d<bd){bd=d;b=o.balrog}}return b||balrog}
 function setTok(me,m){if(me===curP)tokMsg=m;else PL[me].tokMsg=m}
 function fireKey(){return coop&&curP===1?(keys.Enter||keys.NumpadEnter):(keys.Space||fireHeld||padHeldFire)}
@@ -422,13 +427,13 @@ if(proVoice.ended||f>=.995){if((proEndT+=dt)>90)endProlog()}}
 else{proDurCur=proDur(proPage);proT=Math.min(proT+dt,proDurCur-1);if(proAge>240&&proVoice.paused){proVoice=null;proT=0}}}
 else{proDurCur=proDur(proPage);proT+=dt;if(proT>proDurCur)nextPage()}}
 if(state==='title'||state==='over'||state==='win'||state==='video'||state==='prolog'){if(state==='win'&&Math.random()<.08*dt)burst(rnd(100,W-100),rnd(80,400),30,['#ffd35a','#ff6a00','#fff','#6cf'],6);updateParts(dt);return}
-eachP(()=>{const px=balrog.x,py=balrog.y;
+eachP(()=>{if(balrog.kx||balrog.ky){balrog.x=clamp(balrog.x+balrog.kx*dt,0,W-balrog.w);balrog.y=clamp(balrog.y+balrog.ky*dt,0,H-balrog.h);const f=Math.pow(.85,dt);balrog.kx*=f;balrog.ky*=f;if(Math.hypot(balrog.kx,balrog.ky)<.3)balrog.kx=balrog.ky=0}const px=balrog.x,py=balrog.y;
 if(dashT>0){dashT-=dt;ghosts.push({x:balrog.x,y:balrog.y,t:16,o:curP});balrog.x=clamp(balrog.x+dashV[0]*dt,0,W-balrog.w);balrog.y=clamp(balrog.y+dashV[1]*dt,0,H-balrog.h);parts.push({x:cx(balrog),y:cy(balrog)+rnd(-60,60),vx:0,vy:0,l:14,m:14,c:'#9cf',s:14})}
 else{const d=inputDir();balrog.x=clamp(balrog.x+d[0]*balrog.speed*dt,0,W-balrog.w);balrog.y=clamp(balrog.y+d[1]*balrog.speed*dt,0,H-balrog.h)}
 bvx+=((balrog.x-px)/dt-bvx)*.2;bvy+=((balrog.y-py)/dt-bvy)*.2;if(dashCD>0)dashCD-=dt;
 if(shrinkT>0)shrinkT-=dt;if(shrinkCD>0)shrinkCD-=dt;if(whipCD>0)whipCD-=dt;{const tg=shrinkT>0?Math.round(300*(1-.1*UP.mensi)):300;if(Math.abs(balrog.w-tg)>.4){const nw=balrog.w+(tg-balrog.w)*Math.min(1,.22*dt);balrog.x+=(balrog.w-nw)/2;balrog.y+=(balrog.h-nw)/2;balrog.w=balrog.h=nw}else if(balrog.w!==tg){balrog.x+=(balrog.w-tg)/2;balrog.y+=(balrog.h-tg)/2;balrog.w=balrog.h=tg}balrog.x=clamp(balrog.x,0,W-balrog.w);balrog.y=clamp(balrog.y,0,H-balrog.h)}
 for(let i=0;i<2;i++)parts.push({x:balrog.x+rnd(30,110),y:balrog.y+rnd(80,230),vx:rnd(-1.5,-.3),vy:rnd(-2,-.5),l:rnd(15,30),m:30,c:Math.random()<.5?'#ff7a00':'#ffd23a',s:rnd(4,9)})});
-eachAll(()=>{if(out&&!gone&&deadT>0){deadT-=dt;if(deadT<=0){deadT=0;gone=true;subd=true;submitScore(false)}}});updateParts(dt);if(boomT>0)boomT-=dt;for(let i=pops.length-1;i>=0;i--){const q=pops[i];q.t-=dt;q.y-=.7*dt;if(q.t<=0)pops.splice(i,1)}
+bump(dt);eachAll(()=>{if(out&&!gone&&deadT>0){deadT-=dt;if(deadT<=0){deadT=0;gone=true;subd=true;submitScore(false)}}});updateParts(dt);if(boomT>0)boomT-=dt;for(let i=pops.length-1;i>=0;i--){const q=pops[i];q.t-=dt;q.y-=.7*dt;if(q.t<=0)pops.splice(i,1)}
 if(bannerT>0){bannerT-=dt;const sp=bannerW===BOSSW?330:170;for(let k=0;k<3;k++)parts.push({x:W/2+rnd(-sp,sp),y:rnd(255,340),vx:rnd(-.6,.6),vy:rnd(-3.5,-1),l:rnd(25,45),m:45,c:Math.random()<.5?'#ff7a00':'#ffd23a',s:rnd(4,9)})}
 if(eachP(()=>{if(invuln>0)invuln-=dt;fireCD=Math.max(0,fireCD-dt);if(!flame&&fireCD<=0&&fireKey())startFlame();updateFlame(dt);if(state!=='play')return true;if(whipT>0){whipT-=dt;whipTick(dt)}if(state!=='play')return true}))return;if(state!=='play')return;
 const c=wave===BOSSW?BC:wcfg(wave),bh=hb(balrog,.58);
