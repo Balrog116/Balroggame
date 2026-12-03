@@ -65,3 +65,11 @@ POZASTAVENÍ
 VLASTNÍ OBRÁZKY, VIDEA A ZVUKY
   Soubory dej do složek obrazky/, videa/ a zvuky/ (názvy najdeš v CO_SEM_PATRI.txt v každé).
   Co chybí, hra nahradí vlastním syntetizátorem nebo přeskočí.
+
+
+DVA HRÁČI (jedna klávesnice)
+  V hlavním menu zvol „2 hráči“. Hráč 2 se přihlásí svým nickem a PINem (musí to být jiný účet než hráč 1).
+  Hráč 1:  W A S D = pohyb · mezerník = oheň · levý Shift = skok · Q = zmenšení · E = bič
+  Hráč 2:  šipky = pohyb · Enter = oheň · pravý Shift = skok · , (čárka) = zmenšení · . (tečka) = bič
+  Každý má své skóre, životy, combo a vylepšení ze svého účtu a skóre se každému ukládá do žebříčku zvlášť.
+  Kdo přijde o všechny životy, vypadne (jeho skóre se hned uloží); hra končí, až padnou oba.
