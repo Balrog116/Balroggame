@@ -100,7 +100,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-0530';let updPending='';
+const BUILD='20261205-0600';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!((!EX.on&&!mapOpen&&['title','over','win'].includes(state))||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -716,7 +716,7 @@ const EXW=4600,EXH=2588,GW=418,GH=235,IMW=1672;
 const EXC={x:840,y:440,rx:250,ry:92,max:1000,rate:.02},EXCD={f:8,w:300,q:360,d:45};
 const EX={on:false,x:0,y:0,face:1,dT:0,dC:0,cx:0,cy:0,t:0,dw:[],pt:[],fl:0,flC:0,wh:0,whC:0,sh:0,shC:0,hp:5,inv:0,sc:0,sp:0,dead:false,dbg:false,flow:null,flowT:0,prev:{},sx:0,sy:0,fdir:[1,0],rings:[],wave:1,wst:'intro',wt:0,left:0,spN:[],mit:1000,bs:null,whId:0,sl:[],msg:null,win:false,why:''};
 const EXZ=.56,VW=W/EXZ,VH=H/EXZ,EXOV=300;
-const exBF=y=>1;
+const exBF=y=>1+.3*Math.max(0,Math.min(1,(y/EXH-.3)/.7));
 const exK=y=>.28+.40*Math.max(0,Math.min(1,y/EXH));
 let EXM=null;
 function exMask(){if(EXM)return EXM;EXM=new Uint8Array(GW*GH);EXMS.split('|').forEach((row,j)=>{let i=0,v=0;row.split(',').forEach(t=>{const n=parseInt(t,36);if(v)EXM.fill(1,j*GW+i,j*GW+i+n);i+=n;v^=1})});return EXM}
@@ -764,9 +764,9 @@ const dx=I.dx,dy=I.dy;
 if(I.dash&&!pv.da&&EX.dC<=0&&!exLk('dash')&&(dx||dy)){EX.dT=16;EX.dC=DCDV();EX.sx=EX.x;EX.sy=EX.y;sfx.dash&&sfx.dash()}
 if(I.shr&&!pv.sr&&EX.sh<=0&&EX.shC<=0&&!exLk('mensi')){EX.sh=SHR_T;EX.shC=SHRCD();sfx.level&&sfx.level()}
 let near=null,nd=1e9;EX.dw.forEach(d=>{const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.5);if(q<nd){nd=q;near=d}});
-const FR=(FL||222)*(.55+.45*k)*1.6;
+const FR=(FL||222)*(.55+.45*k)*1.25;
 if(I.fire&&!pv.fi&&EX.fl<=0&&EX.flC<=0){EX.fl=120;EX.fh=0;EX.fon=1;EX.fa=EX.face>0?0:Math.PI;if(near&&nd<FR*1.35)EX.fa=Math.atan2(near.y-EX.y,near.x-EX.x);sfx.fire&&sfx.fire()}
-if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=EXWT;EX.whK=25;EX.whC=EXWC();EX.whId++;exWhipOne(k);EX.rings.push({t:0});sfx.whip&&sfx.whip()}
+if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=EXWT;EX.whK=25;EX.whN=10;EX.whC=EXWC();EX.whId++;exWhipOne(k);EX.rings.push({t:0});sfx.whip&&sfx.whip()}
 pv.da=I.dash;pv.fi=I.fire;pv.wp=I.whip;pv.sr=I.shr;
 let sp=(3+8.5*k)*1.25;if(EX.dT>0){EX.dT-=dt;sp*=2.8}
 const mx=dx*sp*dt,my=dy*sp*dt;
@@ -811,7 +811,9 @@ EX.sl.forEach(r=>r.t+=dt);EX.sl=EX.sl.filter(r=>r.t<24);
 EX.dw=EX.dw.filter(d=>!d.dead);
 EX.pt.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});EX.pt=EX.pt.filter(p=>p.l>0);
 const tx=EX.x-VW/2,ty=EX.y-VH*.62,f=1-Math.pow(.88,dt);EX.cx+=(tx-EX.cx)*f;EX.cy+=(ty-EX.cy)*f;EX.cx=Math.max(-EXOV,Math.min(EXW-VW+EXOV,EX.cx));EX.cy=Math.max(-EXOV*.5,Math.min(EXH-VH+EXOV*.75,EX.cy))}
-function exWhipOne(k){const R=170*(.5+.5*k)*1.7;let n=null,nd=1e9;EX.dw.forEach(d=>{if(d.dead)return;const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.8);if(q<nd){nd=q;n=d}});if(n&&nd<R){if(n.sh&&(EX.x-n.x)*n.f>0){exLoseCombo();n.hit=3;const kk=exK(n.y);for(let i=0;i<12;i++)EX.pt.push({x:n.x+n.f*60*kk,y:n.y-170*kk+rnd(-60,60)*kk,vx:rnd(-4,4),vy:rnd(-4,1),l:14,m:14,s:6,c:'200,220,255'})}else exKill(n)}}
+function exWhipOne(k){const R=170*(.5+.5*k)*1.7,L=[];EX.dw.forEach(d=>{if(d.dead)return;const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.8);if(q<R)L.push([q,d])});L.sort((a,b)=>a[0]-b[0]);let n=0;
+L.slice(0,Math.max(0,EX.whN==null?10:EX.whN)).forEach(([q,d])=>{if(d.sh&&(EX.x-d.x)*d.f>0){exLoseCombo();d.hit=3;const kk=exK(d.y);for(let i=0;i<12;i++)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk+rnd(-60,60)*kk,vx:rnd(-4,4),vy:rnd(-4,1),l:14,m:14,s:6,c:'200,220,255'})}else{exKill(d);n++}});
+EX.whN=(EX.whN==null?10:EX.whN)-n;if(n&&EX.flC>0){EX.flC=Math.max(0,EX.flC-n*.08*(EX.flT||FCD));EX.msg={s:'Oheň se dobíjí rychleji! (−'+Math.min(100,n*8)+' %)',t:60}}}
 function exFireBoss(ax,ay,FR){const b=EX.bs;if(!b||b.hp<=0)return;const rx=b.x-EX.x,ry=b.y-EX.y,L=Math.hypot(rx,ry);if(L<FR*1.2&&L>0&&(rx*ax+ry*ay)/L>.75)exBossHit(.05)}
 function exBossHit(a){const b=EX.bs;if(!b||b.hp<=0||EX.wst!=='run')return;if(b.sh>0){b.fl=8;if(Math.random()<.5)EX.pt.push({x:b.x+rnd(-40,40),y:b.y-90*exK(b.y),vx:rnd(-2,2),vy:rnd(-2,0),l:12,m:12,s:6,c:'150,200,255'});return}
 if(b.stun>0)a*=2;b.hp-=a;b.hit=6;b.dm+=a;

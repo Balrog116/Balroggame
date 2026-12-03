@@ -282,3 +282,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v11.4 (20261205-0530) – vlny 1–5 jako jedna fáze
 - Vlna 1 = „Vlny 1–5“: 150 trpaslíků (10+20+30+40+50), přicházejí průběžně po 1–2 z náhodného otvoru (druhý o 30 snímků později stejným otvorem → chodí v řadách), interval 40–70 snímků, max. 45 živých naráz. Typ (štítonoši) podle postupu jako by šlo o vlnu 1→5. Po vyčištění pauza a pak vlna 6.
+
+## v11.5 (20261205-0600)
+- Balrog vepředu větší: exBF(y)=1+0.3·clamp((y/EXH−0.3)/0.7) (jen Balrog + ústa), vzadu beze změny.
+- Bič v Khazad: jedno použití zabije až 10 nejbližších trpaslíků v dosahu (EX.whN), štítonoš otočený k Balrogovi dál blokuje a ruší combo. Každé zabití bičem zkrátí zbývající dobíjení ohně o 8 % (max. na 0).
+- Dosah ohně v Khazad: násobek 1.6 → 1.25.
