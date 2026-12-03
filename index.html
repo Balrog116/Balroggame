@@ -100,7 +100,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261204-2355';let updPending='';
+const BUILD='20261205-0005';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261204-2100'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!(['title','over','win'].includes(state)||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -683,7 +683,7 @@ const MAPS=[{im:'mapa',locs:[
 {n:'Mordor',x:1590/1920,y:650/1080,go:wip('Mordor'),wip:1},
 {n:'Minas Morgul',x:1258/1920,y:700/1080,go:wip('Minas Morgul'),wip:1}]},
 {im:'mlz',locs:[
-{n:'Khazad-dûm',x:300/1365,y:250/768,go:()=>{mapOpen=false;playVideo('uvod',()=>{state='title';exOpen()},true)}},
+{n:'Khazad-dûm',x:300/1365,y:250/768,go:()=>{mapOpen=false;exPend=true;playVideo('uvod',()=>{state='title';exOpen()},true)}},
 {n:'Moria',x:1000/1365,y:390/768,go:()=>{mapOpen=false;startGame(false)}}]}];
 const MAPLOC=MAPS[0].locs;
 const MAPB={x:16,y:16,w:200,h:48};
@@ -726,7 +726,7 @@ function exSpawn(i){const s=EXS[i],sc=EXW/IMW;const J=EX.wave<=5?2.2:1;let x=s[0
 function exSum(n){for(let i=0;i<n;i++)exSpawn(Math.floor(Math.random()*EXS.length));EX.msg={s:'Durin volá posily!',t:130}}
 function exBoss(){let bi=0,bd=-1;EXS.forEach((q,i)=>{const d=Math.hypot(q[0]*EXW/IMW-EX.x,q[1]*EXW/IMW-EX.y);if(d>bd){bd=d;bi=i}});const q=EXS[bi],n=exNearest(q[0]*EXW/IMW,q[1]*EXW/IMW)||[EX.x,EX.y];EX.bs={x:n[0],y:n[1],hp:8,mx:8,st:'chase',t:0,face:1,hit:0,sh:0,shc:200,stun:0,cA:80,cS:260,cC:330,dm:0,rage:0,s1:0,s2:0,fl:0,wid:0,hd:0,lx:0,ly:0}}
 function exWave(w){EX.wave=w;EX.wst='intro';EX.wt=170;EX.left=w<11?10*w:0;EX.sp=30;if(w<=4)EX.spN=EXS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3);else EX.spN=EXS.map((_,i)=>i);if(w===11){EX.hp=5;EX.inv=0;exBoss()}}
-function exOpen(){mapOpen=false;setOpen=false;try{applyUpg();FL=Math.round(222+(444-222)/5*UP.dosah)}catch(e){}exMask();EX.on=true;EX.x=EXW*.5+60;EX.y=EXH*.6;const n=exNearest(EX.x,EX.y);if(n){EX.x=n[0];EX.y=n[1]}EX.face=1;EX.dT=EX.dC=EX.fl=EX.flC=EX.wh=EX.whC=EX.sh=EX.shC=0;EX.hp=5;EX.inv=0;EX.sc=0;EX.sp=60;EX.dead=false;EX.win=false;EX.vd=0;EX.wvT=0;EX.why='';EX.fon=0;EX.fh=0;EX.flT=FCD;EX.dw=[];EX.pt=[];EX.rings=[];EX.sl=[];EX.msg=null;EX.bs=null;EX.whId=0;EX.mit=EXC.max;EX.cx=EX.x-VW/2;EX.cy=EX.y-VH*.62;EX.t=0;EX.flowT=0;EX.prev={};exFlow();exFlowM();exWave(1)}
+function exOpen(){exPend=false;mapOpen=false;setOpen=false;try{applyUpg();FL=Math.round(222+(444-222)/5*UP.dosah)}catch(e){}exMask();EX.on=true;EX.x=EXW*.5+60;EX.y=EXH*.6;const n=exNearest(EX.x,EX.y);if(n){EX.x=n[0];EX.y=n[1]}EX.face=1;EX.dT=EX.dC=EX.fl=EX.flC=EX.wh=EX.whC=EX.sh=EX.shC=0;EX.hp=5;EX.inv=0;EX.sc=0;EX.sp=60;EX.dead=false;EX.win=false;EX.vd=0;EX.wvT=0;EX.why='';EX.fon=0;EX.fh=0;EX.flT=FCD;EX.dw=[];EX.pt=[];EX.rings=[];EX.sl=[];EX.msg=null;EX.bs=null;EX.whId=0;EX.mit=EXC.max;EX.cx=EX.x-VW/2;EX.cy=EX.y-VH*.62;EX.t=0;EX.flowT=0;EX.prev={};exFlow();exFlowM();exWave(1)}
 function exClose(){EX.on=false;mapOpen=true;joyX=joyY=0}
 function exInput(){let dx=0,dy=0;const k=keys,o={};if(k.ArrowLeft||k.KeyA)dx--;if(k.ArrowRight||k.KeyD)dx++;if(k.ArrowUp||k.KeyW)dy--;if(k.ArrowDown||k.KeyS)dy++;
 if(!dx&&!dy&&(joyX||joyY)){dx=joyX;dy=joyY}o.dash=!!(k.ShiftLeft||k.ShiftRight);o.fire=!!k.Space;o.whip=!!k.KeyE;o.shr=!!k.KeyQ;
@@ -963,7 +963,8 @@ eachP(()=>{if(flame&&state==='play'&&balrog){const[ox,oy]=flameOrigin();ctx.save
 ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
 function drawBg(){const bs=wave===BOSSW&&(state==='play'||state==='clear'),im=state==='title'&&img.background&&img.background.naturalWidth?img.background:bs?img.bgg:img.bg1;if(!(im&&im.naturalWidth)){di(img.background,0,(H-W*2/3)/2,W,W*2/3);return}
 const iw=im.naturalWidth,ih=im.naturalHeight,ar=W/H;let sw=iw,sh=iw/ar;if(sh>ih){sh=ih;sw=ih*ar}ctx.drawImage(im,(iw-sw)/2,(ih-sh)*(bs?.75:.5),sw,sh,0,0,W,H);if(bs){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,0,W,H)}}
-function draw(){ctx.save();if(shake>0&&SET.shk)ctx.translate(rnd(-shake,shake)*.5,rnd(-shake,shake)*.5);
+let exPend=false;
+function draw(){if(exPend&&!EX.on){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);return}ctx.save();if(shake>0&&SET.shk)ctx.translate(rnd(-shake,shake)*.5,rnd(-shake,shake)*.5);
 drawBg();
 ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(W/2,H+40,50,W/2,H+40,760);lg.addColorStop(0,'rgba(255,110,30,'+(.14+Math.sin(animT*.03)*.05)+')');lg.addColorStop(1,'rgba(255,110,30,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);ctx.restore();
 if(!(state!=='title'&&balrog))drawFx();
