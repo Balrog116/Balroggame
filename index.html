@@ -264,7 +264,7 @@ txt('Trvalá vylepšení',W/2,238,15,'#a88');txt('Schopnosti',W/2,458,15,'#a88')
 ctx.fillStyle='rgba(40,24,14,.9)';ctx.fillRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);ctx.strokeStyle='#8a5a2a';ctx.strokeRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);txt('Zpět',W/2,SBACK.y+36,26,'#ffd9a0');
 ctx.restore()}
 function goTitle(){state='title';stateT=0;msel=0;boardOpen=helpOpen=setOpen=false}
-const MN=6,MBOX=i=>({x:W/2-230,y:232+i*68,w:460,h:56});
+const MN=7,MBOX=i=>({x:W/2-230,y:232+i*68,w:460,h:56});
 let setOpen=false,setSel=0,helpPage=0;
 const SITEMS=[()=>'Zvuk: '+(muted?'vypnutý':'zapnutý'),()=>'Celá obrazovka: '+(document.body.classList.contains('fs')?'zapnutá':'vypnutá'),()=>'Zpět'],SBOX=i=>({x:W/2-230,y:250+i*84,w:460,h:62});
 function setAct(i){ac();if(i===0){setMute(!muted);if(vid)vid.muted=muted}else if(i===1)toggleFS();else setOpen=false}
@@ -272,8 +272,8 @@ function setHit(e){const[x,y]=cpos(e);for(let i=0;i<SITEMS.length;i++){const b=S
 function drawSet(){if(!setOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,1)';ctx.fillRect(0,0,W,H);txt('Nastavení',W/2,150,60,'#ff9a2e',0,1);
 SITEMS.forEach((f,i)=>{const b=SBOX(i),s=i===setSel;ctx.fillStyle=s?'rgba(255,138,32,.92)':'rgba(40,24,14,.9)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=s?'#ffd23a':'#8a5a2a';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);txt(f(),W/2,b.y+b.h/2+10,28,s?'#1a0d05':'#ffd9a0')});
 txt(touch?'Ťukni na volbu':'↑↓ + Enter  ·  Esc – zpět',W/2,H-70,22,'#bbb');ctx.restore()}
-function menuItems(){return['Hrát','Obchod','Žebříček','Nápověda',acct?'Hráč: '+acct.nick+' (změnit)':'Přihlásit se','Nastavení']}
-function menuAct(i){ac();if(i===0){if(!acct)askNick(startGame);else startGame()}else if(i===1){shopOpen=true;ssel=0;shopMsg=''}else if(i===2)openBoard();else if(i===3){helpOpen=true;helpPage=0}else if(i===4)askNick();else{setOpen=true;setSel=0}}
+function menuItems(){return['Hrát','Obchod','Žebříček','Nápověda','Příběh',acct?'Hráč: '+acct.nick+' (změnit)':'Přihlásit se','Nastavení']}
+function menuAct(i){ac();if(i===0){if(!acct)askNick(startGame);else startGame()}else if(i===1){shopOpen=true;ssel=0;shopMsg=''}else if(i===2)openBoard();else if(i===3){helpOpen=true;helpPage=0}else if(i===4){try{const w=window.open('pribeh.html','_blank');if(!w)location.href='pribeh.html'}catch(e){location.href='pribeh.html'}}else if(i===5)askNick();else{setOpen=true;setSel=0}}
 function cpos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
 function menuHit(e){const[x,y]=cpos(e);for(let i=0;i<MN;i++){const b=MBOX(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i}return-1}
 function drawMenu(){ctx.save();ctx.fillStyle='rgba(8,4,2,.6)';ctx.fillRect(0,0,W,H);txt('Balrog',W/2,130,84,'#ff9a2e',0,1);

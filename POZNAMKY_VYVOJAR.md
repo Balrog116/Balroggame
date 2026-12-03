@@ -15,7 +15,7 @@ Stav k 3. 12. 2026. Hra: **Balrog – Durinova zhouba** (autor Patrik Hon). Inte
 | Zvuky | `zvuky/` (hudba, hudba_boss, plivani_ohne, prolog, …; seznam názvů v `zvuky/CO_SEM_PATRI.txt`; menu hudba = `hudba_menu.mp3`, zatím chybí) |
 | SQL | `supabase_ucty.sql`, `supabase_obchod.sql`, `supabase_vlna.sql`, `supabase_zabiti.sql` |
 | Příběh pro hráče | `pribeh.html` (veřejná stránka) |
-| Starý návod | `NAVOD.txt` – **zastaralý** (skok je už schopnost z obchodu, □ už není skok, chybí menu/účty/obchod) |
+| Návod | `NAVOD.txt` – návod pro hráče, aktualizovaný 3. 12. 2026 |
 
 Chybějící soubory (zvuky, videa) hra přeskočí: zvuky nahradí syntetizátor, videa se nepřehrají.
 
@@ -86,7 +86,6 @@ Zdroj pravdy je **databáze** a její migrace; `.sql` soubory v repu jsou přehl
 
 ## 6. Známé dluhy
 
-- `NAVOD.txt` je zastaralý (viz výše).
 - Tokeny se přičítají i za nedohranou hru a odchod z pauzy – lze „farmit“ krátkými hrami; zatím záměr.
 - Hráči bez schopnosti skoku ho teď nemají (od zavedení nákupu); případný dárek 500 tokenů zatím nepřidán.
 - Offline hra bez ukládání umožňuje zadat libovolný nick (jen pro sebe, na serveru se nic neukládá).

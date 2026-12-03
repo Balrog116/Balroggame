@@ -1,65 +1,66 @@
-BALROG – NÁVOD KE SLOŽCE
-========================
+BALROG – DURINOVA ZHOUBA – NÁVOD
+================================
+Hra Patrika Hona. Online: https://balrog116.github.io/Balroggame/
+Příběh a plán hry: stránka pribeh.html (v menu "Příběh").
 
 SPUŠTĚNÍ
-  Dvojklikem otevři soubor  index.html  (otevře se v prohlížeči).
-  Po otevření jednou klikni do hry, aby fungovala klávesnice.
+  Online stačí otevřít odkaz (na telefonu jde přidat na plochu jako aplikaci).
+  Z počítače: dvojklikem otevři index.html a jednou klikni do hry, aby fungovala klávesnice
+  (přihlášení, žebříček a obchod fungují jen online).
+  Po spuštění se objeví prolog, potom menu. Po "Hrát" následuje úvodní video a hra.
+  Prolog a úvod se ukážou jen jednou za spuštění aplikace.
 
-OVLÁDÁNÍ
-  Šipky nebo WASD ..... pohyb
-  Mezerník ............ chrlení ohně (~2 s, míří samo, spálí vše v dosahu, pak 5 s dobíjení)
-  Shift ............... rychlý skok (v tu chvíli jsi nezranitelný)
-  M ................... vypnout / zapnout zvuk
-  Mobil ............... tah prstem = pohyb, tlačítko 🔥 v rohu = oheň,
-                        dvojité ťuknutí na místo = skok tím směrem
+CÍL
+  Přežij 10 vln (skřeti, trollové, od vlny 5 skuruti) a ve vlně 11 zastav Gandalfa.
 
 BODY
-  skřet 1 · troll 5 · skurut 10 · poražení Gandalfa 100 (a výhra)
+  skřet 1 · troll 5 · skurut 10 · Gandalf 100, vše krát násobek combo (až x8).
+  Série zabití = combo: násobí skóre a zkracuje dobití ohně. Skřet, který proběhne, combo zruší.
+  Trolla zabije jen oheň (nebo bič); dotyk trolla stojí život.
 
-POZASTAVENÍ
-  PC: Esc nebo P. Telefon: tlačítko ⏸ vpravo nahoře. Ovladač: tlačítko uprostřed (touchpad, Select/View) nebo Start.
-  V menu pauzy lze vypnout zvuk a přepnout celou obrazovku. Hra se pozastaví i při přepnutí na jinou aplikaci.
-
-CELÁ OBRAZOVKA
-  Tlačítko ⛶ vpravo nahoře nebo klávesa F. Hra se přepne na poměr 16:9 (širší hrací plocha).
+OVLÁDÁNÍ – KLÁVESNICE
+  Šipky / WASD ........ pohyb
+  Mezerník ............ chrlení ohně (~2 s, míří samo, pak se dobíjí)
+  Shift ............... skok (nezranitelnost)           * nutno koupit v obchodě
+  Q ................... zmenšení Balroga na 3 s          * nutno koupit v obchodě
+  E ................... prasknutí bičem na 2 s           * nutno koupit v obchodě
+  Esc nebo P .......... pauza (pokračovat, zvuk, celá obrazovka, zpět do menu)
+  M ................... zvuk   F ... celá obrazovka   B ... žebříček (mimo hru)
 
 OVLADAČ (Xbox / PlayStation)
-  Levá páčka nebo křížek = pohyb, A / ✕ nebo RT / R2 = oheň, B / ○, X / □ nebo RB / LB = skok,
-  Start = spustit / pokračovat. Při chrlení ohně ovladač lehce zavibruje.
-  Po připojení stiskni na ovladači libovolné tlačítko, jinak ho prohlížeč nevidí.
+  Páčka / křížek ...... pohyb
+  A / ✕ nebo RT / R2 .. oheň
+  B / ○ nebo ramena ... skok
+  △ (Y) ............... zmenšení
+  □ (X) ............... bič
+  Start / touchpad .... pauza, v menu potvrzení
+  Při chrlení ohně ovladač lehce zavibruje. Po připojení stiskni libovolné tlačítko.
 
-ANIMACE
-  Balrog se vznáší a naklání, oči i hlava žhnou, tlama se rozžhaví před ohněm
-  a při chrlení ucukne. Skřeti i trollové se kývají při chůzi (trollové dupou),
-  po zabití se rozsypou. Skuruti před výstřelem míří červenou čárou.
-  Zabití trolla a skuruta a zásah Gandalfa na okamžik zastaví hru (hit-stop).
+TELEFON
+  Tah prstem = pohyb · tlačítko 🔥 = oheň · dvojité ťuknutí na místo = skok tím směrem
+  Tlačítka 🤏 (zmenšení) a ➰ (bič) se objeví po koupi. ⏸ vpravo nahoře = pauza.
 
-COMBO
-  Každé zabití zvyšuje combo (skřet +1, troll +2, skurut +3). Každých 5 = další
-  násobič skóre (×2 … max ×8). Každé zabití zároveň zkracuje dobíjení ohně.
-  Combo se ztratí, když skřet proběhne na druhou stranu obrazovky (i po konci vlny)
-  nebo tě něco zasáhne.
-  Oheň roztaví šípy skurutů – plamen se sám stočí na šíp, který na tebe letí.
-  Počet zabitých na vlnu se nemění.
+MENU
+  Hrát · Obchod · Žebříček · Nápověda · Příběh · Hráč (přihlášení) · Nastavení (zvuk, celá obrazovka)
 
-PRŮBĚH
-  Start -> prolog (Mezerník = dál, Esc = přeskočit) -> video uvod -> vlny 1–10
-  (vlna N = N×10 zabitých nepřátel, od vlny 5 skuruti) -> video boss -> Gandalf (vlna 11). Prohra = video youshallnotpass.
+ÚČET A TOKENY
+  Přihlas se nickem a 4místným PINem. Nový nick vytvoří nový účet – PIN si zapamatuj!
+  Skóre z každé hry se ti přičte jako tokeny (i za nedohranou hru nebo odchod z pauzy do menu).
 
-CO JE VE SLOŽKÁCH
-  obrazky\  ... postavy a pozadí (PNG)
-  zvuky\    ... hudba a zvukové efekty (MP3)
-  videa\    ... krátké ukázky (MP4)
+OBCHOD (za tokeny)
+  Extra život ........ až 3 životy navíc, platí jen na jednu hru, pak se vynulují
+  Rychlost, Rychlejší oheň, Dosah ohně ... trvalá vylepšení (5 stupňů)
+  Skok, Zmenšení, Bič ... schopnosti; 1. stupeň je odemkne (500 tokenů), další je zlepšují
+  Ceny rostou s každým stupněm (od 500 do 5000 tokenů).
 
-JAK NĚCO VYMĚNIT
-  1) Připrav si vlastní soubor.
-  2) Pojmenuj ho PŘESNĚ jako soubor ve vedlejším seznamu (malými písmeny,
-     bez háčků a čárek, např.  plivani_ohne.mp3 ).
-  3) Vlož ho do správné složky (zvuky\ nebo videa\ nebo obrazky\).
-  4) V prohlížeči obnov stránku klávesou Ctrl + F5.
+ŽEBŘÍČEK
+  Top 10: skóre, vlna, kde jsi skončil, počet zabitých (skřet 1, troll 3, skurut 5)
+  a zda jsi hru dokončil (ANO/NE).
 
-  Co ve složce chybí, to hra nahradí vestavěným zvukem, nebo to přeskočí
-  (u videí). Hra tedy funguje, i když složky zvuky\ a videa\ jsou prázdné.
-  Chceš se vrátit k původnímu zvuku? Soubor ze složky smaž.
+POZASTAVENÍ
+  PC: Esc / P · telefon: ⏸ · ovladač: touchpad, Select/View nebo Start.
+  Hra se pozastaví i při přepnutí na jinou aplikaci.
 
-Podrobné seznamy jsou v souborech  CO_SEM_PATRI.txt  uvnitř každé složky.
+VLASTNÍ OBRÁZKY, VIDEA A ZVUKY
+  Soubory dej do složek obrazky/, videa/ a zvuky/ (názvy najdeš v CO_SEM_PATRI.txt v každé).
+  Co chybí, hra nahradí vlastním syntetizátorem nebo přeskočí.
