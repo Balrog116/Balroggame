@@ -541,3 +541,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.34 (BUILD 20261205-2750)
 - Editor: ložiska se kreslí skutečným krystalem (krystal.png, stejná velikost jako ve hře), bílý bod = střed/patka ložiska. V režimu Ložisko/Vozík a zelené: klik na existující objekt ho chytí a táhnutím se přesune (`ED.drag`), klik do prázdna přidá nový.
 - Oheň: dokud plamen hoří (EX.fl>0), automaticky opevňuje ložiska v dosahu (`exDepFort(0,true)`, bez zvuku); bič opevňuje při každém švihu (v. 16.28). Nápis u ložiska: „Oheň / bič = ohnivá bariéra“.
+
+## v16.35 (BUILD 20261205-2760)
+- Editor: odstraněn můj druhý (duplicitní) krystal, zůstává jen původní herní. Bílý bod + L# značí kotvu. Chycení ložiska táhnutím funguje i kliknutím na tělo krystalu (hledá se k patce i k bodu 130*exK nad ní), poloměr 90 px.
