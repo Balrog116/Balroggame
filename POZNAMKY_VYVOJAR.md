@@ -314,3 +314,12 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - **Online:** host posílá snapshot {t:'x'} (hráči, trpaslíci s id, boss, slam kruhy, vlny, mithril, události 'xk' zabití, 'xs' dupnutí, 's' zvuky, 'go' start). Host = autorita; host-hráč (EX.gst) predikuje vlastní pohyb lokálně a jemně se srovnává, ostatní interpoluje. Oheň hostů se kreslí lokálně podle fl/fa/frv.
 - Žebříček: každý hráč zapisuje své skóre do žebříčku Khazad-dûm (online každý ze svého zařízení, lokálně přihlášení hráči) – stejně jako Morie.
 - Testy: lokálně 2 hráči (s2/s3), online přes falešný WebSocket na BroadcastChannel (/tmp/g/fakews.js, s4–s6), Morie ve všech režimech beze změny.
+
+## v13.1 (20261205-0900)
+- **Mapa:** výběr lokace WASD/šipkami/ovladačem (mapMove podle směru), Enter/oheň = vstoupit, myš přejetím vybírá; vybraná lokace svítí (zlatá záře + kroužek + zvýrazněný štítek). mapSelL[úroveň].
+- **Zvuk v menu:** menuTick() v loop – při změně výběru (hlavní menu, mapa, obchod, nastavení, žebříček, skiny, seznam her) zahraje sfx.eat (zvuk zabití skřeta).
+- **Smrt v multiplayeru jako v Morii:** padlý Balrog leží průhledný s odpočtem 5 s (deadT=300); živý hráč se postaví k němu a použije oheň → oživen s 1 ♥, 3 s nesmrtelný a bez kolizí (ghost=180). Po vypršení = mimo hru (gone) do konce. Na konci vlny se padlí už sami nevrací (jen živým +1 ♥).
+- **Náraz Balrogů:** exBump – odstrčení, odhození, jiskry, otřes a oba ztratí život (ne při skoku / ghost / nesmrtelnosti), jako bump() v Morii.
+- **Dupnutí:** větší oblast (exStompArea) a zabíjí už v druhé polovině skoku (dopadová fáze dT<9) i při dopadu → skok na trpaslíka ho rozdupe.
+- **Animace z Morie:** umírající trpaslík odletí, otočí se a zmizí se zábleskem (EX.dy), vyskakující body +N / Combo ×N / Combo ztraceno / Padl / Oživen (EX.pp), výbuch boom + jiskry + otřes při zásahu (exHurtFx), záblesk Balroga při zásahu (hfl), záře hlavy/očí/tlamy podle skinu (tlama ukazuje nabití ohně), stopa při skoku (EX.gh), zvuk sfx.eat při zabití, pulz komba v HUD. Online přes události xk/xp/xh/xs.
+- **Ikona okna:** favicon-32/48/192.png + favicon.ico (Balrog z obrázku od uživatele, odstraněné bílé pozadí), v index.html i pribeh.html. Ikona na plochu (ikona-192/512) beze změny.
