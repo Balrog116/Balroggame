@@ -410,3 +410,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Dosah ohně v Khazad-dûm: vzadu 179→358, vepředu 214→428 (dřívější údaj 209→418 byl mírně mimo).
 - Skok má dobíjení o setinu sekundy jiné kvůli zaokrouhlení (70,2 místo 70 tiků).
 - BUILD 20261205-1520.
+
+## v16.1 – hodnoty z upravené tabulky
+- Uživatel upravil tabulky přímo na GitHubu (tabulka/*.csv); `hodnoty.json` znovu vygenerován, ceny nahrány do Supabase `ceny_obchodu`.
+- BUILD 20261205-1540.
