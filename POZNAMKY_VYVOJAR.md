@@ -342,3 +342,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v13.5 (20261205-1050)
 - Khazad: po zvládnutí fáze vln (1–5, 6–8, 9–10) exMitHeal() obnoví 30 % chybějícího mithrilu (hláška + text v pauze, zvuk level). Po 9–10 se obnoví těsně před Durinem.
 
+
+## v13.6 (20261205-1110)
+- Vylepšení v multiplayeru: logika byla v pořádku (každý hráč má UP ze svého účtu; lokálně jen přihlášení hráči), ale online host-hráč viděl ukazatele schopností podle UP hostitele → nyní se HUD schopností počítá přes asP(EX.view).
+- Klouzání po zdi (exSlide): normála zdi z okolí poloměru 2,4 buňky (24 vzorků) vyhladí „schody“ mřížky; pohyb se převede na tečnu podél zdi (min. 60 % rychlosti) a když je schod, zkusí mírný odklon od zdi (0,3/0,6/0,9 rad). Pak jemné hledání úhlu (krok 0,15 rad do 81°, i poloviční krok). Test na šikmých zdech s jednou klávesou: zaseknutí 145/166 → 62/166 (zbytek jsou skutečné rohy), ujetá vzdálenost ×3.
+- Oživení: stačí zmáčknout oheň u padlého (oheň nemusí být nabitý), dosah 300·k·EXCS+60 (postavy se překrývají); když je oheň nabitý, normálně vyšlehne a vyčistí okolí.
