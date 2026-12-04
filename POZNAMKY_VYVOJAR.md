@@ -435,3 +435,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Uložení: tabulka `khazad_mapa` (id=1, maska ve stejném RLE formátu jako EXMS, spawn jsonb) + RPC `uloz_mapu_khazad` (jen nick TEST + PIN). Hra ji při startu načte (`loadMapaK`) a přepíše EXMS/EXS. Bez řádku v tabulce platí zabudovaná mapa.
 - Mapa je omezená na mřížku původního světa (EXW×EXH); do rozšířených okrajů khazad3.jpg se trasy zatím přidat nedají.
 - BUILD 20261205-1650.
+
+## v16.5 – ukládání mapy a rozšíření dolů (do popředí)
+- Supabase: tabulka `khazad_mapa` a funkce `uloz_mapu_khazad` vytvořeny (ukládat smí jen TEST s PINem; čtení pro všechny).
+- Mřížka tras rozšířena o 100 řádků dole: GH 235 → 335, `EXH = GH·EXH0/235` (≈3689), původní výška `EXH0 = 2588`. Perspektiva (`exK`, `exBF`) se počítá z `EXH0` a pokračuje do popředí (postavy dole větší), počáteční pozice hráče také z `EXH0`. Nové řádky jsou zatím neprůchozí – trasu tam kreslí editor (G). Pozadí dole bere z khazad3.jpg (zarovnání beze změny).
+- BUILD 20261205-1710.
