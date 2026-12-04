@@ -356,3 +356,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v14.1 (20261205-1140)
 - Testovací účet: nick TEST (bez ohledu na velikost písmen) – Morie v sólu začne rovnou nekonečným bojem (Gandalf poražen, wave ENDW). Skóre se ukládá normálně jako nový řádek.
 
+
+## v14.2 (20261205-1200)
+- Nekonečný boj: endF = 1 + minuty (každá minuta +100 % spawnu skřetů, trollů i skurutů; v 5. minutě 6×). Strop 170 nepřátel na scéně (výkon).
+- fireTxt(): hořící text (záře, dvouvrstvé plamenné jazyky, jiskry, ohnivý přechod). Čísla „+N“ za zabití hoří vždy a nafouknou se při objevení, velikost roste s násobitelem (Morie i Khazad, popDraw). Combo hoří jen na ×11 (HUD i nápis „Combo ×11!“).
