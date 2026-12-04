@@ -1,6 +1,7 @@
 /* Načítání obrázků a kreslicí pomocníci (text, panely, ohnivé číslice, filtry obrázků). */
 import { S } from './stav.js';
 import { fireTxt, fireTxtX } from '../moria/kresleni.js';
+import { OBR_WEB } from './obrazky-web.js';
 import { RS, W, ctx } from './platno.js';
 import { loop } from './smycka.js';
 
@@ -102,9 +103,15 @@ names.forEach(n => {
     if (RIM[n] && i.naturalWidth) img[n] = rimify(i, RIM[n]);
     if (++loaded === names.length) requestAnimationFrame(loop);
   };
+  const puvodni = 'obrazky/' + OBR[n];
   i.onload = f;
-  i.onerror = f;
-  i.src = 'obrazky/' + OBR[n];
+  i.onerror = () => {
+    // WebP se nenačetlo (starý prohlížeč) → zkusit původní soubor
+    if (i.src.endsWith('.webp')) i.src = puvodni;
+    else f();
+  };
+  // menší WebP verze z obrazky/web/ (vytváří tools/obrazky.js), jinak původní PNG/JPG
+  i.src = OBR_WEB[OBR[n]] ? 'obrazky/web/' + OBR[n].replace(/\.(png|jpe?g)$/i, '.webp') : puvodni;
   img[n] = i;
 });
 const FIC = new Map();

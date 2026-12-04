@@ -83,8 +83,30 @@ export const videoCesta = name => 'videa/' + (VIDEA_KHAZAD.has(name) ? 'khazad/'
 export const EXT = ['mp3', 'ogg', 'wav', 'm4a'],
   VEXT = ['mp4', 'webm'];
 export const snd = {};
+/* Hudba úrovní se stahuje až když je potřeba (nactiZvuk), ne při startu – šetří data i paměť
+   (dekódovaná skladba zabere v paměti desítky MB). */
+export const ODLOZENE = new Set(['hudba', 'hudba_boss', 'hudba_khazad']);
+export function nactiZvuk(name) {
+  const o = snd[name];
+  if (o && o.odlozeno) {
+    o.odlozeno = false;
+    o.start();
+  }
+}
 function loadSnd(name) {
   const o = { a: new Audio(), ok: false };
+  const a = o.a;
+  snd[name] = o;
+  o.buf = null;
+  if (ODLOZENE.has(name)) {
+    o.odlozeno = true;
+    o.start = () => stahni(name, o);
+    a.preload = 'none';
+    return;
+  }
+  stahni(name, o);
+}
+function stahni(name, o) {
   let i = 0;
   const a = o.a;
   a.preload = 'auto';
@@ -95,8 +117,6 @@ function loadSnd(name) {
     if (!o.ok && ++i < EXT.length) a.src = zvukCesta(name) + '.' + EXT[i];
   });
   a.src = zvukCesta(name) + '.' + EXT[0];
-  snd[name] = o;
-  o.buf = null;
   (function tryF(k) {
     if (k >= EXT.length || !window.fetch || location.protocol === 'file:') return;
     fetch(zvukCesta(name) + '.' + EXT[k])

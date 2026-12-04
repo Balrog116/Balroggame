@@ -609,3 +609,16 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   přesunuto do videa/zdroje/ jako nepoužívané. Teď je ve videa/khazad/uvod.mp4 a `uvod` je ve `VIDEA_KHAZAD`.
 - Nová kontrola `node testy/soubory.js`: přes parser najde všechny `playVideo(...)`, tabulku OBR a zvuky
   a ověří, že soubory existují ve správných podsložkách (na původní chybě hlásí „CHYBÍ video uvod“).
+
+## v17.2 – OPTIMALIZACE (větev `optimalizace`)
+- Obrázky: `tools/obrazky.js` (sharp) vytváří WebP do `obrazky/web/` + `js/zaklad/obrazky-web.js` (otisky zdrojů);
+  volá se z `novy_build.py`, převádí jen změněné. Kvalita adaptivně (≥ 34 dB PSNR, alfa bezeztrátově), WebP se použije
+  jen když je o ≥ 5 % menší (mapa.jpg a khazad3.jpg zůstávají JPG). 14,3 MB → 6,0 MB. Fallback na originál při chybě.
+- Hudba úrovní (hudba, hudba_boss, hudba_khazad) se stahuje/dekóduje až když je potřeba (`nactiZvuk`, `ODLOZENE`);
+  dřív se vše stahovalo při startu dvakrát (přehrávač + WebAudio) a dekódovalo do paměti (desítky MB).
+  Oprava: když se skladba dodekódovala během hraní, hrála chvíli dvakrát přes sebe.
+- Videa: bezeztrátově přeskládána s `faststart` (5 ze 6 mělo index na konci souboru → přehrávání čekalo).
+  Nové zakódování nedělám – ušetřilo by 5–25 % za cenu kvality.
+- Zkoušeno: kreslení sítě Balroga přes setTransform místo save/restore – dávalo nepatrně jiné pixely a přínos se
+  v testu bez GPU nedal prokázat → vráceno. Při nízkém FPS stejně pomáhá automatický úsporný režim (S.LQ).
+- Start hry: 22,6 MB → 8,7 MB stažených dat.

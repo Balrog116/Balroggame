@@ -9,6 +9,7 @@ Použití:
 Co dělá:
   * zapíše BUILD do js/config.js,
   * v index.html nastaví ?v=BUILD u CSS a main.js a <meta name="build">,
+  * obnoví WebP verze obrázků (tools/obrazky.js),
   * vygeneruje <script type="importmap">, který ke každému modulu v js/ přidá ?v=BUILD.
     Díky tomu si prohlížeč po vydání nové verze stáhne nové soubory, i když má staré v cache.
 Volej ho po každé změně, kterou nahráváš (pravidlo projektu: každý push = nový BUILD).
@@ -41,6 +42,13 @@ def main():
     cfg = cfg[:m.start(1)] + build + cfg[m.end(1):]
     with open(CONFIG, "w", encoding="utf-8") as f:
         f.write(cfg)
+
+    # WebP verze obrázků (převádí jen změněné; bez knihovny sharp se přeskočí a hra použije originály)
+    import subprocess
+    try:
+        subprocess.run(["node", os.path.join(REPO, "tools", "obrazky.js")], check=False)
+    except FileNotFoundError:
+        print("node není k dispozici – WebP obrázky se neobnovily")
 
     moduly = []
     for koren, _, soubory in os.walk(os.path.join(REPO, "js")):

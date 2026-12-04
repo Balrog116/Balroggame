@@ -38,6 +38,8 @@ INIT_JS = r"""
   window.setInterval=(f,ms,...a)=>add(f,ms,a,Math.max(1,+ms||0));
   window.clearTimeout=window.clearInterval=id=>{const i=TM.findIndex(x=>x.id===id);if(i>=0)TM.splice(i,1)};
   window.__errs=[];
+  // přehrávání zvuku/videa v testu vypnuto: postup prologu by se jinak řídil skutečným časem nahrávky
+  HTMLMediaElement.prototype.play=function(){return Promise.reject(new DOMException('test','NotAllowedError'))};
   // síť mimo vlastní server je v testu vypnutá deterministicky (okamžitá chyba místo čekání)
   const f0=window.fetch.bind(window);
   window.fetch=(u,o)=>{const url=String(u&&u.url||u);if(/^https?:/i.test(url)&&!url.startsWith(location.origin))return Promise.reject(new TypeError('test: offline'));return f0(u,o)};
@@ -145,6 +147,9 @@ class Hra:
             raise RuntimeError("hra nespustila herní smyčku: " + "; ".join(self.chyby))
         self.pg.wait_for_timeout(300)  # dokončit fetch hodnoty.json apod.
         self.verze = self.pg.evaluate(PRELUDE_JS)
+        # všechny obrázky předem dekódovat – jinak velké obrázky (mapa) dekóduje prohlížeč na pozadí
+        # a první vykreslení závisí na zatížení počítače (nestabilní otisk obrazu)
+        self.pg.evaluate("async()=>{const I=T.img||{};await Promise.all(Object.values(I).map(i=>i&&i.decode?i.decode().catch(()=>{}):0))}")
 
     def js(self, kod, arg=None):
         return self.pg.evaluate(kod, arg)

@@ -17,6 +17,7 @@ js/
   moria/              úroveň Moria (vlny skřetů, Gandalf)
   khazad/             úroveň Khazad-dûm (trpaslíci, ložiska, vozíky, věž, Durin, editor mapy)
 obrazky/              spolecne/ balrog/ moria/ khazad/ zdroje/   (viz obrazky/CO_SEM_PATRI.txt)
+                      web/ = automaticky vytvořené menší WebP verze (tools/obrazky.js), neupravovat ručně
 zvuky/                hudba/ efekty/                             (viz zvuky/CO_SEM_PATRI.txt)
 videa/                moria/ khazad/                            (viz videa/CO_SEM_PATRI.txt)
 hodnoty.json          herní hodnoty pro ladění bez zásahu do kódu (generuje tools/tabulka_na_json.py z tabulka/)
@@ -84,6 +85,20 @@ Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/k
 * Moria: `moria/schopnosti.js` (vzor bič/zmenšení/skok), klávesa v `zaklad/vstup.js`.
 * Khazad-dûm: `exPStep` v `khazad/balrog.js` (vstup přes `exInputP` v `khazad/hraci.js`), stav hráče
   přidej do `EXPF`, ať se ukládá pro každého hráče zvlášť.
+
+## Načítání a výkon
+
+* **Obrázky:** hra načítá WebP z `obrazky/web/` (o ~58 % menší), když existuje a sedí otisk zdroje
+  (`js/zaklad/obrazky-web.js`); jinak původní PNG/JPG. WebP vytváří `tools/obrazky.js` automaticky při
+  `novy_build.py` – převádí jen změněné obrázky, kvalitu volí tak, aby věrnost barev byla ≥ 34 dB, průhlednost
+  zůstává přesná. Herní smyčka startuje, až jsou načtené všechny obrázky (hra tak nikdy nekreslí bez nich).
+* **Hudba:** menu a prolog se stahují hned; hudba úrovní (`ODLOZENE` v `zaklad/zvuk.js`) až když je potřeba –
+  Khazad-dûm už při výběru na mapě (stáhne se během úvodního videa), boss dvě vlny předem.
+* **Videa:** stahují se až při přehrání; jsou uložená s `faststart` (přehrávání začne hned, ne až po stažení).
+  Nové video před nahráním: `ffmpeg -i vstup.mp4 -c copy -movflags +faststart videa/<úroveň>/jmeno.mp4`.
+* **Kreslení:** Balrog v Khazad-dûmu se kreslí jako deformovaná síť dílků (animace) – nejdražší část snímku.
+  Při nízkém FPS se hra sama přepne do úsporného režimu (`S.LQ`, `zaklad/smycka.js`), kde se kreslí bez sítě.
+* Při spuštění hra stáhne ~8,7 MB (dřív 22,6 MB).
 
 ## Verze a cache
 

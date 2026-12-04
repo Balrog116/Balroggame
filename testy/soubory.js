@@ -57,6 +57,9 @@ for (const [k, v] of Object.entries(obrazky))
   if (!fs.existsSync(path.join(REPO, 'obrazky', v))) { console.log('CHYBÍ obrázek', k, '→ obrazky/' + v); chyb++; }
 for (const v of videa)
   if (!existuje(videoCesta(v), ['mp4', 'webm'])) { console.log('CHYBÍ video', v, '→', videoCesta(v) + '.mp4'); chyb++; }
+const web = fs.readFileSync(path.join(REPO, 'js/zaklad/obrazky-web.js'), 'utf8');
+for (const m of web.matchAll(/['"]([^'"]+)\.(png|jpe?g)['"]\s*:/gi))
+  if (!fs.existsSync(path.join(REPO, 'obrazky/web', m[1] + '.webp'))) { console.log('CHYBÍ WebP', 'obrazky/web/' + m[1] + '.webp'); chyb++; }
 const chybiZvuky = [...zvuky].filter(z => !existuje(zvukCesta(z), ['mp3', 'ogg', 'wav', 'm4a']));
 console.log(`obrázků ${Object.keys(obrazky).length}, videí ${videa.size}, zvuků ${zvuky.size} (zatím nenahráno ${chybiZvuky.length}: ${chybiZvuky.join(', ')})`);
 console.log(chyb ? 'VÝSLEDEK: CHYBA' : 'VÝSLEDEK: OK');

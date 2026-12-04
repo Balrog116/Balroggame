@@ -3,7 +3,7 @@ import { S } from './stav.js';
 import { EX } from '../khazad/svet.js';
 import { BOSSW } from '../moria/konfig.js';
 import { musOff, musVol } from './nastaveni.js';
-import { ARP, BASS, playBuf, snd, stopSrc, tone } from './zvuk.js';
+import { ARP, BASS, nactiZvuk, playBuf, snd, stopSrc, tone } from './zvuk.js';
 
 S.curM = null;
 S.fpsV = 60;
@@ -19,8 +19,14 @@ function wantMusic() {
         : null;
 }
 function pickTrack() {
+  // stáhnout hudbu dopředu: Khazad-dûm už při výběru na mapě (stahuje se během úvodního videa),
+  // souboj s Gandalfem dvě vlny předem
+  if (S.exPend) nactiZvuk('hudba_khazad');
+  if ((S.state === 'play' || S.state === 'clear') && S.wave >= BOSSW - 2) nactiZvuk('hudba_boss');
   const w = wantMusic();
   if (!w) return null;
+  nactiZvuk(w);
+  if (w !== 'hudba') nactiZvuk('hudba');
   if (snd[w].ok) return w;
   if ((w === 'hudba_boss' || w === 'hudba_khazad') && snd.hudba.ok) return 'hudba';
   return null;
@@ -51,6 +57,8 @@ setInterval(() => {
     else if (!musOff() && a.paused) a.play().catch(() => {});
   }
   if (use && snd[use].buf) {
+    // skladba se právě dodekódovala, zatímco hrála přes přehrávač – přehrávač vypnout, ať nehraje dvakrát
+    if (!snd[use].a.paused) snd[use].a.pause();
     if (musOff()) stopSrc();
     else if (!S.mSrc) S.mSrc = playBuf(snd[use].buf, musVol(), true);
   }

@@ -3,7 +3,16 @@
 Scénáře používají jen adaptér T (viz harness.py) a skutečné stisky kláves,
 takže běží stejně na staré i nové verzi kódu.
 """
-from harness import maska_khazad, prehrat
+import os
+
+from harness import maska_khazad, prehrat as _prehrat
+
+# BEZ_OBRAZU=1: porovnává se jen stav hry, ne vykreslený obraz (např. po změně kvality obrázků)
+BEZ_OBRAZU = os.environ.get('BEZ_OBRAZU') == '1'
+
+
+def prehrat(hra, osa, celkem, kazdych, koreny):
+    return _prehrat(hra, osa, celkem, kazdych, [k for k in koreny if not (BEZ_OBRAZU and k == '#obraz')])
 
 MORIA_KORENY = ["#obraz", "state", "wave", "kills", "score", "lives", "balrog", "enemies", "bolts", "fires", "flame"]
 KHAZAD_KORENY = ["#obraz", "EX"]
@@ -72,7 +81,7 @@ def ui(hra):
         hra.krok(1)
         hra.pg.wait_for_timeout(300)
         hra.krok(1)
-        vysl.append((nazev, hra.otisk(UI_KORENY)))
+        vysl.append((nazev, hra.otisk([k for k in UI_KORENY if not (BEZ_OBRAZU and k == '#obraz')])))
 
     hra.krok(30)
     bod("titul")
