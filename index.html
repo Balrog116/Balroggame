@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-1540';let updPending='';
+const BUILD='20261205-1600';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -774,10 +774,10 @@ function exNearest(wx,wy){if(exWalk(wx,wy))return[wx,wy];const cw=EXW/GW,ch=EXH/
 function exSlide(x,y,mx,my){if(!mx&&!my)return[0,0];if(exWalk(x+mx,y+my))return[mx,my];
 // klouzání po zdi: směr zdi z širšího okolí (vyhladí „schody“ mřížky), pohyb do zdi se převede na pohyb podél ní (min. 60 % rychlosti), případně s mírným odklonem od zdi
 {const L=Math.hypot(mx,my),cw=EXW/GW*2.4;let nx=0,ny=0;for(let i=0;i<24;i++){const t=i/24*6.2832,cx=Math.cos(t),cy=Math.sin(t);if(!exWalk(x+cx*cw,y+cy*cw)){nx+=cx;ny+=cy}}
-const nl=Math.hypot(nx,ny);if(nl>.01){nx/=nl;ny/=nl;const d=(mx*nx+my*ny);if(d>0){const tx=mx-d*nx,ty=my-d*ny,tl=Math.hypot(tx,ty);if(tl>L*.08){const ux=tx/tl,uy=ty/tl,ln=Math.max(tl,L*.6);
-for(const b of[0,.3,.6,.9])for(const k of[1,.6,.35]){const c=Math.cos(b),sn=Math.sin(b),vx=(ux*c-nx*sn)*ln*k,vy=(uy*c-ny*sn)*ln*k;if(exWalk(x+vx,y+vy)){EX.slg=(tx*my-ty*mx)>0?1:-1;return[vx,vy]}}}}}}
+const nl=Math.hypot(nx,ny);if(nl>.01){nx/=nl;ny/=nl;const d=(mx*nx+my*ny);if(d>0){const tx=mx-d*nx,ty=my-d*ny,tl=Math.hypot(tx,ty);{const sg0=EX.slg||1,CD=tl>L*.35?[[tx/tl,ty/tl,Math.max(tl,L*.6),0]]:[[-ny*sg0,nx*sg0,L*.6,sg0],[ny*sg0,-nx*sg0,L*.6,-sg0]];
+for(const[ux,uy,ln,sgn]of CD)for(const b of[0,.3,.6,.9,1.25,1.6,1.9])for(const k of[1,.6,.35]){const c=Math.cos(b),sn=Math.sin(b),vx=(ux*c-nx*sn)*ln*k,vy=(uy*c-ny*sn)*ln*k;if(exWalk(x+vx,y+vy)){EX.slg=sgn||((-ux*ny+uy*nx)>0?1:-1);return[vx,vy]}}}}}}
 const L0=Math.hypot(mx,my),ux=mx/L0,uy=my/L0,sg=EX.slg||1;
-for(const ln of[1,.5])for(let a=.15;a<1.42;a+=.15){const f=Math.max(.6,Math.cos(a))*ln;for(const q of[sg,-sg]){const c=Math.cos(a*q),sn=Math.sin(a*q),nx=(ux*c-uy*sn)*L0*f,ny=(ux*sn+uy*c)*L0*f;if(exWalk(x+nx,y+ny)){EX.slg=q;return[nx,ny]}}}return[0,0]}
+for(const ln of[1,.5])for(let a=.15;a<2.0;a+=.15){const f=Math.max(.6,Math.cos(a))*ln;for(const q of[sg,-sg]){const c=Math.cos(a*q),sn=Math.sin(a*q),nx=(ux*c-uy*sn)*L0*f,ny=(ux*sn+uy*c)*L0*f;if(exWalk(x+nx,y+ny)){EX.slg=q;return[nx,ny]}}}return[0,0]}
 const OX=[1,-1,0,0,1,1,-1,-1],OY=[0,0,1,-1,1,-1,1,-1];let EXFQ=null,EXFB=[null,null],EXFI=0,EXFC=-1;
 function exFlow(){const M=exMask(),N=GW*GH;if(!EXFQ){EXFQ=new Int32Array(N);EXFB=[new Int16Array(N),new Int16Array(N)]}
 const C=[];for(let i=0;i<EX.np;i++){const p=exPl(i);if(!p||p.out)continue;let sx=Math.floor(p.x/EXW*GW),sy=Math.floor(p.y/EXH*GH);if(!(sx>=0&&sy>=0&&sx<GW&&sy<GH&&M[sy*GW+sx])){const n=exNearest(p.x,p.y);if(!n)continue;sx=Math.floor(n[0]/EXW*GW);sy=Math.floor(n[1]/EXH*GH)}C.push(sy*GW+sx)}if(!C.length)return;
@@ -895,7 +895,7 @@ function exDrawGh(){EX.gh.forEach(q=>{const w=q.h;ctx.save();ctx.globalComposite
 function exDrawDy(){EX.dy.forEach(d=>{const k=exK(d.y),q=d.t/d.dur,m=d.sh&&img.trps&&img.trps.naturalWidth?img.trps:img.trp;if(!m||!m.naturalWidth)return;const h=340*k*(d.sh?1.08:1)*exBF(d.y),w=h*m.naturalWidth/m.naturalHeight;
 ctx.save();ctx.globalAlpha=Math.max(0,1-q*q);ctx.translate(d.x-EX.cx,d.y+d.oy-EX.cy-h/2);ctx.rotate(d.rot*d.t*.25);const sc=1-q*.4;ctx.scale((d.sh?d.f<0:d.f>0)?-sc:sc,sc);ctx.drawImage(scaled(m,q8(w*EXZ),q8(h*EXZ)),-w/2,-h/2,w,h);if(q<.6&&!LQ){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-q/.6)*.55;ctx.drawImage(scaled(m,q8(w*EXZ),q8(h*EXZ)),-w/2,-h/2,w,h)}ctx.restore()})}
 function exDrawBm(){const m=img.boom;if(!m||!m.naturalWidth)return;EX.bm.forEach(b=>{const s=420*b.k,hh=s*(m.naturalHeight/m.naturalWidth||1);ctx.save();ctx.globalAlpha=Math.min(1,b.t/20);ctx.drawImage(m,b.x-EX.cx-s/2,b.y-EX.cy-hh/2,s,hh);ctx.restore()})}
-function exDrawPops(){EX.pp.forEach(q=>popDraw(q.s,(q.x-EX.cx)*EXZ,(q.y-EX.cy)*EXZ,q.z||24,q.c,Math.min(1,q.t/30),q.t,EX.t+q.x*.03));ctx.globalAlpha=1}
+function exDrawPops(){EX.pp.forEach(q=>popDraw(q.s,(q.x-EX.cx)*EXZ,(q.y-EX.cy)*EXZ,(q.z||24)*(q.s&&q.s[0]==='+'?1.35:1),q.c,Math.min(1,q.t/30),q.t,EX.t+q.x*.03));ctx.globalAlpha=1}
 // oživení kamaráda: stůj u padlého a použij oheň (do 5 s), jako v Morii
 function exRevTry(){const k=exK(EX.y),me=EX.cur,x=EX.x,y=EX.y;let j=-1;for(let i=0;i<EX.np;i++){if(i===me)continue;const p=exPl(i);if(p.out&&!p.gone&&p.deadT>0&&Math.hypot(p.x-x,(p.y-y)*1.6)<300*k*EXCS+60){j=i;break}}if(j<0)return false;
 exAs(j,()=>{EX.out=false;EX.deadT=0;EX.gone=false;EX.hp=1;EX.inv=180;EX.ghost=180;EX.cb=0;EX.fl=0;const kk=exK(EX.y);for(let i=0;i<40;i++){const a=rnd(0,6.28),s=rnd(2,10);EX.pt.push({x:EX.x,y:EX.y-250*kk,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(25,45),m:45,s:rnd(6,12),c:['255,255,255','102,204,255','255,210,58'][i%3]})}exPop(EX.x,EX.y-600*kk,'Oživen!','#9f9',36)});

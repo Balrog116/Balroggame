@@ -414,3 +414,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.1 – hodnoty z upravené tabulky
 - Uživatel upravil tabulky přímo na GitHubu (tabulka/*.csv); `hodnoty.json` znovu vygenerován, ceny nahrány do Supabase `ceny_obchodu`.
 - BUILD 20261205-1540.
+
+## v16.2 – Khazad-dûm: sklouzávání po hranici a větší čísla
+- `exSlide`: při pohybu kolmo do zdi se směr klouzání drží (hysteze podle EX.slg) – dřív se při změně odhadu normály prohazoval vlevo/vpravo a Balrog jen „vibroval“ na místě. Přidány větší úhly odklonu od zdi (až 1,9 rad), aby šlo vystoupat po „schodech“ mřížky.
+- Test: 1767 náhodných pokusů o chůzi do hranice – zaseknutí 428 → 2 (zbylé 2 dojely k okraji mapy).
+- Čísla „+N“ při zabití trpaslíka o 35 % větší (`exDrawPops`).
+- BUILD 20261205-1600.
