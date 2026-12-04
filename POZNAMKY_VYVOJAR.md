@@ -450,3 +450,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.7 – oprava načítání uložené mapy
 - Tabulka `khazad_mapa` neměla pro roli anon právo SELECT ani policy, takže `loadMapaK()` mapu nikdy nenačetl (ukládání fungovalo). Doplněno `grant select` + policy `khazad_mapa_cteni`. Změna je jen v DB, kód stejný. BUILD 20261205-1745.
+
+## v16.8 – hladký okraj cest pro Balroga
+- Z masky se při startu mapy spočítá hladké pole (`exSm`: binární ±1 rozmazané Gaussem σ=1,8 buňky). Nulová hladina je plynulá křivka, normála = gradient pole (`exSmN`). Pohyb Balroga (`exSlide`, kroky ve výpočtu pohybu a kontrola „stojím mimo“) používá `exWalkS`; trpaslíci, spawn, hledání cest a editor dál mřížku.
+- Klouzání: při pohybu do zdi se rychlost rozloží na tečnu a normálu (min. 60 % rychlosti po stěně), znaménko tečny drží `EX.slg`. Starý mřížkový algoritmus zůstal jako záložní.
+- Test (2500 náhodných startů u zdi, 60 snímků): zaseknutí 7 → 1–3, průměrná změna směru za krok 0,256 → 0,108 rad. Pole se liší od masky v ~0,07 % buněk (úzké výběžky).
+- Pole se přepočítá v `exOpen` a `exMaskSet`. BUILD 20261205-1800.

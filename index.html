@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-1745';let updPending='';
+const BUILD='20261205-1800';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -775,7 +775,7 @@ const EXS0=EXS.map(q=>q.slice());
 const exIsTest=()=>!!(acct&&acct.nick&&String(acct.nick).toLowerCase()==='test'&&!EX.gst&&!NET.on&&EX.np<2);
 const ED={on:false,tool:'add',mode:'path',r:3,undo:[],changed:false,unsaved:false,msg:'',msgT:0,down:false,lx:0,ly:0,mx:0,my:0,oc:null,octx:null,id:null,ovD:true,btns:[]};
 function exMaskEnc(){const M=exMask(),rows=[];for(let j=0;j<GH;j++){const r=[];let v=0,n=0;for(let i=0;i<GW;i++){const c=M[j*GW+i];if(c===v)n++;else{r.push(n.toString(36).toUpperCase());v=c;n=1}}r.push(n.toString(36).toUpperCase());rows.push(r.join(','))}return 'W'+GW+':'+rows.join('|')}
-function exMaskSet(str){str=String(str);let off=GL;const hm=/^W(\d+):/.exec(str);if(hm){off=0;str=str.slice(hm[0].length)}const M=new Uint8Array(GW*GH);str.split('|').forEach((row,j)=>{if(j>=GH)return;let i=0,v=0;row.split(',').forEach(t=>{const n=parseInt(t,36)||0;if(v&&off+i<GW)M.fill(1,j*GW+off+i,j*GW+Math.min(GW,off+i+n));i+=n;v^=1})});EXM=M}
+function exMaskSet(str){str=String(str);let off=GL;const hm=/^W(\d+):/.exec(str);if(hm){off=0;str=str.slice(hm[0].length)}const M=new Uint8Array(GW*GH);str.split('|').forEach((row,j)=>{if(j>=GH)return;let i=0,v=0;row.split(',').forEach(t=>{const n=parseInt(t,36)||0;if(v&&off+i<GW)M.fill(1,j*GW+off+i,j*GW+Math.min(GW,off+i+n));i+=n;v^=1})});EXM=M;EXSM=null}
 function exFlowReset(){EXFC=-1;EXFM=null;EX.flow=null}
 async function loadMapaK(){try{const r=await fetch(SB_URL+'/rest/v1/khazad_mapa?select=maska,spawn&id=eq.1',{headers:sbHead(),cache:'no-store'});if(!r.ok)return;const a=await r.json();if(!a||!a[0]||!a[0].maska)return;exMaskSet(a[0].maska);if(Array.isArray(a[0].spawn)&&a[0].spawn.length){EXS.length=0;a[0].spawn.forEach(q=>EXS.push([+q[0],+q[1]]))}exFlowReset();ED.ovD=true}catch(e){}}
 const edSc=()=>EXW/IMW,edW=(px,py)=>[EX.cx+px/EXZ,EX.cy+py/EXZ],edMsg=(m,t)=>{ED.msg=m;ED.msgT=t||200};
@@ -799,8 +799,18 @@ function edUI(){ctx.save();ctx.globalAlpha=1;const y0=H-56,B=[['Červená: smaza
 B.forEach((b,i)=>{const x=10+i*bw,w=bw-6;ED.btns.push({x,y:y0,w,h:44,f:b[3]});ctx.fillStyle=b[1]?b[2]:'rgba(40,24,12,.95)';ctx.fillRect(x,y0,w,44);ctx.lineWidth=b[1]?4:2;ctx.strokeStyle=b[2];ctx.strokeRect(x,y0,w,44);txt(b[0],x+w/2,y0+29,16,b[1]?'#111':'#f3e6cf','center',1)});
 const info='EDITOR MAPY  –  '+(ED.tool==='add'?'ZELENÁ: přidávám':'ČERVENÁ: mažu')+' '+(ED.mode==='path'?'trasu (táhni myší)':'spawner (klikni)')+(ED.unsaved?'   •  NEULOŽENO':'');ctx.fillStyle='rgba(15,8,4,.8)';ctx.fillRect(W/2-380,8,760,34);txt(info,W/2,32,20,ED.tool==='add'?'#8dff9f':'#ff8a7a','center',1);
 if(ED.msgT>0&&ED.msg){ctx.font='bold 22px Georgia,serif';const tw=ctx.measureText(ED.msg).width;ctx.fillStyle='rgba(15,8,4,.9)';ctx.fillRect(W/2-tw/2-16,48,tw+32,36);txt(ED.msg,W/2,73,22,'#ffd9a0','center',1)}ctx.restore()}
+/* Hladký okraj cest: binární maska (±1) se rozmaže, nulová hladina je plynulá křivka; normála = gradient pole. Jen pro pohyb Balroga (trpaslíci dál používají mřížku). */
+let EXSM=null;
+function exSm(){if(EXSM)return EXSM;const M=exMask(),A=new Float32Array(GW*GH),B=new Float32Array(GW*GH),R=5,K=[];let ks=0;for(let i=-R;i<=R;i++){const w=Math.exp(-i*i/(2*1.8*1.8));K.push(w);ks+=w}for(let i=0;i<K.length;i++)K[i]/=ks;
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){let a=0;for(let k=-R;k<=R;k++){const x=Math.max(0,Math.min(GW-1,i+k));a+=K[k+R]*(M[j*GW+x]?1:-1)}A[j*GW+i]=a}
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){let a=0;for(let k=-R;k<=R;k++){const y=Math.max(0,Math.min(GH-1,j+k));a+=K[k+R]*A[y*GW+i]}B[j*GW+i]=a}return EXSM=B}
+function exSmV(wx,wy){const F=exSm(),fx=wx/CW+GL-.5,fy=wy/CH-.5,i=Math.floor(fx),j=Math.floor(fy);if(i<0||j<0||i>=GW-1||j>=GH-1)return -1;const u=fx-i,v=fy-j,o=j*GW+i;return(F[o]*(1-u)+F[o+1]*u)*(1-v)+(F[o+GW]*(1-u)+F[o+GW+1]*u)*v}
+const exWalkS=(wx,wy)=>exSmV(wx,wy)>0;
+function exSmN(wx,wy){const e=CW*.8,gx=exSmV(wx+e,wy)-exSmV(wx-e,wy),gy=exSmV(wx,wy+e*CH/CW)-exSmV(wx,wy-e*CH/CW),l=Math.hypot(gx,gy);return l>1e-4?[gx/l,gy/l]:null}
 function exNearest(wx,wy){if(exWalk(wx,wy))return[wx,wy];const cw=CW,ch=CH;for(let r=1;r<60;r++)for(let a=0;a<16;a++){const t=a/16*6.2832,x=wx+Math.cos(t)*r*cw,y=wy+Math.sin(t)*r*ch;if(exWalk(x,y))return[x,y]}return null}
-function exSlide(x,y,mx,my){if(!mx&&!my)return[0,0];if(exWalk(x+mx,y+my))return[mx,my];
+function exSlide(x,y,mx,my){if(!mx&&!my)return[0,0];if(exWalkS(x+mx,y+my))return[mx,my];
+{const n=exSmN(x,y);if(n){const L=Math.hypot(mx,my),d=mx*n[0]+my*n[1];if(d<0){let tx=mx-d*n[0],ty=my-d*n[1],tl=Math.hypot(tx,ty);if(tl<L*.05){const sg=EX.slg||1;tx=-n[1]*sg;ty=n[0]*sg;tl=1}else{EX.slg=(-mx*n[1]+my*n[0])>0?1:-1}tx/=tl;ty/=tl;const sp=Math.max(tl,L*.6);for(const k of[1,.7,.4,.2]){for(const o of[0,.15,.35]){const vx=(tx*sp+n[0]*L*o)*k,vy=(ty*sp+n[1]*L*o)*k;if(exWalkS(x+vx,y+vy))return[vx,vy]}}}}}
+const exWalk=exWalkS;
 // klouzání po zdi: směr zdi z širšího okolí (vyhladí „schody“ mřížky), pohyb do zdi se převede na pohyb podél ní (min. 60 % rychlosti), případně s mírným odklonem od zdi
 {const L=Math.hypot(mx,my),cw=CW*2.4;let nx=0,ny=0;for(let i=0;i<24;i++){const t=i/24*6.2832,cx=Math.cos(t),cy=Math.sin(t);if(!exWalk(x+cx*cw,y+cy*cw)){nx+=cx;ny+=cy}}
 const nl=Math.hypot(nx,ny);if(nl>.01){nx/=nl;ny/=nl;const d=(mx*nx+my*ny);if(d>0){const tx=mx-d*nx,ty=my-d*ny,tl=Math.hypot(tx,ty);{const sg0=EX.slg||1,CD=tl>L*.35?[[tx/tl,ty/tl,Math.max(tl,L*.6),0]]:[[-ny*sg0,nx*sg0,L*.6,sg0],[ny*sg0,-nx*sg0,L*.6,-sg0]];
@@ -886,14 +896,14 @@ function exFlameFx(){const k=exK(EX.y),FR=EX.frv||200,ax=Math.cos(EX.fa||0),ay=M
 for(let i=0;i<10;i++){const a=Math.atan2(ay,ax)+rnd(-.17,.17)*FWM(),l=rnd(13,18),v=FR*rnd(.8,1.05)/l;EX.pt.push({fi:1,x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l,m:l,s:rnd(14,26)*(.4+.6*k)*(.7+.3*FWM()),c:Math.random()<.5?'255,150,30':'255,220,80'})}}
 function exGuestStep(dt){EX.t+=dt;exSyncBtns();const I=exInput(),g=NET.gpv||(NET.gpv={});NET.gI=I;
 if(!EX.dead&&!EX.win&&!EX.out&&!paused){for(const[a,c]of[['dash','d'],['whip','e'],['shr','q']])if(I[a]&&!g[a])netSend({t:'xk',id:NET.id,k:c});
-const k=exK(EX.y);let sp=(3+8.5*k)*1.25;if(EX.dT>0)sp*=1.9;const mx=I.dx*sp*dt,my=I.dy*sp*dt,ns=Math.max(1,Math.ceil(Math.hypot(mx,my)/4));for(let i=0;i<ns;i++){const mv=exSlide(EX.x,EX.y,mx/ns,my/ns),nx=EX.x+mv[0],ny=EX.y+mv[1];if(exWalk(nx,ny)||!exWalk(EX.x,EX.y)){EX.x=nx;EX.y=ny}}
+const k=exK(EX.y);let sp=(3+8.5*k)*1.25;if(EX.dT>0)sp*=1.9;const mx=I.dx*sp*dt,my=I.dy*sp*dt,ns=Math.max(1,Math.ceil(Math.hypot(mx,my)/4));for(let i=0;i<ns;i++){const mv=exSlide(EX.x,EX.y,mx/ns,my/ns),nx=EX.x+mv[0],ny=EX.y+mv[1];if(exWalkS(nx,ny)||!exWalkS(EX.x,EX.y)){EX.x=nx;EX.y=ny}}
 if(EX.fl>0)EX.face=Math.cos(EX.fa||0)>0?1:-1;else if(Math.abs(I.dx)>.15)EX.face=I.dx>0?1:-1}
 g.dash=I.dash;g.whip=I.whip;g.shr=I.shr;
 if(EX.tx!=null){const c=Math.min(1,.06*dt);EX.x+=(EX.tx-EX.x)*c;EX.y+=(EX.ty-EX.y)*c}
 const lp=o=>{if(o&&o.tx!=null){const c=Math.min(1,.3*dt);o.x+=(o.tx-o.x)*c;o.y+=(o.ty-o.y)*c}};for(let i=0;i<EX.np;i++)if(i!==EX.cur)lp(EX.P[i]);EX.dw.forEach(lp);lp(EX.bs);
 for(let i=0;i<EX.np;i++)exAs(i,()=>{if(EX.fl>0&&!EX.out)exFlameFx();EX.rings.forEach(r=>r.t+=dt);EX.rings=EX.rings.filter(r=>r.t<22)});
 for(let i=0;i<EX.np;i++)exAs(i,()=>{if(EX.dT>0&&!EX.out)exGhost()});EX.sl.forEach(r=>r.t+=dt);EX.pt.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt});EX.pt=EX.pt.filter(q=>q.l>0);exFxStep(dt);if(EX.pt.length>1500)EX.pt.splice(0,EX.pt.length-1500);exCam(dt)}
-function exOpen(){exPend=false;EX.gst=NET.on&&!NET.host;mapOpen=false;setOpen=false;const up=()=>{try{applyUpg();FL=Math.round(LRP(CFG.fr[0],CFG.fr[1],UP.dosah/5))}catch(e){}};if(coop)eachAll(up);else up();
+function exOpen(){EXSM=null;exPend=false;EX.gst=NET.on&&!NET.host;mapOpen=false;setOpen=false;const up=()=>{try{applyUpg();FL=Math.round(LRP(CFG.fr[0],CFG.fr[1],UP.dosah/5))}catch(e){}};if(coop)eachAll(up);else up();
 exMask();EX.on=true;EX.np=coop?NP:1;EX.view=EX.gst?NET.me:0;EX.z=EXZ0;EXZ=EXZ0;VW=W/EXZ;VH=H/EXZ;EX.cur=0;EX.P=[];for(let i=0;i<EX.np;i++)EX.P.push(exNewP(i));exLoadP(0);for(let i=0;i<EX.np;i++)exAs(i,()=>{EX.flT=FCD});
 if(EX.gst){exSaveP(0);exLoadP(NET.me)}
 EX.sp=60;EX.dead=false;EX.win=false;EX.vd=0;EX.wvT=0;EX.why='';EX.fon=0;EX.fh=0;EX.dw=[];EX.pt=[];EX.sl=[];EX.dy=[];EX.pp=[];EX.gh=[];EX.bm=[];EX.shk=0;EX.msg=null;EX.bs=null;EX.mit=EXC.max;EX.t=0;EX.flowT=0;EXFC=-1;EX.flow=null;exFlow();exFlowM();exWave(1);exCam(1,true);
@@ -956,7 +966,7 @@ if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=EXWT;EX.whK=25;EX.wh
 pv.da=I.dash;pv.fi=I.fire;pv.wp=I.whip;pv.sr=I.shr;
 let sp=(3+8.5*k)*1.25;if(EX.dT>0){EX.dT-=dt;sp*=1.9;if(EX.dT<=0)EX.stomp=1}
 const mx=dx*sp*dt+(EX.kx||0)*dt,my=dy*sp*dt+(EX.ky||0)*dt;if(EX.kx||EX.ky){const dm=Math.pow(.85,dt);EX.kx*=dm;EX.ky*=dm;if(Math.abs(EX.kx)+Math.abs(EX.ky)<.2)EX.kx=EX.ky=0}
-{const px0=EX.x,py0=EX.y;if(!exWalk(EX.x,EX.y)){const n=exNearest(EX.x,EX.y);if(n&&Math.hypot(n[0]-EX.x,n[1]-EX.y)<120){EX.x=n[0];EX.y=n[1]}}const ns=Math.max(1,Math.ceil(Math.hypot(mx,my)/4));for(let i=0;i<ns;i++){const mv=exSlide(EX.x,EX.y,mx/ns,my/ns),nx=EX.x+mv[0],ny=EX.y+mv[1];if(exWalk(nx,ny)||!exWalk(EX.x,EX.y)){EX.x=nx;EX.y=ny}}if(Math.hypot(EX.x-px0,EX.y-py0)>150){console.warn('EX skok pozice',Math.round(px0),Math.round(py0),'->',Math.round(EX.x),Math.round(EX.y),'dt',dt);EX.msg={s:'Skok pozice '+Math.round(px0)+','+Math.round(py0)+' → '+Math.round(EX.x)+','+Math.round(EX.y),t:240}}}
+{const px0=EX.x,py0=EX.y;if(!exWalkS(EX.x,EX.y)){const n=exNearest(EX.x,EX.y);if(n&&Math.hypot(n[0]-EX.x,n[1]-EX.y)<120){EX.x=n[0];EX.y=n[1]}}const ns=Math.max(1,Math.ceil(Math.hypot(mx,my)/4));for(let i=0;i<ns;i++){const mv=exSlide(EX.x,EX.y,mx/ns,my/ns),nx=EX.x+mv[0],ny=EX.y+mv[1];if(exWalkS(nx,ny)||!exWalkS(EX.x,EX.y)){EX.x=nx;EX.y=ny}}if(Math.hypot(EX.x-px0,EX.y-py0)>150){console.warn('EX skok pozice',Math.round(px0),Math.round(py0),'->',Math.round(EX.x),Math.round(EX.y),'dt',dt);EX.msg={s:'Skok pozice '+Math.round(px0)+','+Math.round(py0)+' → '+Math.round(EX.x)+','+Math.round(EX.y),t:240}}}
 if(EX.dT>0){exGhost();if(EX.dT<9)EX.stn=(EX.stn|0)+exStompKill()}
 if(Math.abs(dx)>.15)EX.face=dx>0?1:-1;
 // plamen
