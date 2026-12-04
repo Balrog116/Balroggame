@@ -489,3 +489,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.13 (BUILD 20261205-2100)
 - Úvod Khazad-dûm: výchozí zoom pokrývá celý svět (EXX0..EXX1 × EXH, tj. i „uši“ a spodek), ≈0.21; držení 40 snímků, celý úvod 170 snímků.
 - Bič: `exSwing` přepsán – vlna běží po biči od ruky (s=0) ke špičce, doznívání ocasu, lusknutí u špičky (crack), krátký zpětný ráz; konec biče tlumen proti trhání.
+
+## v16.14 (BUILD 20261205-2130)
+- Bič: perioda švihu 25 → 60 snímků (`EXWP`), při whipDurK=2 s tedy 2 pomalejší švihy místo ~5. Rozpočet zásahů `whN` je za celý bič, takže síla se nemění.

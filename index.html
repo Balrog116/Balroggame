@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2100';let updPending='';
+const BUILD='20261205-2130';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -923,7 +923,7 @@ const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}o.dx=dx;o.dy=dy;return o}
 const exMult=()=>Math.min(11,1+Math.floor((EX.cb||0)/5));
 function exLoseCombo(){if((EX.cb||0)>=3){exPop(EX.x,EX.y-640*exK(EX.y),'Combo ztraceno!','#ff5a4a',30);try{sfx.comboLost&&sfx.comboLost()}catch(e){}}EX.cb=0;EX.cbt=0}
 const exSc=()=>EX.sh>0?Math.max(.2,SHSZ()):1;
-let EXWT=99;const EXGATE=true,EXWC=()=>EXWT+Math.round(60*LRP(CFG.whipK[0]-CFG.whipDurK,(CFG.whipK[1]-CFG.whipDurK)/CF5(),CL(UP.bic-1,0,4)/4)*CDM()),exLk=n=>EXGATE&&UP[n]<1;
+let EXWT=99;const EXWP=60;const EXGATE=true,EXWC=()=>EXWT+Math.round(60*LRP(CFG.whipK[0]-CFG.whipDurK,(CFG.whipK[1]-CFG.whipDurK)/CF5(),CL(UP.bic-1,0,4)/4)*CDM()),exLk=n=>EXGATE&&UP[n]<1;
 function exHurt(){if(EX.inv>0||EX.dead||EX.out||EX.dT>0)return;exLoseCombo();EX.hp--;EX.inv=80;EX.hfl=14;exSfx('hit');exHurtFx(EX.cur,EX.x,EX.y);if(NET.on&&NET.host)NET.ev.push(['xh',EX.cur,Math.round(EX.x),Math.round(EX.y)]);
 if(EX.hp<=0){EX.out=true;EX.fl=0;EX.wh=0;EX.dT=0;EX.cb=0;let o=false;for(let i=0;i<EX.np;i++)if(i!==EX.cur&&!exPl(i).out)o=true;if(o){EX.deadT=300;EX.gone=false;exPop(EX.x,EX.y-560*exK(EX.y),'Padl!','#6cf',30)}else{EX.gone=true;EX.deadT=0}exChkOut()}}
 function exShake(v,i){if(!NET.on||i===(EX.view|0))EX.shk=Math.max(EX.shk||0,v)}
@@ -966,7 +966,7 @@ let near=null,nd=1e9;EX.dw.forEach(d=>{const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.
 const FR=exFR(k);EX.frv=Math.round(FR);
 if(I.fire&&!pv.fi&&EX.np>1)exRevTry();
 if(I.fire&&!pv.fi&&EX.fl<=0&&EX.flC<=0){EX.fl=KFD;EX.fh=0;EX.fon=1;EX.fa=EX.face>0?0:Math.PI;if(near&&nd<FR*1.35)EX.fa=Math.atan2(near.y-EX.y,near.x-EX.x);exSfx('fire')}
-if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=EXWT;EX.whK=25;EX.whN=10;EX.whC=EXWC();EX.whId++;exWhipOne(k);exWaves();exSfx('whip')}
+if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=EXWT;EX.whK=EXWP;EX.whN=10;EX.whC=EXWC();EX.whId++;exWhipOne(k);exWaves();exSfx('whip')}
 pv.da=I.dash;pv.fi=I.fire;pv.wp=I.whip;pv.sr=I.shr;
 let sp=(3+8.5*k)*1.25;if(EX.dT>0){EX.dT-=dt;sp*=1.9;if(EX.dT<=0)EX.stomp=1}
 const mx=dx*sp*dt+(EX.kx||0)*dt,my=dy*sp*dt+(EX.ky||0)*dt;if(EX.kx||EX.ky){const dm=Math.pow(.85,dt);EX.kx*=dm;EX.ky*=dm;if(Math.abs(EX.kx)+Math.abs(EX.ky)<.2)EX.kx=EX.ky=0}
@@ -981,7 +981,7 @@ for(let i=0;i<10;i++){const a=Math.atan2(ay,ax)+rnd(-.17,.17)*FWM(),l=rnd(13,18)
 const cone=(x,y,w)=>{const rx=x-ox,ry=y-oy,s2=rx*ax+ry*ay,pp=Math.abs(-rx*ay+ry*ax);if(s2<-w*.3||s2>FR+w*.4)return false;return pp<=(22+Math.max(0,s2)*.22)*fw*FWM()+w*.38};
 EX.dw.forEach(d=>{if(d.dead)return;const kk=exK(d.y);if(cone(d.x,d.y-136*kk,230*kk)){EX.fh++;if(d.sh&&(EX.x-d.x)*d.f>0){d.sd+=dt;d.hit=3;if(Math.random()<.6)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk+rnd(-60,60)*kk,vx:rnd(-3,3),vy:rnd(-3,1),l:12,m:12,s:6,c:'200,220,255'});if(d.sd>=40){d.sh=false;d.stn=28;for(let i=0;i<14;i++)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk,vx:rnd(-6,6),vy:rnd(-7,0),l:rnd(16,28),m:28,s:rnd(5,10),c:'210,200,170'})}}else{d.hit=8;exKill(d)}}});
 if(bb&&bb.hp>0){const kb=exK(bb.y);if(cone(bb.x,bb.y-300*kb,360*kb)){EX.fh++;exBossHit(.0125*dt)}}}
-if(EX.wh>0){EX.whK-=dt;if(EX.whK<=0){EX.whK=25;exWhipOne(k);exWaves()}const R=170*(.5+.5*k)*1.4;{const b=EX.bs;if(b&&b.hp>0&&b.wid!==EX.whId&&Math.hypot(b.x-EX.x,(b.y-EX.y)*1.8)<R*1.4){b.wid=EX.whId;exBossHit(.3)}}}
+if(EX.wh>0){EX.whK-=dt;if(EX.whK<=0){EX.whK=EXWP;exWhipOne(k);exWaves()}const R=170*(.5+.5*k)*1.4;{const b=EX.bs;if(b&&b.hp>0&&b.wid!==EX.whId&&Math.hypot(b.x-EX.x,(b.y-EX.y)*1.8)<R*1.4){b.wid=EX.whId;exBossHit(.3)}}}
 EX.rings.forEach(r=>r.t+=dt);EX.rings=EX.rings.filter(r=>r.t<22);
 }
 function exStep(dt){if(ED.on){edStep(dt);return}EX.t+=dt;exSyncBtns();const pv=EX.prev;
@@ -1126,7 +1126,7 @@ if(E.dT>0){const q=1-E.dT/16;if(!(E.adT>0)){exDust(E.x,E.y,k,10)}
 if(q<.2){const c=q/.2;P.sy=1-.2*c;P.sx=1+.14*c;P.flap=-.25*c;P.oy=.012*c}else if(q<.85){const c=Math.sin((q-.2)/.65*Math.PI);P.sy=1.1+.1*c;P.sx=.94-.04*c;P.flap=.45+.25*c;P.stepL=P.stepR=0;P.rot+=E.alx*fc*.2;P.fl2=.15}else{const c=(q-.85)/.15;P.sy=1.1-.3*c;P.sx=.96+.18*c;P.flap=.5-.7*c;P.oy=.03*c}}
 else if(E.adT>0){exDust(E.x,E.y,k,16);E.rings.push({t:8});P.sy=.82;P.sx=1.15}
 E.adT=E.dT;
-if(E.wh>0){const ph=1-Math.max(0,E.whK)/25;P.wph=ph;let tw;if(ph<.18)tw=-1+2.4*Math.pow(ph/.18,1.6);else if(ph<.55)tw=1.4*Math.cos((ph-.18)/.37*1.57);else tw=-.5*sst(.55,1,ph);P.tw=tw;const sn=Math.max(0,1-Math.abs(ph-.14)/.2);P.sx+=.1*sn;P.sy-=.04*sn;P.flap+=.3+.4*sn;P.fl2+=.2;P.rot+=tw*.05*fc}
+if(E.wh>0){const ph=1-Math.max(0,E.whK)/EXWP;P.wph=ph;let tw;if(ph<.18)tw=-1+2.4*Math.pow(ph/.18,1.6);else if(ph<.55)tw=1.4*Math.cos((ph-.18)/.37*1.57);else tw=-.5*sst(.55,1,ph);P.tw=tw;const sn=Math.max(0,1-Math.abs(ph-.14)/.2);P.sx+=.1*sn;P.sy-=.04*sn;P.flap+=.3+.4*sn;P.fl2+=.2;P.rot+=tw*.05*fc}
 if(E.fl>0){const f=Math.min(1,(KFD-E.fl)/10+.3);P.fb=f;P.hk=-.9*f;P.flap+=.35*f;P.fl2+=.1*f;P.sy+=.015*f;P.ox-=Math.cos(E.fa||0)*.012*f*fc;P.rot-=Math.cos(E.fa||0)*.025*f*fc}
 else if(E.fon){P.fb=.25;P.flap+=.1}
 if(E.hfl>0){const f=Math.min(1,E.hfl/14);P.sx*=1+.1*f;P.sy*=1-.1*f;P.rot+=Math.sin(t*2.3)*.05*f;P.ox+=rnd(-.01,.01)*f}
