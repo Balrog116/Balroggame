@@ -527,3 +527,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - v16.25 (BUILD 20261205-2620): krystal ložiska zmenšen na polovinu (380*exK).
 - v16.26 (BUILD 20261205-2630): zásoba mithrilu EXC.max 1000 → 3000 (trojnásobek; rychlost těžby beze změny).
 - v16.27 (BUILD 20261205-2640): rychlost trpaslíků +20 % (koeficient 1.2 → 1.44 v exStep).
+
+## v16.28 (BUILD 20261205-2650)
+- Dosah biče v Khazad-dûmu +19 % (R ×2.1 → ×2.5 pro trpaslíky, ×1.4 → ×1.7 pro Durina). Švih biče navíc opevní ložisko v dosahu (`exDepFort(rg)`, min. 420 jednotek), stejně jako oheň.

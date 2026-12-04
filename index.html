@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2640';let updPending='';
+const BUILD='20261205-2650';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -842,7 +842,7 @@ function exPickDep(){return -1}
 function exDepRel(d){d.dxi=d.dep;d.dep=-1;d.dm=false;d.bat=false}
 function exDepNotice(d){if(!EX.dep||d.dep>=0)return false;let bi=-1,bd=EXDN;EX.dep.forEach((T,i)=>{if(T.st==='mined'||d.dxi===i)return;const q=Math.hypot(T.x-d.x,(T.y-d.y)*1.4);if(q<bd){bd=q;bi=i}});if(bi<0)return false;d.dep=bi;return true}
 function exDepSpark(T,n,col){for(let i=0;i<n;i++){const a=Math.random()*6.283;EX.pt.push({x:T.x+Math.cos(a)*rnd(0,150),y:T.y+Math.sin(a)*rnd(0,75)-20,vx:rnd(-1.5,1.5),vy:rnd(-5,-1),l:rnd(14,26),m:26,s:rnd(4,9),c:col||'255,170,50'})}}
-function exDepFort(){if(!EX.dep||EX.dead||EX.win)return;let bi=-1,bd=420;EX.dep.forEach((T,i)=>{if(T.st==='mined')return;const q=Math.hypot(T.x-EX.x,(T.y-EX.y)*1.4);if(q<bd){bd=q;bi=i}});if(bi<0)return;const T=EX.dep[bi];if(T.st==='fort'&&T.hp>=EXDHP)return;T.st='fort';T.hp=EXDHP;exDepSpark(T,40);exPop(T.x,T.y-260,'Ložisko opevněno','#ffb347',26);exSfx('fire')}
+function exDepFort(rg){if(!EX.dep||EX.dead||EX.win)return;let bi=-1,bd=rg||420;EX.dep.forEach((T,i)=>{if(T.st==='mined')return;const q=Math.hypot(T.x-EX.x,(T.y-EX.y)*1.4);if(q<bd){bd=q;bi=i}});if(bi<0)return;const T=EX.dep[bi];if(T.st==='fort'&&T.hp>=EXDHP)return;T.st='fort';T.hp=EXDHP;exDepSpark(T,40);exPop(T.x,T.y-260,'Ložisko opevněno','#ffb347',26);exSfx('fire')}
 function exDepHit(d){const T=EX.dep&&EX.dep[d.dep];if(!T||T.st!=='fort')return;T.hp--;exDepSpark(T,10,'255,120,30');if(T.hp<=0)exDepBreak(d.dep)}
 function exDepBreak(i){const T=EX.dep[i];T.st='mined';T.hp=0;const L=EX.dw.filter(d=>!d.dead&&d.dep===i).sort((a,b)=>Math.hypot(a.x-T.x,a.y-T.y)-Math.hypot(b.x-T.x,b.y-T.y));L.forEach((d,j)=>{if(j<3){d.dm=true;d.bat=false}else exDepRel(d)});exDepSpark(T,50,'255,60,30');exPop(T.x,T.y-260,'Ložisko dobyto! Trpaslíci těží','#ff5a3a',28)}
 function exDepTick(d,v,dt){const T=EX.dep&&EX.dep[d.dep];if(!T){exDepRel(d);return false}
@@ -1018,7 +1018,7 @@ for(let i=0;i<10;i++){const a=Math.atan2(ay,ax)+rnd(-.17,.17)*FWM(),l=rnd(13,18)
 const cone=(x,y,w)=>{const rx=x-ox,ry=y-oy,s2=rx*ax+ry*ay,pp=Math.abs(-rx*ay+ry*ax);if(s2<-w*.3||s2>FR+w*.4)return false;return pp<=(22+Math.max(0,s2)*.22)*fw*FWM()+w*.38};
 EX.dw.forEach(d=>{if(d.dead)return;const kk=exK(d.y);if(cone(d.x,d.y-136*kk,230*kk)){EX.fh++;if(d.sh&&(EX.x-d.x)*d.f>0){d.sd+=dt;d.hit=3;if(Math.random()<.6)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk+rnd(-60,60)*kk,vx:rnd(-3,3),vy:rnd(-3,1),l:12,m:12,s:6,c:'200,220,255'});if(d.sd>=40){d.sh=false;d.stn=28;for(let i=0;i<14;i++)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk,vx:rnd(-6,6),vy:rnd(-7,0),l:rnd(16,28),m:28,s:rnd(5,10),c:'210,200,170'})}}else{d.hit=8;exKill(d)}}});
 if(bb&&bb.hp>0){const kb=exK(bb.y);if(cone(bb.x,bb.y-300*kb,360*kb)){EX.fh++;exBossHit(.0125*dt)}}EX.ct&&EX.ct.forEach(c=>{if(c.cd<=0&&cone(c.x,c.y-70*exK(c.y),240*exK(c.y)))exBlast(c)})}
-if(EX.wh>0){EX.whK-=dt;if(EX.whK<=0){EX.whK=EXWP;exWhipOne(k);exWaves()}const R=170*(.5+.5*k)*1.4;{const b=EX.bs;if(b&&b.hp>0&&b.wid!==EX.whId&&Math.hypot(b.x-EX.x,(b.y-EX.y)*1.8)<R*1.4){b.wid=EX.whId;exBossHit(.3)}}}
+if(EX.wh>0){EX.whK-=dt;if(EX.whK<=0){EX.whK=EXWP;exWhipOne(k);exWaves()}const R=170*(.5+.5*k)*1.7;{const b=EX.bs;if(b&&b.hp>0&&b.wid!==EX.whId&&Math.hypot(b.x-EX.x,(b.y-EX.y)*1.8)<R*1.4){b.wid=EX.whId;exBossHit(.3)}}}
 EX.rings.forEach(r=>r.t+=dt);EX.rings=EX.rings.filter(r=>r.t<22);
 }
 function exStep(dt){if(ED.on){edStep(dt);return}EX.t+=dt;exSyncBtns();const pv=EX.prev;
@@ -1058,7 +1058,7 @@ EX.sl.forEach(r=>r.t+=dt);EX.sl=EX.sl.filter(r=>r.t<24);
 EX.dw=EX.dw.filter(d=>!d.dead);
 EX.pt.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});EX.pt=EX.pt.filter(p=>p.l>0);exFxStep(dt);
 exCam(dt)}
-function exWhipOne(k){const R=170*(.5+.5*k)*2.1,L=[];EX.dw.forEach(d=>{if(d.dead)return;const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.8);if(q<R)L.push([q,d])});L.sort((a,b)=>a[0]-b[0]);let n=0;
+function exWhipOne(k){const R=170*(.5+.5*k)*2.5,L=[];exDepFort(Math.max(420,R*1.1));EX.dw.forEach(d=>{if(d.dead)return;const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.8);if(q<R)L.push([q,d])});L.sort((a,b)=>a[0]-b[0]);let n=0;
 L.slice(0,Math.max(0,EX.whN==null?10:EX.whN)).forEach(([q,d])=>{if(d.sh&&(EX.x-d.x)*d.f>0){d.hit=3;const kk=exK(d.y);for(let i=0;i<12;i++)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk+rnd(-60,60)*kk,vx:rnd(-4,4),vy:rnd(-4,1),l:14,m:14,s:6,c:'200,220,255'})}else{exKill(d);n++}});
 EX.whN=(EX.whN==null?10:EX.whN)-n;if(n&&EX.flC>0)EX.flC=Math.max(0,EX.flC-n*CFG.khWhipRef/100*(EX.flT||FCD));}
 function exFireBoss(ax,ay,FR){const b=EX.bs;if(!b||b.hp<=0)return;const rx=b.x-EX.x,ry=b.y-EX.y,L=Math.hypot(rx,ry);if(L<FR*1.2&&L>0&&(rx*ax+ry*ay)/L>.75)exBossHit(.05)}
@@ -1119,7 +1119,7 @@ ctx.save();ctx.globalCompositeOperation='lighter';const cc=st==='mined'?'255,70,
 {const im=img.krystal;if(im&&im.naturalWidth){const w=380*exK(T.y),h=w*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,T.x-w/2,T.y+14*kk-h,w,h);}}
 if(st==='fort'){const N=26,f=T.hp/EXDHP;ctx.save();ctx.globalCompositeOperation='lighter';for(let j=0;j<N;j++){const a=j/N*6.2832,x=T.x+Math.cos(a)*rx,y=T.y+Math.sin(a)*ry,fl=.7+.3*Math.sin(tt*.35+j*1.7),h=(70+40*fl)*kk*(.5+.5*f),gr=ctx.createRadialGradient(x,y-h*.4,0,x,y-h*.4,h);gr.addColorStop(0,'rgba(255,230,120,'+(.85*f+.1)+')');gr.addColorStop(.5,'rgba(255,120,30,'+(.55*f+.1)+')');gr.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y-h*.4,h,0,6.2832);ctx.fill()}ctx.restore();
 for(let j=0;j<EXDHP;j++){const x=T.x+(j-(EXDHP-1)/2)*20*kk*1.3,y=T.y+ry+34*kk;ctx.fillStyle=j<T.hp?'#ffb347':'rgba(0,0,0,.45)';ctx.fillRect(x-7*kk,y,14*kk,10*kk)}}
-else if(st==='free'){const near=EX.cur===EX.cur&&Math.hypot(T.x-EX.x,(T.y-EX.y)*1.4)<420;ctx.save();ctx.strokeStyle='rgba(255,200,90,'+(.25+.15*pl)+')';ctx.lineWidth=5*kk;ctx.setLineDash([22*kk,18*kk]);ctx.beginPath();ctx.ellipse(T.x,T.y,rx,ry,0,0,6.2832);ctx.stroke();ctx.restore();if(near)txt('Mezerník = ohnivá bariéra',T.x,T.y-170*kk,22/EXZ,'#ffe08a','center',1)}
+else if(st==='free'){const near=EX.cur===EX.cur&&Math.hypot(T.x-EX.x,(T.y-EX.y)*1.4)<420;ctx.save();ctx.strokeStyle='rgba(255,200,90,'+(.25+.15*pl)+')';ctx.lineWidth=5*kk;ctx.setLineDash([22*kk,18*kk]);ctx.beginPath();ctx.ellipse(T.x,T.y,rx,ry,0,0,6.2832);ctx.stroke();ctx.restore();if(near)txt('Mezerník / E = ohnivá bariéra',T.x,T.y-170*kk,22/EXZ,'#ffe08a','center',1)}
 else if(st==='mined')txt('trpaslíci těží',T.x,T.y-170*kk,22/EXZ,'#ff8a6a','center',1)});ctx.restore()}
 function exTel(){const b=EX.bs;ctx.save();ctx.translate(-EX.cx,-EX.cy);
 if(b&&b.hp>0){const kb=exK(b.y),rng=210*kb*(exSc()<1?.8:1)+90;
