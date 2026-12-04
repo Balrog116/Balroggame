@@ -519,3 +519,4 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Editor mapy (G, účet TEST): Tab přepíná cíl Trasa → Spawner → Ložisko → Vozík. Zelená přidá objekt kliknutím, červená smaže nejbližší. Ložisko = modrý kosočtverec „L“ s kruhem bariéry, vozík = oranžový čtverec „V“ s kruhem výbuchu. Zpět (Z) a „Původní“ je zahrnují.
 - Seznamy `EXDEPL` / `EXCARTL` (výchozí `EXDEP0` / `EXCART0`).
 - DB: `khazad_mapa` má sloupce `dep` a `cart` (jsonb); nová RPC `uloz_mapu_khazad(p_nick,p_pin,p_maska,p_spawn,p_dep,p_cart)` (stará 4parametrová zůstala). Pokud sloupce v DB jsou null, platí výchozí pozice z kódu. Po prvním uložení z editoru se pozice uloží pro všechny hráče.
+- v16.23 (BUILD 20261205-2510): dosažitelnost ložiska – trpaslík, který se k ložisku nedostane (D<0), jde ke krystalu. V DB uloženo 7 ložisek a 5 vozíků (editor 2026-12-04 12:35 UTC).
