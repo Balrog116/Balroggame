@@ -570,3 +570,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Odstraněn popisek „G = zobrazit hranice cest“; klávesa G funguje už jen na profilu TEST (editor), ostatním nedělá nic (dřív přepínala ladicí zobrazení hranic).
 - Nápis věže už není nad Balrogem: v zóně se na cestě rozsvítí pulzující modrý kruh s velkým „T / věž“ (nebo „Věž za N s“ při cooldownu).
 - V přehledu z věže zmizely tečky u trpaslíků, vidět jsou jen normální sprity.
+
+## v16.42 (BUILD 20261205-2930)
+- Kamera: zoom závisí na poloze (`exZy`): od ~40 % výšky mapy se plynule oddaluje až o 20 % v popředí (dřív pevných 0.56, vepředu moc přiblíženo). Platí i pro lokální coop (podle nejnižšího hráče).
+- Vlny: fáze 1–5, 6–8, 9–10 na sebe navazují bez čekání. Jakmile se vyspawnuje poslední trpaslík fáze (`EX.left<=0` a prázdná fronta), ukáže se text „Vlny … zvládnuty ♥ +1 · mithril +N %“ a hned (stav 'intro' s `EX.rush=1`, spawn běží) jede další fáze, žijící trpaslíci zůstávají. Výjimka: přechod na bosse (vlna 11) čeká na vyhlazení všech (`alive===0`).
