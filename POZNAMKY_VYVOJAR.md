@@ -537,3 +537,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - v16.31 (BUILD 20261205-2720): štítonoš zemře v plameni po 66 % doby ohně (dříve 85 %).
 - v16.32 (BUILD 20261205-2730): rychlejší příliv trpaslíků – interval ×`EXSPF`=.55, strop živých ×`EXSPC`=1.6, spawn střídá všechny otvory (`exPickH`, zamíchané pořadí), víc zpožděných trpaslíků z dalších otvorů naráz.
 - v16.33 (BUILD 20261205-2740): odstup trpaslíků EXSEP 150→195, síla 5→6, buňka hashe 150. Při ≥7 aggro trpaslících (`EX.nag`) zahajuje útok jen každý třetí (rotuje podle id a času) – méně animací a plynulejší hra.
+
+## v16.34 (BUILD 20261205-2750)
+- Editor: ložiska se kreslí skutečným krystalem (krystal.png, stejná velikost jako ve hře), bílý bod = střed/patka ložiska. V režimu Ložisko/Vozík a zelené: klik na existující objekt ho chytí a táhnutím se přesune (`ED.drag`), klik do prázdna přidá nový.
+- Oheň: dokud plamen hoří (EX.fl>0), automaticky opevňuje ložiska v dosahu (`exDepFort(0,true)`, bez zvuku); bič opevňuje při každém švihu (v. 16.28). Nápis u ložiska: „Oheň / bič = ohnivá bariéra“.
