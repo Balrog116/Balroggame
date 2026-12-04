@@ -503,3 +503,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.19 (BUILD 20261205-2300)
 - Úvod Khazad-dûm: začíná na CELÉM obrázku khazad3.jpg (3840×2160 = svět −2982…7583 × −1675…4266, zoom ≈0.135), 1 s (60 snímků) beze změny, pak 2 s plynulý zoom na postavu. Kamera se při úvodu neomezuje na hranice mřížky.
+
+## v16.20 (BUILD 20261205-2400) – boční ložiska mithrilu v Khazad-dûmu
+- 4 pevná ložiska `EXDEP0` (souřadnice v IMW jednotkách, za běhu se přichytí na nejbližší průchozí buňku). Stav `EX.dep[i]`: `free` / `fort` (bariéra, hp 10) / `mined`.
+- Balrog stiskne oheň (Mezerník) do ~420 jednotek od ložiska → ohnivá bariéra (`exDepFort`). Dokud stojí, dává do zásoby mithril navíc (`EXDREW`=.03/snímek na ložisko).
+- Od vlny 2 míří ~28 % nově zrozených trpaslíků (`d.dep`) na ložisko (vlastní distanční pole `exDepF`, kruh `EXDRB`). Neopevněné ložisko začnou těžit hned; opevněné rozbíjejí (každý úder = −1 hp, `exDepHit`).
+- Po průlomu zůstanou 3 nejbližší těžit (`d.dm`, ubírají mithril jako u krystalu), ostatní jdou ke krystalu. Až horníky Balrog zabije, ložisko je zase `free` a dá se znovu opevnit.
+- Multiplayer: stav ložisek v snímku `DP`. Kresba `exDrawDep`.
