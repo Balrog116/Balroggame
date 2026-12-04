@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2720';let updPending='';
+const BUILD='20261205-2730';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -864,6 +864,8 @@ ctx.save();if(r){ctx.globalCompositeOperation='lighter';const g=ctx.createRadial
 else{const f=1-c.cd/EXCT;ctx.lineWidth=9*kk+2;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(c.x,c.y-20*kk,95*kk,48*kk,0,0,6.2832);ctx.stroke();ctx.strokeStyle='rgba(255,170,60,.9)';ctx.beginPath();ctx.ellipse(c.x,c.y-20*kk,95*kk,48*kk,0,-1.5708,-1.5708+6.2832*f);ctx.stroke()}ctx.restore()});ctx.restore()}
 function exDepStep(dt){if(!EX.dep)return;EX.dep.forEach((T,i)=>{T.t+=dt;if(T.st==='fort'){EX.mit=Math.min(EXC.max,EX.mit+EXDREW*dt);if(Math.random()<.08*dt)EX.pt.push({x:T.x+rnd(-150,150),y:T.y+rnd(-60,40),vx:rnd(-.5,.5),vy:rnd(-3,-1),l:rnd(18,30),m:30,s:rnd(3,6),c:'140,220,255'})}
 else if(T.st==='mined'&&!EX.dw.some(e=>!e.dead&&e.dm&&e.dep===i)){T.st='free';exPop(T.x,T.y-260,'Ložisko je volné','#9fe08a',24)}})}
+const EXSPF=.55,EXSPC=1.6;
+function exPickH(){const n=EXS.length;if(!EX.sord||EX.sord.length!==n||EX.si>=n){EX.sord=EXS.map((_,i)=>i).sort(()=>Math.random()-.5);EX.si=0}return EX.sord[EX.si++]}
 function exSpawn(i){const s=EXS[i],sc=EXW/IMW;const J=EXPH[EX.wave]?.25:1;const EW=exEW();let x=s[0]*sc+rnd(-30,30)*J,y=s[1]*sc+rnd(-10,10)*J;if(!exWalk(x,y)){const n=exNearest(x,y);if(n){x=n[0];y=n[1]}}EX.dw.push({id:++EX.did,sh:EW>=3&&Math.random()<Math.min(.4,.1+.04*EW),sd:0,stn:0,x,y,hp:EW>=8?4:3,f:1,ph:rnd(0,6),a:0,hit:0,dead:false,ag:false,mn:false,dep:exPickDep(),dm:false,bat:false})}
 function exSum(n){for(let i=0;i<n;i++)exSpawn(Math.floor(Math.random()*EXS.length));EX.msg={s:'Durin volá posily!',t:130}}
 function exBoss(){let bi=0,bd=-1;EXS.forEach((q,i)=>{const d=Math.hypot(q[0]*EXW/IMW-EX.x,q[1]*EXW/IMW-EX.y);if(d>bd){bd=d;bi=i}});const q=EXS[bi],n=exNearest(q[0]*EXW/IMW,q[1]*EXW/IMW)||[EX.x,EX.y];EX.bs={x:n[0],y:n[1],hp:8,mx:8,st:'chase',t:0,face:1,hit:0,sh:0,shc:200,stun:0,cA:80,cS:260,cC:330,dm:0,rage:0,s1:0,s2:0,fl:0,wid:0,hd:0,lx:0,ly:0}}
@@ -1028,7 +1030,7 @@ for(let i=0;i<EX.np;i++)exAs(i,()=>exPStep(dt));exBump(dt);for(let i=0;i<EX.np;i
 const alive=EX.dw.filter(d=>!d.dead).length;
 if(EX.wst==='intro'){EX.wt-=dt;if(EX.wt<=0)EX.wst='run'}
 else if(EX.wst==='break'){EX.wt-=dt;if(EX.wt<=0)exWave(EXPH[EX.wave]?EXPH[EX.wave][1]+1:EX.wave+1)}
-else if(EX.wst==='run'&&EXPH[EX.wave]){const PI=EX.wave===1?[45,40,70]:EX.wave===6?[50,32,56]:[55,26,46];EX.sp-=dt;EX.pq=(EX.pq||[]).filter(q=>{q.t-=dt;if(q.t>0)return true;if(EX.left>0){exSpawn(q.h);EX.left--}return false});if(EX.left>0&&EX.sp<=0&&alive<PI[0]){const h=Math.floor(Math.random()*EXS.length);exSpawn(h);EX.left--;if(Math.random()<.5)EX.pq.push({h,t:30});EX.sp=rnd(PI[1],PI[2])}
+else if(EX.wst==='run'&&EXPH[EX.wave]){const PI=EX.wave===1?[45,40,70]:EX.wave===6?[50,32,56]:[55,26,46];EX.sp-=dt;EX.pq=(EX.pq||[]).filter(q=>{q.t-=dt;if(q.t>0)return true;if(EX.left>0){exSpawn(q.h);EX.left--}return false});if(EX.left>0&&EX.sp<=0&&alive<PI[0]*EXSPC){exSpawn(exPickH());EX.left--;if(Math.random()<.6)EX.pq.push({h:exPickH(),t:20},{h:exPickH(),t:40});EX.sp=rnd(PI[1],PI[2])*EXSPF}
 if(EX.left<=0&&alive===0&&!EX.pq.length){exMitHeal();if(EXPH[EX.wave][1]>=10)exWave(11);else{EX.wst='break';EX.wt=230;exRevive()}}}
 else if(EX.wst==='run'&&EX.wave<11){EX.sp-=dt;const cap=Math.min(30,8+2*EX.wave);if(EX.left>0&&EX.sp<=0&&alive<cap){exSpawn(EX.spN[Math.floor(Math.random()*EX.spN.length)]);EX.left--;EX.sp=Math.max(22,100-5*EX.wave)}
 if(EX.left<=0&&alive===0){if(EX.wave>=10)exWave(11);else{EX.wst='break';EX.wt=230;exRevive()}}}

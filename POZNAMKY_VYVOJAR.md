@@ -535,3 +535,4 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Štít už není nepropustný zepředu: štítonoš má „život navíc“. První švih biče nebo první oheň (≥15 snímků v plameni) mu štít sundá (omráčení 28) a on přežije; další zásah ho zabije. Kdo stojí v plameni celou dobu (≥85 % KFD), zemře i se štítem. Skok (stomp) a výbuch vozíku štítonoše zabíjí hned. `d.sh`, `d.sbk` (štít sundán při ohni `EX.fid`), `d.fx` (expozice), nové pole hráče `fid`.
 - v16.30 (BUILD 20261205-2710): skok (stomp) štítonoši jen sundá štít (život navíc), druhý dopad zabije.
 - v16.31 (BUILD 20261205-2720): štítonoš zemře v plameni po 66 % doby ohně (dříve 85 %).
+- v16.32 (BUILD 20261205-2730): rychlejší příliv trpaslíků – interval ×`EXSPF`=.55, strop živých ×`EXSPC`=1.6, spawn střídá všechny otvory (`exPickH`, zamíchané pořadí), víc zpožděných trpaslíků z dalších otvorů naráz.
