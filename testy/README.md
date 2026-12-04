@@ -19,3 +19,8 @@ funguje jen pro proměnné ve sdíleném stavu `S` (js/zaklad/stav.js).
 `python3 testy/online.py [složka]` – hostitel a klient ve dvou stránkách, Supabase Realtime nahrazený falešným
 serverem (BroadcastChannel). Ověří připojení kódem, Morii i Khazad-dûm, synchronizaci stavu a vstupy klienta.
 Běží v reálném čase (není deterministický).
+
+## Soubory hry
+
+`node testy/soubory.js` – ověří, že každý obrázek (tabulka OBR) a každé video (`playVideo`) existuje ve správné
+podsložce. Chybějící zvukové efekty jen vypíše (hra je nahradí syntetickým zvukem).

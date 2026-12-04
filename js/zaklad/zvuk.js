@@ -78,7 +78,7 @@ export const BASS = [110, 110, 130.8, 110, 98, 98, 123.5, 98],
 /* zvuky: hudba (hudba*, prolog) je v zvuky/hudba/, ostatní efekty v zvuky/efekty/;
    videa podle úrovně ve videa/moria/ nebo videa/khazad/ */
 export const zvukCesta = name => 'zvuky/' + (/^(hudba|prolog$)/.test(name) ? 'hudba/' : 'efekty/') + name;
-const VIDEA_KHAZAD = new Set(['odletel']);
+const VIDEA_KHAZAD = new Set(['uvod', 'odletel']);
 export const videoCesta = name => 'videa/' + (VIDEA_KHAZAD.has(name) ? 'khazad/' : 'moria/') + name;
 export const EXT = ['mp3', 'ogg', 'wav', 'm4a'],
   VEXT = ['mp4', 'webm'];

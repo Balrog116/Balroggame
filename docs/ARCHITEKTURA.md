@@ -18,7 +18,7 @@ js/
   khazad/             úroveň Khazad-dûm (trpaslíci, ložiska, vozíky, věž, Durin, editor mapy)
 obrazky/              spolecne/ balrog/ moria/ khazad/ zdroje/   (viz obrazky/CO_SEM_PATRI.txt)
 zvuky/                hudba/ efekty/                             (viz zvuky/CO_SEM_PATRI.txt)
-videa/                moria/ khazad/ zdroje/                     (viz videa/CO_SEM_PATRI.txt)
+videa/                moria/ khazad/                            (viz videa/CO_SEM_PATRI.txt)
 hodnoty.json          herní hodnoty pro ladění bez zásahu do kódu (generuje tools/tabulka_na_json.py z tabulka/)
 supabase/             SQL skripty databáze (tabulky, RPC funkce)
 testy/                automatické deterministické testy (viz testy/README.md)
@@ -96,7 +96,8 @@ nové soubory a `zaklad/aktualizace.js` jim hru sám obnoví, když je ve hře n
 * Formát: `node …/prettier/bin/prettier.cjs --write "js/**/*.js"` (nastavení `.prettierrc.json`).
 * Chyby: `node …/eslint/bin/eslint.js js` (nastavení `eslint.config.mjs`; hlídá chybějící importy,
   zápis do importů, nepoužívaný kód).
-* Testy: `python3 testy/porovnej.py <stará verze> <nová verze>` porovná stav hry i obraz snímek po snímku.
+* Testy: `python3 testy/porovnej.py <stará verze> <nová verze>` porovná stav hry i obraz snímek po snímku;
+  `node testy/soubory.js` ověří, že existují všechny obrázky a videa, které hra načítá.
 
 ## Bezpečnost (Supabase)
 

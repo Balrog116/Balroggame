@@ -9,9 +9,8 @@ videa/moria/
   vyhra.mp4 .......... po porážce Gandalfa
 
 videa/khazad/
+  uvod.mp4 ........... úvod před vstupem do Khazad-dûmu (z mapy světa)
   odletel.mp4 ........ konec Khazad-dûmu
-
-videa/zdroje/ ........ nepoužívaná videa (uvod.mp4) – hra je nenačítá
 
 Nové video pro Khazad-dûm: přidej jeho jméno do VIDEA_KHAZAD v js/zaklad/zvuk.js.
 Přeskočit video jde mezerníkem, Enterem, Esc nebo kliknutím. Chybí-li soubor, přeskočí se.

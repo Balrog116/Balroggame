@@ -603,3 +603,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   porovnání stará vs. nová verze – stav hry i obraz pixel po pixelu shodné ve všech kontrolních bodech.
 - Supabase: odebrána zbytečná práva TRUNCATE/TRIGGER/REFERENCES anonymní roli, smazána stará 4parametrová
   `uloz_mapu_khazad` (migrace `bezpecnost_odebrat_zbytecna_prava`). Funguje se starou i novou verzí hry.
+
+## v17.1 (BUILD 20261205-3010)
+- Oprava: úvodní video Khazad-dûmu (`uvod`, volá ho mapa světa) se nepřehrálo – při třídění bylo omylem
+  přesunuto do videa/zdroje/ jako nepoužívané. Teď je ve videa/khazad/uvod.mp4 a `uvod` je ve `VIDEA_KHAZAD`.
+- Nová kontrola `node testy/soubory.js`: přes parser najde všechny `playVideo(...)`, tabulku OBR a zvuky
+  a ověří, že soubory existují ve správných podsložkách (na původní chybě hlásí „CHYBÍ video uvod“).
