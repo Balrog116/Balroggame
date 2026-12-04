@@ -384,3 +384,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Stropy: Morie dying ≤40, pops ≤40, částice burst ≤320; Khazad EX.dy ≤40, EX.pp ≤40, EX.pt ≤700.
 - Hořící čísla: velikost kvantovaná po 3 px, 8 snímků animace, nově předkreslit nejvýš 2 sprity za snímek (FSB), jinak dočasně obyčejný text.
 - Měření (60 zabití v jednom snímku, headless): zabití+vykreslení první snímek ~25 ms → ~10 ms, další ~5–7 ms → ~1–2 ms.
+
+## v14.8 (20261205-1340) – další plynulost
+- Hit-stop (zamrznutí po zabití trolla 5 / skuruta 4 snímky) jen při 1–2 zabitích v jednom snímku, ne v davu (≥30 nepřátel) ani v nekonečném boji; 3. zabití ve stejném snímku hit-stop zruší (KF = počet zabití ve snímku). Dřív se při kosení trollů hra opakovaně zastavovala = „sekání“.
+- Automatický úsporný režim LQ (perfTick): průměr snímku >20 ms po ~0,9 s → LQ; <15,5 ms po 3 s → zpět. V LQ: poloviční jiskry (burst, drawFx, Khazad částice), bez záblesku umírajících, bez září Balroga (Morie), hořící čísla jako obyčejný text. Ukazatel FPS (Nastavení) píše „úsporný režim“.
