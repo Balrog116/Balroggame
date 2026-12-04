@@ -401,3 +401,12 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - endF = 1 + 1,5·min + 0,25·min² (1 min 2,75×, 2 min 5×, 3 min 8,75×). Start: skřeti interval /1,5 (vs vlna 10), trollové 3× (šance roste +35 %/min, max 55 %), skuruti interval 1500/endF, rychlost nepřátel +6 %/min (max +30 %). Strop nepřátel v nekonečném boji 230.
 - Simulace za 15 s (skřeti/trollové/skuruti): vlna 10 73/7/3; start 93/27/9; 1 min 232/68/23; 2 min 442/158/42; 3 min 578/322/63.
 
+
+## v16 – hra čte pravidla z tabulky (hodnoty.json)
+- Zdroj pravdy: `tabulka/hodnoty.csv` (schopnosti) a `tabulka/obchod.csv` (ceny). Stejná tabulka je v Claude (listy „Hodnoty" a „Obchod").
+- `python3 tools/tabulka_na_json.py` z nich vyrobí `hodnoty.json`, který hra načítá při startu (`loadCfg()` → `CFG` → `cfgApply()`). Když soubor chybí nebo je vadný, platí výchozí hodnoty zabudované v `CFG` (= dnešní pravidla).
+- Postup změny: upravit čísla v tabulce → říct Claudovi „hotovo" → ten přepíše CSV, vygeneruje JSON, zvedne BUILD, nahraje ceny do Supabase tabulky `ceny_obchodu` (funkce `koupit` už nemá ceny napevno) a pushne.
+- Napojeno: dosah/šířka ohně (Moria i Khazad-dûm), dobíjení ohně/skoku/biče/zmenšení, doby trvání biče a zmenšení, velikost při zmenšení, zrychlení pohybu, zkrácení dob za stupeň, vrácení dobíjení ohně za zabití, ceny v obchodě.
+- Dosah ohně v Khazad-dûm: vzadu 179→358, vepředu 214→428 (dřívější údaj 209→418 byl mírně mimo).
+- Skok má dobíjení o setinu sekundy jiné kvůli zaokrouhlení (70,2 místo 70 tiků).
+- BUILD 20261205-1520.
