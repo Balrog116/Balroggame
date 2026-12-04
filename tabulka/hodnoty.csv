@@ -5,7 +5,7 @@ Oheň,Dosah vzadu na mapě,Khazad-dûm,200,333,bodů mapy,nahoře na mapě
 Oheň,Dosah vepředu na mapě,Khazad-dûm,222,444,bodů mapy,dole na mapě
 Oheň,Dosah při více hráčích,Moria,75,75,% dosahu,platí jen ve spoluhře
 Oheň,Doba hoření,Khazad-dûm,2,2,s,"v Morii dáno délkou zvuku (1 až 4,5 s)"
-Oheň,Dobíjení,obě,8,4.8,s,Max už počítá se zkrácením dob o 40 %
+Oheň,Dobíjení,obě,8,5,s,Max už počítá se zkrácením dob o 40 %
 Oheň,Zkrácení dobíjení za zabitého skřeta,Moria,5,5,% dobíjení,
 Oheň,Zkrácení dobíjení za zabitého trolla,Moria,15,15,% dobíjení,
 Oheň,Zkrácení dobíjení za zabitého skuruta,Moria,25,25,% dobíjení,
