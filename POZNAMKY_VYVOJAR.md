@@ -447,3 +447,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Kamera smí do rozšířených stran (`EXX0/EXX1`). Nové sloupce jsou zatím neprůchozí – cesty tam kreslí editor (G), pozadí je z khazad3.jpg.
 - Uložení mapy z editoru ověřeno v databázi (335 řádků, 10 spawnerů).
 - BUILD 20261205-1730.
+
+## v16.7 – oprava načítání uložené mapy
+- Tabulka `khazad_mapa` neměla pro roli anon právo SELECT ani policy, takže `loadMapaK()` mapu nikdy nenačetl (ukládání fungovalo). Doplněno `grant select` + policy `khazad_mapa_cteni`. Změna je jen v DB, kód stejný. BUILD 20261205-1745.
