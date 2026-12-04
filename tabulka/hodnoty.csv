@@ -1,21 +1,21 @@
 ﻿Schopnost,Parametr,Hra,Základ (stupeň 1),Max (stupeň 5),Jednotka,Poznámka
 Oheň,Dosah,Moria,222,444,bodů (obrazovka = 1422),mezi stupni se dopočítá rovnoměrně
-Oheň,Šířka na konci plamene,Moria,190,304,bodů,roste o 12 % za stupeň
-Oheň,Dosah vzadu na mapě,Khazad-dûm,179,358,bodů mapy,nahoře na mapě
-Oheň,Dosah vepředu na mapě,Khazad-dûm,214,428,bodů mapy,dole na mapě
+Oheň,Šířka na konci plamene,Moria,200,300,bodů,roste o 12 % za stupeň
+Oheň,Dosah vzadu na mapě,Khazad-dûm,200,333,bodů mapy,nahoře na mapě
+Oheň,Dosah vepředu na mapě,Khazad-dûm,222,444,bodů mapy,dole na mapě
 Oheň,Dosah při více hráčích,Moria,75,75,% dosahu,platí jen ve spoluhře
 Oheň,Doba hoření,Khazad-dûm,2,2,s,"v Morii dáno délkou zvuku (1 až 4,5 s)"
 Oheň,Dobíjení,obě,8,4.8,s,Max už počítá se zkrácením dob o 40 %
-Oheň,Zkrácení dobíjení za zabitého skřeta,Moria,6.25,6.25,% dobíjení,
-Oheň,Zkrácení dobíjení za zabitého trolla,Moria,18.75,18.75,% dobíjení,
+Oheň,Zkrácení dobíjení za zabitého skřeta,Moria,5,5,% dobíjení,
+Oheň,Zkrácení dobíjení za zabitého trolla,Moria,15,15,% dobíjení,
 Oheň,Zkrácení dobíjení za zabitého skuruta,Moria,25,25,% dobíjení,
-Oheň,"Dobíjení, když oheň nic netrefí",obě,1.17,1.17,s,
+Oheň,"Dobíjení, když oheň nic netrefí",obě,1,1,s,
 Oheň,Zkrácení dobíjení za trpaslíka zabitého bičem,Khazad-dûm,8,8,% dobíjení,
-Skok,Dobíjení,obě,1.17,0.42,s,Max už počítá se zkrácením dob o 40 %
-Bič,Dobíjení,Moria,14,3.6,s,Max už počítá se zkrácením dob o 40 %
+Skok,Dobíjení,obě,1.2,0.5,s,Max už počítá se zkrácením dob o 40 %
+Bič,Dobíjení,Moria,10,5,s,Max už počítá se zkrácením dob o 40 %
 Bič,Doba trvání,Moria,2,2,s,
-Bič,Dobíjení,Khazad-dûm,3.65,2.37,s,Max už počítá se zkrácením dob o 40 %
-Bič,Doba trvání,Khazad-dûm,1.65,1.65,s,
+Bič,Dobíjení,Khazad-dûm,3,2,s,Max už počítá se zkrácením dob o 40 %
+Bič,Doba trvání,Khazad-dûm,2,2,s,
 Zmenšení,Dobíjení,obě,13,9,s,Max už počítá se zkrácením dob o 40 %
 Zmenšení,Doba trvání,obě,3,3,s,
 Zmenšení,Velikost Balroga,obě,90,50,% původní velikosti,
