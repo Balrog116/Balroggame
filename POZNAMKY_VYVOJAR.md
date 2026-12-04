@@ -388,3 +388,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v14.8 (20261205-1340) – další plynulost
 - Hit-stop (zamrznutí po zabití trolla 5 / skuruta 4 snímky) jen při 1–2 zabitích v jednom snímku, ne v davu (≥30 nepřátel) ani v nekonečném boji; 3. zabití ve stejném snímku hit-stop zruší (KF = počet zabití ve snímku). Dřív se při kosení trollů hra opakovaně zastavovala = „sekání“.
 - Automatický úsporný režim LQ (perfTick): průměr snímku >20 ms po ~0,9 s → LQ; <15,5 ms po 3 s → zpět. V LQ: poloviční jiskry (burst, drawFx, Khazad částice), bez záblesku umírajících, bez září Balroga (Morie), hořící čísla jako obyčejný text. Ukazatel FPS (Nastavení) píše „úsporný režim“.
+
+## v14.9 (20261205-1350)
+- Úvodní obrazovka: vpravo dole „verze BUILD“ (kontrola, že je hra aktualizovaná).
+
