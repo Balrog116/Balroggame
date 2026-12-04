@@ -425,3 +425,13 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - `obrazky/khazad3.jpg` (3840×2160) obsahuje původní `khazad2.jpg` v měřítku 1:1, vycentrovaný na pozici (1084, 609) (nalezeno porovnáním obrázků, shoda 0,989). Hra ho kreslí jako pozadí: zdroj = `1084 + x_světa·1672/EXW`, `609 + y_světa·941/EXH`. Trasy a maska chůze se nezměnily a sedí.
 - Rozšířené okraje se teď zobrazují místo černého přechodu (např. při oddálené kameře v místní hře pro více hráčů). Když se khazad3.jpg nenačte, použije se khazad2.jpg a černé okraje jako dřív.
 - BUILD 20261205-1620.
+
+## v16.4 – Khazad-dûm: bez bočních limitů a editor mapy (jen účet TEST)
+- Odstraněny neviditelné limity pohybu po stranách (x 700 … EXW-700) i dole (EXH-250); chodit se dá všude, kde je trasa v masce.
+- Editor: účet TEST v Khazad-dûm klávesa G (ostatní hráči mají G = zobrazení hranic jako dřív). Hra se zastaví, WASD posouvá kameru, kolečko zoomuje.
+  - 1 / červená = maže, 2 / zelená = přidává (trasa táhnutím myši; štětec [ ] nebo tlačítka).
+  - Tab = přepnutí cíle Trasa/Spawner (zelená spawner přidá, červená nejbližší smaže; poslední spawner nejde smazat).
+  - Z = zpět, Enter = uložit do Supabase, „Původní“ = vrátí zabudovanou mapu, G/Esc = zavřít (po změnách se běh Khazad-dûm restartuje).
+- Uložení: tabulka `khazad_mapa` (id=1, maska ve stejném RLE formátu jako EXMS, spawn jsonb) + RPC `uloz_mapu_khazad` (jen nick TEST + PIN). Hra ji při startu načte (`loadMapaK`) a přepíše EXMS/EXS. Bez řádku v tabulce platí zabudovaná mapa.
+- Mapa je omezená na mřížku původního světa (EXW×EXH); do rozšířených okrajů khazad3.jpg se trasy zatím přidat nedají.
+- BUILD 20261205-1650.
