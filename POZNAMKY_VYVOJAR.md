@@ -296,3 +296,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v11.7 (20261205-0645)
 - Na výšku (orientation:portrait) menší joystick (max 80 px) a tlačítka schopností (max 48 px); na šířku beze změny.
 
+
+## v12 (20261205-0700)
+- **Žebříčky podle lokací:** tabulka `skore` má sloupec `mapa` ('moria' výchozí, 'khazad'); `ulozit_skore(..., p_mapa default 'moria')` (migrace skore_mapa_zebricky_lokaci; stará verze funkce smazána, aby nebyla dvojznačná). Tokeny se připisují z obou lokací, „dokončil“ (skin) jen z Morie. V Khazad se do zabito_skret ukládá počet trpaslíků, vlna = EX.wave (1 = fáze 1–5).
+- Menu Žebříček: nejdřív seznam lokací (BLOCS: Khazad-dûm, Moria + lokace ve vývoji šedě), pak tabulka; Esc = zpět na lokace. Po konci hry v Morii se rovnou ukáže tabulka Morie (boardDirect).
+- Khazad: exSubmit() při prohře, výhře i odchodu (jen jednou za hru), na konci se ukáže skóre a připsané tokeny.
+- Khazad skok: kratší (×1.9 místo ×2.8) a při dopadu dupnutí zabije trpaslíky ve stínové elipse pod Balrogem (i štítonoše), prach/jiskry.
+- Telefon na výšku: hra nahoře, joystick a tlačítka (zdola oheň, bič, skok, zmenšení) pod herní plochou, větší; hláška „otoč telefon“ se během hry skryje. Na šířku beze změny.
