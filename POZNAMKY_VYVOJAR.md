@@ -552,3 +552,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.37 (BUILD 20261205-2810)
 - Ložiska se už při startu NEpřichytávají k nejbližší průchozí buňce (`exDepInit`), stojí přesně na souřadnicích z editoru/DB (dřív se 5 z 8 posunulo o 12–45 jednotek). Trpaslíci se k nim dostanou přes pole `exDepF`.
 - Výchozí hodnoty v kódu srovnány s DB (2026-12-04 13:43 UTC): 8 ložisek `EXDEP0`, 5 vozíků `EXCART0`.
+
+## v16.38 (BUILD 20261205-2820)
+- Ložisko L2: trpaslíci od spawnu [1554,1274] ho ignorovali, protože byli ~570–600 jednotek daleko a poloměr všimnutí `EXDN` byl 520. Zvětšeno na 900; test s reálnou maskou z DB: všech 10 trpaslíků ze spawnu 9 jde těžit L2.
+- Duplicitní krystal: L5 [610,806] a L8 [623,836] ležely 30 jedn. od sebe (dva krystaly přes sebe). Smazán starší L5 (DB `khazad_mapa.dep` upraveno SQL i `EXDEP0`), zůstává 7 ložisek, číslování se posunulo (bývalé L6→L5, L7→L6, L8→L7).
+- Výchozí `EXS` (spawny) v kódu srovnány s DB (12 míst). Pozn.: headless test nemá přístup k Supabase, mapu z DB je nutné do testu vložit ručně (`exMaskSet`).
