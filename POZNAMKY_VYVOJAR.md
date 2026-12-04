@@ -520,3 +520,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Seznamy `EXDEPL` / `EXCARTL` (výchozí `EXDEP0` / `EXCART0`).
 - DB: `khazad_mapa` má sloupce `dep` a `cart` (jsonb); nová RPC `uloz_mapu_khazad(p_nick,p_pin,p_maska,p_spawn,p_dep,p_cart)` (stará 4parametrová zůstala). Pokud sloupce v DB jsou null, platí výchozí pozice z kódu. Po prvním uložení z editoru se pozice uloží pro všechny hráče.
 - v16.23 (BUILD 20261205-2510): dosažitelnost ložiska – trpaslík, který se k ložisku nedostane (D<0), jde ke krystalu. V DB uloženo 7 ložisek a 5 vozíků (editor 2026-12-04 12:35 UTC).
+
+## v16.24 (BUILD 20261205-2610) – krystal.png a všímání si ložisek
+- Ložiska se kreslí z `obrazky/krystal.png` (OBR.krystal), šířka 760*exK(y), místo procedurálních střepů.
+- Trpaslíci si ložisek všímají sami (`exDepNotice`, dosah `EXDN`=520 sv. jednotek): kdo jde nehlídaně kolem, zamíří tam. U volného ložiska první 3 zůstanou těžit (ubírají hlavní mithril), další pokračují ke krystalu (`d.dxi` = už odmítnuté ložisko). U opevněného ložiska bariéru ničí tolik trpaslíků naráz, kolik se jich u kruhu vejde. Náhodné přiřazení při spawnu zrušeno (`exPickDep` vrací -1).
