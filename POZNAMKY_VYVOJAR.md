@@ -360,3 +360,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v14.2 (20261205-1200)
 - Nekonečný boj: endF = 1 + minuty (každá minuta +100 % spawnu skřetů, trollů i skurutů; v 5. minutě 6×). Strop 170 nepřátel na scéně (výkon).
 - fireTxt(): hořící text (záře, dvouvrstvé plamenné jazyky, jiskry, ohnivý přechod). Čísla „+N“ za zabití hoří vždy a nafouknou se při objevení, velikost roste s násobitelem (Morie i Khazad, popDraw). Combo hoří jen na ×11 (HUD i nápis „Combo ×11!“).
+
+## v14.3 (20261205-1210)
+- Žebříček (loadBoard, obě mapy): každý hráč nejvýš 1 výhra (ta s nejvyšším skóre); hra bez výhry se ukáže jen jednou a jen když má vyšší skóre než jeho nejlepší výhra. Jméno tedy 2× jen při vyšším skóre bez výhry. Data v DB se nemažou, jen se nezobrazují.
+
