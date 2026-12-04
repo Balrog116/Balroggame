@@ -561,3 +561,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.39 (BUILD 20261205-2900)
 - Teleport z věže (klávesa T), hra běží dál bez pauzy. T: hráč se přesune na věž (`EXTWL` = [-323,757] v jedn. obrázku, vlevo mimo hrací mapu), je nezranitelný, kamera ukáže celou mapu (zoom jako úvod), u ložisek se objeví čísla (barva = volné/opevněné/vytěžené) a ×počet trpaslíků v okolí, trpaslíci jsou tečky (štítonoš modrá, střelec červená). Výběr: klik na číslo nebo klávesy 1–9 → skok k ložisku (cooldown `TWCD`=480 snímků, nezranitelnost 45 sn.). T znovu = zpět na původní místo bez cooldownu; po `TWMAX`=1200 sn. (20 s) automatický návrat. Neplatí v lokálním coopu na jedné obrazovce (sdílená kamera).
 - Stav hráče: pole tw,twc,twt,tox,toy v `EXPF`; snapshot P má index 25 = tw; síť: klávesy 't' a 'p'(index ložiska) v xk. Lišta 'Věž (T)' mezi schopnostmi.
+
+## v16.40 (BUILD 20261205-2910)
+- Věž/teleport jde spustit JEN v zóně na cestičce pod věží (`EXTWZ`=[641,1285] jedn. obrázku, elipsa poloměr 330 svět. jedn., y×1.4); jinde T nic nedělá. Nápis „T – věž“ (nebo „Věž za N s“ při cooldownu) se ukáže jen v zóně nad Balrogem. Lišta „Věž (T)“ mezi schopnostmi odstraněna.
+- Čísla ložisek v přehledu zmenšena na polovinu (poloměr 14, písmo 17, ×N 12).
