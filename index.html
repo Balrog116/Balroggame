@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2650';let updPending='';
+const BUILD='20261205-2700';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -872,7 +872,7 @@ const EXPH={1:[1,5],6:[6,8],9:[9,10]},EXPN=w=>{const q=EXPH[w];let n=0;if(q)for(
 const exWN=w=>EXPH[w]?'Vlny '+EXPH[w][0]+'–'+EXPH[w][1]:'Vlna '+w;
 function exEW(){const q=EXPH[EX.wave];if(!q)return EX.wave;let k=EXPN(EX.wave)-EX.left;for(let i=q[0];i<=q[1];i++){k-=10*i;if(k<0)return i}return q[1]}
 function exWave(w){EX.wave=w;EX.wst='intro';EX.wt=170;EX.left=EXPH[w]?EXPN(w):w<11?10*w:0;EX.pq=[];EX.sp=30;if(w>1&&w<=4)EX.spN=EXS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3);else EX.spN=EXS.map((_,i)=>i);if(w===11){for(let i=0;i<EX.np;i++)exAs(i,()=>{if(!EX.out){EX.hp=5;EX.inv=0}});exBoss()}}
-const EXPF=['x','y','face','dT','dC','fl','flC','flT','fon','fh','fa','fdir','wh','whC','whK','whN','whId','sh','shC','hp','inv','sc','cb','pts','sx','sy','stomp','prev','out','subd','tok','rings','slg','frv','tx','ty','deadT','gone','ghost','bumpT','kx','ky','hfl','stn','cbp','cbt','apx','apy','av','aph','alx','adT','asg'];
+const EXPF=['x','y','face','dT','dC','fl','flC','flT','fon','fh','fa','fdir','wh','whC','whK','whN','whId','fid','sh','shC','hp','inv','sc','cb','pts','sx','sy','stomp','prev','out','subd','tok','rings','slg','frv','tx','ty','deadT','gone','ghost','bumpT','kx','ky','hfl','stn','cbp','cbt','apx','apy','av','aph','alx','adT','asg'];
 function exSaveP(i){const p=EX.P[i];if(!p)return;for(const f of EXPF)p[f]=EX[f]}
 function exLoadP(i){const p=EX.P[i];if(!p)return;for(const f of EXPF)EX[f]=p[f];EX.cur=i}
 // spustí fn v kontextu hráče i (Khazad pole v EX + účet/vylepšení/barva přes asP)
@@ -1001,7 +1001,7 @@ if(I.shr&&!pv.sr&&EX.sh<=0&&EX.shC<=0&&!exLk('mensi')){EX.sh=SHR_T;EX.shC=SHRCD(
 let near=null,nd=1e9;EX.dw.forEach(d=>{const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.5);if(q<nd){nd=q;near=d}});
 const FR=exFR(k);EX.frv=Math.round(FR);
 if(I.fire&&!pv.fi&&EX.np>1)exRevTry();
-if(I.fire&&!pv.fi&&EX.fl<=0&&EX.flC<=0){EX.fl=KFD;EX.fh=0;EX.fon=1;EX.fa=EX.face>0?0:Math.PI;if(near&&nd<FR*1.35)EX.fa=Math.atan2(near.y-EX.y,near.x-EX.x);exSfx('fire');exDepFort()}
+if(I.fire&&!pv.fi&&EX.fl<=0&&EX.flC<=0){EX.fl=KFD;EX.fh=0;EX.fon=1;EX.fid=(EX.fid|0)+1;EX.fa=EX.face>0?0:Math.PI;if(near&&nd<FR*1.35)EX.fa=Math.atan2(near.y-EX.y,near.x-EX.x);exSfx('fire');exDepFort()}
 if(I.whip&&!pv.wp&&EX.whC<=0&&EX.wh<=0&&!exLk('bic')){EX.wh=EXWT;EX.whK=EXWP;EX.whN=10;EX.whC=EXWC();EX.whId++;exWhipOne(k);exWaves();exSfx('whip')}
 pv.da=I.dash;pv.fi=I.fire;pv.wp=I.whip;pv.sr=I.shr;
 let sp=(3+8.5*k)*1.25;if(EX.dT>0){EX.dT-=dt;sp*=1.9;if(EX.dT<=0)EX.stomp=1}
@@ -1016,7 +1016,7 @@ if(tg){const ta=Math.atan2(tg.y-EX.y,tg.x-EX.x);let df=ta-EX.fa;while(df>Math.PI
 const ax=Math.cos(EX.fa),ay=Math.sin(EX.fa);if(Math.abs(ax)>.1)EX.face=ax>0?1:-1;EX.fdir=[ax,ay];const mh=600*k*exSc()*exBF(EX.y),mo=skin().mouth||[.51,.475],ox=EX.x+(mo[0]-.5)*mh*EX.face,oy=EX.y-mh*.92+mo[1]*mh+Math.sin(EX.t*.1)*8*k,fw=.55+.45*k;
 for(let i=0;i<10;i++){const a=Math.atan2(ay,ax)+rnd(-.17,.17)*FWM(),l=rnd(13,18),v=FR*rnd(.8,1.05)/l;EX.pt.push({fi:1,x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l,m:l,s:rnd(14,26)*(.4+.6*k)*(.7+.3*FWM()),c:Math.random()<.5?'255,150,30':'255,220,80'})}
 const cone=(x,y,w)=>{const rx=x-ox,ry=y-oy,s2=rx*ax+ry*ay,pp=Math.abs(-rx*ay+ry*ax);if(s2<-w*.3||s2>FR+w*.4)return false;return pp<=(22+Math.max(0,s2)*.22)*fw*FWM()+w*.38};
-EX.dw.forEach(d=>{if(d.dead)return;const kk=exK(d.y);if(cone(d.x,d.y-136*kk,230*kk)){EX.fh++;if(d.sh&&(EX.x-d.x)*d.f>0){d.sd+=dt;d.hit=3;if(Math.random()<.6)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk+rnd(-60,60)*kk,vx:rnd(-3,3),vy:rnd(-3,1),l:12,m:12,s:6,c:'200,220,255'});if(d.sd>=40){d.sh=false;d.stn=28;for(let i=0;i<14;i++)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk,vx:rnd(-6,6),vy:rnd(-7,0),l:rnd(16,28),m:28,s:rnd(5,10),c:'210,200,170'})}}else{d.hit=8;exKill(d)}}});
+EX.dw.forEach(d=>{if(d.dead)return;const kk=exK(d.y);if(cone(d.x,d.y-136*kk,230*kk)){EX.fh++;if(d.sh||d.sbk===EX.fid){if(d.fk!==EX.fid){d.fk=EX.fid;d.fx=0}d.fx+=dt;d.hit=3;if(Math.random()<.6)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk+rnd(-60,60)*kk,vx:rnd(-3,3),vy:rnd(-3,1),l:12,m:12,s:6,c:'255,170,60'});if(d.fx>=KFD*.85){d.hit=8;exKill(d)}else if(d.sh&&d.fx>=15){d.sh=false;d.sbk=EX.fid;d.stn=28;for(let i=0;i<14;i++)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk,vx:rnd(-6,6),vy:rnd(-7,0),l:rnd(16,28),m:28,s:rnd(5,10),c:'210,200,170'})}}else{d.hit=8;exKill(d)}}});
 if(bb&&bb.hp>0){const kb=exK(bb.y);if(cone(bb.x,bb.y-300*kb,360*kb)){EX.fh++;exBossHit(.0125*dt)}}EX.ct&&EX.ct.forEach(c=>{if(c.cd<=0&&cone(c.x,c.y-70*exK(c.y),240*exK(c.y)))exBlast(c)})}
 if(EX.wh>0){EX.whK-=dt;if(EX.whK<=0){EX.whK=EXWP;exWhipOne(k);exWaves()}const R=170*(.5+.5*k)*1.7;{const b=EX.bs;if(b&&b.hp>0&&b.wid!==EX.whId&&Math.hypot(b.x-EX.x,(b.y-EX.y)*1.8)<R*1.4){b.wid=EX.whId;exBossHit(.3)}}}
 EX.rings.forEach(r=>r.t+=dt);EX.rings=EX.rings.filter(r=>r.t<22);
@@ -1059,7 +1059,7 @@ EX.dw=EX.dw.filter(d=>!d.dead);
 EX.pt.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});EX.pt=EX.pt.filter(p=>p.l>0);exFxStep(dt);
 exCam(dt)}
 function exWhipOne(k){const R=170*(.5+.5*k)*2.5,L=[];exDepFort(Math.max(420,R*1.1));EX.dw.forEach(d=>{if(d.dead)return;const q=Math.hypot(d.x-EX.x,(d.y-EX.y)*1.8);if(q<R)L.push([q,d])});L.sort((a,b)=>a[0]-b[0]);let n=0;
-L.slice(0,Math.max(0,EX.whN==null?10:EX.whN)).forEach(([q,d])=>{if(d.sh&&(EX.x-d.x)*d.f>0){d.hit=3;const kk=exK(d.y);for(let i=0;i<12;i++)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk+rnd(-60,60)*kk,vx:rnd(-4,4),vy:rnd(-4,1),l:14,m:14,s:6,c:'200,220,255'})}else{exKill(d);n++}});
+L.slice(0,Math.max(0,EX.whN==null?10:EX.whN)).forEach(([q,d])=>{if(d.sh){d.sh=false;d.hit=6;d.stn=28;const kk=exK(d.y);for(let i=0;i<16;i++)EX.pt.push({x:d.x+d.f*60*kk,y:d.y-170*kk+rnd(-60,60)*kk,vx:rnd(-5,5),vy:rnd(-6,0),l:rnd(16,28),m:28,s:rnd(5,9),c:'210,200,170'})}else{exKill(d);n++}});
 EX.whN=(EX.whN==null?10:EX.whN)-n;if(n&&EX.flC>0)EX.flC=Math.max(0,EX.flC-n*CFG.khWhipRef/100*(EX.flT||FCD));}
 function exFireBoss(ax,ay,FR){const b=EX.bs;if(!b||b.hp<=0)return;const rx=b.x-EX.x,ry=b.y-EX.y,L=Math.hypot(rx,ry);if(L<FR*1.2&&L>0&&(rx*ax+ry*ay)/L>.75)exBossHit(.05)}
 function exBossHit(a){const b=EX.bs;if(!b||b.hp<=0||EX.wst!=='run')return;if(b.sh>0){b.fl=8;if(Math.random()<.5)EX.pt.push({x:b.x+rnd(-40,40),y:b.y-90*exK(b.y),vx:rnd(-2,2),vy:rnd(-2,0),l:12,m:12,s:6,c:'150,200,255'});return}

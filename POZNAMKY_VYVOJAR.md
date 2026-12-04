@@ -530,3 +530,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.28 (BUILD 20261205-2650)
 - Dosah biče v Khazad-dûmu +19 % (R ×2.1 → ×2.5 pro trpaslíky, ×1.4 → ×1.7 pro Durina). Švih biče navíc opevní ložisko v dosahu (`exDepFort(rg)`, min. 420 jednotek), stejně jako oheň.
+
+## v16.29 (BUILD 20261205-2700) – štítonoši
+- Štít už není nepropustný zepředu: štítonoš má „život navíc“. První švih biče nebo první oheň (≥15 snímků v plameni) mu štít sundá (omráčení 28) a on přežije; další zásah ho zabije. Kdo stojí v plameni celou dobu (≥85 % KFD), zemře i se štítem. Skok (stomp) a výbuch vozíku štítonoše zabíjí hned. `d.sh`, `d.sbk` (štít sundán při ohni `EX.fid`), `d.fx` (expozice), nové pole hráče `fid`.
