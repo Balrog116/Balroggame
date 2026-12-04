@@ -514,3 +514,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.21 (BUILD 20261205-2430) – důlní vozíky jako výbušniny
 - 4 vozíky `EXCART0` (obrázkové souřadnice). Oheň (kužel plamene) odpálí připravený vozík (`exBlast`): zabije všechny trpaslíky v `EXCR`=200 obr. jednotek (elipsa y×1.4) a Durinovi vezme `EXCBOSS`=.6 (plamen ≈.75/s, bič .3). Dobíjení `EXCT`=3600 snímků (1 min), kruhový ukazatel na vozíku; připravený vozík svítí a po přiblížení hlásí „Vozík – zapal ohněm“. Plamen si vozík vybere jako cíl (automatické mířenní), když je blíž než trpaslík.
 - Multiplayer: snímek `CT` (zbývající dobíjení), událost `xb` (efekt výbuchu).
+
+## v16.22 (BUILD 20261205-2500) – editor: ložiska a vozíky
+- Editor mapy (G, účet TEST): Tab přepíná cíl Trasa → Spawner → Ložisko → Vozík. Zelená přidá objekt kliknutím, červená smaže nejbližší. Ložisko = modrý kosočtverec „L“ s kruhem bariéry, vozík = oranžový čtverec „V“ s kruhem výbuchu. Zpět (Z) a „Původní“ je zahrnují.
+- Seznamy `EXDEPL` / `EXCARTL` (výchozí `EXDEP0` / `EXCART0`).
+- DB: `khazad_mapa` má sloupce `dep` a `cart` (jsonb); nová RPC `uloz_mapu_khazad(p_nick,p_pin,p_maska,p_spawn,p_dep,p_cart)` (stará 4parametrová zůstala). Pokud sloupce v DB jsou null, platí výchozí pozice z kódu. Po prvním uložení z editoru se pozice uloží pro všechny hráče.
