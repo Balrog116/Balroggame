@@ -40,7 +40,7 @@ def main():
             i = shoda.index(False) if False in shoda else None
             if i is not None:
                 la, lb = oa[i][1]["lines"], ob[i][1]["lines"]
-                print(f"   první rozdíl ve snímku {oa[i][0]}:")
+                print(f"   první rozdíl v bodě {oa[i][0]}:")
                 n = 0
                 for x, y in zip(la, lb):
                     if x != y:

@@ -38,6 +38,10 @@ INIT_JS = r"""
   window.setInterval=(f,ms,...a)=>add(f,ms,a,Math.max(1,+ms||0));
   window.clearTimeout=window.clearInterval=id=>{const i=TM.findIndex(x=>x.id===id);if(i>=0)TM.splice(i,1)};
   window.__errs=[];
+  // síť mimo vlastní server je v testu vypnutá deterministicky (okamžitá chyba místo čekání)
+  const f0=window.fetch.bind(window);
+  window.fetch=(u,o)=>{const url=String(u&&u.url||u);if(/^https?:/i.test(url)&&!url.startsWith(location.origin))return Promise.reject(new TypeError('test: offline'));return f0(u,o)};
+  window.WebSocket=class{constructor(){this.readyState=3;setTimeout(()=>{this.onerror&&this.onerror({});this.onclose&&this.onclose({})},50)}send(){}close(){}addEventListener(){}removeEventListener(){}};
   window.__step=n=>{for(let k=0;k<n;k++){vt+=16.667;
     for(;;){TM.sort((a,b)=>a.t-b.t||a.id-b.id);const x=TM[0];if(!x||x.t>vt)break;
       if(x.iv)x.t+=x.iv;else TM.shift();
@@ -88,6 +92,7 @@ FP_JS = r"""
     for(const k of Object.keys(v).sort())walk(v[k],d+1,p+'.'+k);
   };
   for(const r of roots)walk(T[r],0,r);
+  if(roots.includes('#obraz')){const c=document.getElementById('c'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let q=2166136261;for(let i=0;i<d.length;i+=7){q^=d[i];q=Math.imul(q,16777619)}out.push('#obraz='+(q>>>0).toString(16))}
   let h=2166136261;const s=out.join('|');
   for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
   return {hash:(h>>>0).toString(16),n:out.length,lines:out};

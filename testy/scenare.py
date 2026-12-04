@@ -5,8 +5,8 @@ takže běží stejně na staré i nové verzi kódu.
 """
 from harness import maska_khazad, prehrat
 
-MORIA_KORENY = ["state", "wave", "kills", "score", "lives", "balrog", "enemies", "bolts", "fires", "flame"]
-KHAZAD_KORENY = ["EX"]
+MORIA_KORENY = ["#obraz", "state", "wave", "kills", "score", "lives", "balrog", "enemies", "bolts", "fires", "flame"]
+KHAZAD_KORENY = ["#obraz", "EX"]
 
 
 def moria(hra, snimku=2400):
@@ -52,4 +52,43 @@ def khazad_vez(hra, snimku=700):
     return prehrat(hra, osa, snimku, 100, KHAZAD_KORENY)
 
 
-VSECHNY = {"moria": moria, "khazad": khazad, "khazad_vez": khazad_vez}
+UI_KORENY = ["#obraz", "state", "setOpen", "setMode", "setSel", "shopOpen", "ssel", "helpOpen", "helpPage",
+             "mapOpen", "skinOpen", "msel", "paused", "psel"]
+
+
+def ui(hra):
+    """Projde menu: mapa světa, obchod, profil, nápověda, nastavení, více hráčů, editor, pauza."""
+    hra.js("()=>{T.acct={nick:'T',tokeny:0,vylepseni:{}};window.__seed(3)}")
+    vysl = []
+
+    def stisk(k, n=12):
+        hra.klavesa(k, True)
+        hra.krok(2)
+        hra.klavesa(k, False)
+        hra.krok(n)
+
+    def bod(nazev):
+        hra.pg.wait_for_timeout(700)  # dočíst obrázky, které se načítají až při otevření obrazovky
+        hra.krok(1)
+        hra.pg.wait_for_timeout(300)
+        hra.krok(1)
+        vysl.append((nazev, hra.otisk(UI_KORENY)))
+
+    hra.krok(30)
+    bod("titul")
+    stisk("Enter", 30); bod("mapa sveta"); stisk("ArrowRight"); bod("mapa vpravo"); stisk("Escape", 20); bod("zpet")
+    stisk("ArrowDown"); stisk("ArrowDown"); stisk("Enter"); bod("obchod"); stisk("ArrowDown"); stisk("ArrowDown"); bod("obchod dolu"); stisk("Escape")
+    stisk("ArrowDown"); stisk("ArrowDown"); stisk("Enter"); bod("profil"); stisk("ArrowDown"); bod("profil dolu"); stisk("Escape")
+    stisk("ArrowDown"); stisk("ArrowDown"); stisk("Enter"); bod("napoveda"); stisk("ArrowRight"); bod("napoveda 2"); stisk("ArrowRight"); bod("napoveda 3"); stisk("Escape")
+    stisk("ArrowDown"); stisk("Enter"); bod("nastaveni"); stisk("ArrowDown"); stisk("ArrowRight"); bod("nastaveni zmena"); stisk("Escape")
+    stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp")
+    stisk("Enter"); bod("vice hracu"); stisk("ArrowDown"); bod("vice hracu dolu"); stisk("Escape")
+    # editor mapy (profil TEST) a pauza v Khazad-dûm
+    hra.js("(M)=>{T.exMaskSet(M);T.exFlowReset();T.acct={nick:'test',tokeny:0,vylepseni:{}};T.state='title';T.exOpen()}", maska_khazad())
+    hra.krok(240); bod("khazad uvod")
+    stisk("KeyG", 20); bod("editor"); stisk("Tab"); bod("editor mod 2"); stisk("Tab"); bod("editor mod 3"); stisk("Escape", 20); bod("editor zavren")
+    stisk("Escape", 20); bod("pauza khazad"); stisk("ArrowDown"); bod("pauza dolu"); stisk("Escape", 20)
+    return vysl
+
+
+VSECHNY = {"ui": ui, "moria": moria, "khazad": khazad, "khazad_vez": khazad_vez}
