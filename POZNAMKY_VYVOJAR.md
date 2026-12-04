@@ -456,3 +456,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Klouzání: při pohybu do zdi se rychlost rozloží na tečnu a normálu (min. 60 % rychlosti po stěně), znaménko tečny drží `EX.slg`. Starý mřížkový algoritmus zůstal jako záložní.
 - Test (2500 náhodných startů u zdi, 60 snímků): zaseknutí 7 → 1–3, průměrná změna směru za krok 0,256 → 0,108 rad. Pole se liší od masky v ~0,07 % buněk (úzké výběžky).
 - Pole se přepočítá v `exOpen` a `exMaskSet`. BUILD 20261205-1800.
+
+## v16.9 – odpuzování trpaslíků (mračno)
+- V `exStep` po pohybu trpaslíků běží pass odpuzování všech živých trpaslíků (prostorová mřížka, buňka 110): minimální odstup `EXSEP*exK(y)` (EXSEP=150, svislá osa stlačená ×1,6), síla `EXSEPF`=5, max. posun 9*dt za snímek, jen na průchodné buňky (`exWalk`). Tlačí se oba trpaslíci; stejná poloha se rozdělí náhodně.
+- Test (90 trpaslíků ze všech spawnerů): nejbližší dvojice odstup poměr 0 → ~0,65 požadovaného minima, medián ~0,97; cena ~0,5 ms/snímek.
+- Ladění: konstanty `EXSEP`, `EXSEPF` u `EXPH` v index.html. BUILD 20261205-1830.
