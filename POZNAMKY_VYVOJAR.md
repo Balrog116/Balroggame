@@ -525,3 +525,4 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Ložiska se kreslí z `obrazky/krystal.png` (OBR.krystal), šířka 760*exK(y), místo procedurálních střepů.
 - Trpaslíci si ložisek všímají sami (`exDepNotice`, dosah `EXDN`=520 sv. jednotek): kdo jde nehlídaně kolem, zamíří tam. U volného ložiska první 3 zůstanou těžit (ubírají hlavní mithril), další pokračují ke krystalu (`d.dxi` = už odmítnuté ložisko). U opevněného ložiska bariéru ničí tolik trpaslíků naráz, kolik se jich u kruhu vejde. Náhodné přiřazení při spawnu zrušeno (`exPickDep` vrací -1).
 - v16.25 (BUILD 20261205-2620): krystal ložiska zmenšen na polovinu (380*exK).
+- v16.26 (BUILD 20261205-2630): zásoba mithrilu EXC.max 1000 → 3000 (trojnásobek; rychlost těžby beze změny).
