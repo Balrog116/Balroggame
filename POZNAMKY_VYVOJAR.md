@@ -420,3 +420,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Test: 1767 náhodných pokusů o chůzi do hranice – zaseknutí 428 → 2 (zbylé 2 dojely k okraji mapy).
 - Čísla „+N“ při zabití trpaslíka o 35 % větší (`exDrawPops`).
 - BUILD 20261205-1600.
+
+## v16.3 – pozadí Khazad-dûm ve 4K (khazad3.jpg)
+- `obrazky/khazad3.jpg` (3840×2160) obsahuje původní `khazad2.jpg` v měřítku 1:1, vycentrovaný na pozici (1084, 609) (nalezeno porovnáním obrázků, shoda 0,989). Hra ho kreslí jako pozadí: zdroj = `1084 + x_světa·1672/EXW`, `609 + y_světa·941/EXH`. Trasy a maska chůze se nezměnily a sedí.
+- Rozšířené okraje se teď zobrazují místo černého přechodu (např. při oddálené kameře v místní hře pro více hráčů). Když se khazad3.jpg nenačte, použije se khazad2.jpg a černé okraje jako dřív.
+- BUILD 20261205-1620.
