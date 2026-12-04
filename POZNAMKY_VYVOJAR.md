@@ -396,3 +396,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v15 (20261205-1400) – efekty zpět (hra plynulá po úpravě hit-stopu)
 - Zvuky zabití 35–40 ms rozestup, stropy: jiskry 480, umírající/čísla 60 (Morie i Khazad), Khazad částice 1000. Hořící čísla 12 snímků, 4 nové sprity za snímek. Zabití v Morii: víc jisker + stoupající žhavé uhlíky (troll 8, skřet 4). Úsporný režim LQ dál hlídá výkon automaticky.
 
+
+## v15.1 (20261205-1410) – těžší nekonečný boj (cíl rekordů ~12–15 tis.)
+- endF = 1 + 1,5·min + 0,25·min² (1 min 2,75×, 2 min 5×, 3 min 8,75×). Start: skřeti interval /1,5 (vs vlna 10), trollové 3× (šance roste +35 %/min, max 55 %), skuruti interval 1500/endF, rychlost nepřátel +6 %/min (max +30 %). Strop nepřátel v nekonečném boji 230.
+- Simulace za 15 s (skřeti/trollové/skuruti): vlna 10 73/7/3; start 93/27/9; 1 min 232/68/23; 2 min 442/158/42; 3 min 578/322/63.
+
