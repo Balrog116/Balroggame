@@ -565,3 +565,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.40 (BUILD 20261205-2910)
 - Věž/teleport jde spustit JEN v zóně na cestičce pod věží (`EXTWZ`=[641,1285] jedn. obrázku, elipsa poloměr 330 svět. jedn., y×1.4); jinde T nic nedělá. Nápis „T – věž“ (nebo „Věž za N s“ při cooldownu) se ukáže jen v zóně nad Balrogem. Lišta „Věž (T)“ mezi schopnostmi odstraněna.
 - Čísla ložisek v přehledu zmenšena na polovinu (poloměr 14, písmo 17, ×N 12).
+
+## v16.41 (BUILD 20261205-2920)
+- Odstraněn popisek „G = zobrazit hranice cest“; klávesa G funguje už jen na profilu TEST (editor), ostatním nedělá nic (dřív přepínala ladicí zobrazení hranic).
+- Nápis věže už není nad Balrogem: v zóně se na cestě rozsvítí pulzující modrý kruh s velkým „T / věž“ (nebo „Věž za N s“ při cooldownu).
+- V přehledu z věže zmizely tečky u trpaslíků, vidět jsou jen normální sprity.
