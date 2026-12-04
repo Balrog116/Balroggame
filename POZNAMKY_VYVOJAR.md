@@ -465,3 +465,14 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.10 – Khazad-dûm na telefonu na výšku: plátno 1:1
 - `H` je nově `let` (800 normálně, 1422 = W ve čtvercovém režimu). `syncAR()` ve smyčce: pokud běží Khazad (`EX.on`) a zařízení je dotykové na výšku (`pointer:coarse` + `orientation:portrait`), nastaví se H=W a `cv.height=1920` (plátno 1:1), po opuštění zpět 16:9 (1080). Kamera počítá `VH=H/EXZ` každý snímek, takže vidět je víc mapy vertikálně; dotyky se převádějí přes `H`. Ovládání (joystick, tlačítka) zůstává pod plátnem. Na šířku a na PC beze změny.
 - BUILD 20261205-1850.
+
+## v16.11 – animace Balroga v Khazad-dûmu (sprite jako deformovaná síť)
+- Hráč se v Khazad-dûmu nekreslí jako jeden obrázek, ale jako síť 14×14 buněk (`exMesh`, afinní mapování buněk, ~0,08 ms/snímek; bez průhledných buněk; v úsporném režimu LQ obyčejně). Posun vrcholů počítá `exWarpD` podle pózy `exPose(k)`:
+  - klid: dýchání, pomalé mávání křídel, plápolání plamene hlavy
+  - chůze: fáze kroku podle rychlosti, odrážení těla, náklon do směru, střídavé zvedání nohou, mávání křídel v rytmu, jiskry z kroků
+  - skok (Shift): dřep → natažení s rozpjatými křídly → dopad se zploštěním, prach a prstenec při startu a dopadu
+  - bič (E): na každý z pulzů (25 snímků) cuknutí těla (otočka trupu), roztažená křídla, rotující ohnivý oblouk (`exLash`)
+  - oheň (Mezerník): hlava se zakloní, plamen na hlavě zesílí, křídla se rozevřou, záklon těla
+  - zásah: smrštění a otřes
+- Záře očí/úst/halo se přichytává přes `MP.pt(u,v)` na deformované tělo. Skin balrog3 má `amp=.45` (jeho glow vrstvy se při silné deformaci trhaly).
+- Stav animace (`apx,apy,av,aph,alx,adT,asg`) je v EXPF (per hráč). BUILD 20261205-1930.
