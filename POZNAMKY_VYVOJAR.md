@@ -495,3 +495,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.15 (BUILD 20261205-2200)
 - Moria: `drawBalrog` kreslí animované tělo (mesh) + vrstvu biče (`mPose(b)` – chůze, skok, oheň, zásah, švih po 60 snímcích). Původní svítící bič `drawWhip`, záře a oči zůstávají beze změny.
+
+## v16.16 (BUILD 20261205-2230)
+- Moria: animace těla vrácena zpět (statický sprite). Při švihu (`whipT>0`) se kreslí tělo bez biče + animovaná vrstva biče; původní svítící bič má 70 % krytí (`fade*.7`).
