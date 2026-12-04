@@ -347,3 +347,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Vylepšení v multiplayeru: logika byla v pořádku (každý hráč má UP ze svého účtu; lokálně jen přihlášení hráči), ale online host-hráč viděl ukazatele schopností podle UP hostitele → nyní se HUD schopností počítá přes asP(EX.view).
 - Klouzání po zdi (exSlide): normála zdi z okolí poloměru 2,4 buňky (24 vzorků) vyhladí „schody“ mřížky; pohyb se převede na tečnu podél zdi (min. 60 % rychlosti) a když je schod, zkusí mírný odklon od zdi (0,3/0,6/0,9 rad). Pak jemné hledání úhlu (krok 0,15 rad do 81°, i poloviční krok). Test na šikmých zdech s jednou klávesou: zaseknutí 145/166 → 62/166 (zbytek jsou skutečné rohy), ujetá vzdálenost ×3.
 - Oživení: stačí zmáčknout oheň u padlého (oheň nemusí být nabitý), dosah 300·k·EXCS+60 (postavy se překrývají); když je oheň nabitý, normálně vyšlehne a vyčistí okolí.
+
+## v14 (20261205-1130) – Morie: nekonečný boj po Gandalfovi
+- Po porážce Gandalfa: video „vyhra“ → žebříček → obrazovka Vítězství; Mezerník/Enter/ťuknutí = POKRAČOVAT (contEndless), Menu = konec. Online pokračování spouští hostitel (událost 'cont' hostům).
+- Nekonečný boj = wave ENDW=12 (endCfg): skřeti o 20 % častěji než ve vlně 10 (interval/1.2), trollové i skuruti 2× častěji než ve vlně 10 (troll šance ×2/1.2, skurut interval 4500→2250 ms), vše se každou minutu zrychlí o 15 % (endF). Bez cíle zabití, končí smrtí. HUD: „Nekonečný boj · m:ss“, banner „Nekonečný boj“.
+- Skóre: při vítězství se uloží řádek (ulozit_skore vrací id → acct.lastSid). Po smrti v nekonečném boji se volá navysit_skore(id) – navýší stejný řádek a tokeny připíše jen za přírůstek. V žebříčku Morie vlna ≥12 = „∞“.
