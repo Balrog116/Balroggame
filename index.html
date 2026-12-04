@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2230';let updPending='';
+const BUILD='20261205-2240';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -316,7 +316,7 @@ const a=animT*.45;if(Math.random()<.9*dt)parts.push({x:bx+Math.cos(a)*R,y:by+Mat
 for(const e of enemies.slice()){if(whipTouch(enemyIm(e),e.x,e.y,e.w,e.h,enemyFlip(e),bx,by,R)){burst(cx(e),cy(e),e.troll?20:8,['#ffd23a','#fff'],5);killEnemy(e,ptsOf(e))}}
 for(let i=bolts.length-1;i>=0;i--){const s=bolts[i];if(Math.hypot(s.x-bx,s.y-by)<R){burst(s.x,s.y,10,['#ffd23a','#fff'],4);bolts.splice(i,1)}}
 if(g&&g.inv<=0&&whipTouch(img.gandalf,g.x,g.y,g.w,g.h,false,bx,by,R))hitBoss(false)}
-function drawWhip(){if(whipT<=0)return;const x=cx(balrog),y=cy(balrog),R=whipR(),el=WHIP_T-whipT,fade=.7*Math.min(1,whipT/16,el/4+.2);
+function drawWhip(){if(whipT<=0)return;const x=cx(balrog),y=cy(balrog),R=whipR(),el=WHIP_T-whipT,fade=.4*Math.min(1,whipT/16,el/4+.2);
 ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade;ctx.lineCap='round';
 const a0=animT*.45;
 for(let s=0;s<2;s++){const pts=[];for(let i=0;i<=44;i++){const u=i/44,ang=a0+s*Math.PI-u*4.6,r=R*(.62+.38*(1-u)**.7)+Math.sin(animT*.5+u*9+s)*4;pts.push([x+Math.cos(ang)*r,y+Math.sin(ang)*r])}
