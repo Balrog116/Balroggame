@@ -372,3 +372,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v14.5 (20261205-1230)
 - fireTxt: základ plamenů u spodku řádku (by=y−0,08z), ne v půlce výšky. Čísla za zabití z·0,65, Combo ×11! z·0,6.
 
+
+## v14.6 (20261205-1300) – výkon při velkém počtu nepřátel
+- scaled(im,w,h): zmenšená kopie obrázku v cílové velikosti (postupné půlení, kvalitní převzorkování), cache na obrázku (im._sc, max 80 velikostí). Používá se pro skřety, trolly, skuruty, umírající, Balroga (Morie i Khazad), trpaslíky (Khazad, velikost kvantovaná q8). Dřív se každý snímek zmenšovaly obrázky 400–1000 px na ~100 px.
+- Hořící čísla: fireSprite – 12 předkreslených snímků animace na text+velikost (FSC, max 600), kreslí se jedním drawImage. fireTxtX(ctx,…) kreslí do libovolného kontextu.
+- Plameny jen nad číslicemi (ne nad „+“ ani nad slovem Combo), základ 6 px pod řádkem a každý jazyk v trochu jiné výšce (nepravidelný spodek).
+- Pozn.: headless prohlížeč (bez GPU) nedává spolehlivá čísla FPS – ověřit na skutečném zařízení.
