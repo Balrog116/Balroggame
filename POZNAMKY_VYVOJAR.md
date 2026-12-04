@@ -440,3 +440,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Supabase: tabulka `khazad_mapa` a funkce `uloz_mapu_khazad` vytvořeny (ukládat smí jen TEST s PINem; čtení pro všechny).
 - Mřížka tras rozšířena o 100 řádků dole: GH 235 → 335, `EXH = GH·EXH0/235` (≈3689), původní výška `EXH0 = 2588`. Perspektiva (`exK`, `exBF`) se počítá z `EXH0` a pokračuje do popředí (postavy dole větší), počáteční pozice hráče také z `EXH0`. Nové řádky jsou zatím neprůchozí – trasu tam kreslí editor (G). Pozadí dole bere z khazad3.jpg (zarovnání beze změny).
 - BUILD 20261205-1710.
+
+## v16.6 – „uši“ do stran v editoru mapy
+- Mřížka tras rozšířena o 64 sloupců vlevo a 56 vpravo (GL, GR; GW 418 → 538). Svět zůstává posazen stejně (x=0 je levý okraj původní mapy), mřížka sahá do záporných x (`EXX0` = −704 … `EXX1` = 5216). Souřadnice → buňka: `floor(x/CW)+GL`, `floor(y/CH)`; pomocné konstanty `CW`, `CH`.
+- Kódování mapy: nově s hlavičkou `W538:`; starý formát bez hlavičky (418 sloupců, např. dřívější uložení z editoru) se načte s posunem o GL. Průchodnost původní oblasti ověřena beze změny.
+- Kamera smí do rozšířených stran (`EXX0/EXX1`). Nové sloupce jsou zatím neprůchozí – cesty tam kreslí editor (G), pozadí je z khazad3.jpg.
+- Uložení mapy z editoru ověřeno v databázi (335 řádků, 10 spawnerů).
+- BUILD 20261205-1730.
