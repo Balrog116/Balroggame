@@ -58,6 +58,6 @@ import './moria/kresleni.js';
 import './moria/hud.js';
 import './zaklad/smycka.js';
 
-if(STANDALONE)setFS(true);
+if (STANDALONE) setFS(true);
 loadCfg();
 loadMapaK();

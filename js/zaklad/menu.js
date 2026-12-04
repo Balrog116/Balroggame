@@ -19,27 +19,256 @@ import { vid } from './video.js';
 import { rumble } from './vstup.js';
 import { ac, setMute, sfx, stopSrc } from './zvuk.js';
 
-export function tryStart(){if(S.nickOpen||S.boardOpen||S.helpOpen||(NET.on&&!NET.host))return;if(S.state==='win'&&S.stateT>40){contEndless();return}if((S.state==='over'||S.state==='win')&&S.stateT>40){if(!S.acct)askNick(startGame);else startGame()}}
-export function goTitle(){EX.on=false;EX.gst=false;if(NET.on)netLeave();LOC.stage='';S.skinOpen=false;LB.open&&lbShut();S.mapOpen=false;S.state='title';S.stateT=0;S.msel=0;S.boardOpen=S.helpOpen=S.setOpen=false}
-export const MN=8,MBOX=i=>({x:W/2-160,y:204+i*55,w:320,h:46});
-S.setOpen=false;S.setSel=0;S.helpPage=0;S.setMode=0;
-export const OO=v=>v?'zapnuto':'vypnuto',SITEMS=[()=>'Zvuk celkově: '+(S.muted?'vypnutý':'zapnutý'),()=>'Hudba: '+LVN[SET.mus],()=>'Efekty: '+LVN[SET.sfx],()=>'Vibrace ovladače: '+OO(SET.rum),()=>'Otřesy obrazovky: '+OO(SET.shk),()=>'Zobrazit FPS: '+OO(SET.fps),()=>'Celá obrazovka: '+OO(document.body.classList.contains('fs')),()=>'Zpět'],TWOITEMS=[()=>'Lokálně',()=>'Hostovat online',()=>'Připojit se',()=>'Zpět'],PROFITEMS=[()=>S.acct?'Účet: '+S.acct.nick+' – změnit':'Přihlásit se',()=>'Vzhled',()=>'Barva: '+['zlatá','modrá','zelená','červená'][S.mSkin],()=>'Zpět'],sItems=()=>S.setMode===2?PROFITEMS:S.setMode?TWOITEMS:SITEMS,SBOX=i=>{const c=sItems().length>5;return{x:W/2-190,y:(c?215:250)+i*(c?62:84),w:380,h:c?52:62}};
-function twoAct(i){ac();S.setOpen=false;if(i===3)return;
-if(i===0){if(!S.acct)askNick(locOpen);else locOpen()}
-else if(i===1){if(!S.acct)askNick(netHost);else netHost()}
-else{if(!S.acct)askNick(lbOpen);else lbOpen()}}
-function profAct(i){ac();if(i===0){S.setOpen=false;askNick()}else if(i===1){S.setOpen=false;S.skinOpen=true;S.skinSel=skinIdx()}else if(i===2){S.mSkin=(S.mSkin+1)%4;try{localStorage.setItem('balrog_mskin',S.mSkin)}catch(e){}}else S.setOpen=false}
-export function setAct(i){if(S.setMode===1){twoAct(i);return}if(S.setMode===2){profAct(i);return}ac();if(i===0){setMute(!S.muted);if(vid)vid.muted=S.muted}else if(i===1){SET.mus=(SET.mus+1)%4;stopSrc();saveSet()}else if(i===2){SET.sfx=(SET.sfx+1)%4;saveSet();sfx.eat()}else if(i===3){SET.rum=SET.rum?0:1;saveSet();if(SET.rum)rumble(300)}else if(i===4){SET.shk=SET.shk?0:1;saveSet()}else if(i===5){SET.fps=SET.fps?0:1;saveSet()}else if(i===6)toggleFS();else S.setOpen=false}
-export function setHit(e){const[x,y]=cpos(e);for(let i=0;i<sItems().length;i++){const b=SBOX(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i}return-1}
-export function drawSet(){if(!S.setOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,1)';ctx.fillRect(0,0,W,S.H);if(S.setMode===1){const z=230,P=[[10,S.H-z-10,0],[W-z-10,S.H-z-10,2],[10,70,3],[W-z-10,70,4]];P.forEach((p,k)=>{ctx.save();ctx.globalAlpha=.8;ctx.translate(p[0]+(p[0]>W/2?z:0),p[1]);if(p[0]>W/2)ctx.scale(-1,1);const sk=k===0?SKINS[0]:SKINS[p[2]];di(fimg(img[sk.im],sk.flt),0,0,z,z);ctx.restore()})}txt(S.setMode===2?'Profil':S.setMode?'Více hráčů':'Nastavení',W/2,150,60,'#ff9a2e',0,1);if(S.setMode===1)txt('max 4 hráči',W/2,198,26,'#ffd9a0');
-sItems().forEach((f,i)=>{const b=SBOX(i),s=i===S.setSel;fbtn(b,s);txt(f(),W/2,b.y+b.h/2+10,28,s?'#fff':'#ffd9a0')});
-txt(touch?'Ťukni na volbu':'↑↓ + Enter  ·  Esc – zpět',W/2,S.H-70,22,'#bbb');ctx.restore()}
-function menuItems(){return['Hrát','Více hráčů','Obchod','Žebříček','Profil','Příběh','Nápověda','Nastavení']}
-export function menuAct(i){ac();if(i===0){if(!S.acct)askNick(worldOpen);else worldOpen()}else if(i===1){S.setOpen=true;S.setMode=1;S.setSel=0}else if(i===2){S.shopOpen=true;S.ssel=0;S.shopMsg=''}else if(i===3)openBoard();else if(i===4){S.setOpen=true;S.setMode=2;S.setSel=0}else if(i===5){try{const w=window.open('pribeh.html','_blank');if(!w)location.href='pribeh.html'}catch(e){location.href='pribeh.html'}}else if(i===6){S.helpOpen=true;S.helpPage=0}else{S.setOpen=true;S.setMode=0;S.setSel=0}}
-export function cpos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*S.H/r.height]}
-export function menuHit(e){const[x,y]=cpos(e);for(let i=0;i<MN;i++){const b=MBOX(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i}return-1}
-export function drawMenu(){ctx.save();ctx.fillStyle='rgba(8,4,2,.6)';ctx.fillRect(0,0,W,S.H);txt('Balrog',W/2,130,84,'#ff9a2e',0,1);
-txt(S.acct?'Hráč: '+S.acct.nick+(S.acct.offline?'  (bez ukládání)':'   ·   Tokeny: '+S.acct.tokeny):'Nepřihlášen',W/2,188,26,'#ffd9a0');
-menuItems().forEach((s,i)=>{const b=MBOX(i),sel=i===S.msel;fbtn(b,sel);txt(s,W/2,b.y+b.h/2+10,28,sel?'#fff':'#ffd9a0')});
-txt('Rekord: '+S.best,W/2,S.H-70,22,'#bbb');txt(touch?'Ťukni na volbu':'↑↓ + Enter, nebo klikni',W/2,S.H-40,20,'#888');ctx.restore()}
-export function drawSplash(){ctx.save();ctx.fillStyle='rgba(8,4,2,.6)';ctx.fillRect(0,0,W,S.H);txt('Balrog',W/2,300,110,'#ff9a2e',0,1);txt('Durinova zhouba',W/2,360,34,'#ffd9a0');if(Math.floor(S.animT/30)%2===0||true){ctx.globalAlpha=.6+.4*Math.sin(S.animT*.08);txt(touch?'Ťukni pro začátek':'Stiskni klávesu, klikni nebo tlačítko na ovladači',W/2,520,30,'#ffd23a')}ctx.globalAlpha=1;txt('verze '+BUILD,W-14,S.H-12,18,'#a89070','right');ctx.restore()}
+export function tryStart() {
+  if (S.nickOpen || S.boardOpen || S.helpOpen || (NET.on && !NET.host)) return;
+  if (S.state === 'win' && S.stateT > 40) {
+    contEndless();
+    return;
+  }
+  if ((S.state === 'over' || S.state === 'win') && S.stateT > 40) {
+    if (!S.acct) askNick(startGame);
+    else startGame();
+  }
+}
+export function goTitle() {
+  EX.on = false;
+  EX.gst = false;
+  if (NET.on) netLeave();
+  LOC.stage = '';
+  S.skinOpen = false;
+  LB.open && lbShut();
+  S.mapOpen = false;
+  S.state = 'title';
+  S.stateT = 0;
+  S.msel = 0;
+  S.boardOpen = S.helpOpen = S.setOpen = false;
+}
+export const MN = 8,
+  MBOX = i => ({ x: W / 2 - 160, y: 204 + i * 55, w: 320, h: 46 });
+S.setOpen = false;
+S.setSel = 0;
+S.helpPage = 0;
+S.setMode = 0;
+export const OO = v => (v ? 'zapnuto' : 'vypnuto'),
+  SITEMS = [
+    () => 'Zvuk celkově: ' + (S.muted ? 'vypnutý' : 'zapnutý'),
+    () => 'Hudba: ' + LVN[SET.mus],
+    () => 'Efekty: ' + LVN[SET.sfx],
+    () => 'Vibrace ovladače: ' + OO(SET.rum),
+    () => 'Otřesy obrazovky: ' + OO(SET.shk),
+    () => 'Zobrazit FPS: ' + OO(SET.fps),
+    () => 'Celá obrazovka: ' + OO(document.body.classList.contains('fs')),
+    () => 'Zpět'
+  ],
+  TWOITEMS = [() => 'Lokálně', () => 'Hostovat online', () => 'Připojit se', () => 'Zpět'],
+  PROFITEMS = [
+    () => (S.acct ? 'Účet: ' + S.acct.nick + ' – změnit' : 'Přihlásit se'),
+    () => 'Vzhled',
+    () => 'Barva: ' + ['zlatá', 'modrá', 'zelená', 'červená'][S.mSkin],
+    () => 'Zpět'
+  ],
+  sItems = () => (S.setMode === 2 ? PROFITEMS : S.setMode ? TWOITEMS : SITEMS),
+  SBOX = i => {
+    const c = sItems().length > 5;
+    return { x: W / 2 - 190, y: (c ? 215 : 250) + i * (c ? 62 : 84), w: 380, h: c ? 52 : 62 };
+  };
+function twoAct(i) {
+  ac();
+  S.setOpen = false;
+  if (i === 3) return;
+  if (i === 0) {
+    if (!S.acct) askNick(locOpen);
+    else locOpen();
+  } else if (i === 1) {
+    if (!S.acct) askNick(netHost);
+    else netHost();
+  } else {
+    if (!S.acct) askNick(lbOpen);
+    else lbOpen();
+  }
+}
+function profAct(i) {
+  ac();
+  if (i === 0) {
+    S.setOpen = false;
+    askNick();
+  } else if (i === 1) {
+    S.setOpen = false;
+    S.skinOpen = true;
+    S.skinSel = skinIdx();
+  } else if (i === 2) {
+    S.mSkin = (S.mSkin + 1) % 4;
+    try {
+      localStorage.setItem('balrog_mskin', S.mSkin);
+    } catch (e) {}
+  } else S.setOpen = false;
+}
+export function setAct(i) {
+  if (S.setMode === 1) {
+    twoAct(i);
+    return;
+  }
+  if (S.setMode === 2) {
+    profAct(i);
+    return;
+  }
+  ac();
+  if (i === 0) {
+    setMute(!S.muted);
+    if (vid) vid.muted = S.muted;
+  } else if (i === 1) {
+    SET.mus = (SET.mus + 1) % 4;
+    stopSrc();
+    saveSet();
+  } else if (i === 2) {
+    SET.sfx = (SET.sfx + 1) % 4;
+    saveSet();
+    sfx.eat();
+  } else if (i === 3) {
+    SET.rum = SET.rum ? 0 : 1;
+    saveSet();
+    if (SET.rum) rumble(300);
+  } else if (i === 4) {
+    SET.shk = SET.shk ? 0 : 1;
+    saveSet();
+  } else if (i === 5) {
+    SET.fps = SET.fps ? 0 : 1;
+    saveSet();
+  } else if (i === 6) toggleFS();
+  else S.setOpen = false;
+}
+export function setHit(e) {
+  const [x, y] = cpos(e);
+  for (let i = 0; i < sItems().length; i++) {
+    const b = SBOX(i);
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return i;
+  }
+  return -1;
+}
+export function drawSet() {
+  if (!S.setOpen) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(6,3,2,1)';
+  ctx.fillRect(0, 0, W, S.H);
+  if (S.setMode === 1) {
+    const z = 230,
+      P = [
+        [10, S.H - z - 10, 0],
+        [W - z - 10, S.H - z - 10, 2],
+        [10, 70, 3],
+        [W - z - 10, 70, 4]
+      ];
+    P.forEach((p, k) => {
+      ctx.save();
+      ctx.globalAlpha = 0.8;
+      ctx.translate(p[0] + (p[0] > W / 2 ? z : 0), p[1]);
+      if (p[0] > W / 2) ctx.scale(-1, 1);
+      const sk = k === 0 ? SKINS[0] : SKINS[p[2]];
+      di(fimg(img[sk.im], sk.flt), 0, 0, z, z);
+      ctx.restore();
+    });
+  }
+  txt(S.setMode === 2 ? 'Profil' : S.setMode ? 'Více hráčů' : 'Nastavení', W / 2, 150, 60, '#ff9a2e', 0, 1);
+  if (S.setMode === 1) txt('max 4 hráči', W / 2, 198, 26, '#ffd9a0');
+  sItems().forEach((f, i) => {
+    const b = SBOX(i),
+      s = i === S.setSel;
+    fbtn(b, s);
+    txt(f(), W / 2, b.y + b.h / 2 + 10, 28, s ? '#fff' : '#ffd9a0');
+  });
+  txt(touch ? 'Ťukni na volbu' : '↑↓ + Enter  ·  Esc – zpět', W / 2, S.H - 70, 22, '#bbb');
+  ctx.restore();
+}
+function menuItems() {
+  return ['Hrát', 'Více hráčů', 'Obchod', 'Žebříček', 'Profil', 'Příběh', 'Nápověda', 'Nastavení'];
+}
+export function menuAct(i) {
+  ac();
+  if (i === 0) {
+    if (!S.acct) askNick(worldOpen);
+    else worldOpen();
+  } else if (i === 1) {
+    S.setOpen = true;
+    S.setMode = 1;
+    S.setSel = 0;
+  } else if (i === 2) {
+    S.shopOpen = true;
+    S.ssel = 0;
+    S.shopMsg = '';
+  } else if (i === 3) openBoard();
+  else if (i === 4) {
+    S.setOpen = true;
+    S.setMode = 2;
+    S.setSel = 0;
+  } else if (i === 5) {
+    try {
+      const w = window.open('pribeh.html', '_blank');
+      if (!w) location.href = 'pribeh.html';
+    } catch (e) {
+      location.href = 'pribeh.html';
+    }
+  } else if (i === 6) {
+    S.helpOpen = true;
+    S.helpPage = 0;
+  } else {
+    S.setOpen = true;
+    S.setMode = 0;
+    S.setSel = 0;
+  }
+}
+export function cpos(e) {
+  const r = cv.getBoundingClientRect();
+  return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * S.H) / r.height];
+}
+export function menuHit(e) {
+  const [x, y] = cpos(e);
+  for (let i = 0; i < MN; i++) {
+    const b = MBOX(i);
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return i;
+  }
+  return -1;
+}
+export function drawMenu() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,4,2,.6)';
+  ctx.fillRect(0, 0, W, S.H);
+  txt('Balrog', W / 2, 130, 84, '#ff9a2e', 0, 1);
+  txt(
+    S.acct
+      ? 'Hráč: ' + S.acct.nick + (S.acct.offline ? '  (bez ukládání)' : '   ·   Tokeny: ' + S.acct.tokeny)
+      : 'Nepřihlášen',
+    W / 2,
+    188,
+    26,
+    '#ffd9a0'
+  );
+  menuItems().forEach((s, i) => {
+    const b = MBOX(i),
+      sel = i === S.msel;
+    fbtn(b, sel);
+    txt(s, W / 2, b.y + b.h / 2 + 10, 28, sel ? '#fff' : '#ffd9a0');
+  });
+  txt('Rekord: ' + S.best, W / 2, S.H - 70, 22, '#bbb');
+  txt(touch ? 'Ťukni na volbu' : '↑↓ + Enter, nebo klikni', W / 2, S.H - 40, 20, '#888');
+  ctx.restore();
+}
+export function drawSplash() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,4,2,.6)';
+  ctx.fillRect(0, 0, W, S.H);
+  txt('Balrog', W / 2, 300, 110, '#ff9a2e', 0, 1);
+  txt('Durinova zhouba', W / 2, 360, 34, '#ffd9a0');
+  if (Math.floor(S.animT / 30) % 2 === 0 || true) {
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(S.animT * 0.08);
+    txt(
+      touch ? 'Ťukni pro začátek' : 'Stiskni klávesu, klikni nebo tlačítko na ovladači',
+      W / 2,
+      520,
+      30,
+      '#ffd23a'
+    );
+  }
+  ctx.globalAlpha = 1;
+  txt('verze ' + BUILD, W - 14, S.H - 12, 18, '#a89070', 'right');
+  ctx.restore();
+}

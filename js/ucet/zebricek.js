@@ -7,24 +7,215 @@ import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx, cv, touch } from '../zaklad/platno.js';
 
-export async function loadBoard(m){m=m||'moria';S.boardFor=m;S.board=null;S.boardMsg='Načítám…';try{const r=await fetch(SB_URL+'/rest/v1/skore?select=nick,skore,dokonceno,vlna,zabito_skret,zabito_troll,zabito_skurut&mapa=eq.'+m+'&order=skore.desc&limit=500',{headers:sbHead()});if(!r.ok)throw 0;const rows=await r.json(),seenW=new Set(),seenL=new Set();S.board=[];
-// každý hráč: jen nejlepší výhra; hra bez výhry jen když má vyšší skóre než jeho nejlepší výhra (řádky jdou od nejvyššího)
-for(const x of rows){const k=String(x.nick).toLowerCase();if(x.dokonceno){if(seenW.has(k))continue;seenW.add(k)}else{if(seenL.has(k)||seenW.has(k))continue;seenL.add(k)}S.board.push(x);if(S.board.length>=10)break}S.boardMsg=S.board.length?'':'Zatím tu nikdo není.'}catch(e){S.board=null;S.boardMsg='Žebříček se nepodařilo načíst.'}}
-export async function submitScore(won){S.tokMsg='';if(!S.acct||!S.acct.pin||!(S.score>0))return false;const a=S.acct,me=S.curP,s=Math.min(1000000,Math.round(S.score));try{const upd=S.ENDL&&a.lastSid;const r=upd?await rpc('navysit_skore',{p_nick:a.nick,p_pin:a.pin,p_id:a.lastSid,p_skore:s,p_vlna:Math.max(1,Math.min(99,S.wave|0)),p_skret:S.kS,p_troll:S.kT,p_skurut:S.kK}):await rpc('ulozit_skore',{p_nick:a.nick,p_pin:a.pin,p_skore:s,p_dokonceno:!!won,p_vlna:Math.max(1,Math.min(99,S.wave|0)),p_skret:S.kS,p_troll:S.kT,p_skurut:S.kK});if(r&&r.ok&&upd){a.tokeny=+r.tokeny||0;if(me===0)saveAcct();setTok(me,'Tokeny: +'+(r.pridano|0)+'  (celkem '+a.tokeny+')');return true}if(r&&r.ok){if(r.id)a.lastSid=r.id;const was=a.dokoncil;a.tokeny=+r.tokeny||0;a.dokoncil=!!r.dokoncil;if(!was&&a.dokoncil&&won)S.newSkin=true;if(me===0)saveAcct();setTok(me,'Tokeny: +'+s+'  (celkem '+a.tokeny+')');return true}}catch(e){}return false}
-S.boardPending=false;
-async function endRun(won){S.boardPending=false;await submitScore(won);await loadBoard();S.boardPending=true}
-export function openBoard(m){if(S.state==='play')return;S.boardOpen=true;S.boardDirect=!!m;S.boardMap=m||null;if(m&&S.boardFor!==m)loadBoard(m)}
-const BROW=i=>({x:W/2-280,y:190+i*66,w:560,h:56});
-function boardPick(i){const l=BLOCS[i];if(!l)return;S.bsel=i;if(!l.id)return;S.boardMap=l.id;loadBoard(l.id)}
-function boardBack(){if(S.boardMap&&!S.boardDirect)S.boardMap=null;else{S.boardOpen=false;S.boardMap=null}}
-export function boardKey(c){if(S.boardMap){if(['Space','Enter','Escape','KeyB','Backspace'].includes(c))boardBack();return}
-if(c==='ArrowUp'||c==='KeyW')S.bsel=(S.bsel+BLOCS.length-1)%BLOCS.length;else if(c==='ArrowDown'||c==='KeyS')S.bsel=(S.bsel+1)%BLOCS.length;else if(c==='Enter'||c==='Space')boardPick(S.bsel);else if(c==='Escape'||c==='KeyB'||c==='Backspace')S.boardOpen=false}
-export function boardClick(e){if(S.boardMap){boardBack();return}const[x,y]=cpos(e);for(let i=0;i<BLOCS.length;i++){const b=BROW(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){boardPick(i);return}}S.boardOpen=false}
-document.getElementById('lb').onclick=e=>{e.stopPropagation();e.currentTarget.blur();cv.focus();openBoard()};
-export function drawBoard(){if(!S.boardOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,.97)';ctx.fillRect(0,0,W,S.H);
-if(!S.boardMap){txt('Žebříček',W/2,110,56,'#ff9a2e',0,1);txt('Vyber lokaci',W/2,150,24,'#ffd9a0');BLOCS.forEach((l,i)=>{const b=BROW(i),sel=i===S.bsel;ctx.fillStyle=sel?'rgba(255,138,32,.28)':'rgba(255,255,255,.06)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=sel?'#ff9a2e':'#5a3a1a';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);txt(l.n,b.x+24,b.y+38,30,l.id?'#fff':'#777','left');if(!l.id)txt('ve vývoji',b.x+b.w-20,b.y+36,20,'#777','right')});
-txt(touch?'Ťukni na lokaci   ·   ťukni mimo – zavřít':'↑ ↓ výběr   Enter – otevřít   Esc – zavřít',W/2,S.H-40,22,'#ffd23a');ctx.restore();return}
-const KH=S.boardMap==='khazad';txt('Žebříček – '+(KH?'Khazad-dûm':'Moria'),W/2,110,50,'#ff9a2e',0,1);
-const x0=W/2-350,cw=[70,300,160,130];txt('#',x0+30,175,22,'#bbb','center');txt('Nick',x0+cw[0],175,22,'#bbb','left');txt('Skóre',x0+390,175,22,'#bbb','right');txt('Vlna',x0+460,175,22,'#bbb','right');txt(KH?'Trpaslíci':'Zabití',x0+570,175,22,'#bbb','right');txt('Dokončil',x0+700,175,22,'#bbb','right');
-if(S.board)S.board.forEach((r,i)=>{const y=225+i*50,me=S.nick&&String(r.nick).toLowerCase()===S.nick.toLowerCase();ctx.fillStyle=me?'rgba(255,138,32,.25)':i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.08)';ctx.fillRect(x0-10,y-30,720,42);const c=me?'#ffd23a':'#fff';txt(String(i+1),x0+30,y,26,c,'center');txt(String(r.nick),x0+cw[0],y,26,c,'left');txt(String(r.skore),x0+390,y,26,c,'right');txt(r.vlna?(!KH&&r.vlna>=12?'∞':String(r.vlna)):'–',x0+460,y,26,c,'right');const zb=KH?(r.zabito_skret|0):(r.zabito_skret|0)+(r.zabito_troll|0)*3+(r.zabito_skurut|0)*5;txt(zb>0?String(zb):'–',x0+570,y,26,c,'right');txt(r.dokonceno?'ANO':'NE',x0+700,y,26,r.dokonceno?'#7f7':'#f88','right')});
-if(S.boardMsg)txt(S.boardMsg,W/2,380,30,'#ffd9a0');txt(S.boardDirect?(touch?'Ťukni – zavřít':'Mezerník / Esc – zavřít'):(touch?'Ťukni – zpět na lokace':'Esc – zpět na lokace'),W/2,S.H-50,24,'#ffd23a');ctx.restore()}
+export async function loadBoard(m) {
+  m = m || 'moria';
+  S.boardFor = m;
+  S.board = null;
+  S.boardMsg = 'Načítám…';
+  try {
+    const r = await fetch(
+      SB_URL +
+        '/rest/v1/skore?select=nick,skore,dokonceno,vlna,zabito_skret,zabito_troll,zabito_skurut&mapa=eq.' +
+        m +
+        '&order=skore.desc&limit=500',
+      { headers: sbHead() }
+    );
+    if (!r.ok) throw 0;
+    const rows = await r.json(),
+      seenW = new Set(),
+      seenL = new Set();
+    S.board = [];
+    // každý hráč: jen nejlepší výhra; hra bez výhry jen když má vyšší skóre než jeho nejlepší výhra (řádky jdou od nejvyššího)
+    for (const x of rows) {
+      const k = String(x.nick).toLowerCase();
+      if (x.dokonceno) {
+        if (seenW.has(k)) continue;
+        seenW.add(k);
+      } else {
+        if (seenL.has(k) || seenW.has(k)) continue;
+        seenL.add(k);
+      }
+      S.board.push(x);
+      if (S.board.length >= 10) break;
+    }
+    S.boardMsg = S.board.length ? '' : 'Zatím tu nikdo není.';
+  } catch (e) {
+    S.board = null;
+    S.boardMsg = 'Žebříček se nepodařilo načíst.';
+  }
+}
+export async function submitScore(won) {
+  S.tokMsg = '';
+  if (!S.acct || !S.acct.pin || !(S.score > 0)) return false;
+  const a = S.acct,
+    me = S.curP,
+    s = Math.min(1000000, Math.round(S.score));
+  try {
+    const upd = S.ENDL && a.lastSid;
+    const r = upd
+      ? await rpc('navysit_skore', {
+          p_nick: a.nick,
+          p_pin: a.pin,
+          p_id: a.lastSid,
+          p_skore: s,
+          p_vlna: Math.max(1, Math.min(99, S.wave | 0)),
+          p_skret: S.kS,
+          p_troll: S.kT,
+          p_skurut: S.kK
+        })
+      : await rpc('ulozit_skore', {
+          p_nick: a.nick,
+          p_pin: a.pin,
+          p_skore: s,
+          p_dokonceno: !!won,
+          p_vlna: Math.max(1, Math.min(99, S.wave | 0)),
+          p_skret: S.kS,
+          p_troll: S.kT,
+          p_skurut: S.kK
+        });
+    if (r && r.ok && upd) {
+      a.tokeny = +r.tokeny || 0;
+      if (me === 0) saveAcct();
+      setTok(me, 'Tokeny: +' + (r.pridano | 0) + '  (celkem ' + a.tokeny + ')');
+      return true;
+    }
+    if (r && r.ok) {
+      if (r.id) a.lastSid = r.id;
+      const was = a.dokoncil;
+      a.tokeny = +r.tokeny || 0;
+      a.dokoncil = !!r.dokoncil;
+      if (!was && a.dokoncil && won) S.newSkin = true;
+      if (me === 0) saveAcct();
+      setTok(me, 'Tokeny: +' + s + '  (celkem ' + a.tokeny + ')');
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+S.boardPending = false;
+export function openBoard(m) {
+  if (S.state === 'play') return;
+  S.boardOpen = true;
+  S.boardDirect = !!m;
+  S.boardMap = m || null;
+  if (m && S.boardFor !== m) loadBoard(m);
+}
+const BROW = i => ({ x: W / 2 - 280, y: 190 + i * 66, w: 560, h: 56 });
+function boardPick(i) {
+  const l = BLOCS[i];
+  if (!l) return;
+  S.bsel = i;
+  if (!l.id) return;
+  S.boardMap = l.id;
+  loadBoard(l.id);
+}
+function boardBack() {
+  if (S.boardMap && !S.boardDirect) S.boardMap = null;
+  else {
+    S.boardOpen = false;
+    S.boardMap = null;
+  }
+}
+export function boardKey(c) {
+  if (S.boardMap) {
+    if (['Space', 'Enter', 'Escape', 'KeyB', 'Backspace'].includes(c)) boardBack();
+    return;
+  }
+  if (c === 'ArrowUp' || c === 'KeyW') S.bsel = (S.bsel + BLOCS.length - 1) % BLOCS.length;
+  else if (c === 'ArrowDown' || c === 'KeyS') S.bsel = (S.bsel + 1) % BLOCS.length;
+  else if (c === 'Enter' || c === 'Space') boardPick(S.bsel);
+  else if (c === 'Escape' || c === 'KeyB' || c === 'Backspace') S.boardOpen = false;
+}
+export function boardClick(e) {
+  if (S.boardMap) {
+    boardBack();
+    return;
+  }
+  const [x, y] = cpos(e);
+  for (let i = 0; i < BLOCS.length; i++) {
+    const b = BROW(i);
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+      boardPick(i);
+      return;
+    }
+  }
+  S.boardOpen = false;
+}
+document.getElementById('lb').onclick = e => {
+  e.stopPropagation();
+  e.currentTarget.blur();
+  cv.focus();
+  openBoard();
+};
+export function drawBoard() {
+  if (!S.boardOpen) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(6,3,2,.97)';
+  ctx.fillRect(0, 0, W, S.H);
+  if (!S.boardMap) {
+    txt('Žebříček', W / 2, 110, 56, '#ff9a2e', 0, 1);
+    txt('Vyber lokaci', W / 2, 150, 24, '#ffd9a0');
+    BLOCS.forEach((l, i) => {
+      const b = BROW(i),
+        sel = i === S.bsel;
+      ctx.fillStyle = sel ? 'rgba(255,138,32,.28)' : 'rgba(255,255,255,.06)';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = sel ? '#ff9a2e' : '#5a3a1a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      txt(l.n, b.x + 24, b.y + 38, 30, l.id ? '#fff' : '#777', 'left');
+      if (!l.id) txt('ve vývoji', b.x + b.w - 20, b.y + 36, 20, '#777', 'right');
+    });
+    txt(
+      touch ? 'Ťukni na lokaci   ·   ťukni mimo – zavřít' : '↑ ↓ výběr   Enter – otevřít   Esc – zavřít',
+      W / 2,
+      S.H - 40,
+      22,
+      '#ffd23a'
+    );
+    ctx.restore();
+    return;
+  }
+  const KH = S.boardMap === 'khazad';
+  txt('Žebříček – ' + (KH ? 'Khazad-dûm' : 'Moria'), W / 2, 110, 50, '#ff9a2e', 0, 1);
+  const x0 = W / 2 - 350,
+    cw = [70, 300, 160, 130];
+  txt('#', x0 + 30, 175, 22, '#bbb', 'center');
+  txt('Nick', x0 + cw[0], 175, 22, '#bbb', 'left');
+  txt('Skóre', x0 + 390, 175, 22, '#bbb', 'right');
+  txt('Vlna', x0 + 460, 175, 22, '#bbb', 'right');
+  txt(KH ? 'Trpaslíci' : 'Zabití', x0 + 570, 175, 22, '#bbb', 'right');
+  txt('Dokončil', x0 + 700, 175, 22, '#bbb', 'right');
+  if (S.board)
+    S.board.forEach((r, i) => {
+      const y = 225 + i * 50,
+        me = S.nick && String(r.nick).toLowerCase() === S.nick.toLowerCase();
+      ctx.fillStyle = me ? 'rgba(255,138,32,.25)' : i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)';
+      ctx.fillRect(x0 - 10, y - 30, 720, 42);
+      const c = me ? '#ffd23a' : '#fff';
+      txt(String(i + 1), x0 + 30, y, 26, c, 'center');
+      txt(String(r.nick), x0 + cw[0], y, 26, c, 'left');
+      txt(String(r.skore), x0 + 390, y, 26, c, 'right');
+      txt(r.vlna ? (!KH && r.vlna >= 12 ? '∞' : String(r.vlna)) : '–', x0 + 460, y, 26, c, 'right');
+      const zb = KH
+        ? r.zabito_skret | 0
+        : (r.zabito_skret | 0) + (r.zabito_troll | 0) * 3 + (r.zabito_skurut | 0) * 5;
+      txt(zb > 0 ? String(zb) : '–', x0 + 570, y, 26, c, 'right');
+      txt(r.dokonceno ? 'ANO' : 'NE', x0 + 700, y, 26, r.dokonceno ? '#7f7' : '#f88', 'right');
+    });
+  if (S.boardMsg) txt(S.boardMsg, W / 2, 380, 30, '#ffd9a0');
+  txt(
+    S.boardDirect
+      ? touch
+        ? 'Ťukni – zavřít'
+        : 'Mezerník / Esc – zavřít'
+      : touch
+        ? 'Ťukni – zpět na lokace'
+        : 'Esc – zpět na lokace',
+    W / 2,
+    S.H - 50,
+    24,
+    '#ffd23a'
+  );
+  ctx.restore();
+}

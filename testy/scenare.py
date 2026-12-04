@@ -91,4 +91,32 @@ def ui(hra):
     return vysl
 
 
-VSECHNY = {"ui": ui, "moria": moria, "khazad": khazad, "khazad_vez": khazad_vez}
+def coop_moria(hra, snimku=1500):
+    """Lokální kooperace dvou hráčů na klávesnici v Morii."""
+    hra.js("()=>{T.acct={nick:'T',tokeny:0,vylepseni:{}};T.locOpen();T.LOC.map='m';T.locStart()}")
+    hra.krok(40)
+    hra.js("()=>{T.skipVideo();window.__seed(21)}")
+    osa = [
+        (0, "down", "KeyD"), (0, "down", "ArrowLeft"), (30, "down", "Space"), (30, "down", "Enter"),
+        (90, "up", "KeyD"), (90, "up", "ArrowLeft"), (100, "down", "KeyW"), (100, "down", "ArrowDown"),
+        (160, "up", "KeyW"), (160, "up", "ArrowDown"), (400, "up", "Space"), (400, "up", "Enter"),
+        (420, "down", "KeyA"), (420, "down", "ArrowRight"), (480, "up", "KeyA"), (480, "up", "ArrowRight"),
+        (500, "down", "Space"), (500, "down", "Enter"), (1300, "up", "Space"), (1300, "up", "Enter"),
+    ]
+    return prehrat(hra, osa, snimku, 300, ["#obraz", "state", "coop", "NP", "PL", "enemies", "balrog", "score", "wave"])
+
+
+def coop_khazad(hra, snimku=1800):
+    """Lokální kooperace dvou hráčů na klávesnici v Khazad-dûmu."""
+    hra.js("(M)=>{T.exMaskSet(M);T.exFlowReset();T.acct={nick:'T',tokeny:0,vylepseni:{}};T.locOpen();T.LOC.map='k';T.locStart();window.__seed(23)}",
+           maska_khazad())
+    osa = [
+        (250, "down", "KeyD"), (250, "down", "ArrowLeft"), (320, "up", "KeyD"), (320, "up", "ArrowLeft"),
+        (330, "down", "Space"), (330, "down", "Enter"), (700, "up", "Space"), (700, "up", "Enter"),
+        (720, "down", "KeyS"), (720, "down", "ArrowUp"), (780, "up", "KeyS"), (780, "up", "ArrowUp"),
+        (800, "down", "Space"), (800, "down", "Enter"), (1700, "up", "Space"), (1700, "up", "Enter"),
+    ]
+    return prehrat(hra, osa, snimku, 300, ["#obraz", "EX", "coop", "NP"])
+
+
+VSECHNY = {"ui": ui, "coop_moria": coop_moria, "coop_khazad": coop_khazad, "moria": moria, "khazad": khazad, "khazad_vez": khazad_vez}

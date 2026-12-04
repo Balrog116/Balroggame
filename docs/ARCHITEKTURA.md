@@ -1,0 +1,108 @@
+# Architektura hry Balrog
+
+Hra je čistý JavaScript (ES moduly) bez build kroku. GitHub Pages ji spouští přímo:
+`index.html` → `js/main.js` → všechny moduly. Nic se nekompiluje ani nebalí.
+
+## Složky
+
+```
+index.html            kostra stránky (HTML prvky, odkaz na CSS, importmapa, načtení js/main.js)
+css/hra.css           vzhled stránky (plátno, tlačítka, dialogy)
+js/
+  main.js             vstupní bod – importuje systémy v pevném pořadí a spustí hru
+  config.js           BUILD (číslo verze) a výchozí herní hodnoty CFG (přepisuje je hodnoty.json)
+  zaklad/             jádro: stav, plátno, grafika, zvuk, hudba, video, vstup, menu, pauza, mapa světa, smyčka
+  ucet/               Supabase, účet (nick + PIN), žebříček, obchod, skiny
+  sit/                online multiplayer, seznam her, lokální coop
+  moria/              úroveň Moria (vlny skřetů, Gandalf)
+  khazad/             úroveň Khazad-dûm (trpaslíci, ložiska, vozíky, věž, Durin, editor mapy)
+obrazky/              spolecne/ balrog/ moria/ khazad/ zdroje/   (viz obrazky/CO_SEM_PATRI.txt)
+zvuky/                hudba/ efekty/                             (viz zvuky/CO_SEM_PATRI.txt)
+videa/                moria/ khazad/ zdroje/                     (viz videa/CO_SEM_PATRI.txt)
+hodnoty.json          herní hodnoty pro ladění bez zásahu do kódu (generuje tools/tabulka_na_json.py z tabulka/)
+supabase/             SQL skripty databáze (tabulky, RPC funkce)
+testy/                automatické deterministické testy (viz testy/README.md)
+tools/                novy_build.py (verze + importmapa), rozdel_bic.py, tabulka_na_json.py, migrace/ (jednorázový převod na moduly)
+docs/                 ARCHITEKTURA.md (tento soubor), POZNAMKY_VYVOJAR.md (historie změn), NAVOD.txt
+```
+
+Ikony (`ikona-*.png`, `ikonka-funko*`) a `manifest.webmanifest` zůstávají v kořeni – prohlížeče a
+nainstalovaná aplikace je hledají tam.
+
+## Jak spolu systémy mluví
+
+* **Importy/exporty.** Každý modul exportuje jen to, co potřebují jiné moduly. Hlavička modulu
+  (řádky `import { … } from '…'`) je tak přesný seznam, na čem modul závisí – to je jeho rozhraní.
+* **Sdílený stav `S`** (`js/zaklad/stav.js`). Proměnné, které čte a mění víc systémů (např. `S.state`,
+  `S.paused`, `S.acct`, `S.coop`), jsou vlastnosti jednoho objektu místo globálních proměnných.
+  V `stav.js` je přehled, který modul kterou vlastnost zakládá.
+* **Stav úrovně Khazad-dûm `EX`** (`js/khazad/svet.js`). Objekt s trpaslíky (`EX.dw`), ložisky (`EX.dep`),
+  vozíky (`EX.ct`), šípy (`EX.ar`), kamerou, vlnou atd.
+* **Kontext hráče.** Ve více hráčích se data hráče „nahrají“ do aktivních proměnných a funkce běží
+  jakoby pro jednoho hráče: `asP(i, fn)` v Morii (`zaklad/hraci.js`), `exAs(i, fn)` v Khazad-dûmu
+  (`khazad/hraci.js`, seznam polí hráče je `EXPF`).
+* **Moduly bez globálních proměnných.** Nic se neukládá do `window`. Moduly běží ve striktním režimu.
+
+## Herní smyčka
+
+`zaklad/smycka.js` → `loop()` každý snímek:
+1. vstupy (`pollPad`, `locPoll`),
+2. simulace podle situace: klient online `guestStep`, Khazad-dûm `exStep` (`khazad/khazad.js`),
+   Moria `update` (`moria/hra.js`), v pauze nic,
+3. síť `netTick` (host posílá snímky stavu),
+4. kreslení: Moria `draw` (`moria/kresleni.js`), překryvné obrazovky (pauza, žebříček, obchod,
+   nastavení, skiny, mapa světa), Khazad-dûm `drawEx` (`khazad/kresleni.js`), editor, síťové obrazovky.
+
+Úroveň se vybírá na mapě světa (`zaklad/mapa-sveta.js`, pole `MAPS` – každé místo má funkci `go()`):
+Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/khazad.js`).
+
+## Jak přidat…
+
+### Novou úroveň
+1. Vytvoř složku `js/<uroven>/` s moduly podle vzoru Khazad-dûmu: stav úrovně (jako `svet.js`),
+   `otevri/zavri` + krok simulace (jako `khazad.js`), kreslení (jako `kresleni.js`).
+2. V `zaklad/smycka.js` přidej větev simulace a kreslení (podle vzoru `EX.on` → `exStep` / `drawEx`).
+3. Na mapu světa (`MAPS` v `zaklad/mapa-sveta.js`) přidej místo s funkcí `go()`, která úroveň otevře.
+4. Importuj hlavní modul úrovně v `js/main.js`.
+5. Obrázky dej do `obrazky/<uroven>/` a zapiš je do tabulky `OBR` v `zaklad/grafika.js`.
+6. `python3 tools/novy_build.py` (zapíše nové moduly do importmapy).
+
+### Nového nepřítele v Khazad-dûmu
+* **Vznik:** `exSpawn` v `khazad/vlny.js` – trpaslík je objekt v `EX.dw`; druh určují příznaky
+  (`sh` = štítonoš, `xb` = střelec). Přidej nový příznak a šanci výskytu podle vlny.
+* **Chování:** krok trpaslíků je v `exStep` (`khazad/khazad.js`); speciální chování dej do vlastního
+  modulu (vzor: `khazad/strelci.js` – funkce `exXb` volaná z kroku trpaslíka).
+* **Vzhled:** výběr obrázku `exDI` a kreslení `drawDwarf` v `khazad/kresleni.js`.
+* **Síť:** pokud má nový stav, který musí vidět klient, přidej ho do snímku v `khazad/sit.js`
+  (`exSendSnap` / `exApply`).
+
+### Nového nepřítele v Morii
+* vznik `spawn` (`moria/nepratele.js`), chování v `update` (`moria/hra.js`), kreslení `drawEnemy`
+  (`moria/kresleni.js`), body `ptsOf`/`tier` (`moria/plamen.js`), síť `pk`/`unpk` (`sit/moria-sit.js`).
+
+### Novou schopnost
+* Moria: `moria/schopnosti.js` (vzor bič/zmenšení/skok), klávesa v `zaklad/vstup.js`.
+* Khazad-dûm: `exPStep` v `khazad/balrog.js` (vstup přes `exInputP` v `khazad/hraci.js`), stav hráče
+  přidej do `EXPF`, ať se ukládá pro každého hráče zvlášť.
+
+## Verze a cache
+
+Po každé změně: `python3 tools/novy_build.py` – nastaví `BUILD` v `js/config.js`, `<meta name="build">`
+v `index.html` a obnoví importmapu (ke každému modulu `?v=BUILD`). Prohlížeče hráčů si pak stáhnou
+nové soubory a `zaklad/aktualizace.js` jim hru sám obnoví, když je ve hře nová verze.
+
+## Kontrola kódu
+
+* Formát: `node …/prettier/bin/prettier.cjs --write "js/**/*.js"` (nastavení `.prettierrc.json`).
+* Chyby: `node …/eslint/bin/eslint.js js` (nastavení `eslint.config.mjs`; hlídá chybějící importy,
+  zápis do importů, nepoužívaný kód).
+* Testy: `python3 testy/porovnej.py <stará verze> <nová verze>` porovná stav hry i obraz snímek po snímku.
+
+## Bezpečnost (Supabase)
+
+* Tabulky mají RLS. Anonymní role smí jen číst `khazad_mapa` a viditelná skóre (`skore`).
+* Veškeré zápisy jdou přes RPC funkce (SECURITY DEFINER), které ověřují nick + PIN (bcrypt):
+  `prihlas`, `zacit_hru`, `ulozit_skore`, `navysit_skore`, `koupit`, `uloz_mapu_khazad`.
+* Editor mapy: server pustí uložení jen účtu `test` se správným PINem.
+* Klíč v `js/ucet/supabase.js` je veřejný („publishable“) – je určený k tomu, aby byl v kódu.
+* Hra nikde nevkládá HTML (`innerHTML`), nepoužívá `eval`; jména hráčů se jen kreslí na plátno.

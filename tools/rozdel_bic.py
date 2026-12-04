@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Rozdělí sprite Balroga na tělo (bez biče) a samotný bič - stejné plátno, takže sedí přes sebe.
-Použití: python3 tools/rozdel_bic.py   (vytvoří obrazky/balrog_tel.png + balrog_bic.png, totéž pro balrog2)
+Použití: python3 tools/rozdel_bic.py   (vytvoří obrazky/balrog/balrog_tel.png + balrog_bic.png, totéž pro balrog2)
 Trasa biče je ručně zadaná polyline v poměrech obrázku (0-1), pásmo kolem ní se vyjme."""
 import sys, numpy as np
 from PIL import Image
@@ -40,6 +40,6 @@ def run(src, tel, bic, band=54, TR=TR, REF=REF, EXC=EXC, zone=None):
     Image.fromarray(np.clip(body, 0, 255).astype('uint8')).save(tel)
     print(src, '->', tel, bic)
 if __name__ == '__main__':
-    run('obrazky/balrog.png', 'obrazky/balrog_tel.png', 'obrazky/balrog_bic.png')
-    run('obrazky/balrog2.png', 'obrazky/balrog2_tel.png', 'obrazky/balrog2_bic.png')
-    run('obrazky/balrog3.png', 'obrazky/balrog3_tel.png', 'obrazky/balrog3_bic.png', band=62, TR=TR3, REF=REF3, EXC=EXC3, zone=(500,470,310,320))
+    run('obrazky/balrog/balrog.png', 'obrazky/balrog/balrog_tel.png', 'obrazky/balrog/balrog_bic.png')
+    run('obrazky/balrog/balrog2.png', 'obrazky/balrog/balrog2_tel.png', 'obrazky/balrog/balrog2_bic.png')
+    run('obrazky/balrog/balrog3.png', 'obrazky/balrog/balrog3_tel.png', 'obrazky/balrog/balrog3_bic.png', band=62, TR=TR3, REF=REF3, EXC=EXC3, zone=(500,470,310,320))

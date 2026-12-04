@@ -11,20 +11,217 @@ import { ctx } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
 import { sfx } from '../zaklad/zvuk.js';
 
-export function exHurt(){if(EX.inv>0||EX.dead||EX.out||EX.dT>0)return;exLoseCombo();EX.hp--;EX.inv=80;EX.hfl=14;exSfx('hit');exHurtFx(EX.cur,EX.x,EX.y);if(NET.on&&NET.host)NET.ev.push(['xh',EX.cur,Math.round(EX.x),Math.round(EX.y)]);
-if(EX.hp<=0){EX.out=true;EX.fl=0;EX.wh=0;EX.dT=0;EX.cb=0;let o=false;for(let i=0;i<EX.np;i++)if(i!==EX.cur&&!exPl(i).out)o=true;if(o){EX.deadT=300;EX.gone=false;exPop(EX.x,EX.y-560*exK(EX.y),'Padl!','#6cf',30)}else{EX.gone=true;EX.deadT=0}exChkOut()}}
-export function exHurtFx(i,x,y){const k=exK(y);exShake(22,i);EX.bm.push({x,y:y-300*k,t:40,k});for(let j=0;j<30;j++){const a=rnd(0,6.28),s=rnd(2,9);EX.pt.push({x,y:y-260*k,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(20,40),m:40,s:rnd(6,12)*k+3,c:['255,255,255','255,106,0','204,0,0'][j%3]})}}
-export function exPop(x,y,s,c,z){EX.pp.push({x,y,t:(z||24)>=30?90:60,s,c,z:z||24});if(EX.pp.length>60)EX.pp.splice(0,EX.pp.length-60);if(NET.on&&NET.host&&NET.ev.length<85)NET.ev.push(['xp',Math.round(x),Math.round(y),s,c,z||24])}
-export function exDie(x,y,f,sh){const kk=exK(y),g=2.6*kk;if(EX.dy.length>60)EX.dy.splice(0,EX.dy.length-59);EX.dy.push({x,y,oy:0,f,sh:!!sh,t:0,dur:34,vx:rnd(-1.2,1.2)*g,vy:-rnd(2,4)*g,g:.25*g,rot:rnd(-.25,.25)});
-for(let i=0;i<(S.LQ?5:12);i++){const a=rnd(0,6.28),s=rnd(1,6);EX.pt.push({x,y:y-150*kk,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(25,45),m:45,s:rnd(4,8)*Math.max(.6,kk)+2,c:['255,122,0','255,210,58','255,255,255'][i%3]})}}
-export function exFxStep(dt){if(EX.pt.length>1000)EX.pt.splice(0,EX.pt.length-1000);for(const d of EX.dy){d.t+=dt;d.x+=d.vx*dt;d.oy+=d.vy*dt;d.vy+=d.g*dt}EX.dy=EX.dy.filter(d=>d.t<d.dur);for(const q of EX.pp){q.t-=dt;q.y-=.7*dt/S.EXZ}EX.pp=EX.pp.filter(q=>q.t>0);
-for(const q of EX.gh)q.t-=dt;EX.gh=EX.gh.filter(q=>q.t>0);for(const b of EX.bm)b.t-=dt;EX.bm=EX.bm.filter(b=>b.t>0);if(EX.shk>0)EX.shk=Math.max(0,EX.shk-dt)}
-export function exGhost(){const sk=skin(),k=exK(EX.y);EX.gh.push({x:EX.x,y:EX.y,t:16,f:EX.face,im:fimg(img[sk.im],sk.flt),h:600*k*exSc()*exBF(EX.y),lift:Math.sin(Math.max(0,EX.dT)/16*Math.PI)*100*k})}
-export function exDrawGh(){EX.gh.forEach(q=>{const w=q.h;ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=q.t/16*.35;ctx.translate(q.x-EX.cx,q.y-EX.cy-q.lift);if(q.f<0)ctx.scale(-1,1);di(q.im,-w/2,-w*.92,w,w);ctx.restore()})}
-export function exKill(d){d.dead=true;EX.sc++;const kk=exK(d.y),m0=exMult();EX.cb=(EX.cb||0)+1;EX.cbt=0;EX.pts=(EX.pts||0)+m0;EX.cbp=14;exPop(d.x,d.y-380*kk,'+'+m0,m0>1?'#ffd23a':'#fff',Math.min(38,32+(m0-1)*.6));if(exMult()>m0){try{sfx.comboUp&&sfx.comboUp()}catch(e){}exPop(EX.x,EX.y-640*exK(EX.y),'Combo ×'+exMult()+'!','#ff9a2e',34)}
-exDie(d.x,d.y,d.f,d.sh);try{sfx.eat&&sfx.eat()}catch(e){}if(NET.on&&NET.host)NET.ev.push(['xk',Math.round(d.x),Math.round(d.y),d.f,d.sh?1:0])}
-export function exStompArea(){const k=exK(EX.y),h=600*k*exSc()*exBF(EX.y);return[h*.42+30*k,h*.16+26*k]}
-export function exStompKill(){const[rx,ry]=exStompArea();let n=0;EX.dw.forEach(d=>{if(d.dead)return;const a=(d.x-EX.x)/rx,b=(d.y-EX.y)/ry;if(a*a+b*b<=1){if(d.sh){d.sh=false;d.hit=6;d.stn=28;const kk=exK(d.y);for(let i=0;i<14;i++)EX.pt.push({x:d.x,y:d.y-170*kk,vx:rnd(-6,6),vy:rnd(-7,0),l:rnd(16,28),m:28,s:rnd(5,10),c:'210,200,170'})}else{d.hit=8;exKill(d);n++}}});return n}
-export function exStomp(){const k=exK(EX.y),[rx,ry]=exStompArea();let n=exStompKill()+(EX.stn|0);EX.stn=0;if(n)exShake(9,EX.cur);
-for(let i=0;i<28;i++){const t=i/28*6.2832;EX.pt.push({x:EX.x+Math.cos(t)*rx*.5,y:EX.y+Math.sin(t)*ry*.5,vx:Math.cos(t)*rnd(3,8),vy:Math.sin(t)*rnd(1,3),l:20,m:20,s:rnd(10,18)*k,c:n?'255,170,60':'150,130,110'})}
-try{sfx.stomp?sfx.stomp():sfx.boom&&sfx.boom()}catch(e){}if(NET.on&&NET.host)NET.ev.push(['xs',Math.round(EX.x),Math.round(EX.y),n?1:0])}
+export function exHurt() {
+  if (EX.inv > 0 || EX.dead || EX.out || EX.dT > 0) return;
+  exLoseCombo();
+  EX.hp--;
+  EX.inv = 80;
+  EX.hfl = 14;
+  exSfx('hit');
+  exHurtFx(EX.cur, EX.x, EX.y);
+  if (NET.on && NET.host) NET.ev.push(['xh', EX.cur, Math.round(EX.x), Math.round(EX.y)]);
+  if (EX.hp <= 0) {
+    EX.out = true;
+    EX.fl = 0;
+    EX.wh = 0;
+    EX.dT = 0;
+    EX.cb = 0;
+    let o = false;
+    for (let i = 0; i < EX.np; i++) if (i !== EX.cur && !exPl(i).out) o = true;
+    if (o) {
+      EX.deadT = 300;
+      EX.gone = false;
+      exPop(EX.x, EX.y - 560 * exK(EX.y), 'Padl!', '#6cf', 30);
+    } else {
+      EX.gone = true;
+      EX.deadT = 0;
+    }
+    exChkOut();
+  }
+}
+export function exHurtFx(i, x, y) {
+  const k = exK(y);
+  exShake(22, i);
+  EX.bm.push({ x, y: y - 300 * k, t: 40, k });
+  for (let j = 0; j < 30; j++) {
+    const a = rnd(0, 6.28),
+      s = rnd(2, 9);
+    EX.pt.push({
+      x,
+      y: y - 260 * k,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s,
+      l: rnd(20, 40),
+      m: 40,
+      s: rnd(6, 12) * k + 3,
+      c: ['255,255,255', '255,106,0', '204,0,0'][j % 3]
+    });
+  }
+}
+export function exPop(x, y, s, c, z) {
+  EX.pp.push({ x, y, t: (z || 24) >= 30 ? 90 : 60, s, c, z: z || 24 });
+  if (EX.pp.length > 60) EX.pp.splice(0, EX.pp.length - 60);
+  if (NET.on && NET.host && NET.ev.length < 85)
+    NET.ev.push(['xp', Math.round(x), Math.round(y), s, c, z || 24]);
+}
+export function exDie(x, y, f, sh) {
+  const kk = exK(y),
+    g = 2.6 * kk;
+  if (EX.dy.length > 60) EX.dy.splice(0, EX.dy.length - 59);
+  EX.dy.push({
+    x,
+    y,
+    oy: 0,
+    f,
+    sh: !!sh,
+    t: 0,
+    dur: 34,
+    vx: rnd(-1.2, 1.2) * g,
+    vy: -rnd(2, 4) * g,
+    g: 0.25 * g,
+    rot: rnd(-0.25, 0.25)
+  });
+  for (let i = 0; i < (S.LQ ? 5 : 12); i++) {
+    const a = rnd(0, 6.28),
+      s = rnd(1, 6);
+    EX.pt.push({
+      x,
+      y: y - 150 * kk,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s,
+      l: rnd(25, 45),
+      m: 45,
+      s: rnd(4, 8) * Math.max(0.6, kk) + 2,
+      c: ['255,122,0', '255,210,58', '255,255,255'][i % 3]
+    });
+  }
+}
+export function exFxStep(dt) {
+  if (EX.pt.length > 1000) EX.pt.splice(0, EX.pt.length - 1000);
+  for (const d of EX.dy) {
+    d.t += dt;
+    d.x += d.vx * dt;
+    d.oy += d.vy * dt;
+    d.vy += d.g * dt;
+  }
+  EX.dy = EX.dy.filter(d => d.t < d.dur);
+  for (const q of EX.pp) {
+    q.t -= dt;
+    q.y -= (0.7 * dt) / S.EXZ;
+  }
+  EX.pp = EX.pp.filter(q => q.t > 0);
+  for (const q of EX.gh) q.t -= dt;
+  EX.gh = EX.gh.filter(q => q.t > 0);
+  for (const b of EX.bm) b.t -= dt;
+  EX.bm = EX.bm.filter(b => b.t > 0);
+  if (EX.shk > 0) EX.shk = Math.max(0, EX.shk - dt);
+}
+export function exGhost() {
+  const sk = skin(),
+    k = exK(EX.y);
+  EX.gh.push({
+    x: EX.x,
+    y: EX.y,
+    t: 16,
+    f: EX.face,
+    im: fimg(img[sk.im], sk.flt),
+    h: 600 * k * exSc() * exBF(EX.y),
+    lift: Math.sin((Math.max(0, EX.dT) / 16) * Math.PI) * 100 * k
+  });
+}
+export function exDrawGh() {
+  EX.gh.forEach(q => {
+    const w = q.h;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (q.t / 16) * 0.35;
+    ctx.translate(q.x - EX.cx, q.y - EX.cy - q.lift);
+    if (q.f < 0) ctx.scale(-1, 1);
+    di(q.im, -w / 2, -w * 0.92, w, w);
+    ctx.restore();
+  });
+}
+export function exKill(d) {
+  d.dead = true;
+  EX.sc++;
+  const kk = exK(d.y),
+    m0 = exMult();
+  EX.cb = (EX.cb || 0) + 1;
+  EX.cbt = 0;
+  EX.pts = (EX.pts || 0) + m0;
+  EX.cbp = 14;
+  exPop(d.x, d.y - 380 * kk, '+' + m0, m0 > 1 ? '#ffd23a' : '#fff', Math.min(38, 32 + (m0 - 1) * 0.6));
+  if (exMult() > m0) {
+    try {
+      sfx.comboUp && sfx.comboUp();
+    } catch (e) {}
+    exPop(EX.x, EX.y - 640 * exK(EX.y), 'Combo ×' + exMult() + '!', '#ff9a2e', 34);
+  }
+  exDie(d.x, d.y, d.f, d.sh);
+  try {
+    sfx.eat && sfx.eat();
+  } catch (e) {}
+  if (NET.on && NET.host) NET.ev.push(['xk', Math.round(d.x), Math.round(d.y), d.f, d.sh ? 1 : 0]);
+}
+export function exStompArea() {
+  const k = exK(EX.y),
+    h = 600 * k * exSc() * exBF(EX.y);
+  return [h * 0.42 + 30 * k, h * 0.16 + 26 * k];
+}
+export function exStompKill() {
+  const [rx, ry] = exStompArea();
+  let n = 0;
+  EX.dw.forEach(d => {
+    if (d.dead) return;
+    const a = (d.x - EX.x) / rx,
+      b = (d.y - EX.y) / ry;
+    if (a * a + b * b <= 1) {
+      if (d.sh) {
+        d.sh = false;
+        d.hit = 6;
+        d.stn = 28;
+        const kk = exK(d.y);
+        for (let i = 0; i < 14; i++)
+          EX.pt.push({
+            x: d.x,
+            y: d.y - 170 * kk,
+            vx: rnd(-6, 6),
+            vy: rnd(-7, 0),
+            l: rnd(16, 28),
+            m: 28,
+            s: rnd(5, 10),
+            c: '210,200,170'
+          });
+      } else {
+        d.hit = 8;
+        exKill(d);
+        n++;
+      }
+    }
+  });
+  return n;
+}
+export function exStomp() {
+  const k = exK(EX.y),
+    [rx, ry] = exStompArea();
+  let n = exStompKill() + (EX.stn | 0);
+  EX.stn = 0;
+  if (n) exShake(9, EX.cur);
+  for (let i = 0; i < 28; i++) {
+    const t = (i / 28) * 6.2832;
+    EX.pt.push({
+      x: EX.x + Math.cos(t) * rx * 0.5,
+      y: EX.y + Math.sin(t) * ry * 0.5,
+      vx: Math.cos(t) * rnd(3, 8),
+      vy: Math.sin(t) * rnd(1, 3),
+      l: 20,
+      m: 20,
+      s: rnd(10, 18) * k,
+      c: n ? '255,170,60' : '150,130,110'
+    });
+  }
+  try {
+    sfx.stomp ? sfx.stomp() : sfx.boom && sfx.boom();
+  } catch (e) {}
+  if (NET.on && NET.host) NET.ev.push(['xs', Math.round(EX.x), Math.round(EX.y), n ? 1 : 0]);
+}

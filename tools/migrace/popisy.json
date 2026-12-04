@@ -34,7 +34,7 @@
  "ucet/skiny.js": "Skiny Balroga: definice, odemykání, výběrová obrazovka.",
  "sit/sit.js": "Multiplayer online: spojení, zprávy, lobby, odpojení.",
  "sit/moria-sit.js": "Multiplayer v Morii: snímky stavu (host) a jejich aplikace (host/klient).",
- "sit/lobby.js": "Multiplayer: obrazovka hostování a připojení kódem.",
+ "sit/lobby.js": "Multiplayer: obrazovka online hry (hostování, tipy).",
  "sit/seznam-her.js": "Multiplayer: seznam veřejných her.",
  "sit/lokalni.js": "Lokální kooperace na jednom zařízení (gamepady, klávesnice).",
  "khazad/svet.js": "Khazad-dûm: rozměry světa, centrální stav EX, perspektiva.",

@@ -24,15 +24,130 @@ import { RS, W, ctx, cv } from './platno.js';
 import { pollPad } from './vstup.js';
 import { sfx } from './zvuk.js';
 
-let last=performance.now(),inPlayCls=false;
-let mtk='';
+let last = performance.now(),
+  inPlayCls = false;
+let mtk = '';
 // zvuk při přejetí výběru v menu (stejný jako zabití skřeta)
-function menuTick(){let k='';if(S.mapOpen)k='m'+S.mapLvl+':'+S.mapSelL[S.mapLvl];else if(S.shopOpen)k='s'+S.ssel;else if(S.setOpen)k='e'+S.setMode+':'+S.setSel;else if(S.boardOpen&&!S.boardMap)k='b'+S.bsel;else if(S.skinOpen)k='k'+S.skinSel;else if(LB.open)k='l'+LB.sel;else if(S.state==='title'&&S.launched&&!EX.on&&!S.helpOpen&&!S.nickOpen&&!LOC.stage&&!NET.stage)k='t'+S.msel;if(k&&mtk&&k!==mtk&&k[0]===mtk[0]){try{sfx.eat&&sfx.eat()}catch(e){}}mtk=k}
+function menuTick() {
+  let k = '';
+  if (S.mapOpen) k = 'm' + S.mapLvl + ':' + S.mapSelL[S.mapLvl];
+  else if (S.shopOpen) k = 's' + S.ssel;
+  else if (S.setOpen) k = 'e' + S.setMode + ':' + S.setSel;
+  else if (S.boardOpen && !S.boardMap) k = 'b' + S.bsel;
+  else if (S.skinOpen) k = 'k' + S.skinSel;
+  else if (LB.open) k = 'l' + LB.sel;
+  else if (
+    S.state === 'title' &&
+    S.launched &&
+    !EX.on &&
+    !S.helpOpen &&
+    !S.nickOpen &&
+    !LOC.stage &&
+    !NET.stage
+  )
+    k = 't' + S.msel;
+  if (k && mtk && k !== mtk && k[0] === mtk[0]) {
+    try {
+      sfx.eat && sfx.eat();
+    } catch (e) {}
+  }
+  mtk = k;
+}
 // ---- automatický úsporný režim: když snímky trvají déle než ~20 ms, ubere drahé efekty; při zrychlení je vrátí ----
-S.LQ=false;S.KF=0;let pfA=16,pfHi=0,pfLo=0;
-function perfTick(ms){if(!(ms>0&&ms<250))return;pfA+=(ms-pfA)*.08;if(!S.LQ){if(pfA>20){if((pfHi+=ms)>900){S.LQ=true;pfLo=0}}else pfHi=Math.max(0,pfHi-ms)}else{if(pfA<15.5){if((pfLo+=ms)>3000){S.LQ=false;pfHi=0}}else pfLo=0}}
+S.LQ = false;
+S.KF = 0;
+let pfA = 16,
+  pfHi = 0,
+  pfLo = 0;
+function perfTick(ms) {
+  if (!(ms > 0 && ms < 250)) return;
+  pfA += (ms - pfA) * 0.08;
+  if (!S.LQ) {
+    if (pfA > 20) {
+      if ((pfHi += ms) > 900) {
+        S.LQ = true;
+        pfLo = 0;
+      }
+    } else pfHi = Math.max(0, pfHi - ms);
+  } else {
+    if (pfA < 15.5) {
+      if ((pfLo += ms) > 3000) {
+        S.LQ = false;
+        pfHi = 0;
+      }
+    } else pfLo = 0;
+  }
+}
 /* Khazad-dûm na telefonu na výšku: čtvercové plátno 1:1 (větší výřez mapy), jinde 16:9 */
-let SQAR=false;
-const mqPort=matchMedia('(pointer:coarse) and (orientation:portrait)');
-function syncAR(){const sq=!!(EX.on&&mqPort.matches);if(sq===SQAR)return;SQAR=sq;S.H=sq?W:800;cv.height=Math.round(S.H*RS);try{fitFS()}catch(e){}}
-export function loop(now){syncAR();S.FSB=4;menuTick();ctx.setTransform(RS,0,0,RS,0,0);const rawMs=now-last,dt=Math.min(2.5,rawMs/16.667);last=now;S.KF=0;perfTick(rawMs);pollPad();locPoll();if(S.boardPending&&(S.state==='over'||S.state==='win')){S.boardPending=false;S.boardOpen=true;S.boardMap='moria';S.boardDirect=true}const ip=S.state==='play'||S.paused||EX.on;if(ip!==inPlayCls){inPlayCls=ip;document.body.classList.toggle('inplay',ip)}if(NET.on&&!NET.host)guestStep(dt);else if(S.paused){}else if(EX.on){S.animT+=dt;exStep(dt)}else if(S.hitStop>0)S.hitStop-=dt;else{S.animT+=dt;update(dt);stepDying(dt)}if(NET.on)netTick(dt);draw();drawMenuBtn();drawPause();drawBoard();drawShop();drawSet();drawSkin();drawMap();drawEx();if(ED.on)edUI();if(EX.on&&!ED.on)drawPause();drawNet();drawLoc();drawLb();if(SET.fps){S.fpsV+=(60/Math.max(.2,dt)-S.fpsV)*.05;ctx.save();ctx.font='16px monospace';ctx.fillStyle='#8f8';ctx.textAlign='right';ctx.fillText(Math.round(S.fpsV)+' FPS'+(S.LQ?'  · úsporný režim':''),W-10,S.H-8);ctx.restore()}requestAnimationFrame(loop)}
+let SQAR = false;
+const mqPort = matchMedia('(pointer:coarse) and (orientation:portrait)');
+function syncAR() {
+  const sq = !!(EX.on && mqPort.matches);
+  if (sq === SQAR) return;
+  SQAR = sq;
+  S.H = sq ? W : 800;
+  cv.height = Math.round(S.H * RS);
+  try {
+    fitFS();
+  } catch (e) {}
+}
+export function loop(now) {
+  syncAR();
+  S.FSB = 4;
+  menuTick();
+  ctx.setTransform(RS, 0, 0, RS, 0, 0);
+  const rawMs = now - last,
+    dt = Math.min(2.5, rawMs / 16.667);
+  last = now;
+  S.KF = 0;
+  perfTick(rawMs);
+  pollPad();
+  locPoll();
+  if (S.boardPending && (S.state === 'over' || S.state === 'win')) {
+    S.boardPending = false;
+    S.boardOpen = true;
+    S.boardMap = 'moria';
+    S.boardDirect = true;
+  }
+  const ip = S.state === 'play' || S.paused || EX.on;
+  if (ip !== inPlayCls) {
+    inPlayCls = ip;
+    document.body.classList.toggle('inplay', ip);
+  }
+  if (NET.on && !NET.host) guestStep(dt);
+  else if (S.paused) {
+  } else if (EX.on) {
+    S.animT += dt;
+    exStep(dt);
+  } else if (S.hitStop > 0) S.hitStop -= dt;
+  else {
+    S.animT += dt;
+    update(dt);
+    stepDying(dt);
+  }
+  if (NET.on) netTick(dt);
+  draw();
+  drawMenuBtn();
+  drawPause();
+  drawBoard();
+  drawShop();
+  drawSet();
+  drawSkin();
+  drawMap();
+  drawEx();
+  if (ED.on) edUI();
+  if (EX.on && !ED.on) drawPause();
+  drawNet();
+  drawLoc();
+  drawLb();
+  if (SET.fps) {
+    S.fpsV += (60 / Math.max(0.2, dt) - S.fpsV) * 0.05;
+    ctx.save();
+    ctx.font = '16px monospace';
+    ctx.fillStyle = '#8f8';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(S.fpsV) + ' FPS' + (S.LQ ? '  · úsporný režim' : ''), W - 10, S.H - 8);
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}

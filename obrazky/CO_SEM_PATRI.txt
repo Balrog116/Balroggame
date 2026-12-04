@@ -1,12 +1,11 @@
-SLOŽKA OBRAZKY
-==============
-  nazev.png ...... nápis BALROG nad hrou
-  pozadi.png ..... pozadí hry
-  balrog.png ..... hráč (Balrog)
-  balrog2.png .... prémiový skin Balroga (odemyká se dokončením hry)
-  gandalf.png .... Gandalf (boss)
-  skret.png ...... skřet
-  skurut.png ..... skurut – střelec (od vlny 5), ořezaný od průhledných okrajů
-  troll.png ....... troll
-  vybuch.png ..... výbuch při zásahu
-Průhledné PNG vypadají nejlépe. Pozadí se roztáhne na poměr 3:2.
+SLOŽKA OBRAZKY – podsložky
+==========================
+obrazky/spolecne/  nápis, tlačítko, pozadí menu, mapa světa, mlžné hory, výbuch
+obrazky/balrog/    Balrog a jeho skiny (balrog, balrog2, balrog3) + vrstvy _tel/_bic pro animaci biče
+obrazky/moria/     Gandalf, troll, skřet, skurut, pozadí vln a souboje s Gandalfem
+obrazky/khazad/    mapy Khazad-dûmu, trpaslíci (obyčejný, se štítem, s kuší), Durin, krystal mithrilu
+obrazky/zdroje/    zdrojové a nepoužívané obrázky (hra je nenačítá)
+
+Nový obrázek: nahraj ho do správné podsložky a přidej řádek do tabulky OBR
+v js/zaklad/grafika.js (klíč: 'podslozka/soubor.png').
+Průhledné PNG vypadají nejlépe.

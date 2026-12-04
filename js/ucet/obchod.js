@@ -7,24 +7,215 @@ import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx } from '../zaklad/platno.js';
 
-export const UPG=[{id:'zivot',n:'Extra život (jen 1 hra)',d:'Příští hru začneš s +1 životem (max 3). Po hře se vynuluje!',mx:3,pr:[1000,2500,5000]},{id:'rychlost',n:'Rychlost',d:'Balrog je o 5 % rychlejší za stupeň',mx:5,pr:[1000,1500,2500,3500,5000]},{id:'ohen',n:'Zkrácení přebíjecích dob',d:'Oheň, skok, zmenšení i bič se dobíjí o 8 % rychleji za stupeň',mx:5,pr:[1000,1500,2500,3500,5000]},{id:'dosah',n:'Oheň',d:'Plamen je za stupeň o 20 % delší a o 12 % širší',mx:5,pr:[1000,1500,2500,3500,5000]},{id:'bic',n:'Prasknutí bičem  (E / □)',d:'Na chvíli skolí každého, koho se bičem dotkneš, i Gandalfa. Další stupně zkracují pauzu.',mx:5,pr:[1000,1500,2500,3500,5000]},{id:'dash',n:'Skok  (Shift)',d:'1. stupeň odemkne skok, každý další ho dobíjí o 10 % rychleji',mx:5,pr:[1000,1500,2500,3500,5000]},{id:'mensi',n:'Zmenšení  (Q / △)',d:'Na 3 s se Balrog zmenší o 10 % za stupeň (pak 10 s pauza)',mx:5,pr:[2000,3000,5000,7000,10000]}];
-S.UP={rychlost:0,ohen:0,zivot:0,dosah:0,mensi:0,bic:0,dash:0};S.shopOpen=false;S.ssel=0;S.shopMsg='';let shopBusy=false;
-const upLvl=id=>S.acct&&S.acct.vylepseni?(S.acct.vylepseni[id]|0):0,upCost=(u,l)=>u.pr[Math.min(l,u.pr.length-1)];
-function cfgApply(){S.WHIP_T=Math.round(60*CFG.whipDurM);S.SHR_T=Math.round(60*CFG.shrDur);S.KFD=Math.round(60*CFG.khDur);S.EXWT=Math.round(60*CFG.whipDurK);UPG.forEach(u=>{const p=CFG.prices[u.id];if(p&&p.length)u.pr=p;if(u.id==='ohen')u.d='Oheň, skok, zmenšení i bič se dobíjí o '+CFG.cdm+' % rychleji za stupeň';if(u.id==='rychlost')u.d='Balrog je o '+CFG.speed+' % rychlejší za stupeň'});try{applyUpg()}catch(e){}}
-export async function loadCfg(){try{const r=await fetch('hodnoty.json?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ok=v=>typeof v==='number'&&isFinite(v);for(const k in CFG){const v=j[k];if(v==null)continue;if(k==='prices'){for(const id in CFG.prices){const a=v[id];if(Array.isArray(a)&&a.length===CFG.prices[id].length&&a.every(ok))CFG.prices[id]=a}}else if(Array.isArray(CFG[k])){if(Array.isArray(v)&&v.length===CFG[k].length&&v.every(ok))CFG[k]=v}else if(ok(v))CFG[k]=v}cfgApply()}catch(e){}}
-export function applyUpg(){S.UP={rychlost:upLvl('rychlost'),ohen:upLvl('ohen'),zivot:upLvl('zivot'),dosah:upLvl('dosah'),mensi:upLvl('mensi'),bic:upLvl('bic'),dash:upLvl('dash')};S.FCD=Math.round(60*LRP(CFG.fireCd[0],CFG.fireCd[1],S.UP.ohen/5));S.FL=Math.round(LRP(CFG.fr[0],CFG.fr[1],S.UP.dosah/5)*(S.coop?CFG.coop/100:1))}
-export async function buyUpg(i){if(shopBusy)return;const u=UPG[i];if(!S.acct||!S.acct.pin){S.shopMsg='Pro nákup se přihlas (nick + PIN).';return}const l=upLvl(u.id);if(l>=u.mx){S.shopMsg='Už máš maximum.';return}if(S.acct.tokeny<upCost(u,l)){S.shopMsg='Nedostatek tokenů.';return}
-shopBusy=true;S.shopMsg='Nakupuji…';let r=null;try{r=await rpc('koupit',{p_nick:S.acct.nick,p_pin:S.acct.pin,p_id:u.id})}catch(e){r=null}shopBusy=false;
-if(r&&r.ok){S.acct.tokeny=+r.tokeny||0;S.acct.vylepseni=r.vylepseni||{};saveAcct();S.shopMsg='Koupeno: '+u.n+' (stupeň '+upLvl(u.id)+')'}else if(r&&r.chyba==='tokeny')S.shopMsg='Nedostatek tokenů.';else if(r&&r.chyba==='max')S.shopMsg='Už máš maximum.';else if(r&&r.chyba==='pin_spatny')S.shopMsg='PIN nesedí, přihlas se znovu.';else S.shopMsg='Nepodařilo se připojit (je v Supabase spuštěný SQL pro obchod?).'}
-const SROW=i=>({x:W/2-420,y:i?246+(i-1)*66+(i>2?24:0):164,w:840,h:58}),SBACK={x:W/2-120,y:S.H-100,w:240,h:54};
-export function shopHit(e){const[x,y]=cpos(e);for(let i=0;i<UPG.length;i++){const b=SROW(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i}return-1}
-export function shopClick(e){const[x,y]=cpos(e);if(x>=SBACK.x&&x<=SBACK.x+SBACK.w&&y>=SBACK.y&&y<=SBACK.y+SBACK.h){S.shopOpen=false;return}const i=shopHit(e);if(i>=0){S.ssel=i;buyUpg(i)}}
-export function drawShop(){if(!S.shopOpen)return;ctx.save();ctx.fillStyle='rgba(6,3,2,1)';ctx.fillRect(0,0,W,S.H);txt('Obchod',W/2,100,56,'#ff9a2e',0,1);
-txt(S.acct&&S.acct.pin?'Tokeny: '+S.acct.tokeny:'Nepřihlášen',W/2,148,28,'#ffd23a');
-UPG.forEach((u,i)=>{const b=SROW(i),l=upLvl(u.id),sel=i===S.ssel,max=l>=u.mx,c=upCost(u,l),can=S.acct&&S.acct.pin&&!max&&S.acct.tokeny>=c;ctx.fillStyle=sel?'rgba(255,138,32,.9)':'rgba(40,24,14,.9)';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle=sel?'#ffd23a':'#8a5a2a';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);
-const tc=sel?'#1a0d05':'#ffd9a0';txt(u.n,b.x+24,b.y+24,25,tc,'left',1);txt(u.d,b.x+24,b.y+47,17,sel?'#3a2410':'#bba',  'left');
-for(let k=0;k<u.mx;k++){ctx.beginPath();ctx.arc(b.x+560+k*26,b.y+20,9,0,6.28);ctx.fillStyle=k<l?(sel?'#1a0d05':'#ffd23a'):'rgba(255,255,255,.18)';ctx.fill()}
-txt(max?'MAX':c+' tok.',b.x+b.w-24,b.y+44,25,max?'#7f7':can?(sel?'#1a0d05':'#ffd23a'):'#f88','right',1)});
-txt('Trvalá vylepšení',W/2,238,15,'#a88');txt('Schopnosti',W/2,392,15,'#a88');if(S.shopMsg)txt(S.shopMsg,W/2,S.H-125,24,'#ffd9a0');
-ctx.fillStyle='rgba(40,24,14,.9)';ctx.fillRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);ctx.strokeStyle='#8a5a2a';ctx.strokeRect(SBACK.x,SBACK.y,SBACK.w,SBACK.h);txt('Zpět',W/2,SBACK.y+36,26,'#ffd9a0');
-ctx.restore()}
+export const UPG = [
+  {
+    id: 'zivot',
+    n: 'Extra život (jen 1 hra)',
+    d: 'Příští hru začneš s +1 životem (max 3). Po hře se vynuluje!',
+    mx: 3,
+    pr: [1000, 2500, 5000]
+  },
+  {
+    id: 'rychlost',
+    n: 'Rychlost',
+    d: 'Balrog je o 5 % rychlejší za stupeň',
+    mx: 5,
+    pr: [1000, 1500, 2500, 3500, 5000]
+  },
+  {
+    id: 'ohen',
+    n: 'Zkrácení přebíjecích dob',
+    d: 'Oheň, skok, zmenšení i bič se dobíjí o 8 % rychleji za stupeň',
+    mx: 5,
+    pr: [1000, 1500, 2500, 3500, 5000]
+  },
+  {
+    id: 'dosah',
+    n: 'Oheň',
+    d: 'Plamen je za stupeň o 20 % delší a o 12 % širší',
+    mx: 5,
+    pr: [1000, 1500, 2500, 3500, 5000]
+  },
+  {
+    id: 'bic',
+    n: 'Prasknutí bičem  (E / □)',
+    d: 'Na chvíli skolí každého, koho se bičem dotkneš, i Gandalfa. Další stupně zkracují pauzu.',
+    mx: 5,
+    pr: [1000, 1500, 2500, 3500, 5000]
+  },
+  {
+    id: 'dash',
+    n: 'Skok  (Shift)',
+    d: '1. stupeň odemkne skok, každý další ho dobíjí o 10 % rychleji',
+    mx: 5,
+    pr: [1000, 1500, 2500, 3500, 5000]
+  },
+  {
+    id: 'mensi',
+    n: 'Zmenšení  (Q / △)',
+    d: 'Na 3 s se Balrog zmenší o 10 % za stupeň (pak 10 s pauza)',
+    mx: 5,
+    pr: [2000, 3000, 5000, 7000, 10000]
+  }
+];
+S.UP = { rychlost: 0, ohen: 0, zivot: 0, dosah: 0, mensi: 0, bic: 0, dash: 0 };
+S.shopOpen = false;
+S.ssel = 0;
+S.shopMsg = '';
+let shopBusy = false;
+const upLvl = id => (S.acct && S.acct.vylepseni ? S.acct.vylepseni[id] | 0 : 0),
+  upCost = (u, l) => u.pr[Math.min(l, u.pr.length - 1)];
+function cfgApply() {
+  S.WHIP_T = Math.round(60 * CFG.whipDurM);
+  S.SHR_T = Math.round(60 * CFG.shrDur);
+  S.KFD = Math.round(60 * CFG.khDur);
+  S.EXWT = Math.round(60 * CFG.whipDurK);
+  UPG.forEach(u => {
+    const p = CFG.prices[u.id];
+    if (p && p.length) u.pr = p;
+    if (u.id === 'ohen') u.d = 'Oheň, skok, zmenšení i bič se dobíjí o ' + CFG.cdm + ' % rychleji za stupeň';
+    if (u.id === 'rychlost') u.d = 'Balrog je o ' + CFG.speed + ' % rychlejší za stupeň';
+  });
+  try {
+    applyUpg();
+  } catch (e) {}
+}
+export async function loadCfg() {
+  try {
+    const r = await fetch('hodnoty.json?c=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json(),
+      ok = v => typeof v === 'number' && isFinite(v);
+    for (const k in CFG) {
+      const v = j[k];
+      if (v == null) continue;
+      if (k === 'prices') {
+        for (const id in CFG.prices) {
+          const a = v[id];
+          if (Array.isArray(a) && a.length === CFG.prices[id].length && a.every(ok)) CFG.prices[id] = a;
+        }
+      } else if (Array.isArray(CFG[k])) {
+        if (Array.isArray(v) && v.length === CFG[k].length && v.every(ok)) CFG[k] = v;
+      } else if (ok(v)) CFG[k] = v;
+    }
+    cfgApply();
+  } catch (e) {}
+}
+export function applyUpg() {
+  S.UP = {
+    rychlost: upLvl('rychlost'),
+    ohen: upLvl('ohen'),
+    zivot: upLvl('zivot'),
+    dosah: upLvl('dosah'),
+    mensi: upLvl('mensi'),
+    bic: upLvl('bic'),
+    dash: upLvl('dash')
+  };
+  S.FCD = Math.round(60 * LRP(CFG.fireCd[0], CFG.fireCd[1], S.UP.ohen / 5));
+  S.FL = Math.round(LRP(CFG.fr[0], CFG.fr[1], S.UP.dosah / 5) * (S.coop ? CFG.coop / 100 : 1));
+}
+export async function buyUpg(i) {
+  if (shopBusy) return;
+  const u = UPG[i];
+  if (!S.acct || !S.acct.pin) {
+    S.shopMsg = 'Pro nákup se přihlas (nick + PIN).';
+    return;
+  }
+  const l = upLvl(u.id);
+  if (l >= u.mx) {
+    S.shopMsg = 'Už máš maximum.';
+    return;
+  }
+  if (S.acct.tokeny < upCost(u, l)) {
+    S.shopMsg = 'Nedostatek tokenů.';
+    return;
+  }
+  shopBusy = true;
+  S.shopMsg = 'Nakupuji…';
+  let r = null;
+  try {
+    r = await rpc('koupit', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_id: u.id });
+  } catch (e) {
+    r = null;
+  }
+  shopBusy = false;
+  if (r && r.ok) {
+    S.acct.tokeny = +r.tokeny || 0;
+    S.acct.vylepseni = r.vylepseni || {};
+    saveAcct();
+    S.shopMsg = 'Koupeno: ' + u.n + ' (stupeň ' + upLvl(u.id) + ')';
+  } else if (r && r.chyba === 'tokeny') S.shopMsg = 'Nedostatek tokenů.';
+  else if (r && r.chyba === 'max') S.shopMsg = 'Už máš maximum.';
+  else if (r && r.chyba === 'pin_spatny') S.shopMsg = 'PIN nesedí, přihlas se znovu.';
+  else S.shopMsg = 'Nepodařilo se připojit (je v Supabase spuštěný SQL pro obchod?).';
+}
+const SROW = i => ({ x: W / 2 - 420, y: i ? 246 + (i - 1) * 66 + (i > 2 ? 24 : 0) : 164, w: 840, h: 58 }),
+  SBACK = { x: W / 2 - 120, y: S.H - 100, w: 240, h: 54 };
+export function shopHit(e) {
+  const [x, y] = cpos(e);
+  for (let i = 0; i < UPG.length; i++) {
+    const b = SROW(i);
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return i;
+  }
+  return -1;
+}
+export function shopClick(e) {
+  const [x, y] = cpos(e);
+  if (x >= SBACK.x && x <= SBACK.x + SBACK.w && y >= SBACK.y && y <= SBACK.y + SBACK.h) {
+    S.shopOpen = false;
+    return;
+  }
+  const i = shopHit(e);
+  if (i >= 0) {
+    S.ssel = i;
+    buyUpg(i);
+  }
+}
+export function drawShop() {
+  if (!S.shopOpen) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(6,3,2,1)';
+  ctx.fillRect(0, 0, W, S.H);
+  txt('Obchod', W / 2, 100, 56, '#ff9a2e', 0, 1);
+  txt(S.acct && S.acct.pin ? 'Tokeny: ' + S.acct.tokeny : 'Nepřihlášen', W / 2, 148, 28, '#ffd23a');
+  UPG.forEach((u, i) => {
+    const b = SROW(i),
+      l = upLvl(u.id),
+      sel = i === S.ssel,
+      max = l >= u.mx,
+      c = upCost(u, l),
+      can = S.acct && S.acct.pin && !max && S.acct.tokeny >= c;
+    ctx.fillStyle = sel ? 'rgba(255,138,32,.9)' : 'rgba(40,24,14,.9)';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = sel ? '#ffd23a' : '#8a5a2a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    const tc = sel ? '#1a0d05' : '#ffd9a0';
+    txt(u.n, b.x + 24, b.y + 24, 25, tc, 'left', 1);
+    txt(u.d, b.x + 24, b.y + 47, 17, sel ? '#3a2410' : '#bba', 'left');
+    for (let k = 0; k < u.mx; k++) {
+      ctx.beginPath();
+      ctx.arc(b.x + 560 + k * 26, b.y + 20, 9, 0, 6.28);
+      ctx.fillStyle = k < l ? (sel ? '#1a0d05' : '#ffd23a') : 'rgba(255,255,255,.18)';
+      ctx.fill();
+    }
+    txt(
+      max ? 'MAX' : c + ' tok.',
+      b.x + b.w - 24,
+      b.y + 44,
+      25,
+      max ? '#7f7' : can ? (sel ? '#1a0d05' : '#ffd23a') : '#f88',
+      'right',
+      1
+    );
+  });
+  txt('Trvalá vylepšení', W / 2, 238, 15, '#a88');
+  txt('Schopnosti', W / 2, 392, 15, '#a88');
+  if (S.shopMsg) txt(S.shopMsg, W / 2, S.H - 125, 24, '#ffd9a0');
+  ctx.fillStyle = 'rgba(40,24,14,.9)';
+  ctx.fillRect(SBACK.x, SBACK.y, SBACK.w, SBACK.h);
+  ctx.strokeStyle = '#8a5a2a';
+  ctx.strokeRect(SBACK.x, SBACK.y, SBACK.w, SBACK.h);
+  txt('Zpět', W / 2, SBACK.y + 36, 26, '#ffd9a0');
+  ctx.restore();
+}

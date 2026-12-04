@@ -584,3 +584,22 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.45 (BUILD 20261205-2960)
 - Čísla „+N“ nad zabitým trpaslíkem zvětšena (písmo 24–29 → 32–38 podle násobiče combo, `exKill`).
+
+## v17.0 – REFAKTORING (větev `refaktor`, BUILD 20261205-2960 → nový při sloučení)
+- Celá hra rozdělena z jednoho `index.html` (255 KB) na 57 ES modulů v `js/` (zaklad, ucet, sit, moria, khazad).
+  Popis struktury, toku dat a návody „jak přidat level/nepřítele/schopnost“: **docs/ARCHITEKTURA.md**.
+- Rozdělení udělal nástroj `tools/migrace/rozdel.js` (acorn + eslint-scope) podle `tools/migrace/moduly.json`:
+  proměnné sdílené víc moduly → objekt `S` (`js/zaklad/stav.js`), ostatní přes import/export. Žádné globální proměnné.
+- Kód naformátován Prettierem (`.prettierrc.json`), kontrola eslintem (`eslint.config.mjs`) – 0 chyb, 0 varování.
+  Odstraněn mrtvý kód (nikde nevolané funkce exLash, exFireBoss, drawAbil, askCode, endRun, mapDef a nepoužívané proměnné).
+- Verze: `python3 tools/novy_build.py` zapisuje BUILD do `js/config.js`, `<meta name="build">` a importmapu s `?v=BUILD`
+  u každého modulu (proti cache). **BUILD se už neupravuje ručně.**
+- Oprava: kontrola nové verze (`checkUpdate`) byla rozbitá – hromadné přepisování BUILD dřív přepsalo i vzor, podle
+  kterého se verze hledá. Teď čte `<meta name="build">` z index.html.
+- Soubory roztříděny: obrazky/{spolecne,balrog,moria,khazad,zdroje}, zvuky/{hudba,efekty}, videa/{moria,khazad,zdroje},
+  SQL do supabase/, dokumentace do docs/. Cesty: tabulka `OBR` (grafika.js), `zvukCesta`/`videoCesta` (zvuk.js).
+  Nepoužívané obrázky/video přesunuty do `zdroje/` (nic se nemazalo).
+- Testy (`testy/`): deterministický harness (seedovaná náhoda, virtuální čas), scénáře ui/moria/khazad/khazad_vez,
+  porovnání stará vs. nová verze – stav hry i obraz pixel po pixelu shodné ve všech kontrolních bodech.
+- Supabase: odebrána zbytečná práva TRUNCATE/TRIGGER/REFERENCES anonymní roli, smazána stará 4parametrová
+  `uloz_mapu_khazad` (migrace `bezpecnost_odebrat_zbytecna_prava`). Funguje se starou i novou verzí hry.
