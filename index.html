@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2630';let updPending='';
+const BUILD='20261205-2640';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -1037,7 +1037,7 @@ if(EX.bs&&EX.bs.hp>0)exAs(exTgt(EX.bs.x,EX.bs.y),()=>exBossStep(dt));
 EX.flowT-=dt;if(EX.flowT<=0){EX.flowT=10;exFlow()}
 const D=EX.flow,hr=70*k*exSc()+25,v0=(1.6+.03*EX.wave);
 EX.dw.forEach(d=>{if(d.dead)return;exAs(exTgt(d.x,d.y),()=>{const k=exK(EX.y);if(d.hit>0)d.hit-=dt;if(!exWalk(d.x,d.y)){const n=exNearest(d.x,d.y);if(n){d.x=n[0];d.y=n[1]}}
-const kk=exK(d.y),dd=Math.hypot(EX.x-d.x,(EX.y-d.y)*1.4),ar=760*kk,v=(v0+2.8*kk)*dt*(EX.wave<=5?.5:1)*1.2,R=260*kk+25+80*k*exSc();
+const kk=exK(d.y),dd=Math.hypot(EX.x-d.x,(EX.y-d.y)*1.4),ar=760*kk,v=(v0+2.8*kk)*dt*(EX.wave<=5?.5:1)*1.44,R=260*kk+25+80*k*exSc();
 if(d.al>0)d.al-=dt;if(d.sk>0)d.sk-=dt;if(d.cd>0)d.cd-=dt;if(d.stn>0){d.stn-=dt;d.mn=false;d.st='walk';return}
 if(!d.ag&&dd<ar){d.ag=true;d.al=24}else if(d.ag&&dd>ar*1.6)d.ag=false;
 const face=()=>{d.f=EX.x>d.x?1:-1};
