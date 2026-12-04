@@ -461,3 +461,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - V `exStep` po pohybu trpaslíků běží pass odpuzování všech živých trpaslíků (prostorová mřížka, buňka 110): minimální odstup `EXSEP*exK(y)` (EXSEP=150, svislá osa stlačená ×1,6), síla `EXSEPF`=5, max. posun 9*dt za snímek, jen na průchodné buňky (`exWalk`). Tlačí se oba trpaslíci; stejná poloha se rozdělí náhodně.
 - Test (90 trpaslíků ze všech spawnerů): nejbližší dvojice odstup poměr 0 → ~0,65 požadovaného minima, medián ~0,97; cena ~0,5 ms/snímek.
 - Ladění: konstanty `EXSEP`, `EXSEPF` u `EXPH` v index.html. BUILD 20261205-1830.
+
+## v16.10 – Khazad-dûm na telefonu na výšku: plátno 1:1
+- `H` je nově `let` (800 normálně, 1422 = W ve čtvercovém režimu). `syncAR()` ve smyčce: pokud běží Khazad (`EX.on`) a zařízení je dotykové na výšku (`pointer:coarse` + `orientation:portrait`), nastaví se H=W a `cv.height=1920` (plátno 1:1), po opuštění zpět 16:9 (1080). Kamera počítá `VH=H/EXZ` každý snímek, takže vidět je víc mapy vertikálně; dotyky se převádějí přes `H`. Ovládání (joystick, tlačítka) zůstává pod plátnem. Na šířku a na PC beze změny.
+- BUILD 20261205-1850.
