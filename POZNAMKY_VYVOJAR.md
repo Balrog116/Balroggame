@@ -364,3 +364,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v14.3 (20261205-1210)
 - Žebříček (loadBoard, obě mapy): každý hráč nejvýš 1 výhra (ta s nejvyšším skóre); hra bez výhry se ukáže jen jednou a jen když má vyšší skóre než jeho nejlepší výhra. Jméno tedy 2× jen při vyšším skóre bez výhry. Data v DB se nemažou, jen se nezobrazují.
 
+
+## v14.4 (20261205-1220)
+- fireTxt: plamenné jazyky rozmístěné od prvního do posledního znaku (krajní jazyky na okrajích textu), vyrovnanější výška. Čísla za zabití o 1/3 menší (z·0,97), nápis Combo ×11! z·0,9.
+
