@@ -392,3 +392,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v14.9 (20261205-1350)
 - Úvodní obrazovka: vpravo dole „verze BUILD“ (kontrola, že je hra aktualizovaná).
 
+
+## v15 (20261205-1400) – efekty zpět (hra plynulá po úpravě hit-stopu)
+- Zvuky zabití 35–40 ms rozestup, stropy: jiskry 480, umírající/čísla 60 (Morie i Khazad), Khazad částice 1000. Hořící čísla 12 snímků, 4 nové sprity za snímek. Zabití v Morii: víc jisker + stoupající žhavé uhlíky (troll 8, skřet 4). Úsporný režim LQ dál hlídá výkon automaticky.
+
