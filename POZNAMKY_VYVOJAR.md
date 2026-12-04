@@ -510,3 +510,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Od vlny 2 míří ~28 % nově zrozených trpaslíků (`d.dep`) na ložisko (vlastní distanční pole `exDepF`, kruh `EXDRB`). Neopevněné ložisko začnou těžit hned; opevněné rozbíjejí (každý úder = −1 hp, `exDepHit`).
 - Po průlomu zůstanou 3 nejbližší těžit (`d.dm`, ubírají mithril jako u krystalu), ostatní jdou ke krystalu. Až horníky Balrog zabije, ložisko je zase `free` a dá se znovu opevnit.
 - Multiplayer: stav ložisek v snímku `DP`. Kresba `exDrawDep`.
+
+## v16.21 (BUILD 20261205-2430) – důlní vozíky jako výbušniny
+- 4 vozíky `EXCART0` (obrázkové souřadnice). Oheň (kužel plamene) odpálí připravený vozík (`exBlast`): zabije všechny trpaslíky v `EXCR`=200 obr. jednotek (elipsa y×1.4) a Durinovi vezme `EXCBOSS`=.6 (plamen ≈.75/s, bič .3). Dobíjení `EXCT`=3600 snímků (1 min), kruhový ukazatel na vozíku; připravený vozík svítí a po přiblížení hlásí „Vozík – zapal ohněm“. Plamen si vozík vybere jako cíl (automatické mířenní), když je blíž než trpaslík.
+- Multiplayer: snímek `CT` (zbývající dobíjení), událost `xb` (efekt výbuchu).
