@@ -492,3 +492,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.14 (BUILD 20261205-2130)
 - Bič: perioda švihu 25 → 60 snímků (`EXWP`), při whipDurK=2 s tedy 2 pomalejší švihy místo ~5. Rozpočet zásahů `whN` je za celý bič, takže síla se nemění.
+
+## v16.15 (BUILD 20261205-2200)
+- Moria: `drawBalrog` kreslí animované tělo (mesh) + vrstvu biče (`mPose(b)` – chůze, skok, oheň, zásah, švih po 60 snímcích). Původní svítící bič `drawWhip`, záře a oči zůstávají beze změny.
