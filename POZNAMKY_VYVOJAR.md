@@ -332,3 +332,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v13.3 (20261205-1000)
 - Ikonka stránky = Funko Balrog (obrazky/ikona_funko.png → favicon-32/48/192.png, favicon.ico), bílé pozadí odstraněno.
 - Nový vzhled „Khazad-dûm“: obrazky/balrog3.png (899×889, původní velikost obrázku s bičem, bez pozadí), SKINS[5] (oči .464/.489,.388, tlama .465,.427, záře hlavy .495,.27). Odemkne se dohráním Khazad-dûm (porážka Durina): sloupec hraci.dokoncil_khazad (migrace dokoncil_khazad_skin), vrací prihlas i ulozit_skore → acct.dokoncilK. Výběr vzhledu má 3 políčka (Výchozí / Prémiový za Morii / Khazad-dûm), skinPick 'klasik'|'premium'|'khazad'.
+
+## v13.4 (20261205-1040)
+- Khazad: všechny postavy +20 % (EXCS=1.2 v exBF → Balrog, trpaslíci, umírající, stopa, mrtvola, dupnutí, ústa; Durin h×EXCS). Herní dosahy útoků beze změny.
+- Trpaslíci o 20 % rychlejší (×1.2 k rychlosti chůze).
+- Combo se ruší jen zásahem (bič do štítu už combo neruší) a po 5 s bez zabití (EX.cbt, běží jen když jsou ve vlně trpaslíci; v HUD tenký ukazatel zbývajícího času). Morie: comboT (per hráč v savePl/loadPl), 5 s bez zabití → loseCombo, počítá jen když jsou na scéně nepřátelé.
+- Nápřah trpaslíka: exAxeBig – velká červená sekera s oboustranným ostřím, září a blikáním, zvedá se za hlavu a pak navazuje na úder. Kopání (krompáč) beze změny.
