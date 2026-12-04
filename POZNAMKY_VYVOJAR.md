@@ -368,3 +368,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v14.4 (20261205-1220)
 - fireTxt: plamenné jazyky rozmístěné od prvního do posledního znaku (krajní jazyky na okrajích textu), vyrovnanější výška. Čísla za zabití o 1/3 menší (z·0,97), nápis Combo ×11! z·0,9.
 
+
+## v14.5 (20261205-1230)
+- fireTxt: základ plamenů u spodku řádku (by=y−0,08z), ne v půlce výšky. Čísla za zabití z·0,65, Combo ×11! z·0,6.
+
