@@ -476,3 +476,12 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   - zásah: smrštění a otřes
 - Záře očí/úst/halo se přichytává přes `MP.pt(u,v)` na deformované tělo. Skin balrog3 má `amp=.45` (jeho glow vrstvy se při silné deformaci trhaly).
 - Stav animace (`apx,apy,av,aph,alx,adT,asg`) je v EXPF (per hráč). BUILD 20261205-1930.
+
+## v16.12 – bič jako samostatná vrstva + tlakové vlny + úvodní přílet kamery
+- `tools/rozdel_bic.py` rozřízne každý skin (balrog, balrog2, balrog3) na `*_tel.png` (tělo bez biče) a `*_bic.png` (bič), stejné plátno. Trasa biče je ručně zadaná polyline (ve stejném tvaru i v `EXTR1`/`EXTR3` v index.html); jasné/poloprůhledné pixely v pásmu kolem trasy jdou do biče, tmavé tělo zůstává. Hotové vrstvy z Photoshopu stačí uložit pod stejnými jmény (nahradí tyto automatické) – kód se nemění.
+- Vzhledy 3–5 (barevné filtry z balrog.png) používají stejné vrstvy přes `fimg(.., sk.flt)`.
+- Bič se kreslí jemnější sítí 30×30 (`exMeshWhip`), každému bodu je přiřazena poloha na biči `s` (0 = ruka, 1 = konec; vyhlazeno Gaussem, aby se dvě blízká ramena nestrhala). `exSwing(s,P)`: při švihu se konec biče otáčí a roztahuje kolem těla se zpožděním podle `s`, tlumené doznívání, před dalším pulzem se stáhne. V klidu jemně vlní.
+- Každý pulz biče (`exWaves`) vyšle 3 tlakové vlny (zpožděné o 4 snímky, slábnoucí); kreslí se aditivně (oranžová záře + světlý střed). Starý oblouk `exLash` odstraněn.
+- Úvod Khazad-dûmu: `EX.zi=EXZI(150)` – 0,5 s celá mapa přes obrazovku, pak ~2 s plynulý zoom (geometricky, ease) na Balroga (`exCam`, větev `intro`); na úvod vlny to stihne, než přijdou trpaslíci.
+- Úsporný režim (`LQ`) kreslí sprite jednoduše (bez animací) – v headless testech je LQ zapnuté, v testech nutno `LQ=false`.
+- BUILD 20261205-2000.
