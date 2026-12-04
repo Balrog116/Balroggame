@@ -577,3 +577,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.43 (BUILD 20261205-2940)
 - Dopad po teleportu z věže: Balrog místo prostého objevení `spadne` shora (`EX.fall`, `TWFALL`=26 sn., posun sprite o až 1400*exK nad zem, stín zůstává; během pádu nezranitelný a bez ovládání) a při dopadu (`exLand`) vznikne tlaková vlna s 2× větším dosahem než dopad po skoku (`exStompArea`×2 v obou osách). Zabije všechny trpaslíky v elipse včetně štítonošů (štít se strhne a umřou); vizuální prstenec přes `EX.sl` s poměrem os `q`; otřes, částice, text „DOPAD ×N“ od 3 zabitých; net událost 'xs'. Test: 4 z 6 trpaslíků uvnitř 2× elipsy zabito, 2 venku přežili.
+
+## v16.44 (BUILD 20261205-2950)
+- Odstup trpaslíků zvětšen: `EXSEP` 195→255, `EXSEPF` 6→8 (test 60 trpaslíků: medián vzdálenosti nejbližšího souseda 186→242 jedn. při perspektivní korekci).
+- Pobyt na věži už není časově omezen (žádný automatický návrat, zmizel text „zbývá N s“); návrat jen klávesou T nebo výběrem ložiska. `TWMAX` už se jen nastavuje a nepoužívá.
