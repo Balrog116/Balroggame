@@ -378,3 +378,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Hořící čísla: fireSprite – 12 předkreslených snímků animace na text+velikost (FSC, max 600), kreslí se jedním drawImage. fireTxtX(ctx,…) kreslí do libovolného kontextu.
 - Plameny jen nad číslicemi (ne nad „+“ ani nad slovem Combo), základ 6 px pod řádkem a každý jazyk v trochu jiné výšce (nepravidelný spodek).
 - Pozn.: headless prohlížeč (bez GPU) nedává spolehlivá čísla FPS – ověřit na skutečném zařízení.
+
+## v14.7 (20261205-1320) – sekání při hromadném zabití
+- Zvuky: stejný sfx nejvýš 1× za 25 ms (zabití skřeta/trolla 55 ms, combo 120–150 ms, zásah 60 ms) – dřív desítky současných zvuků.
+- Stropy: Morie dying ≤40, pops ≤40, částice burst ≤320; Khazad EX.dy ≤40, EX.pp ≤40, EX.pt ≤700.
+- Hořící čísla: velikost kvantovaná po 3 px, 8 snímků animace, nově předkreslit nejvýš 2 sprity za snímek (FSB), jinak dočasně obyčejný text.
+- Měření (60 zabití v jednom snímku, headless): zabití+vykreslení první snímek ~25 ms → ~10 ms, další ~5–7 ms → ~1–2 ms.
