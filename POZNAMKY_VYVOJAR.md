@@ -533,3 +533,4 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.29 (BUILD 20261205-2700) – štítonoši
 - Štít už není nepropustný zepředu: štítonoš má „život navíc“. První švih biče nebo první oheň (≥15 snímků v plameni) mu štít sundá (omráčení 28) a on přežije; další zásah ho zabije. Kdo stojí v plameni celou dobu (≥85 % KFD), zemře i se štítem. Skok (stomp) a výbuch vozíku štítonoše zabíjí hned. `d.sh`, `d.sbk` (štít sundán při ohni `EX.fid`), `d.fx` (expozice), nové pole hráče `fid`.
+- v16.30 (BUILD 20261205-2710): skok (stomp) štítonoši jen sundá štít (život navíc), druhý dopad zabije.
