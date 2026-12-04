@@ -581,3 +581,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.44 (BUILD 20261205-2950)
 - Odstup trpaslíků zvětšen: `EXSEP` 195→255, `EXSEPF` 6→8 (test 60 trpaslíků: medián vzdálenosti nejbližšího souseda 186→242 jedn. při perspektivní korekci).
 - Pobyt na věži už není časově omezen (žádný automatický návrat, zmizel text „zbývá N s“); návrat jen klávesou T nebo výběrem ložiska. `TWMAX` už se jen nastavuje a nepoužívá.
+
+## v16.45 (BUILD 20261205-2960)
+- Čísla „+N“ nad zabitým trpaslíkem zvětšena (písmo 24–29 → 32–38 podle násobiče combo, `exKill`).
