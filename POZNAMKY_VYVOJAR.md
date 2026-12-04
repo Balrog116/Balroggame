@@ -485,3 +485,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Úvod Khazad-dûmu: `EX.zi=EXZI(150)` – 0,5 s celá mapa přes obrazovku, pak ~2 s plynulý zoom (geometricky, ease) na Balroga (`exCam`, větev `intro`); na úvod vlny to stihne, než přijdou trpaslíci.
 - Úsporný režim (`LQ`) kreslí sprite jednoduše (bez animací) – v headless testech je LQ zapnuté, v testech nutno `LQ=false`.
 - BUILD 20261205-2000.
+
+## v16.13 (BUILD 20261205-2100)
+- Úvod Khazad-dûm: výchozí zoom pokrývá celý svět (EXX0..EXX1 × EXH, tj. i „uši“ a spodek), ≈0.21; držení 40 snímků, celý úvod 170 snímků.
+- Bič: `exSwing` přepsán – vlna běží po biči od ruky (s=0) ke špičce, doznívání ocasu, lusknutí u špičky (crack), krátký zpětný ráz; konec biče tlumen proti trhání.
