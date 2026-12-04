@@ -338,3 +338,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Trpaslíci o 20 % rychlejší (×1.2 k rychlosti chůze).
 - Combo se ruší jen zásahem (bič do štítu už combo neruší) a po 5 s bez zabití (EX.cbt, běží jen když jsou ve vlně trpaslíci; v HUD tenký ukazatel zbývajícího času). Morie: comboT (per hráč v savePl/loadPl), 5 s bez zabití → loseCombo, počítá jen když jsou na scéně nepřátelé.
 - Nápřah trpaslíka: exAxeBig – velká červená sekera s oboustranným ostřím, září a blikáním, zvedá se za hlavu a pak navazuje na úder. Kopání (krompáč) beze změny.
+
+## v13.5 (20261205-1050)
+- Khazad: po zvládnutí fáze vln (1–5, 6–8, 9–10) exMitHeal() obnoví 30 % chybějícího mithrilu (hláška + text v pauze, zvuk level). Po 9–10 se obnoví těsně před Durinem.
+
