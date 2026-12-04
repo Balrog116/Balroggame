@@ -303,3 +303,14 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Khazad: exSubmit() při prohře, výhře i odchodu (jen jednou za hru), na konci se ukáže skóre a připsané tokeny.
 - Khazad skok: kratší (×1.9 místo ×2.8) a při dopadu dupnutí zabije trpaslíky ve stínové elipse pod Balrogem (i štítonoše), prach/jiskry.
 - Telefon na výšku: hra nahoře, joystick a tlačítka (zdola oheň, bič, skok, zmenšení) pod herní plochou, větší; hláška „otoč telefon“ se během hry skryje. Na šířku beze změny.
+
+## v13 (20261205-0800) – multiplayer v Khazad-dûm
+- **Výběr mapy v lobby:** místní i online lobby má tlačítko „Mapa: Moria / Khazad-dûm“ (klik nebo M). Host posílá mapu hostům v `lobby` zprávě (map:'m'|'k'). locStart/hostStart při 'k' spustí exOpen() místo startGame.
+- **Více Balrogů:** EX.P = pole hráčů, pole hráče jsou v EXPF. Aktivní hráč je načtený přímo v EX (EX.cur); `exAs(i,fn)` přepne EX pole + asP (účet, vylepšení, barva/skin). exStep: pro každého hráče exPStep (vstup, schopnosti, pohyb, oheň, bič), sdílené: vlny, trpaslíci, boss, mithril, kamera.
+- Trpaslíci i Durin cílí na nejbližšího živého Balroga (exTgt), exFlow BFS z pozic všech hráčů.
+- Padlý hráč (EX.out) se vrátí po vlně se 3 ♥ (exRevive); hra končí, když padnou všichni (exChkOut) nebo dojde mithril.
+- Vstupy: exInputP(i) – sám = exInput; lokálně k1 (WASD, mezerník, levý Shift, E, Q) / k2 (šipky, Enter, pravý Shift, tečka, čárka) / ovladač (LOC.pin); online host: NET.rin (pohyb+oheň) + NET.rk latch pro skok/bič/zmenšení (zpráva {t:'xk',k:'d'|'e'|'q'}).
+- **Kamera:** sám/online = vlastní Balrog (EX.view); lokálně více hráčů = exCam oddaluje (EXZ proměnné, min .24) aby byli vidět všichni.
+- **Online:** host posílá snapshot {t:'x'} (hráči, trpaslíci s id, boss, slam kruhy, vlny, mithril, události 'xk' zabití, 'xs' dupnutí, 's' zvuky, 'go' start). Host = autorita; host-hráč (EX.gst) predikuje vlastní pohyb lokálně a jemně se srovnává, ostatní interpoluje. Oheň hostů se kreslí lokálně podle fl/fa/frv.
+- Žebříček: každý hráč zapisuje své skóre do žebříčku Khazad-dûm (online každý ze svého zařízení, lokálně přihlášení hráči) – stejně jako Morie.
+- Testy: lokálně 2 hráči (s2/s3), online přes falešný WebSocket na BroadcastChannel (/tmp/g/fakews.js, s4–s6), Morie ve všech režimech beze změny.
