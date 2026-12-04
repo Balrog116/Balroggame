@@ -352,3 +352,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Po porážce Gandalfa: video „vyhra“ → žebříček → obrazovka Vítězství; Mezerník/Enter/ťuknutí = POKRAČOVAT (contEndless), Menu = konec. Online pokračování spouští hostitel (událost 'cont' hostům).
 - Nekonečný boj = wave ENDW=12 (endCfg): skřeti o 20 % častěji než ve vlně 10 (interval/1.2), trollové i skuruti 2× častěji než ve vlně 10 (troll šance ×2/1.2, skurut interval 4500→2250 ms), vše se každou minutu zrychlí o 15 % (endF). Bez cíle zabití, končí smrtí. HUD: „Nekonečný boj · m:ss“, banner „Nekonečný boj“.
 - Skóre: při vítězství se uloží řádek (ulozit_skore vrací id → acct.lastSid). Po smrti v nekonečném boji se volá navysit_skore(id) – navýší stejný řádek a tokeny připíše jen za přírůstek. V žebříčku Morie vlna ≥12 = „∞“.
+
+## v14.1 (20261205-1140)
+- Testovací účet: nick TEST (bez ohledu na velikost písmen) – Morie v sólu začne rovnou nekonečným bojem (Gandalf poražen, wave ENDW). Skóre se ukládá normálně jako nový řádek.
+

@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-1130';let updPending='';
+const BUILD='20261205-1140';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!((!EX.on&&!mapOpen&&['title','over','win'].includes(state))||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -255,7 +255,10 @@ const ENDW=12;let ENDL=false,endT=0;
 const endF=()=>1+endT/60000*.15;
 function endCfg(){const b=wcfg(10),f=endF();return{sides:['L','R','T','B'],interval:b.interval/1.2/f,count:b.count,troll:Math.min(.6,b.troll*2/1.2),thp:b.thp,target:Infinity,spd:b.spd}}
 function contEndless(){if(state!=='win'||(NET.on&&!NET.host))return;ENDL=true;endT=0;boardOpen=false;boardPending=false;eachAll(()=>{subd=false;tokMsg=''});g=null;if(NET.host&&NET.joined){NET.ended=false;NET.ev.push(['cont'])}startWave(ENDW,false)}
-function startGame(co){ENDL=false;endT=0;initRun(co);if(NET.host&&NET.joined)netAfterInit();playVideo('uvod_morie',()=>startWave(1),true)}
+function startGame(co){ENDL=false;endT=0;initRun(co);if(NET.host&&NET.joined)netAfterInit();
+// testovací účet TEST: Morie začne rovnou nekonečným bojem (Gandalf už poražen)
+if(!coop&&!NET.on&&acct&&String(acct.nick||'').toLowerCase()==='test'){ENDL=true;endT=0;g=null;startWave(ENDW,false);return}
+playVideo('uvod_morie',()=>startWave(1),true)}
 function initRun(co){ac();teamCD=0;tfT=0;TF=[0,0,0,0];if(co===true||co===false)coop=co;if(coop&&!NET.on&&!PL[1].acct)coop=false;pops=[];newSkin=false;
 eachAll(()=>{tokMsg='';out=false;subd=false;deadT=0;gone=false;kS=kT=kK=0;score=0;shownScore=0;combo=0;dashCD=0;dashV=[0,0];bvx=bvy=0;hurtFlash=0;comboPulse=0;flame=null;if(curP)balrog=null;applyUpg();lives=3+UP.zivot;if(acct&&acct.pin&&UP.zivot>0){const a=acct;if(a.vylepseni)delete a.vylepseni.zivot;if(curP===0)saveAcct();rpc('zacit_hru',{p_nick:a.nick,p_pin:a.pin}).then(r=>{if(r&&r.ok){a.vylepseni=r.vylepseni||{};if(a===acct)saveAcct()}}).catch(()=>{})}})}
 let launched=false;
