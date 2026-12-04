@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2250';let updPending='';
+const BUILD='20261205-2300';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -863,17 +863,17 @@ else if(d==='k2'){o.dx=(k.ArrowRight?1:0)-(k.ArrowLeft?1:0);o.dy=(k.ArrowDown?1:
 else{const q=LOC.pin[i];if(q){o.dx=q.x;o.dy=q.y;o.fire=!!q.f;o.dash=!!q.dash;o.whip=!!q.sq;o.shr=!!q.tri}}
 const l=Math.hypot(o.dx,o.dy);if(l>1){o.dx/=l;o.dy/=l}return o}
 // kamera: jeden hráč / online = vlastní Balrog; lokálně více hráčů = oddálí se, aby byli vidět všichni
-const EXZI=170;
+const EXZI=180;
 function exCam(dt,snap){const f=snap?1:1-Math.pow(.88,dt),loc=EX.np>1&&!NET.on,intro=EX.zi>0&&!ED.on&&!snap;let z=EXZ0,tx,ty;
 /* úvod hry: chvíli celá mapa přes obrazovku, pak ~2 s plynulý přílet k Balrogovi (geometrická interpolace zoomu) */
-if(intro){EX.zi-=dt;const el=EXZI-EX.zi,q=Math.max(0,Math.min(1,(el-40)/(EXZI-40))),e=q*q*(3-2*q),zF=Math.min(W/(EXX1-EXX0),H/EXH)*.96,zN=EXZ0;let px=0,py=0,n=0;for(let i=0;i<EX.np;i++){const p=exPl(i);if(p){px+=p.x;py+=p.y;n++}}if(!n){px=EX.x;py=EX.y;n=1}px/=n;py/=n;z=zF*Math.pow(zN/zF,e);EXZ=EX.z=z;VW=W/z;VH=H/z;const cxN=px,cyN=py-H/zN*.12;EX.cx=((EXX0+EXX1)/2)*(1-e)+cxN*e-VW/2;EX.cy=(EXH/2)*(1-e)+cyN*e-VH/2}
+if(intro){EX.zi-=dt;const el=EXZI-EX.zi,q=Math.max(0,Math.min(1,(el-60)/(EXZI-60))),e=q*q*(3-2*q),IW=3840*EXW/1672,IH=2160*EXH0/941,zF=Math.min(W/IW,H/IH),zN=EXZ0;let px=0,py=0,n=0;for(let i=0;i<EX.np;i++){const p=exPl(i);if(p){px+=p.x;py+=p.y;n++}}if(!n){px=EX.x;py=EX.y;n=1}px/=n;py/=n;z=zF*Math.pow(zN/zF,e);EXZ=EX.z=z;VW=W/z;VH=H/z;const cxN=px,cyN=py-H/zN*.12;EX.cx=((IW/2-1084*EXW/1672))*(1-e)+cxN*e-VW/2;EX.cy=((IH/2-609*EXH0/941))*(1-e)+cyN*e-VH/2}
 else if(!loc){const p=exPl(EX.view|0)||EX;tx=p.x;ty=p.y;z=EXZ0;EX.z+=(z-EX.z)*f;EXZ=EX.z;VW=W/EXZ;VH=H/EXZ;tx-=VW/2;ty-=VH*.62}
 else{let A=[];for(let i=0;i<EX.np;i++){const p=exPl(i);if(!p.out)A.push(p)}if(!A.length)for(let i=0;i<EX.np;i++)A.push(exPl(i));
 let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;A.forEach(p=>{const k=exK(p.y);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y-430*k);y1=Math.max(y1,p.y+40)});
 z=Math.max(.24,Math.min(EXZ0,W/(x1-x0+1000),H/(y1-y0+520)));EX.z+=(z-EX.z)*(snap?1:Math.min(1,f*1.4));EXZ=EX.z;VW=W/EXZ;VH=H/EXZ;tx=(x0+x1)/2-VW/2;ty=(y0+y1)/2-VH/2}
 if(!intro){EX.cx+=(tx-EX.cx)*f;EX.cy+=(ty-EX.cy)*f}
-if(VW>=EXX1-EXX0+2*EXOV)EX.cx=(EXX0+EXX1-VW)/2;else EX.cx=Math.max(EXX0-EXOV,Math.min(EXX1-VW+EXOV,EX.cx));
-if(VH>=EXH+1.25*EXOV)EX.cy=(EXH-VH)/2;else EX.cy=Math.max(-EXOV*.5,Math.min(EXH-VH+EXOV*.75,EX.cy))}
+if(!intro){if(VW>=EXX1-EXX0+2*EXOV)EX.cx=(EXX0+EXX1-VW)/2;else EX.cx=Math.max(EXX0-EXOV,Math.min(EXX1-VW+EXOV,EX.cx));
+if(VH>=EXH+1.25*EXOV)EX.cy=(EXH-VH)/2;else EX.cy=Math.max(-EXOV*.5,Math.min(EXH-VH+EXOV*.75,EX.cy))}}
 function exTeamHud(LM){for(let i=0;i<EX.np;i++){const p=exPl(i),y=LM?34+i*32:132+i*26,m=Math.min(11,1+Math.floor((p.cb|0)/5));txt(exName(i)+'   '+(p.out?(p.gone?'mimo hru':'padl  '+(p.deadT/60).toFixed(1)+' s'):'♥'.repeat(Math.max(0,Math.min(5,p.hp))))+'   '+(p.pts|0)+(m>1?'   ×'+m:''),16,y,LM?22:18,pcol(i),'left',1)}}
 const EXSTN=['walk','mine','alert','wind','strike'],MPB={x:W/2-260,y:672,w:520,h:46},mapNm=m=>m==='k'?'Khazad-dûm':'Moria';
 const TIPSK=['Khazad-dûm: trpaslíci jdou vždy po nejbližším Balrogovi – rozdělte se po mapě.','Kdo padne, vrátí se po skončení vlny se 3 životy.','Hra končí, když padnou všichni nebo trpaslíci vytěží mithril.','Každý hráč má svou kameru, svoje combo i svoje skóre.','Skóre každého hráče se zapíše do žebříčku Khazad-dûm.'];

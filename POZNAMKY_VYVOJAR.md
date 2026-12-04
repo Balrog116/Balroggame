@@ -500,3 +500,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Moria: animace těla vrácena zpět (statický sprite). Při švihu (`whipT>0`) se kreslí tělo bez biče + animovaná vrstva biče; původní svítící bič má 70 % krytí (`fade*.7`).
 - v16.17 (BUILD 20261205-2240): Moria – svítící bič 40 % krytí.
 - v16.18 (BUILD 20261205-2250): Moria – svítící bič se kreslí za Balrogem.
+
+## v16.19 (BUILD 20261205-2300)
+- Úvod Khazad-dûm: začíná na CELÉM obrázku khazad3.jpg (3840×2160 = svět −2982…7583 × −1675…4266, zoom ≈0.135), 1 s (60 snímků) beze změny, pak 2 s plynulý zoom na postavu. Kamera se při úvodu neomezuje na hranice mřížky.
