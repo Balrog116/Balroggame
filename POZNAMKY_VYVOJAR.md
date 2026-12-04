@@ -328,3 +328,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Khazad: fáze EXPH = {1:[1,5], 6:[6,8], 9:[9,10]}, pak vlna 11 = Durin. Počet trpaslíků = součet vln (150 / 210 / 190), přísun po 1–2 z náhodných otvorů; strop živých a interval: 45/40–70, 50/32–56, 55/26–46 snímků. Typ trpaslíka (štít, 4 HP od „vlny“ 8) podle postupu uvnitř fáze (exEW). Po fázi 9–10 rovnou Durin. Platí pro sólo i multiplayer (sdílená logika).
 - Oprava: fronta „druhého trpaslíka v řadě“ (EX.pq) mohla zůstat viset po vyčerpání EX.left → vlna nikdy neskončila. Teď se záznam vždy odebere.
 - Moria: MSPAWN=1.2 – interval spawnu /1.2 (o 20 % častěji), šance na trolla /1.2 (trollů za čas stejně), rychlost pohybu beze změny. Boss vlna (BC) beze změny.
+
+## v13.3 (20261205-1000)
+- Ikonka stránky = Funko Balrog (obrazky/ikona_funko.png → favicon-32/48/192.png, favicon.ico), bílé pozadí odstraněno.
+- Nový vzhled „Khazad-dûm“: obrazky/balrog3.png (899×889, původní velikost obrázku s bičem, bez pozadí), SKINS[5] (oči .464/.489,.388, tlama .465,.427, záře hlavy .495,.27). Odemkne se dohráním Khazad-dûm (porážka Durina): sloupec hraci.dokoncil_khazad (migrace dokoncil_khazad_skin), vrací prihlas i ulozit_skore → acct.dokoncilK. Výběr vzhledu má 3 políčka (Výchozí / Prémiový za Morii / Khazad-dûm), skinPick 'klasik'|'premium'|'khazad'.
