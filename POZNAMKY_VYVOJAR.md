@@ -544,3 +544,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v16.35 (BUILD 20261205-2760)
 - Editor: odstraněn můj druhý (duplicitní) krystal, zůstává jen původní herní. Bílý bod + L# značí kotvu. Chycení ložiska táhnutím funguje i kliknutím na tělo krystalu (hledá se k patce i k bodu 130*exK nad ní), poloměr 90 px.
+
+## v16.36 (BUILD 20261205-2800)
+- Nový trpaslík se střelnou zbraní (obrazky/crossbow.png, `d.xb`): jeden život (jako obyčejný), spawn ~80 % šance štítonoše (od EW>=3, jen když to není štítonoš). V dosahu aggro (ar*1.15, ne těsně u hráče) se zastaví, 0,5 s (`XBC=30`) nabíjí (červená záře + !, stav 'xchg'), vystřelí červený šíp (`EX.ar`, rychlost `XBV=12`, zásah do hráče = exHurt, životnost 80 snímků), cooldown `XBCD=150`. Omráčení nabíjení ruší.
+- Síť: snapshot D má navíc [xc,xb], nový klíč AR (šípy). Klient šípy jen kreslí.
