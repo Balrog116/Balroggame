@@ -536,3 +536,4 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - v16.30 (BUILD 20261205-2710): skok (stomp) štítonoši jen sundá štít (život navíc), druhý dopad zabije.
 - v16.31 (BUILD 20261205-2720): štítonoš zemře v plameni po 66 % doby ohně (dříve 85 %).
 - v16.32 (BUILD 20261205-2730): rychlejší příliv trpaslíků – interval ×`EXSPF`=.55, strop živých ×`EXSPC`=1.6, spawn střídá všechny otvory (`exPickH`, zamíchané pořadí), víc zpožděných trpaslíků z dalších otvorů naráz.
+- v16.33 (BUILD 20261205-2740): odstup trpaslíků EXSEP 150→195, síla 5→6, buňka hashe 150. Při ≥7 aggro trpaslících (`EX.nag`) zahajuje útok jen každý třetí (rotuje podle id a času) – méně animací a plynulejší hra.

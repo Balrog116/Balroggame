@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2730';let updPending='';
+const BUILD='20261205-2740';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
@@ -869,7 +869,7 @@ function exPickH(){const n=EXS.length;if(!EX.sord||EX.sord.length!==n||EX.si>=n)
 function exSpawn(i){const s=EXS[i],sc=EXW/IMW;const J=EXPH[EX.wave]?.25:1;const EW=exEW();let x=s[0]*sc+rnd(-30,30)*J,y=s[1]*sc+rnd(-10,10)*J;if(!exWalk(x,y)){const n=exNearest(x,y);if(n){x=n[0];y=n[1]}}EX.dw.push({id:++EX.did,sh:EW>=3&&Math.random()<Math.min(.4,.1+.04*EW),sd:0,stn:0,x,y,hp:EW>=8?4:3,f:1,ph:rnd(0,6),a:0,hit:0,dead:false,ag:false,mn:false,dep:exPickDep(),dm:false,bat:false})}
 function exSum(n){for(let i=0;i<n;i++)exSpawn(Math.floor(Math.random()*EXS.length));EX.msg={s:'Durin volá posily!',t:130}}
 function exBoss(){let bi=0,bd=-1;EXS.forEach((q,i)=>{const d=Math.hypot(q[0]*EXW/IMW-EX.x,q[1]*EXW/IMW-EX.y);if(d>bd){bd=d;bi=i}});const q=EXS[bi],n=exNearest(q[0]*EXW/IMW,q[1]*EXW/IMW)||[EX.x,EX.y];EX.bs={x:n[0],y:n[1],hp:8,mx:8,st:'chase',t:0,face:1,hit:0,sh:0,shc:200,stun:0,cA:80,cS:260,cC:330,dm:0,rage:0,s1:0,s2:0,fl:0,wid:0,hd:0,lx:0,ly:0}}
-const EXSEP=150,EXSEPF=5;// min. odstup trpaslíků (svět. jednotky při k=1) a síla odpuzování
+const EXSEP=195,EXSEPF=6;// min. odstup trpaslíků (svět. jednotky při k=1) a síla odpuzování
 const EXPH={1:[1,5],6:[6,8],9:[9,10]},EXPN=w=>{const q=EXPH[w];let n=0;if(q)for(let i=q[0];i<=q[1];i++)n+=10*i;return n},EXW5=150;
 const exWN=w=>EXPH[w]?'Vlny '+EXPH[w][0]+'–'+EXPH[w][1]:'Vlna '+w;
 function exEW(){const q=EXPH[EX.wave];if(!q)return EX.wave;let k=EXPN(EX.wave)-EX.left;for(let i=q[0];i<=q[1];i++){k-=10*i;if(k<0)return i}return q[1]}
@@ -1037,7 +1037,7 @@ if(EX.left<=0&&alive===0){if(EX.wave>=10)exWave(11);else{EX.wst='break';EX.wt=23
 if(EX.msg&&(EX.msg.t-=dt)<=0)EX.msg=null;
 if(EX.bs&&EX.bs.hp>0)exAs(exTgt(EX.bs.x,EX.bs.y),()=>exBossStep(dt));
 EX.flowT-=dt;if(EX.flowT<=0){EX.flowT=10;exFlow()}
-const D=EX.flow,hr=70*k*exSc()+25,v0=(1.6+.03*EX.wave);
+EX.nag=0;for(const d of EX.dw)if(!d.dead&&d.ag)EX.nag++;const D=EX.flow,hr=70*k*exSc()+25,v0=(1.6+.03*EX.wave);
 EX.dw.forEach(d=>{if(d.dead)return;exAs(exTgt(d.x,d.y),()=>{const k=exK(EX.y);if(d.hit>0)d.hit-=dt;if(!exWalk(d.x,d.y)){const n=exNearest(d.x,d.y);if(n){d.x=n[0];d.y=n[1]}}
 const kk=exK(d.y),dd=Math.hypot(EX.x-d.x,(EX.y-d.y)*1.4),ar=760*kk,v=(v0+2.8*kk)*dt*(EX.wave<=5?.5:1)*1.44,R=260*kk+25+80*k*exSc();
 if(d.al>0)d.al-=dt;if(d.sk>0)d.sk-=dt;if(d.cd>0)d.cd-=dt;if(d.stn>0){d.stn-=dt;d.mn=false;d.st='walk';return}
@@ -1045,14 +1045,14 @@ if(!d.ag&&dd<ar){d.ag=true;d.al=24}else if(d.ag&&dd>ar*1.6)d.ag=false;
 const face=()=>{d.f=EX.x>d.x?1:-1};
 if(d.at>0){d.mn=false;if(d.bat){const T=EX.dep&&EX.dep[d.dep];if(T){d.f=T.x>d.x?1:-1;d.ga=d.aa=Math.atan2(T.y-d.y,T.x-d.x)}}else{face();if(d.at>20){d.ga=Math.atan2(EX.y-d.y,EX.x-d.x);d.aa=Math.atan2((EX.y-270*k*exSc())-(d.y-170*kk),EX.x-d.x)}}d.at-=dt;if(d.at<=0){d.at=0;d.sk=10;d.cd=70;if(d.bat){d.bat=false;exDepHit(d)}else{const q=Math.hypot(EX.x-d.x,(EX.y-d.y)*1.4);let da=Math.atan2(EX.y-d.y,EX.x-d.x)-(d.ga||0);da=Math.atan2(Math.sin(da),Math.cos(da));if(q<R&&EX.dT<=0&&(q<R*.35||Math.abs(da)<1.1))exHurt()}}}
 else if(d.al>0){d.mn=false;face()}
-else if(d.ag&&dd<R*.95){d.mn=false;face();if(!(d.cd>0))d.at=60}
+else if(d.ag&&dd<R*.95){d.mn=false;face();if(!(d.cd>0)&&(EX.nag<7||(d.id+Math.floor(EX.t/70))%3===0))d.at=60}
 else if(d.ag&&D){d.mn=false;exDes(d,D,v)}
 else if((d.dep>=0||exDepNotice(d))&&exDepTick(d,v,dt)){}
 else{d.mn=exDes(d,EXFM,v)===0;if(d.mn){EX.mit-=EXC.rate*dt;d.f=EXC.x*EXW/IMW>d.x?1:-1;const p0=(d.mt||0)%30/30;d.mt=(d.mt||0)+dt;if(p0<.85&&(d.mt%30)/30>=.85)for(let i=0;i<5;i++)EX.pt.push({x:d.x+d.f*38*kk,y:d.y-32*kk,vx:rnd(-2,2)+d.f,vy:rnd(-4,-1),l:rnd(14,24),m:24,s:rnd(3,7),c:'120,200,255'})}}
 d.st=d.sk>0?'strike':d.at>0?'wind':d.al>0?'alert':d.mn?'mine':'walk'})});
 EX.dw.forEach(d=>{if(!d.mn||d.dead)return;EX.dw.forEach(e=>{if(e===d||e.dead||!e.mn)return;const dx=d.x-e.x,dy=d.y-e.y,L=Math.hypot(dx,dy),mn=110*exK(d.y);if(L<mn){const u=L||1,px=d.x+(L?dx/u:1)*2.4*dt,py=d.y+(L?dy/u:0)*2.4*dt;if(exWalk(px,py)){d.x=px;d.y=py}}})});
 /* odpuzovani trpaslíků: aby tvořili mračno a nesplývali (min. odstup ~EXSEP*perspektiva, svislá osa stlačená); prostorová mřížka, tlačí se oba */
-{const A=EX.dw,N=A.length;if(N>1){const CS=110,HS=new Map();for(let i=0;i<N;i++){const d=A[i];if(d.dead)continue;const key=Math.floor(d.x/CS)*4096+Math.floor(d.y/CS);let l=HS.get(key);if(!l)HS.set(key,l=[]);l.push(i)}
+{const A=EX.dw,N=A.length;if(N>1){const CS=150,HS=new Map();for(let i=0;i<N;i++){const d=A[i];if(d.dead)continue;const key=Math.floor(d.x/CS)*4096+Math.floor(d.y/CS);let l=HS.get(key);if(!l)HS.set(key,l=[]);l.push(i)}
 const pu=new Float32Array(N*2);for(let i=0;i<N;i++){const d=A[i];if(d.dead)continue;const cx=Math.floor(d.x/CS),cy=Math.floor(d.y/CS),r0=EXSEP*exK(d.y);for(let gx=cx-1;gx<=cx+1;gx++)for(let gy=cy-1;gy<=cy+1;gy++){const l=HS.get(gx*4096+gy);if(!l)continue;for(const j of l){if(j<=i)continue;const e=A[j],r=(r0+EXSEP*exK(e.y))/2;let dx=d.x-e.x,dy=(d.y-e.y)*1.6;if(Math.abs(dx)>r||Math.abs(dy)>r)continue;let L=Math.hypot(dx,dy);if(L>=r)continue;if(L<.5){dx=Math.random()-.5;dy=Math.random()-.5;L=Math.hypot(dx,dy)||1}const f=(r-L)/r*EXSEPF*dt,ux=dx/L*f,uy=dy/L*f/1.6;pu[i*2]+=ux;pu[i*2+1]+=uy;pu[j*2]-=ux;pu[j*2+1]-=uy}}}
 for(let i=0;i<N;i++){const d=A[i];if(d.dead)continue;let px=pu[i*2],py=pu[i*2+1];const m=Math.hypot(px,py),mx=9*dt;if(m>mx){px*=mx/m;py*=mx/m}if(!m)continue;if(exWalk(d.x+px,d.y+py)){d.x+=px;d.y+=py}else if(exWalk(d.x+px,d.y))d.x+=px;else if(exWalk(d.x,d.y+py))d.y+=py}}}
 exDepStep(dt);exCartStep(dt);if(EX.mit<=0&&!EX.dead){EX.mit=0;EX.dead=true;EX.why='mit';exSubmitAll(false)}
