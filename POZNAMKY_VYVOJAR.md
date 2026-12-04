@@ -323,3 +323,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - **Dupnutí:** větší oblast (exStompArea) a zabíjí už v druhé polovině skoku (dopadová fáze dT<9) i při dopadu → skok na trpaslíka ho rozdupe.
 - **Animace z Morie:** umírající trpaslík odletí, otočí se a zmizí se zábleskem (EX.dy), vyskakující body +N / Combo ×N / Combo ztraceno / Padl / Oživen (EX.pp), výbuch boom + jiskry + otřes při zásahu (exHurtFx), záblesk Balroga při zásahu (hfl), záře hlavy/očí/tlamy podle skinu (tlama ukazuje nabití ohně), stopa při skoku (EX.gh), zvuk sfx.eat při zabití, pulz komba v HUD. Online přes události xk/xp/xh/xs.
 - **Ikona okna:** favicon-32/48/192.png + favicon.ico (Balrog z obrázku od uživatele, odstraněné bílé pozadí), v index.html i pribeh.html. Ikona na plochu (ikona-192/512) beze změny.
+
+## v13.2 (20261205-0930)
+- Khazad: fáze EXPH = {1:[1,5], 6:[6,8], 9:[9,10]}, pak vlna 11 = Durin. Počet trpaslíků = součet vln (150 / 210 / 190), přísun po 1–2 z náhodných otvorů; strop živých a interval: 45/40–70, 50/32–56, 55/26–46 snímků. Typ trpaslíka (štít, 4 HP od „vlny“ 8) podle postupu uvnitř fáze (exEW). Po fázi 9–10 rovnou Durin. Platí pro sólo i multiplayer (sdílená logika).
+- Oprava: fronta „druhého trpaslíka v řadě“ (EX.pq) mohla zůstat viset po vyčerpání EX.left → vlna nikdy neskončila. Teď se záznam vždy odebere.
+- Moria: MSPAWN=1.2 – interval spawnu /1.2 (o 20 % častěji), šance na trolla /1.2 (trollů za čas stejně), rychlost pohybu beze změny. Boss vlna (BC) beze změny.

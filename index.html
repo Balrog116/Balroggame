@@ -106,7 +106,7 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-0900';let updPending='';
+const BUILD='20261205-0930';let updPending='';
 async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([\w-]+)'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!((!EX.on&&!mapOpen&&['title','over','win'].includes(state))||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
@@ -151,7 +151,8 @@ function di(im,...a){if(im&&im.naturalWidth)ctx.drawImage(im,...a)}
 const touch=matchMedia('(pointer:coarse)').matches;
 // ---- data ----
 const SIDES=w=>w<=2?['L','R']:['L','R','T','B'];
-const wcfg=w=>({sides:SIDES(w),interval:Math.round(Math.max(450,720-w*30)*Math.min(1,.7+(w-1)*.1)/Math.max(1,1.5-(w-1)*.125)),count:1+Math.floor((w-1)/5),troll:w<2?0:Math.min(.1,.03+(w-2)*.012),thp:1,target:w*10,spd:1+w*.05});
+const MSPAWN=1.2;// Moria: skřeti se spawnují 1,2× častěji; šance na trolla /1,2, aby trollů za minutu přicházelo stejně
+const wcfg=w=>({sides:SIDES(w),interval:Math.round(Math.max(450,720-w*30)*Math.min(1,.7+(w-1)*.1)/Math.max(1,1.5-(w-1)*.125)/MSPAWN),count:1+Math.floor((w-1)/5),troll:w<2?0:Math.min(.1,.03+(w-2)*.012)/MSPAWN,thp:1,target:w*10,spd:1+w*.05});
 const BC={sides:['L','T','R','B'],interval:1500,count:1,troll:.1,thp:2,spd:1.2},BOSSW=11;
 const HINT={1:'Skřeti jdou zleva i zprava. Jsou neškodní, zabij jich 10.',2:'Pozor na trolly! Zvládne je jen oheň (mezerník).',3:'Teď přicházejí ze všech stran.',5:'Skuruti střílejí šípy zpoza okraje. Dotkni se jich!'};
 synth.fire=()=>{noise(.12,.1);tone(170,.15,'sawtooth',.05,-90)};synth.dash=()=>tone(300,.12,'sine',.06,600);
@@ -756,11 +757,13 @@ for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){if(!M[j*GW+i])continue;let ok=false;i
 for(let h=0;h<q.length;h++){const c=q[h],cx=c%GW,cy=(c-cx)/GW,d=D[c]+1;for(let k=0;k<8;k++){const nx=cx+OX[k],ny=cy+OY[k];if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(D[n]<0&&M[n]){D[n]=d;q.push(n)}}}EXFM=D}
 function exDes(d,D,v){const cx=Math.floor(d.x/EXW*GW),cy=Math.floor(d.y/EXH*GH);if(cx<0||cy<0||cx>=GW||cy>=GH)return -1;let bd=D[cy*GW+cx];if(bd<0)return -1;if(bd===0)return 0;let bx=0,by=0;for(let j=0;j<8;j++){const nx=cx+OX[j],ny=cy+OY[j];if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const q=D[ny*GW+nx];if(q>=0&&q<bd){bd=q;bx=OX[j];by=OY[j]}}
 const l=Math.hypot(bx,by);if(l){const nx=d.x+bx/l*v,ny=d.y+by/l*v;if(exWalk(nx,ny)){d.x=nx;d.y=ny}else if(exWalk(nx,d.y))d.x=nx;else if(exWalk(d.x,ny))d.y=ny;d.f=bx>0?1:bx<0?-1:d.f}return D[cy*GW+cx]}
-function exSpawn(i){const s=EXS[i],sc=EXW/IMW;const J=EX.wave===1?.25:1;const EW=EX.wave===1?Math.min(5,1+Math.floor((EXW5-EX.left)/30)):EX.wave;let x=s[0]*sc+rnd(-30,30)*J,y=s[1]*sc+rnd(-10,10)*J;if(!exWalk(x,y)){const n=exNearest(x,y);if(n){x=n[0];y=n[1]}}EX.dw.push({id:++EX.did,sh:EW>=3&&Math.random()<Math.min(.4,.1+.04*EW),sd:0,stn:0,x,y,hp:EX.wave>=8?4:3,f:1,ph:rnd(0,6),a:0,hit:0,dead:false,ag:false,mn:false})}
+function exSpawn(i){const s=EXS[i],sc=EXW/IMW;const J=EXPH[EX.wave]?.25:1;const EW=exEW();let x=s[0]*sc+rnd(-30,30)*J,y=s[1]*sc+rnd(-10,10)*J;if(!exWalk(x,y)){const n=exNearest(x,y);if(n){x=n[0];y=n[1]}}EX.dw.push({id:++EX.did,sh:EW>=3&&Math.random()<Math.min(.4,.1+.04*EW),sd:0,stn:0,x,y,hp:EW>=8?4:3,f:1,ph:rnd(0,6),a:0,hit:0,dead:false,ag:false,mn:false})}
 function exSum(n){for(let i=0;i<n;i++)exSpawn(Math.floor(Math.random()*EXS.length));EX.msg={s:'Durin volá posily!',t:130}}
 function exBoss(){let bi=0,bd=-1;EXS.forEach((q,i)=>{const d=Math.hypot(q[0]*EXW/IMW-EX.x,q[1]*EXW/IMW-EX.y);if(d>bd){bd=d;bi=i}});const q=EXS[bi],n=exNearest(q[0]*EXW/IMW,q[1]*EXW/IMW)||[EX.x,EX.y];EX.bs={x:n[0],y:n[1],hp:8,mx:8,st:'chase',t:0,face:1,hit:0,sh:0,shc:200,stun:0,cA:80,cS:260,cC:330,dm:0,rage:0,s1:0,s2:0,fl:0,wid:0,hd:0,lx:0,ly:0}}
-const EXW5=150;
-function exWave(w){EX.wave=w;EX.wst='intro';EX.wt=170;EX.left=w===1?EXW5:w<11?10*w:0;EX.pq=[];EX.sp=30;if(w>1&&w<=4)EX.spN=EXS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3);else EX.spN=EXS.map((_,i)=>i);if(w===11){for(let i=0;i<EX.np;i++)exAs(i,()=>{if(!EX.out){EX.hp=5;EX.inv=0}});exBoss()}}
+const EXPH={1:[1,5],6:[6,8],9:[9,10]},EXPN=w=>{const q=EXPH[w];let n=0;if(q)for(let i=q[0];i<=q[1];i++)n+=10*i;return n},EXW5=150;
+const exWN=w=>EXPH[w]?'Vlny '+EXPH[w][0]+'–'+EXPH[w][1]:'Vlna '+w;
+function exEW(){const q=EXPH[EX.wave];if(!q)return EX.wave;let k=EXPN(EX.wave)-EX.left;for(let i=q[0];i<=q[1];i++){k-=10*i;if(k<0)return i}return q[1]}
+function exWave(w){EX.wave=w;EX.wst='intro';EX.wt=170;EX.left=EXPH[w]?EXPN(w):w<11?10*w:0;EX.pq=[];EX.sp=30;if(w>1&&w<=4)EX.spN=EXS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3);else EX.spN=EXS.map((_,i)=>i);if(w===11){for(let i=0;i<EX.np;i++)exAs(i,()=>{if(!EX.out){EX.hp=5;EX.inv=0}});exBoss()}}
 const EXPF=['x','y','face','dT','dC','fl','flC','flT','fon','fh','fa','fdir','wh','whC','whK','whN','whId','sh','shC','hp','inv','sc','cb','pts','sx','sy','stomp','prev','out','subd','tok','rings','slg','frv','tx','ty','deadT','gone','ghost','bumpT','kx','ky','hfl','stn','cbp'];
 function exSaveP(i){const p=EX.P[i];if(!p)return;for(const f of EXPF)p[f]=EX[f]}
 function exLoadP(i){const p=EX.P[i];if(!p)return;for(const f of EXPF)EX[f]=p[f];EX.cur=i}
@@ -909,9 +912,9 @@ for(let i=0;i<EX.np;i++)exAs(i,()=>exPStep(dt));exBump(dt);for(let i=0;i<EX.np;i
 // trpaslíci
 const alive=EX.dw.filter(d=>!d.dead).length;
 if(EX.wst==='intro'){EX.wt-=dt;if(EX.wt<=0)EX.wst='run'}
-else if(EX.wst==='break'){EX.wt-=dt;if(EX.wt<=0)exWave(EX.wave===1?6:EX.wave+1)}
-else if(EX.wst==='run'&&EX.wave===1){EX.sp-=dt;EX.pq=(EX.pq||[]).filter(q=>{q.t-=dt;if(q.t<=0&&EX.left>0){exSpawn(q.h);EX.left--;return false}return true});if(EX.left>0&&EX.sp<=0&&alive<45){const h=Math.floor(Math.random()*EXS.length);exSpawn(h);EX.left--;if(Math.random()<.5)EX.pq.push({h,t:30});EX.sp=rnd(40,70)}
-if(EX.left<=0&&alive===0&&!EX.pq.length){EX.wst='break';EX.wt=230;exRevive()}}
+else if(EX.wst==='break'){EX.wt-=dt;if(EX.wt<=0)exWave(EXPH[EX.wave]?EXPH[EX.wave][1]+1:EX.wave+1)}
+else if(EX.wst==='run'&&EXPH[EX.wave]){const PI=EX.wave===1?[45,40,70]:EX.wave===6?[50,32,56]:[55,26,46];EX.sp-=dt;EX.pq=(EX.pq||[]).filter(q=>{q.t-=dt;if(q.t>0)return true;if(EX.left>0){exSpawn(q.h);EX.left--}return false});if(EX.left>0&&EX.sp<=0&&alive<PI[0]){const h=Math.floor(Math.random()*EXS.length);exSpawn(h);EX.left--;if(Math.random()<.5)EX.pq.push({h,t:30});EX.sp=rnd(PI[1],PI[2])}
+if(EX.left<=0&&alive===0&&!EX.pq.length){if(EXPH[EX.wave][1]>=10)exWave(11);else{EX.wst='break';EX.wt=230;exRevive()}}}
 else if(EX.wst==='run'&&EX.wave<11){EX.sp-=dt;const cap=Math.min(30,8+2*EX.wave);if(EX.left>0&&EX.sp<=0&&alive<cap){exSpawn(EX.spN[Math.floor(Math.random()*EX.spN.length)]);EX.left--;EX.sp=Math.max(22,100-5*EX.wave)}
 if(EX.left<=0&&alive===0){if(EX.wave>=10)exWave(11);else{EX.wst='break';EX.wt=230;exRevive()}}}
 if(EX.msg&&(EX.msg.t-=dt)<=0)EX.msg=null;
@@ -1015,10 +1018,10 @@ exDrawDy();exDrawBm();ctx.save();ctx.globalCompositeOperation='lighter';EX.pt.fo
 ctx.restore();exDrawPops();const g=ctx.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*1.0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
 const LM=EX.np>1&&!NET.on;if(EX.np>1)exTeamHud(LM);if(!LM){txt(EX.out?(EX.gone?'Jsi mimo hru':'Padl jsi – kamarád tě může oživit ('+(EX.deadT/60).toFixed(1)+' s)'):'♥'.repeat(Math.max(0,Math.min(5,EX.hp))),16,36,EX.out?22:28,'#f33','left',1);txt('Trpaslíci: '+EX.sc+'   Skóre: '+(EX.pts||0),16,66,22,'#ffd9a0','left',1)}if(!LM&&EX.cb>0){const m=exMult();txt('Combo '+EX.cb+'   ×'+m,16,96,24*(1+(EX.cbp||0)/40),m>1?'#ffd23a':'#fff','left',1);ctx.fillStyle='#0008';ctx.fillRect(16,104,170,8);ctx.fillStyle='#ff9a2e';ctx.fillRect(16,104,170*(m>=11?1:(EX.cb%5)/5),8)}
 {const bw=460,bx=W/2-bw/2,by=14,p=Math.max(0,EX.mit/EXC.max),g=ctx.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'#2a6cff');g.addColorStop(1,'#8fe6ff');ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx-3,by-3,bw+6,30);ctx.fillStyle=(p<.25&&Math.floor(EX.t/10)%2)?'#ff4a3a':g;ctx.fillRect(bx,by,bw*p,24);ctx.strokeStyle='#cfe8ff';ctx.lineWidth=2;ctx.strokeRect(bx,by,bw,24);txt('MITHRIL  '+Math.ceil(p*100)+' %',W/2,by+18,17,'#fff',0,1);
-const al=EX.dw.filter(d=>!d.dead).length;txt(EX.wave<11?(EX.wave===1?'Vlny 1–5':'Vlna '+EX.wave)+' / 10   –   zbývá '+(EX.left+al):'Poslední souboj',W/2,60,20,'#ffd9a0',0,1);
+const al=EX.dw.filter(d=>!d.dead).length;txt(EX.wave<11?exWN(EX.wave)+' / 10   –   zbývá '+(EX.left+al):'Poslední souboj',W/2,60,20,'#ffd9a0',0,1);
 const b=EX.bs;if(b&&b.hp>0){const w2=520,x2=W/2-w2/2,y2=80;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x2-3,y2-3,w2+6,26);ctx.fillStyle=b.sh>0?'#7fb8ff':'#d93a2a';ctx.fillRect(x2,y2,w2*b.hp/b.mx,20);ctx.strokeStyle='#e9c46a';ctx.lineWidth=2;ctx.strokeRect(x2,y2,w2,20);ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2;for(let i=1;i<b.mx;i++){ctx.beginPath();ctx.moveTo(x2+w2*i/b.mx,y2);ctx.lineTo(x2+w2*i/b.mx,y2+20);ctx.stroke()}txt('DURIN – Král pod horou'+(b.sh>0?'  (štít!)':''),W/2,y2+16,15,'#fff',0,1)}
-if(EX.wst==='intro'){const a=Math.max(0,Math.min(1,EX.wt/40,(170-EX.wt)/30));ctx.save();ctx.globalAlpha=a;txt(EX.wave===1?'Vlny 1–5':EX.wave<11?'Vlna '+EX.wave:'DURIN',W/2,H*.34,76,'#ffcf5a',0,1);txt(EX.wave<11?(EX.wave===1?'Trpaslíci proudí ze všech tunelů – drž je od mithrilu!':EX.wave<=4?'Trpaslíci přicházejí z několika tunelů':EX.wave===5?'Trpaslíci přicházejí ze všech tunelů!':'Ubraň mithril!'):'Král trpaslíků se chce pomstít',W/2,H*.34+42,26,'#fff',0,1);ctx.restore()}
-else if(EX.wst==='break'){const a=Math.min(1,EX.wt/30,(230-EX.wt)/30);ctx.save();ctx.globalAlpha=a;txt((EX.wave===1?'Vlny 1–5':'Vlna '+EX.wave)+' zvládnuta   ♥ +1',W/2,H*.34,40,'#9fe08a',0,1);ctx.restore()}
+if(EX.wst==='intro'){const a=Math.max(0,Math.min(1,EX.wt/40,(170-EX.wt)/30));ctx.save();ctx.globalAlpha=a;txt(EX.wave<11?exWN(EX.wave):'DURIN',W/2,H*.34,76,'#ffcf5a',0,1);txt(EX.wave<11?(EX.wave===1?'Trpaslíci proudí ze všech tunelů – drž je od mithrilu!':EX.wave===6?'Další proud trpaslíků – jsou rychlejší a víc se štíty!':EX.wave===9?'Poslední proud – pak přijde sám král!':EX.wave<=4?'Trpaslíci přicházejí z několika tunelů':EX.wave===5?'Trpaslíci přicházejí ze všech tunelů!':'Ubraň mithril!'):'Král trpaslíků se chce pomstít',W/2,H*.34+42,26,'#fff',0,1);ctx.restore()}
+else if(EX.wst==='break'){const a=Math.min(1,EX.wt/30,(230-EX.wt)/30);ctx.save();ctx.globalAlpha=a;txt(exWN(EX.wave)+' zvládnuty   ♥ +1',W/2,H*.34,40,'#9fe08a',0,1);ctx.restore()}
 if(EX.msg){ctx.save();ctx.globalAlpha=Math.min(1,EX.msg.t/25);txt(EX.msg.s,W/2,H*.5,46,'#ff8a4a',0,1);ctx.restore()}}
 const B=[['Oheň (Mezerník)',EX.fl>0?EX.fl/120:-1,EX.flC,EX.flT||FCD,0],['Bič (E)',EX.wh>0?EX.wh/EXWT:-1,EX.whC,EXWC(),exLk('bic')],['Zmenšení (Q)',EX.sh>0?EX.sh/SHR_T:-1,EX.shC,SHRCD(),exLk('mensi')],['Skok (Shift)',EX.dT>0?EX.dT/16:-1,EX.dC,DCDV(),exLk('dash')]];
 if(!touch&&!(EX.np>1&&!NET.on))B.forEach((b,i)=>{const x=16,y=H-30-i*26,r=b[1]>=0?b[1]:1-Math.max(0,Math.min(1,b[2]/b[3]));ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(x,y,190,20);ctx.fillStyle=b[4]?'#444':b[1]>=0?'#ffd23a':r>=1?'#ff9a2e':'#7a5530';ctx.fillRect(x,y,190*(b[4]?1:r),20);txt(b[0]+(b[4]?' – zamčeno (obchod)':''),x+95,y+16,b[4]?13:15,b[4]?'#999':(b[1]>=0?'#1a0d05':'#fff'))});
