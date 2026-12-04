@@ -548,3 +548,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v16.36 (BUILD 20261205-2800)
 - Nový trpaslík se střelnou zbraní (obrazky/crossbow.png, `d.xb`): jeden život (jako obyčejný), spawn ~80 % šance štítonoše (od EW>=3, jen když to není štítonoš). V dosahu aggro (ar*1.15, ne těsně u hráče) se zastaví, 0,5 s (`XBC=30`) nabíjí (červená záře + !, stav 'xchg'), vystřelí červený šíp (`EX.ar`, rychlost `XBV=12`, zásah do hráče = exHurt, životnost 80 snímků), cooldown `XBCD=150`. Omráčení nabíjení ruší.
 - Síť: snapshot D má navíc [xc,xb], nový klíč AR (šípy). Klient šípy jen kreslí.
+
+## v16.37 (BUILD 20261205-2810)
+- Ložiska se už při startu NEpřichytávají k nejbližší průchozí buňce (`exDepInit`), stojí přesně na souřadnicích z editoru/DB (dřív se 5 z 8 posunulo o 12–45 jednotek). Trpaslíci se k nim dostanou přes pole `exDepF`.
+- Výchozí hodnoty v kódu srovnány s DB (2026-12-04 13:43 UTC): 8 ložisek `EXDEP0`, 5 vozíků `EXCART0`.

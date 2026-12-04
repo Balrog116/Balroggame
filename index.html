@@ -106,11 +106,11 @@ function setFS(on){document.body.classList.toggle('fs',on);if(!on)document.body.
 addEventListener('resize',fitFS);addEventListener('orientationchange',()=>setTimeout(fitFS,200));
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches));
 function realFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-const BUILD='20261205-2800';let updPending='';
+const BUILD='20261205-2810';let updPending='';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 const CFG={fr:[222,444],fw:[190,304],khB:[179,358],khF:[214,428],coop:75,khDur:2,fireCd:[8,4.8],rf:[6.25,18.75,25],missCd:1.17,khWhipRef:8,dashCd:[1.17,.42],whipM:[14,3.6],whipDurM:2,whipK:[3.65,2.37],whipDurK:1.65,shrCd:[13,9],shrDur:3,shrSize:[90,50],cdm:8,speed:5,prices:{zivot:[1000,2500,5000],rychlost:[1000,1500,2500,3500,5000],ohen:[1000,1500,2500,3500,5000],dosah:[1000,1500,2500,3500,5000],bic:[1000,1500,2500,3500,5000],dash:[1000,1500,2500,3500,5000],mensi:[2000,3000,5000,7000,10000]}};
 const LRP=(a,b,t)=>a+(b-a)*t,CL=(v,a,b)=>Math.max(a,Math.min(b,v)),CF5=()=>Math.max(.05,1-5*CFG.cdm/100);
-async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261205-2800'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
+async function checkUpdate(){try{const r=await fetch('index.html?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='20261205-2810'/);if(m&&m[1]!==BUILD)updPending=m[1]}catch(e){}}
 function applyUpdate(){if(!updPending||!((!EX.on&&!mapOpen&&['title','over','win'].includes(state))||paused))return;try{if(sessionStorage.getItem('updTry')===updPending)return;sessionStorage.setItem('updTry',updPending)}catch(e){}location.replace(location.pathname+'?v='+updPending)}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);setInterval(applyUpdate,2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});window.addEventListener('pageshow',()=>checkUpdate());
@@ -833,8 +833,8 @@ for(let h=0;h<q.length;h++){const c=q[h],cx=c%GW,cy=(c-cx)/GW,d=D[c]+1;for(let k
 function exDes(d,D,v){const cx=Math.floor(d.x/CW)+GL,cy=Math.floor(d.y/CH);if(cx<0||cy<0||cx>=GW||cy>=GH)return -1;let bd=D[cy*GW+cx];if(bd<0)return -1;if(bd===0)return 0;let bx=0,by=0;for(let j=0;j<8;j++){const nx=cx+OX[j],ny=cy+OY[j];if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const q=D[ny*GW+nx];if(q>=0&&q<bd){bd=q;bx=OX[j];by=OY[j]}}
 const l=Math.hypot(bx,by);if(l){const nx=d.x+bx/l*v,ny=d.y+by/l*v;if(exWalk(nx,ny)){d.x=nx;d.y=ny}else if(exWalk(nx,d.y))d.x=nx;else if(exWalk(d.x,ny))d.y=ny;d.f=bx>0?1:bx<0?-1:d.f}return D[cy*GW+cx]}
 /* ---- Boční ložiska mithrilu (Khazad-dûm): Balrog je ohněm opevní (10 životů bariéry), trpaslíci ji rozbíjejí, po průlomu 3 zůstanou těžit ---- */
-const EXDEP0=[[740,130],[230,590],[1512,362],[1225,830]],EXDEPL=EXDEP0.map(q=>q.slice()),EXDRB=75,EXDHP=10,EXDREW=.03;let EXDF=[];
-function exDepInit(){EXDF=[];EX.dep=EXDEPL.map(q=>{let x=q[0]*EXW/IMW,y=q[1]*EXW/IMW;if(!exWalk(x,y)){const n=exNearest(x,y);if(n){x=n[0];y=n[1]}}return{x,y,st:'free',hp:0,t:0}})}
+const EXDEP0=[[743,147],[1341,1270],[1247,518],[1066,220],[610,806],[470,664],[474,497],[623,836]],EXDEPL=EXDEP0.map(q=>q.slice()),EXDRB=75,EXDHP=10,EXDREW=.03;let EXDF=[];
+function exDepInit(){EXDF=[];EX.dep=EXDEPL.map(q=>{const x=q[0]*EXW/IMW,y=q[1]*EXW/IMW;return{x,y,st:'free',hp:0,t:0}})}
 function exDepF(i){if(EXDF[i])return EXDF[i];const M=exMask(),T=EX.dep[i],D=new Int16Array(GW*GH).fill(-1),q=[],sc=IMW/GW0,tx=T.x*IMW/EXW,ty=T.y*IMW/EXW;
 for(let pass=0;pass<2&&!q.length;pass++)for(let j=0;j<GH;j++)for(let ii=0;ii<GW;ii++){if(!M[j*GW+ii])continue;const dx=(ii-GL+.5)*sc-tx,dy=((j+.5)*sc-ty)*1.5,r=Math.hypot(dx,dy);if(pass?r<EXDRB*.5:(r<=EXDRB&&r>=EXDRB-16)){D[j*GW+ii]=0;q.push(j*GW+ii)}}
 for(let h=0;h<q.length;h++){const c=q[h],cx=c%GW,cy=(c-cx)/GW,d=D[c]+1;for(let k=0;k<8;k++){const nx=cx+OX[k],ny=cy+OY[k];if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const n=ny*GW+nx;if(D[n]<0&&M[n]){D[n]=d;q.push(n)}}}return EXDF[i]=D}
@@ -853,7 +853,7 @@ if(T.st==='fort'){d.f=T.x>d.x?1:-1;if(!(d.cd>0)&&!(d.at>0)){d.bat=true;d.at=60}r
 if(EX.dw.filter(e=>!e.dead&&e.dm&&e.dep===d.dep).length<3){T.st='mined';d.dm=true;return true}
 exDepRel(d);return false}
 /* ---- Důlní vozíky = výbušné sudy: oheň je odpálí, zabijí trpaslíky v okruhu EXCR (obrázkové jednotky), Durinovi ubere EXCBOSS; dobíjejí se EXCT snímků ---- */
-const EXCART0=[[455,285],[170,770],[1405,700],[1626,320]],EXCARTL=EXCART0.map(q=>q.slice()),EXCR=200,EXCT=3600,EXCBOSS=.6;
+const EXCART0=[[455,285],[170,770],[1405,700],[1626,320],[1135,841]],EXCARTL=EXCART0.map(q=>q.slice()),EXCR=200,EXCT=3600,EXCBOSS=.6;
 function exCartInit(){EX.ct=EXCARTL.map(q=>({x:q[0]*EXW/IMW,y:q[1]*EXW/IMW,cd:0}));EX.xb=[]}
 function exBlastFx(x,y){const k=exK(y);(EX.xb||(EX.xb=[])).push({x,y,t0:EX.t});EX.bm.push({x,y:y-120*k,t:46,k:2.4});EX.shk=Math.max(EX.shk||0,32);for(let j=0;j<90;j++){const a=rnd(0,6.28),v=rnd(3,16);EX.pt.push({x,y:y-70*k,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-2,l:rnd(24,50),m:50,s:rnd(8,18)*k+4,c:['255,255,255','255,170,40','255,90,20','90,60,40'][j%4]})}}
 function exBlast(c){c.cd=EXCT;const R=EXCR*EXW/IMW;let n=0;EX.dw.forEach(d=>{if(!d.dead&&Math.hypot(d.x-c.x,(d.y-c.y)*1.4)<R){d.hit=8;exKill(d);n++}});const b=EX.bs;if(b&&b.hp>0&&Math.hypot(b.x-c.x,(b.y-c.y)*1.4)<R*1.15)exBossHit(EXCBOSS);exBlastFx(c.x,c.y);exSfx('boom');if(NET.on&&NET.host&&NET.ev.length<85)NET.ev.push(['xb',Math.round(c.x),Math.round(c.y)]);if(n>=3)exPop(c.x,c.y-300*exK(c.y),'BUM!  ×'+n,'#ffd23a',30)}
