@@ -135,13 +135,14 @@ export function medPtr(e, co) {
         bi = i;
       }
     });
-    if (bi < 0) return;
+    if (bi < 0) return false; // nic nechyceno → mapa se posune tažením
     MED.sel = bi;
     MED.tah = true;
     zaloha();
+    return true;
   } else if (co === 'move' && MED.tah) {
     const m = B[MED.sel];
-    nastav(m.id, (x - R.x) / R.w, y / R.h);
+    nastav(m.id, (x - R.x) / R.w, (y - R.y) / R.h);
   } else if (co === 'up') MED.tah = false;
 }
 export function medDraw() {
@@ -192,7 +193,7 @@ export function medDraw() {
 const IDS = () => Object.keys(KRAJE);
 const naPlatno = ([x, y]) => {
   const R = mapRozmer();
-  return [R.x + (x / 1920) * R.w, (y / 1080) * R.h];
+  return [R.x + (x / 1920) * R.w, R.y + (y / 1080) * R.h];
 };
 // všechny body se stejnými souřadnicemi (sdílené hranice sousedních říší)
 function skupina(bod) {
@@ -229,11 +230,12 @@ function hranicePtr(e, co) {
           best = b;
         }
       });
-    if (!best) return;
+    if (!best) return false;
     MED.vrchol = skupina(best);
     MED.tah = true;
     zaloha();
-  } else if (co === 'move' && MED.tah) posunVrchol(((x - R.x) / R.w) * 1920, (y / R.h) * 1080);
+    return true;
+  } else if (co === 'move' && MED.tah) posunVrchol(((x - R.x) / R.w) * 1920, ((y - R.y) / R.h) * 1080);
   else if (co === 'up') MED.tah = false;
 }
 function hraniceKlavesa(e) {

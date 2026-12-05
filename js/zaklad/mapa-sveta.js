@@ -119,55 +119,87 @@ export const MAPS = [
   }
 ];
 /* Souřadnice místa na plátně. Na čtvercovém plátně (telefon na výšku) mapa vyplní celou výšku
-   a přesahuje do stran – posouvá se prstem (mapPan), vybrané místo se samo vycentruje. */
-let mapPan = 0,
+   a přesahuje do stran – posouvá se prstem, vybrané místo se samo vycentruje.
+   Kolečko myši přibližuje (zoom 1–4× kolem kurzoru) pro hráče i v editoru; přiblíženou mapu posuneš tažením. */
+let panX = 0,
+  panY = 0,
+  zoom = 1,
+  zoomLvl = -1,
   panCil = null,
   tah = null,
+  posledniTah = 0,
   posledniVyber = '';
-export function mapRozmer() {
+const ZOOM_MAX = 4;
+function zakladRozmer() {
   const mi = img[MAPS[S.mapLvl].im],
     a = mi && mi.naturalWidth ? mi.naturalWidth / mi.naturalHeight : 16 / 9;
-  if (!S.sqUI) return { x: 0, w: W, h: S.H };
-  const h = S.H,
-    w = h * a;
-  mapPan = Math.max(W - w, Math.min(0, mapPan));
-  return { x: mapPan, w, h };
+  return S.sqUI ? { w: S.H * a, h: S.H } : { w: W, h: S.H };
+}
+export function mapRozmer() {
+  if (zoomLvl !== S.mapLvl) {
+    // jiná mapa → bez přiblížení
+    zoomLvl = S.mapLvl;
+    zoom = 1;
+    panY = 0;
+  }
+  const z = zakladRozmer(),
+    w = z.w * zoom,
+    h = z.h * zoom;
+  panX = Math.max(W - w, Math.min(0, panX));
+  panY = Math.max(S.H - h, Math.min(0, panY));
+  return { x: panX, y: panY, w, h };
 }
 export function mapXY(m) {
   const r = mapRozmer();
-  return [r.x + m.x * r.w, m.y * r.h];
+  return [r.x + m.x * r.w, r.y + m.y * r.h];
 }
+cv.addEventListener(
+  'wheel',
+  e => {
+    if (!S.mapOpen) return;
+    e.preventDefault();
+    const [px, py] = cpos(e),
+      R = mapRozmer(),
+      fx = (px - R.x) / R.w,
+      fy = (py - R.y) / R.h;
+    zoom = Math.max(1, Math.min(ZOOM_MAX, zoom * Math.pow(1.0015, -e.deltaY)));
+    const z = zakladRozmer();
+    panX = px - fx * z.w * zoom;
+    panY = py - fy * z.h * zoom;
+    panCil = null;
+  },
+  { passive: false }
+);
 cv.addEventListener('pointerdown', e => {
-  if (S.mapOpen && MED.on) {
-    medPtr(e, 'down');
-    return;
-  }
-  if (!S.mapOpen || !S.sqUI) return;
-  tah = { x: cpos(e)[0], pan: mapPan, posun: false };
+  if (!S.mapOpen) return;
+  if (MED.on && medPtr(e, 'down')) return; // editor chytil místo nebo bod hranice
+  if (!S.sqUI && zoom <= 1 && !MED.on) return;
+  const [x, y] = cpos(e);
+  tah = { x, y, px: panX, py: panY, posun: false };
 });
 cv.addEventListener('pointermove', e => {
-  if (S.mapOpen && MED.on) {
+  if (S.mapOpen && MED.on && MED.tah) {
     medPtr(e, 'move');
     return;
   }
   if (!tah) return;
-  const dx = cpos(e)[0] - tah.x;
-  if (Math.abs(dx) > 14) tah.posun = true;
+  const [x, y] = cpos(e),
+    dx = x - tah.x,
+    dy = y - tah.y;
+  if (Math.hypot(dx, dy) > 14) tah.posun = true;
   if (tah.posun) {
-    mapPan = tah.pan + dx;
+    panX = tah.px + dx;
+    panY = tah.py + dy;
     panCil = null;
   }
 });
 addEventListener('pointerup', e => {
-  if (S.mapOpen && MED.on) {
-    medPtr(e, 'up');
-    tah = null;
-    return;
-  }
+  if (S.mapOpen && MED.on) medPtr(e, 'up');
   if (!tah) return;
   const t = tah;
   tah = null;
-  if (!t.posun && S.mapOpen) mapClick(e, true);
+  if (t.posun) posledniTah = Date.now();
+  else if (S.mapOpen && S.sqUI && !MED.on) mapClick(e, true);
 });
 export const mestoOdemceno = () =>
   !!(S.acct && S.acct.pin && (S.acct.dokoncilK || String(S.acct.nick).toLowerCase() === 'test'));
@@ -216,7 +248,7 @@ export function mapClose() {
   } else S.mapOpen = false;
 }
 export function mapClick(e, zTahu) {
-  if (MED.on) return; // editor míst řeší myš sám
+  if (MED.on || Date.now() - posledniTah < 300) return; // editor řeší myš sám; po posunutí mapy to není klik
   if (S.sqUI && !zTahu) return; // na telefonu na výšku se klik vyhodnotí až po puštění prstu (kvůli posouvání)
   const [x, y] = cpos(e);
   const L = MAPS[S.mapLvl].locs;
@@ -237,7 +269,7 @@ export function drawMap() {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, S.H);
   const mi = img[MAPS[S.mapLvl].im];
-  if (S.sqUI) {
+  if (S.sqUI || zoom > 1) {
     // vycentrovat vybrané místo, když se výběr změnil (klávesnice / nová mapa)
     const L = MAPS[S.mapLvl].locs,
       c = L[S.mapSelL[S.mapLvl]] || L[0],
@@ -246,14 +278,15 @@ export function drawMap() {
       posledniVyber = klic;
       const r0 = mapRozmer();
       panCil = W / 2 - c.x * r0.w;
+      if (zoom > 1) panY = S.H / 2 - c.y * r0.h;
     }
     if (panCil != null && !tah) {
-      mapPan += (panCil - mapPan) * 0.2;
-      if (Math.abs(panCil - mapPan) < 0.5) panCil = null;
+      panX += (panCil - panX) * 0.2;
+      if (Math.abs(panCil - panX) < 0.5) panCil = null;
     }
   }
   const R = mapRozmer();
-  if (mi && mi.naturalWidth) ctx.drawImage(mi, R.x, 0, R.w, R.h);
+  if (mi && mi.naturalWidth) ctx.drawImage(mi, R.x, R.y, R.w, R.h);
   MAPS[S.mapLvl].locs.forEach((m, mi) => {
     const [x, y] = mapXY(m),
       p = 0.5 + 0.5 * Math.sin(S.animT * 0.12),

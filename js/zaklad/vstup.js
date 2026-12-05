@@ -16,7 +16,7 @@ import { skinChoose, skinClick, skinClose } from '../ucet/skiny.js';
 import { askNick } from '../ucet/ucet.js';
 import { boardClick, boardKey, openBoard } from '../ucet/zebricek.js';
 import { LOC, asP } from './hraci.js';
-import { MAPS, mapClick, mapClose, mapGo, mapMove } from './mapa-sveta.js';
+import { MAPS, mapClick, mapClose, mapGo, mapMove, mapXY } from './mapa-sveta.js';
 import { MED, mapaTest, medKey, medOpen } from './mapa-editor.js';
 import { MN, cpos, goTitle, menuAct, menuHit, sItems, setAct, setHit, tryStart } from './menu.js';
 import { helpNext } from './napoveda.js';
@@ -641,7 +641,8 @@ cv.addEventListener('pointermove', e => {
   if (S.mapOpen) {
     const [x, y] = cpos(e);
     MAPS[S.mapLvl].locs.forEach((m, i) => {
-      if (Math.hypot(x - m.x * W, y - m.y * S.H) < 44) S.mapSelL[S.mapLvl] = i;
+      const [mx, my] = mapXY(m);
+      if (Math.hypot(x - mx, y - my) < 44) S.mapSelL[S.mapLvl] = i;
     });
     return;
   }

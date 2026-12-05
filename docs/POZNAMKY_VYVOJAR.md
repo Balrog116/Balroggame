@@ -748,3 +748,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v19.5 – editor míst: menší panel dole (BUILD 20261205-3490)
 - Panel editoru (místa i hranice) přesunut z horní lišty do malého průhledného pruhu vlevo dole (`panel()` v mapa-editor.js);
   H skryje/ukáže řádek s klávesami. Hlášky editoru jsou nad panelem.
+
+## v19.6 – zoom kolečkem na mapě (BUILD 20261205-3500)
+- Mapa světa i Mlžných hor: kolečko myši přibližuje 1–4× kolem kurzoru (pro všechny hráče i v editoru), přiblížená
+  mapa se posouvá tažením (po tažení se klik na místo nespustí). `mapRozmer()` vrací {x, y, w, h}; editor a hover
+  počítají s posunem y. Při změně mapy se zoom vrátí na 1×. V editoru tažení mimo bod posouvá mapu.
