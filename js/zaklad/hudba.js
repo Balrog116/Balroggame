@@ -10,8 +10,8 @@ S.fpsV = 60;
 function wantMusic() {
   return EX.on && S.state !== 'video'
     ? 'hudba_khazad'
-    : S.state === 'title'
-      ? 'hudba_menu'
+    : S.state === 'title' && S.launched
+      ? 'hudba_menu' // Lothlórien: po prokliknutí úvodu hraje ve smyčce, dokud hráč nevybere úroveň
       : S.state === 'play' || S.state === 'clear'
         ? S.wave === BOSSW
           ? 'hudba_boss'

@@ -12,7 +12,7 @@ Stav k 3. 12. 2026. Hra: **Balrog – Durinova zhouba** (autor Patrik Hon). Inte
 | PWA | `manifest.webmanifest`, `ikona-192.png`, `ikona-512.png`, apple meta tagy v `index.html` |
 | Obrázky | `obrazky/` (balrog, gandalf, skret, skurut, troll, vybuch, pozadi, nazev) |
 | Videa | `videa/` (uvod, boss, vyhra, youshallnotpass – mp4, H.264) |
-| Zvuky | `zvuky/` (hudba, hudba_boss, plivani_ohne, prolog, …; seznam názvů v `zvuky/CO_SEM_PATRI.txt`; menu hudba = `hudba_menu.mp3`, zatím chybí) |
+| Zvuky | `zvuky/` (hudba, hudba_boss, plivani_ohne, prolog, …; seznam názvů v `zvuky/CO_SEM_PATRI.txt`; menu hudba = `hudba_menu.mp3` – Lothlórien Theme, hraje ve smyčce po prokliknutí úvodu, dokud hráč nevybere úroveň) |
 | SQL | `supabase_ucty.sql`, `supabase_obchod.sql`, `supabase_vlna.sql`, `supabase_zabiti.sql` |
 | Příběh pro hráče | `pribeh.html` (veřejná stránka) |
 | Návod | `NAVOD.txt` – návod pro hráče, aktualizovaný 3. 12. 2026 |
@@ -100,7 +100,7 @@ Dohodnuté pořadí: **menu a účty (hotovo) → obchod (hotovo) → levely a p
 
 1. **Levely:** L1 = vlny 1–5, L2 = vlny 6–10, L3 = Gandalf. Každý má vlastní pozadí (dodá Patrik, 16:9: `pozadi1–3`). Dokončení levelu změní skóre na tokeny, nižší levely lze opakovat kvůli tokenům. **Otevřeno:** co se stane při neúspěchu – varianta A (přijdeš o všechna vylepšení) nebo B (doporučeno: přijdeš jen o tokeny z té hry).
 2. **Hra dvou lokálně:** každý hráč jiný skin (žádné duplicity na jedné obrazovce), vlastní skóre a životy, oživení stoupnutím na hrob partnera ~2 s (dá 1 život), srážka hráčů stojí oba život (krátká nezranitelnost), ovládání WASD + mezerník + Shift vs. šipky + Enter + pravý Shift, dva ovladače nebo ovladač + klávesnice.
-3. **Menu hudba:** Patrik dodá klidnou skladbu `hudba_menu.mp3`.
+3. **Menu hudba:** hotovo – `hudba_menu.mp3` (Lothlórien Theme, BUILD 20261205-3780).
 4. **Příběh:** kapitoly, mapa Středozemě, nepřátelé s rozdílnými slabinami (Strážce, jeskynní troll, vargové, enti hoří, Shelob – pavučiny hoří, Smaug – imunní vůči ohni, Nazgûl ve vzduchu, tajný level Tom Bombadil). **Otevřeno:** kdo nebo co je „Odula“ (Patrik zmínil, upřesnit); jméno Balroga před „Durinovou zhoubou“.
 5. **Online duo:** místnosti přes kód, poslední fáze.
 

@@ -8,7 +8,7 @@ zvuky/hudba/
   hudba.mp3 ............ hlavní hudba na pozadí (Moria)
   hudba_boss.mp3 ....... hudba při souboji s Gandalfem (když chybí, hraje hudba.mp3)
   hudba_khazad.mp3 ..... hudba v Khazad-dûmu
-  hudba_menu.mp3 ....... klidná hudba v hlavním menu (volitelná)
+  hudba_menu.mp3 ....... hudba v menu a na mapě světa (Lothlórien Theme), hraje ve smyčce, dokud hráč nevybere úroveň
   prolog.mp3 ........... namluvený prolog (karty textu se samy sladí s délkou nahrávky)
 
 zvuky/efekty/
