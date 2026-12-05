@@ -43,6 +43,29 @@ create table if not exists public.mesto_vycvik (
 create index if not exists mesto_vycvik_nick on public.mesto_vycvik(nick, budova, konec);
 alter table public.mesto_vycvik enable row level security;
 revoke all on public.mesto_vycvik from anon, authenticated;
+-- výpravy do krajů Středozemě (rabování): jednotky jsou pryč z města od odchodu do návratu
+create table if not exists public.mesto_vyprava (
+  id bigserial primary key,
+  nick text not null references public.mesto(nick) on update cascade on delete cascade,
+  kraj text not null,
+  jednotky jsonb not null,           -- vyslané jednotky {skret: n, troll: n}
+  zacatek timestamptz not null,
+  prichod timestamptz not null,      -- bitva v kraji
+  navrat timestamptz not null,       -- přeživší a kořist doma
+  stav text not null default 'tam',  -- tam | zpet | hotovo
+  vysledek jsonb                     -- {vyhra, sila, obrana, ztraty, prezili, korist}
+);
+create index if not exists mesto_vyprava_nick on public.mesto_vyprava(nick, stav, prichod);
+alter table public.mesto_vyprava enable row level security;
+-- zásoby krajů (každý hráč má svoje kraje); chybí-li řádek, kraj je plný
+create table if not exists public.mesto_kraj (
+  nick text not null references public.mesto(nick) on update cascade on delete cascade,
+  kraj text not null,
+  zasoba jsonb not null,
+  cas timestamptz not null,
+  primary key (nick, kraj)
+);
+alter table public.mesto_kraj enable row level security;
 alter table public.mesto enable row level security;
 alter table public.mesto_fronta enable row level security;
 revoke all on public.mesto, public.mesto_fronta from anon, authenticated;
@@ -114,6 +137,87 @@ select jsonb_build_object(
 );
 $$;
 
+-- ---------------------------------------------------------------------
+-- KRAJE STŘEDOZEMĚ (rabování). x, y = střed kraje na mapě světa (1920×1080); vzdálenost se měří od Morie.
+-- obrana = síla obránců; zasoba = maximum surovin, které v kraji jde vyrabovat (obnoví se za 'obnova_h' hodin).
+-- Obrysy krajů a popisy má klient (js/mesto/kraje.js).
+-- ---------------------------------------------------------------------
+create or replace function public.mesto_kraje() returns jsonb
+language sql immutable set search_path = public as $$
+select jsonb_build_object(
+  'moria', jsonb_build_array(985, 400),
+  'obnova_h', 24,
+  'min_cesta', 300,          -- nejkratší cesta tam (s)
+  'vypravy_zaklad', 2,       -- souběžné výpravy: 2 + úroveň Válečné síně / 2
+  'kovarna_utok', 0.05,      -- +5 % útoku za úroveň Kovárny
+  'zbrojnice_ztraty', 0.04,  -- −4 % ztrát za úroveň Zbrojnice
+  'seznam', jsonb_build_array(
+    jsonb_build_object('id','kraj','nazev','Kraj','x',680,'y',290,'obrana',120,
+      'zasoba',jsonb_build_object('drevo',600,'hlina',400,'zlato',200)),
+    jsonb_build_object('id','hnede','nazev','Hnědé pláně','x',1230,'y',505,'obrana',200,
+      'zasoba',jsonb_build_object('hlina',500,'drevo',200,'zelezo',150)),
+    jsonb_build_object('id','dunland','nazev','Dunland','x',830,'y',470,'obrana',250,
+      'zasoba',jsonb_build_object('drevo',600,'hlina',500,'zlato',150)),
+    jsonb_build_object('id','angmar','nazev','Angmar','x',900,'y',130,'obrana',300,
+      'zasoba',jsonb_build_object('zelezo',600,'hlina',300,'temna',40)),
+    jsonb_build_object('id','anduin','nazev','Údolí Anduiny','x',1040,'y',230,'obrana',320,
+      'zasoba',jsonb_build_object('drevo',800,'zlato',250,'hlina',200)),
+    jsonb_build_object('id','eriador','nazev','Eriador','x',860,'y',300,'obrana',380,
+      'zasoba',jsonb_build_object('drevo',700,'zlato',350,'hlina',300)),
+    jsonb_build_object('id','arnor','nazev','Arnor','x',720,'y',160,'obrana',480,
+      'zasoba',jsonb_build_object('hlina',600,'zelezo',500,'zlato',300)),
+    jsonb_build_object('id','hvozd','nazev','Temný hvozd','x',1200,'y',300,'obrana',900,
+      'zasoba',jsonb_build_object('drevo',2000,'zlato',300,'hlina',300)),
+    jsonb_build_object('id','rhun','nazev','Rhûn','x',1600,'y',420,'obrana',1100,
+      'zasoba',jsonb_build_object('zlato',1200,'zelezo',800,'hlina',600)),
+    jsonb_build_object('id','khand','nazev','Khand','x',1690,'y',870,'obrana',1250,
+      'zasoba',jsonb_build_object('zlato',1300,'zelezo',700,'drahokamy',80)),
+    jsonb_build_object('id','rohan','nazev','Rohan','x',1010,'y',555,'obrana',1400,
+      'zasoba',jsonb_build_object('zlato',1200,'drevo',1000,'zelezo',600)),
+    jsonb_build_object('id','ithilien','nazev','Ithilien','x',1228,'y',700,'obrana',1500,
+      'zasoba',jsonb_build_object('drevo',1500,'zlato',600,'hlina',400)),
+    jsonb_build_object('id','harad','nazev','Harad','x',1260,'y',920,'obrana',1700,
+      'zasoba',jsonb_build_object('zlato',2000,'hlina',800,'drahokamy',200)),
+    jsonb_build_object('id','belfalas','nazev','Belfalas','x',860,'y',680,'obrana',1900,
+      'zasoba',jsonb_build_object('zlato',1500,'hlina',1200,'drahokamy',120)),
+    jsonb_build_object('id','zelezne','nazev','Železné hory','x',1570,'y',205,'obrana',2400,
+      'zasoba',jsonb_build_object('zelezo',3000,'zlato',800,'mithril',15)),
+    jsonb_build_object('id','lindon','nazev','Lindon','x',520,'y',330,'obrana',2700,
+      'zasoba',jsonb_build_object('zlato',1500,'drevo',1000,'drahokamy',200,'mithril',15)),
+    jsonb_build_object('id','erebor','nazev','Erebor a Dol','x',1350,'y',200,'obrana',3100,
+      'zasoba',jsonb_build_object('zlato',3000,'zelezo',1200,'drahokamy',400,'mithril',25)),
+    jsonb_build_object('id','lorien','nazev','Lothlórien','x',1055,'y',440,'obrana',3500,
+      'zasoba',jsonb_build_object('drevo',2000,'zlato',1000,'drahokamy',150,'mithril',20)),
+    jsonb_build_object('id','gondor','nazev','Gondor','x',1080,'y',690,'obrana',4200,
+      'zasoba',jsonb_build_object('zlato',3000,'zelezo',1500,'hlina',1500,'drahokamy',250,'mithril',30))
+  )
+);
+$$;
+create or replace function public.mesto_kraj_def(p_id text) returns jsonb
+language sql immutable set search_path = public as $$
+  select k from jsonb_array_elements(public.mesto_kraje()->'seznam') k where k->>'id' = p_id
+$$;
+-- doba cesty jedním směrem (s): vzdálenost od Morie / 100 × rychlost nejpomalejší vyslané jednotky (min za pole)
+create or replace function public.mesto_cesta(p_kraj text, p_jednotky jsonb) returns int
+language sql immutable set search_path = public as $$
+  select greatest((public.mesto_kraje()->>'min_cesta')::int, round(
+    sqrt(power((k->>'x')::numeric - (public.mesto_kraje()->'moria'->>0)::numeric, 2) +
+         power((k->>'y')::numeric - (public.mesto_kraje()->'moria'->>1)::numeric, 2)) / 100
+    * coalesce((select max((j->>'rychlost')::numeric) from jsonb_array_elements(public.mesto_def()->'jednotky') j
+                where coalesce((p_jednotky->>(j->>'id'))::int, 0) > 0), 12) * 60)::int)
+  from (select public.mesto_kraj_def(p_kraj) k) x
+$$;
+-- zásoba kraje v čase p_t (bez řádku = plný; obnovuje se lineárně za obnova_h hodin)
+create or replace function public.mesto_kraj_zasoba(p_nick text, p_kraj text, p_t timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select jsonb_object_agg(e.key, least(e.value::numeric,
+             coalesce((r.zasoba->>e.key)::numeric, 0) +
+             e.value::numeric * greatest(0, extract(epoch from (p_t - r.cas))) / 3600 / (public.mesto_kraje()->>'obnova_h')::numeric))
+    from public.mesto_kraj r, jsonb_each_text(public.mesto_kraj_def(p_kraj)->'zasoba') e
+    where r.nick = p_nick and r.kraj = p_kraj), public.mesto_kraj_def(p_kraj)->'zasoba')
+$$;
+
 -- definice jedné budovy
 create or replace function public.mesto_budova(p_id text) returns jsonb
 language sql immutable set search_path = public as $$
@@ -157,10 +261,62 @@ begin
   return p_sur;
 end $$;
 
+-- BITVA výpravy v kraji (volá se z mesto_vyuctuj při příchodu):
+--   síla = Σ počet × útok × (1 + 5 % za úroveň Kovárny) × štěstí 0,9–1,1;  r = síla / obrana kraje
+--   výhra (r ≥ 1): ztráty 50 % / r^1,5 (r = 2 → 18 %, r = 4 → 6 %); prohra: ztráty 100 % − 40 % × r, bez kořisti
+--   ztráty se násobí (1 − 4 % za úroveň Zbrojnice) a odolností jednotky √(30 / životy) (troll ztrácí méně)
+--   kořist: přeživší unesou Σ počet × nosnost, berou poměrně ze zásoby kraje
+create or replace function public.mesto_vyprava_bitva(p_id bigint, p_budovy jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare vp public.mesto_vyprava; kd jsonb := public.mesto_kraje(); kr jsonb; j jsonb; n int; zt int;
+        sila numeric := 0; r numeric; f numeric; nos numeric := 0; zas jsonb; celk numeric; vezme numeric;
+        ztraty jsonb := '{}'; prezili jsonb := '{}'; korist jsonb := '{}'; e record; zive int := 0;
+begin
+  select * into vp from public.mesto_vyprava where id = p_id for update;
+  kr := public.mesto_kraj_def(vp.kraj);
+  for j in select * from jsonb_array_elements(public.mesto_def()->'jednotky') loop
+    sila := sila + coalesce((vp.jednotky->>(j->>'id'))::int, 0) * (j->>'utok')::numeric;
+  end loop;
+  sila := sila * (1 + (kd->>'kovarna_utok')::numeric * coalesce((p_budovy->>'kovarna')::int, 0)) * (0.9 + random() * 0.2);
+  r := sila / (kr->>'obrana')::numeric;
+  f := case when r >= 1 then 0.5 / power(r, 1.5) else 1 - 0.4 * r end;
+  f := f * greatest(0, 1 - (kd->>'zbrojnice_ztraty')::numeric * coalesce((p_budovy->>'zbrojnice')::int, 0));
+  for j in select * from jsonb_array_elements(public.mesto_def()->'jednotky') loop
+    n := coalesce((vp.jednotky->>(j->>'id'))::int, 0);
+    if n = 0 then continue; end if;
+    -- náhodné zaokrouhlení: i jediný troll v beznadějném útoku může padnout
+    zt := least(n, floor(n * least(1, f * sqrt(30 / (j->>'zivoty')::numeric)) + random())::int);
+    ztraty := ztraty || jsonb_build_object(j->>'id', zt);
+    prezili := prezili || jsonb_build_object(j->>'id', n - zt);
+    zive := zive + n - zt;
+    nos := nos + (n - zt) * (j->>'nosnost')::numeric;
+  end loop;
+  if r >= 1 and nos > 0 then
+    zas := public.mesto_kraj_zasoba(vp.nick, vp.kraj, vp.prichod);
+    select sum(value::numeric) into celk from jsonb_each_text(zas);
+    if celk > 0 then
+      vezme := least(nos, celk);
+      for e in select key, value::numeric v from jsonb_each_text(zas) loop
+        korist := korist || jsonb_build_object(e.key, floor(e.v * vezme / celk)::int);
+        zas := jsonb_set(zas, array[e.key], to_jsonb(e.v - floor(e.v * vezme / celk)));
+      end loop;
+    end if;
+    insert into public.mesto_kraj (nick, kraj, zasoba, cas) values (vp.nick, vp.kraj, coalesce(zas, kr->'zasoba'), vp.prichod)
+    on conflict (nick, kraj) do update set zasoba = excluded.zasoba, cas = excluded.cas;
+  end if;
+  update public.mesto_vyprava set
+    stav = case when zive > 0 then 'zpet' else 'hotovo' end,
+    navrat = case when zive > 0 then navrat else prichod end,
+    vysledek = jsonb_build_object('vyhra', r >= 1, 'sila', round(sila), 'obrana', (kr->>'obrana')::int,
+                                  'ztraty', ztraty, 'prezili', prezili, 'korist', korist)
+  where id = p_id;
+end $$;
+
 -- vyúčtování města hráče k aktuálnímu času (volat jen z RPC níže; řádek musí být zamčený)
 create or replace function public.mesto_vyuctuj(p_nick text) returns void
 language plpgsql security definer set search_path = public as $$
 declare m public.mesto; q public.mesto_fronta; v public.mesto_vycvik; hot int; t timestamptz; ted timestamptz := now();
+        vp public.mesto_vyprava; k text; n int; cap numeric;
 begin
   select * into m from public.mesto where nick = p_nick for update;
   if not found then return; end if;
@@ -184,6 +340,24 @@ begin
     elsif hot > v.hotovo then update public.mesto_vycvik set hotovo = hot where id = v.id;
     end if;
   end loop;
+  -- výpravy: bitva při příchodu do kraje, přeživší a kořist při návratu
+  for vp in select * from public.mesto_vyprava where nick = p_nick and stav = 'tam' and prichod <= ted order by prichod, id loop
+    perform public.mesto_vyprava_bitva(vp.id, m.budovy);
+  end loop;
+  for vp in select * from public.mesto_vyprava where nick = p_nick and stav = 'zpet' and navrat <= ted order by navrat, id loop
+    for k, n in select key, value::int from jsonb_each_text(vp.vysledek->'prezili') loop
+      m.armada := jsonb_set(m.armada, array[k], to_jsonb(coalesce((m.armada->>k)::int, 0) + n));
+    end loop;
+    for k, n in select key, value::int from jsonb_each_text(vp.vysledek->'korist') loop
+      cap := public.mesto_kapacita(m.budovy);
+      m.suroviny := jsonb_set(m.suroviny, array[k], to_jsonb(greatest(coalesce((m.suroviny->>k)::numeric, 0),
+                      least(cap, coalesce((m.suroviny->>k)::numeric, 0) + n))));
+    end loop;
+    update public.mesto_vyprava set stav = 'hotovo' where id = vp.id;
+  end loop;
+  -- staré zprávy: necháme posledních 15
+  delete from public.mesto_vyprava where nick = p_nick and stav = 'hotovo' and id not in (
+    select id from public.mesto_vyprava where nick = p_nick and stav = 'hotovo' order by navrat desc, id desc limit 15);
   update public.mesto set suroviny = m.suroviny, budovy = m.budovy, armada = m.armada, posledni = ted where nick = p_nick;
 end $$;
 
@@ -263,6 +437,13 @@ begin
   return json_build_object('ok', true, 'cas', now(), 'def', public.mesto_def(),
     'suroviny', m.suroviny, 'budovy', m.budovy, 'kapacita', public.mesto_kapacita(m.budovy), 'armada', m.armada,
     'body', public.mesto_body(m.budovy), 'body_max', 33000, 'naklad_celkem', public.mesto_naklad_celkem(),
+    'kraje', public.mesto_kraje(),
+    'kraje_zasoba', (select jsonb_object_agg(k->>'id', public.mesto_kraj_zasoba(p_nick, k->>'id', now()))
+                     from jsonb_array_elements(public.mesto_kraje()->'seznam') k),
+    'vypravy_max', (public.mesto_kraje()->>'vypravy_zaklad')::int + coalesce((m.budovy->>'valecna_sin')::int, 0) / 2,
+    'vypravy', coalesce((select json_agg(json_build_object('id', id, 'kraj', kraj, 'jednotky', jednotky, 'zacatek', zacatek,
+                        'prichod', prichod, 'navrat', navrat, 'stav', stav, 'vysledek', vysledek) order by navrat desc, id desc)
+                        from public.mesto_vyprava where nick = p_nick), '[]'::json),
     'vycvik', coalesce((select json_agg(json_build_object('id', id, 'budova', budova, 'jednotka', jednotka, 'pocet', pocet,
                         'hotovo', hotovo, 'cas1', cas1, 'zacatek', zacatek, 'konec', konec) order by konec)
                         from public.mesto_vycvik where nick = p_nick), '[]'::json),
@@ -361,8 +542,49 @@ begin
   return public.mesto_odpoved(r.nick);
 end $$;
 
+-- RPC: vyslat výpravu do kraje (p_jednotky = {"skret": n, "troll": n})
+create or replace function public.mesto_vyslat(p_nick text, p_pin text, p_kraj text, p_jednotky jsonb) returns json
+language plpgsql security definer set search_path = public as $$
+declare r public.hraci; m public.mesto; j jsonb; n int; celkem int := 0; posli jsonb := '{}'; nv int; cesta int;
+begin
+  begin
+    r := public.mesto_overeni(p_nick, p_pin);
+  exception when others then
+    return json_build_object('ok', false, 'chyba', sqlerrm);
+  end;
+  perform public.mesto_vyuctuj(r.nick);
+  select * into m from public.mesto where nick = r.nick for update;
+  if public.mesto_kraj_def(p_kraj) is null then return json_build_object('ok', false, 'chyba', 'neznamy_kraj'); end if;
+  if jsonb_typeof(p_jednotky) is distinct from 'object' then return json_build_object('ok', false, 'chyba', 'spatny_pocet'); end if;
+  for j in select * from jsonb_array_elements(public.mesto_def()->'jednotky') loop
+    begin
+      n := coalesce((p_jednotky->>(j->>'id'))::int, 0);
+    exception when others then
+      return json_build_object('ok', false, 'chyba', 'spatny_pocet');
+    end;
+    if n < 0 then return json_build_object('ok', false, 'chyba', 'spatny_pocet'); end if;
+    if n > coalesce((m.armada->>(j->>'id'))::int, 0) then return json_build_object('ok', false, 'chyba', 'malo_jednotek'); end if;
+    if n > 0 then
+      posli := posli || jsonb_build_object(j->>'id', n);
+      m.armada := jsonb_set(m.armada, array[j->>'id'], to_jsonb((m.armada->>(j->>'id'))::int - n));
+      celkem := celkem + n;
+    end if;
+  end loop;
+  if celkem = 0 then return json_build_object('ok', false, 'chyba', 'spatny_pocet'); end if;
+  select count(*) into nv from public.mesto_vyprava where nick = r.nick and stav <> 'hotovo';
+  if nv >= (public.mesto_kraje()->>'vypravy_zaklad')::int + coalesce((m.budovy->>'valecna_sin')::int, 0) / 2 then
+    return json_build_object('ok', false, 'chyba', 'vypravy_plne');
+  end if;
+  update public.mesto set armada = m.armada where nick = r.nick;
+  cesta := public.mesto_cesta(p_kraj, posli);
+  insert into public.mesto_vyprava (nick, kraj, jednotky, zacatek, prichod, navrat)
+  values (r.nick, p_kraj, posli, now(), now() + make_interval(secs => cesta), now() + make_interval(secs => 2 * cesta));
+  return public.mesto_odpoved(r.nick);
+end $$;
+
 -- Veřejně volatelné jsou jen mesto_stav, mesto_stavet a mesto_cvicit; pomocné funkce ne.
 revoke execute on function public.mesto_vyuctuj(text), public.mesto_overeni(text, text), public.mesto_odpoved(text),
-  public.mesto_produkce(jsonb, jsonb, timestamptz, timestamptz) from public, anon, authenticated;
+  public.mesto_produkce(jsonb, jsonb, timestamptz, timestamptz), public.mesto_vyprava_bitva(bigint, jsonb),
+  public.mesto_kraj_zasoba(text, text, timestamptz) from public, anon, authenticated;
 grant execute on function public.mesto_stav(text, text), public.mesto_stavet(text, text, text),
-  public.mesto_cvicit(text, text, text, int) to anon, authenticated;
+  public.mesto_cvicit(text, text, text, int), public.mesto_vyslat(text, text, text, jsonb) to anon, authenticated;

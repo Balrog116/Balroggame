@@ -682,3 +682,14 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   (top 100, skryté účty vynechány) sčítá body všech měst hráče – další města se přičtou (cíl celá Středozem ~300 000).
 - Klient: body města v hlavičce („🏆 X b.“), na kartě budovy body a přírůstek za další úroveň, záložka Žebříček ve městě,
   v hlavním žebříčku nová lokace „Stíny Středozemě (města)“.
+
+## v18.6 – Středozem: kraje a výpravy (BUILD 20261205-3400)
+- Server (migrace `mesto_kraje_vypravy`, `mesto_bitva_nahodne_ztraty`): 19 krajů (`mesto_kraje`), výpravy
+  (`mesto_vyprava`), zásoby krajů po hráčích (`mesto_kraj`), RPC `mesto_vyslat`. Bitva: síla vs. obrana kraje
+  se štěstím ±10 %, ztráty podle převahy (troll odolnější), kořist podle nosnosti přeživších; ztráty se zaokrouhlují
+  náhodně. Kovárna/Zbrojnice/Válečná síň konečně mají efekt (útok, ztráty, počet výprav).
+- Klient: záložka Středozem (`js/mesto/vypravy.js`, data `js/mesto/kraje.js`) – mapa s barevnými kraji podle síly
+  armády doma, panel kraje s výběrem jednotek a odhadem, běžící výpravy s odpočtem, hlášení. 10 zamčených měst (boss).
+- Telefon na výšku: obraz města i mapa Středozemě ve čtverci 1:1 s posouváním do stran; čísla a popisky budov o 20 % menší.
+- Oprava iPhonu: rozmazaná kopie obrázku města (CSS `filter: blur`) přetékala přes horní lištu – nahrazena předem
+  rozmazaným obrázkem `obrazky/mesto/mesto_pozadi_rozmazane.webp`; hlavička má odsazení pod pruhem s baterkou.

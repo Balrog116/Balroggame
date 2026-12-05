@@ -8,7 +8,7 @@
   background: #0d0a08 radial-gradient(ellipse at 50% 0%, #2a1408 0%, #0d0a08 70%);
   color: #f1e2c6;
   font-family: Georgia, 'Times New Roman', serif;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   user-select: none;
   text-align: left;
 }
@@ -25,7 +25,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+  padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
   background: linear-gradient(#1b120b, #120c08);
   border-bottom: 1px solid #5a3a1c;
 }
@@ -270,13 +270,10 @@
   display: flex;
   justify-content: center;
 }
-.m-obraz-pozadi {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: center / cover no-repeat;
-  filter: blur(22px) brightness(0.32);
-  transform: scale(1.1);
+/* pozadí pohledu obraz: předem rozmazaný a ztmavený obrázek (bez CSS filtru – Safari na iPhonu
+   nechával rozmazání přetéct přes horní lištu) */
+.m-obsah.s-obrazem {
+  background: #0d0a08 center / cover no-repeat;
 }
 .m-plocha {
   position: relative;
@@ -306,17 +303,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: rgba(60, 20, 6, 0.9);
   border: 2px solid #ffb13a;
   font-weight: normal;
-  font-size: 15px;
+  font-size: 12px;
   box-shadow: 0 0 10px rgba(255, 140, 40, 0.6);
 }
 .m-hot span {
-  font-size: 12px;
+  font-size: 10px;
   background: rgba(0, 0, 0, 0.7);
   border-radius: 5px;
   padding: 1px 6px;
@@ -431,6 +428,186 @@
 .m-zeb-t tr.ja td {
   background: rgba(255, 138, 32, 0.18);
   color: #ffd23a;
+}
+/* záložka Středozem: mapa krajů, výpravy */
+.m-sz {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 900px) {
+  .m-sz {
+    grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr);
+    align-items: start;
+  }
+}
+.m-sz-scroll {
+  display: flex;
+}
+.m-sz-mapa {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #4a3018;
+  background: #1a130c;
+}
+.m-sz-mapa img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.35) brightness(0.8);
+}
+.m-sz-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.m-kraj {
+  cursor: pointer;
+  outline: none;
+}
+.m-kraj polygon {
+  stroke-width: 3;
+  stroke-linejoin: round;
+  transition: fill-opacity 0.15s;
+  fill-opacity: 0.22;
+}
+.m-kraj.snadny polygon {
+  fill: #3fa83a;
+  stroke: #2e7a2a;
+}
+.m-kraj.vyrovnany polygon {
+  fill: #e0b020;
+  stroke: #9a7a10;
+}
+.m-kraj.tezky polygon {
+  fill: #c8321e;
+  stroke: #8a2414;
+}
+.m-kraj:hover polygon,
+.m-kraj:focus-visible polygon {
+  fill-opacity: 0.4;
+}
+.m-kraj.vyb polygon {
+  fill-opacity: 0.5;
+  stroke: #fff2c0;
+  stroke-width: 6;
+}
+.m-kraj text,
+.m-sz-mesto text,
+.m-sz-moria text {
+  text-anchor: middle;
+  font-family: Georgia, serif;
+  paint-order: stroke;
+  stroke: rgba(20, 10, 4, 0.85);
+  stroke-width: 6px;
+  pointer-events: none;
+}
+.m-kraj-n {
+  font-size: 30px;
+  fill: #fff4dc;
+}
+.m-kraj-o {
+  font-size: 22px;
+  fill: #ffd27a;
+}
+.m-sz-mesto {
+  cursor: pointer;
+  outline: none;
+}
+.m-sz-mesto rect {
+  fill: rgba(30, 14, 6, 0.9);
+  stroke: #c9a979;
+  stroke-width: 3;
+}
+.m-sz-mesto.vyb rect {
+  stroke: #fff2c0;
+  stroke-width: 5;
+}
+.m-sz-zamek {
+  font-size: 16px;
+}
+.m-sz-mesto-n {
+  font-size: 20px;
+  fill: #e8d2a8;
+  font-style: italic;
+}
+.m-sz-moria circle {
+  fill: #c2481a;
+  stroke: #ffd23a;
+  stroke-width: 4;
+}
+.m-sz-moria text {
+  font-size: 26px;
+  fill: #ffd23a;
+}
+.m-sz-legenda {
+  margin: 6px 2px 0;
+}
+.m-sz-panel {
+  display: grid;
+  gap: 12px;
+}
+.m-sz-jed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.m-sz-jed .m-j-obr {
+  width: 44px;
+  height: 44px;
+}
+.m-sz-jed-t {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-sz-jed .m-pocet {
+  flex-wrap: nowrap;
+}
+.m-sz-odhad {
+  font-size: 15px;
+  margin: 4px 0;
+}
+.m-sz-odhad.dobre {
+  color: #7fd07f;
+}
+.m-sz-odhad.riziko {
+  color: #ffd23a;
+}
+.m-sz-odhad.spatne {
+  color: #ff7a5a;
+}
+.m-sz-v {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid #2a1a10;
+}
+.m-sz-v.vyhra b {
+  color: #7fd07f;
+}
+.m-sz-v.prohra b {
+  color: #ff7a5a;
+}
+.m-sz-cas {
+  color: #ffd27a;
+  font-size: 14px;
+}
+.m-sz-vypravy h4 {
+  margin: 12px 0 2px;
+  font-weight: normal;
+  color: #c9a979;
+}
+.m-sz-vypravy .m-cena {
+  margin-top: 4px;
 }
 /* záložka Armáda */
 .m-armada {
@@ -583,6 +760,31 @@
     padding: 14px 20px 90px;
   }
   .m-hot span {
-    font-size: 13px;
+    font-size: 11px;
+  }
+}
+/* telefon na výšku: obraz města (i mapa Středozemě) ve čtverci přes celou šířku, posouvá se prstem do stran */
+@media (orientation: portrait) and (max-width: 700px) {
+  .m-obraz,
+  .m-sz-mapa-w .m-sz-scroll {
+    width: 100%;
+    aspect-ratio: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    justify-content: flex-start;
+    touch-action: pan-x pan-y;
+    border-radius: 12px;
+    border: 1px solid #4a3018;
+    -webkit-overflow-scrolling: touch;
+  }
+  .m-obraz .m-plocha,
+  .m-sz-scroll .m-sz-mapa {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    border: none;
+    border-radius: 0;
   }
 }

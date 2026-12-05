@@ -11,6 +11,10 @@ import { BUILD } from '../config.js';
 import { rpc } from '../ucet/supabase.js';
 import { POPIS, POZICE, SUROVINY, formatCas, formatCislo, ikonaSvg, obrJednotky } from './data.js';
 import { worldOpen } from '../zaklad/mapa-sveta.js';
+import { aktualizujVypravy, stredozemPohled, vypravaDobehla, vypravyVen } from './vypravy.js';
+
+// pomocníci pro záložku Středozem (vypravy.js)
+const pom = () => ({ stav, el, ikona, ted, armada, nacti, vykresli, obrJ });
 
 let koren = null, // kořenový prvek vrstvy
   stav = null, // poslední odpověď serveru
@@ -22,6 +26,7 @@ let koren = null, // kořenový prvek vrstvy
   detail = null, // id budovy otevřené v detailu (pohled obraz)
   zalozka = 'mesto'; // 'mesto' | 'armada' (spodní navigace)
 const pocty = {}; // zvolený počet jednotek k výcviku
+let posunObrazu = null; // vodorovný posun obrazu města na telefonu na výšku
 
 const ULOZ_POHLED = 'balrog_mesto_pohled';
 let pohled =
@@ -126,12 +131,16 @@ async function nacti(akce, budova, pocet) {
         ? await rpc('mesto_stavet', { ...a, p_budova: budova })
         : akce === 'cvicit'
           ? await rpc('mesto_cvicit', { ...a, p_jednotka: budova, p_pocet: pocet })
-          : await rpc('mesto_stav', a);
+          : akce === 'vyslat'
+            ? await rpc('mesto_vyslat', { ...a, p_kraj: budova, p_jednotky: pocet })
+            : await rpc('mesto_stav', a);
     if (r && r.ok) {
       stav = r;
       sOff = Date.parse(r.cas) - (t0 + Date.now()) / 2;
       if (akce === 'stavet') ukaz('Stavba zařazena: ' + def(budova).nazev);
       if (akce === 'cvicit') ukaz('Výcvik zahájen: ' + pocet + '× ' + jdef(budova).nazev);
+      if (akce === 'vyslat')
+        ukaz('Výprava vyrazila: ' + ((r.kraje.seznam.find(k => k.id === budova) || {}).nazev || budova));
     } else ukaz(chyba(r && r.chyba, r && r.surovina));
   } catch (e) {
     ukaz('Nepodařilo se spojit se serverem. Zkus to znovu.');
@@ -152,7 +161,10 @@ function chyba(c, s) {
         'Fronta výcviku v této budově je plná (max ' + ((stav && stav.def.vycvik_fronta) || 2) + ').',
       bez_budovy: 'Nejdřív obnov kasárny pro tuto jednotku.',
       spatny_pocet: 'Neplatný počet jednotek.',
-      neznama_jednotka: 'Neznámá jednotka.'
+      neznama_jednotka: 'Neznámá jednotka.',
+      malo_jednotek: 'Tolik jednotek doma nemáš.',
+      vypravy_plne: 'Všechny výpravy jsou venku (max ' + ((stav && stav.vypravy_max) || 2) + ').',
+      neznamy_kraj: 'Neznámý kraj.'
     }[c] || 'Něco se nepovedlo.'
   );
 }
@@ -205,7 +217,11 @@ addEventListener(
 /* každou sekundu: počítadla, časovače; doběhlá stavba → nový dotaz na server */
 function obnov() {
   if (!S.mestoOpen || !stav) return;
-  if (!nacitam && [...stav.fronta, ...(stav.vycvik || [])].some(f => Date.parse(f.konec) <= ted())) {
+  if (
+    !nacitam &&
+    ([...stav.fronta, ...(stav.vycvik || [])].some(f => Date.parse(f.konec) <= ted()) ||
+      vypravaDobehla(pom()))
+  ) {
     nacti('stav');
     return;
   }
@@ -251,10 +267,15 @@ function vykresli() {
     obsah.appendChild(el('div', 'm-info', zprava || 'Načítám město…'));
   } else if (zalozka === 'armada') obsah.appendChild(armadaPohled());
   else if (zalozka === 'zebricek') obsah.appendChild(zebricekPohled());
+  else if (zalozka === 'stredozem') obsah.appendChild(stredozemPohled(pom()));
   else {
     if (stav.fronta.length) obsah.appendChild(fronta());
-    if (pohled === 'obraz') obsah.appendChild(obraz());
-    else {
+    if (pohled === 'obraz') {
+      // rozmazaná kopie obrázku města vyplní boky na širokém displeji
+      obsah.classList.add('s-obrazem');
+      obsah.style.backgroundImage = 'url(obrazky/mesto/mesto_pozadi_rozmazane.webp?v=' + BUILD + ')';
+      obsah.appendChild(obraz());
+    } else {
       const g = el('div', 'm-karty');
       for (const b of stav.def.budovy) g.appendChild(karta(b));
       obsah.appendChild(g);
@@ -286,6 +307,7 @@ function navigace() {
   const polozky = [
     ['Město', prepni('mesto'), zalozka === 'mesto'],
     ['Armáda', prepni('armada'), zalozka === 'armada'],
+    ['Středozem', prepni('stredozem'), zalozka === 'stredozem'],
     [
       'Žebříček',
       () => {
@@ -316,6 +338,7 @@ function navigace() {
 
 function aktualizujCisla() {
   if (!stav || !koren) return;
+  aktualizujVypravy(pom(), koren);
   const box = koren.querySelector('.m-suroviny');
   if (!box) return;
   const s = suroviny(),
@@ -410,6 +433,27 @@ function info(b, lvl) {
       'Těžba: ' + ted + ' ' + SUROVINY[b.sur].toLowerCase() + '/h' + (dal != null ? '  →  ' + dal + '/h' : '')
     );
   }
+  const kr = stav.kraje;
+  if (kr && b.id === 'kovarna')
+    return (
+      'Útok armády: +' +
+      Math.round(kr.kovarna_utok * 100 * lvl) +
+      ' %' +
+      (lvl < stav.def.max ? '  →  +' + Math.round(kr.kovarna_utok * 100 * (lvl + 1)) + ' %' : '')
+    );
+  if (kr && b.id === 'zbrojnice')
+    return (
+      'Ztráty v bitvách: −' +
+      Math.round(kr.zbrojnice_ztraty * 100 * lvl) +
+      ' %' +
+      (lvl < stav.def.max ? '  →  −' + Math.round(kr.zbrojnice_ztraty * 100 * (lvl + 1)) + ' %' : '')
+    );
+  if (kr && b.id === 'valecna_sin')
+    return (
+      'Souběžné výpravy: ' +
+      (kr.vypravy_zaklad + Math.floor(lvl / 2)) +
+      (lvl < stav.def.max ? '  →  ' + (kr.vypravy_zaklad + Math.floor((lvl + 1) / 2)) : '')
+    );
   if (b.id === 'sklad') {
     const ted = stav.def.sklad[Math.max(1, lvl) - 1],
       dal = lvl < stav.def.max ? stav.def.sklad[lvl] : null;
@@ -497,9 +541,6 @@ function karta(b, velka) {
 function obraz() {
   const o = el('div', 'm-obraz' + (stav.fronta.length ? ' s-frontou' : ''));
   const url = 'url(obrazky/mesto/mesto_pozadi.webp?v=' + BUILD + ')';
-  const zadni = el('div', 'm-obraz-pozadi'); // rozmazaná kopie přes celou obrazovku (vyplní boky na širokém displeji)
-  zadni.style.backgroundImage = url;
-  o.appendChild(zadni);
   const plocha = el('div', 'm-plocha');
   plocha.style.backgroundImage = url;
   for (const b of stav.def.budovy) {
@@ -520,6 +561,12 @@ function obraz() {
   }
   o.style.setProperty('--n', String(stav.fronta.length + 1));
   o.appendChild(plocha);
+  // telefon na výšku: čtverec s posouváním – pamatovat posun, poprvé vycentrovat
+  o.addEventListener('scroll', () => (posunObrazu = o.scrollLeft), { passive: true });
+  requestAnimationFrame(() => {
+    if (o.scrollWidth > o.clientWidth + 2)
+      o.scrollLeft = posunObrazu != null ? posunObrazu : (o.scrollWidth - o.clientWidth) / 2;
+  });
   return o;
 }
 
@@ -587,7 +634,12 @@ function armadaPohled() {
       'Celkem: ⚔ ' + formatCislo(ut) + '  ·  🛡 ' + formatCislo(ob) + '  ·  🎒 ' + formatCislo(nos)
     )
   );
-  sum.appendChild(el('p', 'm-popis', 'Výpravy, rabování a souboje přijdou v dalších krocích.'));
+  const ven = vypravyVen(pom()),
+    venT = J.filter(j => ven[j.id] > 0)
+      .map(j => ven[j.id] + '× ' + j.nazev)
+      .join(', ');
+  if (venT) sum.appendChild(el('p', 'm-ef', 'Na výpravách: ' + venT));
+  sum.appendChild(el('p', 'm-popis', 'Na rabování do krajů pošleš armádu v záložce Středozem.'));
   box.appendChild(sum);
   // kasárny
   const budovy = [...new Set(J.map(j => j.budova))];

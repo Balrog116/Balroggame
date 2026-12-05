@@ -110,6 +110,14 @@ Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/k
   vycvičené počty v `mesto.armada`. RPC `mesto_cvicit(nick, pin, jednotka, pocet)`, fronta max 2 dávky na budovu.
   Klient: záložka Armáda (`armadaPohled` v mesto.js), obrázky jednotek `obrJednotky` v data.js (postavy z Morie).
   **Nová jednotka:** přidej ji do `mesto_def()` a obrázek do `OBR_JEDNOTEK` v data.js.
+* **Body a žebříček:** `mesto_body(budovy)` = podíl nákladů postavených úrovní × 33 000; RPC `mesto_zebricek()` sčítá
+  body všech měst hráče (záložka Žebříček ve městě, lokace „Stíny Středozemě“ v hlavním žebříčku).
+* **Kraje a výpravy (rabování):** definice krajů (střed na mapě, obrana, zásoby) v `mesto_kraje()`; každý hráč má
+  své kraje – zásoby v `mesto_kraj` (bez řádku = plný, obnova za 24 h). Výpravy v `mesto_vyprava` (tam → bitva při
+  příchodu `mesto_vyprava_bitva` → zpet → hotovo s hlášením, drží se posledních 15). RPC `mesto_vyslat(nick, pin, kraj,
+  {"skret": n, ...})`. Cesta = vzdálenost od Morie / 100 × rychlost nejpomalejší jednotky (min). Kovárna +5 % útoku,
+  Zbrojnice −4 % ztrát, Válečná síň +1 výprava za 2 úrovně. Klient: `js/mesto/vypravy.js` (záložka Středozem – mapa
+  `obrazky/spolecne/mapa.jpg` s SVG obrysy), obrysy, popisy a města (zamčená, boss) v `js/mesto/kraje.js`.
 * Test: `python3 testy/mesto.py` (odpovědi serveru podstrčené z `testy/data/mesto_stav.json`).
 
 ## Načítání a výkon

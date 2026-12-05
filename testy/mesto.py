@@ -37,7 +37,7 @@ def main():
                     route.fulfill(status=200, content_type="application/json",
                                   body=json.dumps([{"nick": "Sauron", "body": 33000, "mest": 1},
                                                    {"nick": "zz_mesto_t", "body": 118, "mest": 1}]))
-                elif fn == "mesto_stav":
+                elif fn == "mesto_stav" or fn == "mesto_vyslat":
                     route.fulfill(status=200, content_type="application/json", body=STAV)
                 else:
                     route.abort()
@@ -88,10 +88,28 @@ def main():
             pg.wait_for_timeout(600)
             vysl[jmeno + "_cvicit"] = [v[1] for v in volani if v[0] == "mesto_cvicit"][-1:]
             # záložka Žebříček
-            pg.click("#mesto .m-nav-tl >> nth=2")
+            pg.click("#mesto .m-nav-tl >> nth=3")
             pg.wait_for_timeout(600)
             vysl[jmeno + "_zebricek"] = pg.evaluate("()=>[...document.querySelectorAll('#mesto .m-zeb-t td')].map(t=>t.textContent).join('|')")
             pg.screenshot(path=f"/tmp/mesto_{jmeno}_6.png")
+            # záložka Středozem: mapa krajů, výběr kraje, vyslání výpravy, město s bossem
+            pg.click("#mesto .m-nav-tl >> nth=2")
+            pg.wait_for_timeout(800)
+            vysl[jmeno + "_sz_kraje"] = pg.evaluate("()=>[document.querySelectorAll('#mesto .m-kraj').length,document.querySelectorAll('#mesto .m-sz-mesto').length]")
+            vysl[jmeno + "_sz_vypravy"] = pg.evaluate("()=>[...document.querySelectorAll('#mesto .m-sz-v b')].map(e=>e.textContent).join('|')+' '+(document.querySelector('#mesto [data-odpocet]')||{}).textContent")
+            pg.screenshot(path=f"/tmp/mesto_{jmeno}_7.png")
+            pg.evaluate("()=>document.querySelector('#mesto .m-kraj[data-kraj=kraj]').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
+            pg.wait_for_timeout(400)
+            pg.fill("#mesto .m-sz-jed input >> nth=0", "10")
+            pg.wait_for_timeout(200)
+            vysl[jmeno + "_sz_odhad"] = pg.evaluate("()=>[...document.querySelectorAll('#mesto .m-sz-souhrn p')].map(e=>e.textContent).join(' | ')")
+            pg.screenshot(path=f"/tmp/mesto_{jmeno}_8.png", full_page=True)
+            pg.click("#mesto .m-vyslat")
+            pg.wait_for_timeout(800)
+            vysl[jmeno + "_sz_zprava"] = pg.evaluate("()=>(document.querySelector('#mesto .m-zprava')||{}).textContent")
+            pg.evaluate("()=>document.querySelector('#mesto .m-sz-mesto[data-mesto=minas_tirith]').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
+            pg.wait_for_timeout(300)
+            vysl[jmeno + "_sz_mesto"] = pg.evaluate("()=>(document.querySelector('#mesto .m-sz-mesto-p h3')||{}).textContent")
             pg.click("#mesto .m-nav-tl >> nth=0")
             pg.wait_for_timeout(300)
             vysl[jmeno + "_body"] = pg.evaluate("()=>[(document.querySelector('#mesto .m-body')||{}).textContent,(document.querySelector('#mesto .m-body-b')||{}).textContent]")
@@ -116,7 +134,9 @@ def main():
     ok = (not chyby and vysl["pc_otevreno"][0] and vysl["mobil_otevreno"][0] and vysl["pc_otevreno"][2] == 8
           and vysl.get("pc_detail") and "plná" in (vysl["pc_zprava"] or "") and vysl["pc_zavreno"] == [False, True]
           and vysl["pc_hra_v_klidu"] and vysl["mobil_hra_v_klidu"] and "Sauron" in vysl["pc_zebricek"]
-          and "118" in (vysl["pc_body"][0] or ""))
+          and "118" in (vysl["pc_body"][0] or "") and vysl["pc_sz_kraje"] == [19, 10]
+          and "Výprava vyrazila: Kraj" in (vysl["pc_sz_zprava"] or "") and vysl["mobil_sz_mesto"] == "Minas Tirith"
+          and any('"p_jednotky":{"skret":10}' in (d or "").replace(" ", "") for f, d in volani if f == "mesto_vyslat"))
     print("VÝSLEDEK:", "OK" if ok else "CHYBA")
     sys.exit(0 if ok else 1)
 

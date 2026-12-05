@@ -66,6 +66,12 @@ po malých částech. První krok: **město Khazad-dûm – obrazovka města, su
   obrázky z Morie; záložka Armáda (přehled, statistiky, výcvik s volbou počtu, odpočet po kusech, i při zavřené hře).
 - **Další:** víc jednotek (skurut, horský skřet, bojový troll…), výpravy na mapě a rabování, souboje; buffy prstenů.
 
+- Krok 3 HOTOVO (BUILD 20261205-3400): mapa Středozemě v městě (záložka Středozem) – 19 krajů na současné mapě světa,
+  výpravy skřetů a trollů, bitva a kořist na serveru, obnova krajů 24 h, hlášení. Každý hráč má kraje zvlášť.
+  Na mapě je 10 zamčených měst (Šedé přístavy, Annúminas, Roklinka, Caras Galadhon, Edoras, Helmův žleb,
+  Minas Tirith, Dol Amroth, Erebor, Umbar) – boss a souboj Balroga se navrhne u každého města zvlášť s uživatelem.
+  Uživatel pošle náhledové obrázky krajů/měst.
+
 ### Navržené pořadí (podle bodu 14 promptu), první etapa rozdělená na malé kroky
 1. DB: tabulka `mesto` + RPC „vyúčtuj a vrať stav“ (suroviny, produkce, sklad), prsten Durina jako odemčení.
 2. Obrazovka města: suroviny nahoře, seznam budov s úrovní a produkcí, živé počítadlo.
