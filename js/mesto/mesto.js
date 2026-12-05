@@ -116,6 +116,7 @@ function maxPocet(j) {
 }
 
 /* ---------- server ---------- */
+let pozadavek = 0;
 async function nacti(akce, budova, pocet) {
   if (!S.acct || !S.acct.pin) {
     zprava = 'Pro město se musíš přihlásit (nick + PIN).';
@@ -123,6 +124,7 @@ async function nacti(akce, budova, pocet) {
     return;
   }
   nacitam = true;
+  const poradi = ++pozadavek;
   try {
     const t0 = Date.now();
     const a = { p_nick: S.acct.nick, p_pin: S.acct.pin };
@@ -134,6 +136,8 @@ async function nacti(akce, budova, pocet) {
           : akce === 'vyslat'
             ? await rpc('mesto_vyslat', { ...a, p_kraj: budova, p_jednotky: pocet })
             : await rpc('mesto_stav', a);
+    /* starší odpověď (např. běžná obnova těsně před kliknutím na stavbu) nesmí přepsat novější stav ani lištu surovin */
+    if (poradi !== pozadavek) return;
     if (r && r.ok) {
       stav = r;
       sOff = Date.parse(r.cas) - (t0 + Date.now()) / 2;
@@ -143,6 +147,7 @@ async function nacti(akce, budova, pocet) {
         ukaz('Výprava vyrazila: ' + ((r.kraje.seznam.find(k => k.id === budova) || {}).nazev || budova));
     } else ukaz(chyba(r && r.chyba, r && r.surovina));
   } catch (e) {
+    if (poradi !== pozadavek) return;
     ukaz('Nepodařilo se spojit se serverem. Zkus to znovu.');
   }
   nacitam = false;
