@@ -83,6 +83,7 @@ export function exSendSnap() {
     dd: EX.dead ? 1 : 0,
     wn: EX.win ? 1 : 0,
     ep: EX.epi ? 1 : 0,
+    wk: EX.wk | 0,
     why: EX.why,
     ms: EX.msg ? [EX.msg.s, Math.round(EX.msg.t)] : 0,
     P,
@@ -167,6 +168,7 @@ export function exApply(m) {
   EX.win = !!m.wn;
   if (m.ep && !EX.epi) EX.ban = 520;
   EX.epi = !!m.ep;
+  EX.wk = m.wk | 0;
   EX.why = m.why || '';
   EX.msg = m.ms ? { s: m.ms[0], t: m.ms[1] } : null;
   if (m.CT && EX.ct)

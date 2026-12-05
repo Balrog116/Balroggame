@@ -83,6 +83,9 @@ export function exOpen() {
   EX.vd = 0;
   EX.wvT = 0;
   EX.epi = false;
+  EX.wk = 0;
+  EX.wdPrev = 1;
+  EX.bn = 0;
   EX.epiT = 0;
   EX.ban = 0;
   EX.why = '';

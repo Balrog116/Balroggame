@@ -74,6 +74,13 @@ export const EXPH = { 1: [1, 5], 6: [6, 8], 9: [9, 10] },
     return n;
   },
   EXW5 = 150;
+// počet zabitých trpaslíků potřebný k dokončení vln 1..i (vlna i = 10·i zabitých); z toho se počítá vlna v horní liště
+export const EXKQ = i => 5 * i * (i + 1);
+export function exWd() {
+  const k = EX.wk | 0;
+  for (let i = 1; i < 10; i++) if (k < EXKQ(i)) return i;
+  return 10;
+}
 export const exWN = w => (EXPH[w] ? 'Vlny ' + EXPH[w][0] + '–' + EXPH[w][1] : 'Vlna ' + w);
 function exEW() {
   const q = EXPH[EX.wave];
@@ -98,7 +105,6 @@ export function exWave(w) {
       .slice(0, 3);
   else EX.spN = EXS.map((_, i) => i);
   if (w === 11) {
-    EX.msg = { s: 'Durin se objevil!', t: 200 };
     for (let i = 0; i < EX.np; i++)
       exAs(i, () => {
         if (!EX.out) {

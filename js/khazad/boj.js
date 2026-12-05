@@ -144,6 +144,7 @@ export function exDrawGh() {
 export function exKill(d) {
   d.dead = true;
   EX.sc++;
+  EX.wk = (EX.wk | 0) + 1; // společný počet zabitých pro lištu vln
   const kk = exK(d.y),
     m0 = exMult();
   EX.cb = (EX.cb || 0) + 1;

@@ -12,7 +12,7 @@ import { EXS, exDraw } from './mapa.js';
 import { XBC, exDrawAr } from './strelci.js';
 import { EX, exBV, EXC, EXCS, EXH0, EXW, IMW, exBF, exK } from './svet.js';
 import { TWFALL, exDrawTw } from './vez.js';
-import { exWN } from './vlny.js';
+import { EXKQ, exWN, exWd } from './vlny.js';
 import { exDrawCart } from './voziky.js';
 import { fireTxt } from '../moria/kresleni.js';
 import { DCDV, SHRCD } from '../moria/schopnosti.js';
@@ -674,20 +674,39 @@ export function drawEx() {
     ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, bw, 24);
     txt('MITHRIL  ' + Math.ceil(p * 100) + ' %', W / 2, by + 18, 17, '#fff', 0, 1);
-    const al = EX.dw.filter(d => !d.dead).length;
-    txt(
-      EX.epi
-        ? 'Přežij!   ' + exCas(EX.epiT)
-        : EX.wave < 11
-          ? exWN(EX.wave) + ' / 10   –   zbývá ' + (EX.left + al)
-          : 'Poslední souboj',
-      W / 2,
-      60,
-      20,
-      '#ffd9a0',
-      0,
-      1
-    );
+    {
+      // lišta vln jako v Morii: „Vlna N (zabito/potřeba)“ a ukazatel postupu; vlna 11 = Durin
+      const wd = exWd(),
+        need = 10 * wd,
+        have = Math.max(0, Math.min(need, (EX.wk | 0) - EXKQ(wd - 1))),
+        dur = EX.wave >= 11;
+      if (EX.wdPrev == null) EX.wdPrev = wd;
+      if (wd !== EX.wdPrev) {
+        if (wd === 10 && EX.wdPrev < 10 && !dur) EX.bn = 170;
+        EX.wdPrev = wd;
+      }
+      txt(
+        EX.epi
+          ? 'Přežij!   ' + exCas(EX.epiT)
+          : dur
+            ? 'Vlna 11 – Durin'
+            : 'Vlna ' + wd + '  (' + have + '/' + need + ')',
+        W / 2,
+        60,
+        20,
+        EX.epi || dur ? '#ff8a4a' : '#ffd9a0',
+        0,
+        1
+      );
+      if (!EX.epi && !dur) {
+        const pw = 260,
+          px = W / 2 - pw / 2;
+        ctx.fillStyle = 'rgba(0,0,0,.55)';
+        ctx.fillRect(px, 68, pw, 12);
+        ctx.fillStyle = '#ff7a00';
+        ctx.fillRect(px, 68, pw * (have / need), 12);
+      }
+    }
     const b = EX.bs;
     if (b && b.hp > 0) {
       const w2 = 520,
@@ -710,32 +729,19 @@ export function drawEx() {
       }
       txt('DURIN – Král pod horou' + (b.sh > 0 ? '  (štít!)' : ''), W / 2, y2 + 16, 15, '#fff', 0, 1);
     }
-    if (EX.wst === 'intro') {
+    if (EX.bn > 0) {
+      EX.bn--;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, EX.bn / 40, (170 - EX.bn) / 30));
+      txt('Vlna 10', W / 2, S.H * 0.34, 76, '#ffcf5a', 0, 1);
+      ctx.restore();
+    }
+    if (EX.wst === 'intro' && EX.wave >= 11) {
       const a = Math.max(0, Math.min(1, EX.wt / 40, (170 - EX.wt) / 30));
       ctx.save();
       ctx.globalAlpha = a;
-      txt(EX.wave < 11 ? exWN(EX.wave) : 'DURIN', W / 2, S.H * 0.34, 76, '#ffcf5a', 0, 1);
-      txt(
-        EX.wave < 11
-          ? EX.wave === 1
-            ? 'Trpaslíci proudí ze všech tunelů – drž je od mithrilu!'
-            : EX.wave === 6
-              ? 'Další proud trpaslíků – jsou rychlejší a víc se štíty!'
-              : EX.wave === 9
-                ? 'Poslední proud – pak přijde sám král!'
-                : EX.wave <= 4
-                  ? 'Trpaslíci přicházejí z několika tunelů'
-                  : EX.wave === 5
-                    ? 'Trpaslíci přicházejí ze všech tunelů!'
-                    : 'Ubraň mithril!'
-          : 'Durin se objevil!',
-        W / 2,
-        S.H * 0.34 + 42,
-        26,
-        '#fff',
-        0,
-        1
-      );
+      txt('Vlna 11 – Durin', W / 2, S.H * 0.34, 76, '#ffcf5a', 0, 1);
+      txt('Durin se objevil!', W / 2, S.H * 0.34 + 42, 26, '#fff', 0, 1);
       ctx.restore();
     } else if (EX.wst === 'break') {
       const a = Math.min(1, EX.wt / 30, (230 - EX.wt) / 30);
