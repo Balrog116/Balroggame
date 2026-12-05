@@ -700,3 +700,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Každá říše má jedno hlavní město s bossem: Šedé přístavy, Angmar, Roklinka, Erebor, Železný pas, Minas Tirith,
   Minas Morgul, Barad-dûr. Obrázky od uživatele v `obrazky/mesto/mesta/<id>.webp` (kulatý náhled na mapě, velký v panelu).
 - Cílové body: Khazad-dûm 33 000 + 8 měst ≈ 33 000 → celá Středozem ≈ 300 000.
+
+## v18.8 – poznámky pro případné zveřejnění (BUILD 20261205-3420)
+- Hra je soukromá (autor + ~5 kamarádů). Seznam toho, co by bylo nutné opravit při zveřejnění
+  (obrázky, videa, hudba, texty, Tolkienova práva, přihlášení, podvádění se skóre, GDPR), je v `docs/VEREJNA_VERZE.md`.
