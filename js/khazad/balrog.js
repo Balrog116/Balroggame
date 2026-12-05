@@ -114,7 +114,7 @@ export function exPStep(dt) {
   let sp = (3 + 8.5 * k) * 1.25 * 1.2;
   if (EX.dT > 0) {
     EX.dT -= dt;
-    sp *= 1.9;
+    sp *= 1.9 * 1.2; // skok o 20 % delší
     if (EX.dT <= 0) EX.stomp = 1;
   }
   const mx = dx * sp * dt + (EX.kx || 0) * dt,
@@ -373,7 +373,7 @@ function exFireBest(FR, k, cur) {
 function exWhipOne(k) {
   const R = 170 * (0.5 + 0.5 * k) * 2.5 * 1.5,
     L = [];
-  exDepFort(Math.max(420, R * 1.1));
+  exDepFort(Math.max(420, R * 1.1), false, true);
   EX.dw.forEach(d => {
     if (d.dead) return;
     const q = Math.hypot(d.x - EX.x, (d.y - EX.y) * 1.8);

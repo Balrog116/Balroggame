@@ -112,12 +112,13 @@ function exDepSpark(T, n, col) {
     });
   }
 }
-export function exDepFort(rg, quiet) {
+// force = bič: opevní i ložisko, které trpaslíci už rozbili a těží ho (těžaři se odeženou)
+export function exDepFort(rg, quiet, force) {
   if (!EX.dep || EX.dead || EX.win) return;
   let bi = -1,
     bd = rg || 420;
   EX.dep.forEach((T, i) => {
-    if (T.st === 'mined') return;
+    if (T.st === 'mined' && !force) return;
     const q = Math.hypot(T.x - EX.x, (T.y - EX.y) * 1.4);
     if (q < bd) {
       bd = q;
@@ -127,6 +128,15 @@ export function exDepFort(rg, quiet) {
   if (bi < 0) return;
   const T = EX.dep[bi];
   if (T.st === 'fort' && T.hp >= EXDHP) return;
+  if (T.st === 'mined')
+    EX.dw.forEach(d => {
+      if (!d.dead && d.dep === bi) {
+        d.dep = -1;
+        d.dm = false;
+        d.mn = false;
+        d.bat = false;
+      }
+    });
   T.st = 'fort';
   T.hp = EXDHP;
   exDepSpark(T, 40);
