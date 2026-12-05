@@ -213,7 +213,7 @@ addEventListener('pointerup', e => {
 export const mestoOdemceno = () =>
   !!(S.acct && S.acct.pin && (S.acct.dokoncilK || String(S.acct.nick).toLowerCase() === 'test'));
 const MAPB = { x: 16, y: 16, w: 200, h: 48 };
-const MAPX = { x: 228, y: 16, w: 330, h: 48 }; // tlačítko Interaktivní mapa Středozemě (jen počítač)
+const MAPX = { x: 16, y: 72, w: 200, h: 48 }; // tlačítko Interaktivní mapa Středozemě (jen počítač)
 /* Interaktivní mapa Středozemě: cizí web vložený přes iframe do okna hry (jen na počítači, Esc nebo Zavřít). */
 const EXT_URL = 'https://middle-earth-interactive-map.web.app/';
 let extEl = null;
@@ -500,7 +500,7 @@ export function drawMap() {
     ctx.fillRect(MAPX.x, MAPX.y, MAPX.w, MAPX.h);
     ctx.strokeStyle = '#8a5a2a';
     ctx.strokeRect(MAPX.x, MAPX.y, MAPX.w, MAPX.h);
-    txt('Interaktivní mapa Středozemě', MAPX.x + MAPX.w / 2, MAPX.y + 32, 22, '#ffd9a0');
+    txt('Mapa Středozemě', MAPX.x + MAPX.w / 2, MAPX.y + 32, 24, '#ffd9a0');
   }
   if (mapMsgT > 0) {
     mapMsgT--;
