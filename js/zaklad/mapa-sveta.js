@@ -54,7 +54,7 @@ export const MAPS = [
     im: 'mapa',
     vse: [
       poloha('mlzne_hory', {
-        n: 'Mlžné hory',
+        n: 'Moria',
         kruh: 'mesto/mesto_pozadi.webp',
         kruhR: 30,
         go: () => {
@@ -452,7 +452,7 @@ export function drawMap() {
   txt(
     (S.mapLvl
       ? 'Vyber: Khazad-dûm (trpaslíci) nebo Moria (skřeti a Gandalf)'
-      : 'Vyber Mlžné hory (ostatní místa jsou ve vývoji)') +
+      : 'Vyber Moriu (ostatní místa jsou ve vývoji)') +
       (touch ? '' : '   ·   WASD / šipky – výběr, Enter – vstoupit'),
     W / 2,
     S.H - 24,

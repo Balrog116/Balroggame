@@ -139,7 +139,7 @@ export async function exSubmit(won) {
         S.acct.tokeny +
         ')' +
         (!was && S.acct.dokoncilK
-          ? '   ★ Durinův prsten moci je tvůj – odemčeno Město Khazad-dûm (Mapa světa → Mlžné hory) a nový vzhled Balroga'
+          ? '   ★ Durinův prsten moci je tvůj – odemčeno Město Khazad-dûm (Mapa světa → Moria) a nový vzhled Balroga'
           : '');
       S.boardFor = '';
     } else EX.tok = '';
