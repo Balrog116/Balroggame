@@ -7,7 +7,7 @@ import { varuj } from '../zaklad/util.js';
 import { BUILD } from '../config.js';
 import { DILY } from './dily.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
-import { drakAkce, drakKresli, drakNacti, drakReset } from './drak.js';
+import { D, drakAkce, drakKresli, drakNacti, drakReset } from './drak.js';
 
 const SPR_W = 1610,
   SPR_H = 1586;
@@ -55,6 +55,37 @@ const klavesy = {};
 let aktivni = 'balrog', // koho ovládají klávesy: 'balrog' | 'drak'
   prepinac = null;
 const castice = [];
+/* aréna: SVET obrazovek široká, kamera (kam, v pixelech) jede za ovládanou postavou;
+   pozadí z vrstev s parallaxou (síň vzadu se posouvá pomaleji, siluety vpředu rychleji) */
+const SVET = 2,
+  ZEM = 0.86; // výška podlahy (podíl výšky obrazovky)
+let kam = 0;
+const vrstvy = {};
+function nactiVrstvy() {
+  for (const n of ['sin', 'zlato', 'podlaha', 'popredi']) {
+    if (vrstvy[n]) continue;
+    const i = new Image();
+    i.src = 'obrazky/erebor/pozadi/' + n + '.webp?v=' + BUILD;
+    vrstvy[n] = i;
+  }
+}
+const hotovo = i => i && i.complete && i.naturalWidth;
+// vodorovně opakovaná vrstva výšky vy, spodkem na y; posun = kolik pixelů ujela (parallaxa)
+function pas(im, vy, y, posun, zrcadlit = false) {
+  const sw = (im.naturalWidth * vy) / im.naturalHeight,
+    w = innerWidth;
+  let n = Math.floor(posun / sw);
+  for (let x = n * sw - posun; x < w; x += sw, n++) {
+    if (zrcadlit && n % 2) {
+      // každá druhá kopie zrcadlově – okraje na sebe navazují bez švu
+      ctx.save();
+      ctx.translate(x + sw, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(im, -1, y - vy, sw + 1, vy);
+      ctx.restore();
+    } else ctx.drawImage(im, x, y - vy, sw + 1, vy);
+  }
+}
 
 function nacti() {
   Object.keys(DILY).forEach(n => {
@@ -119,12 +150,14 @@ function postav() {
 export function ereborOpen() {
   ac();
   nacti();
+  nactiVrstvy();
   drakNacti();
   if (!cv) postav();
   cv.style.display = pomoc.style.display = '';
   S.ereborOpen = true;
   aktivni = 'balrog';
-  drakReset(0.72);
+  drakReset(1.55);
+  kam = 0;
   if (prepinac) prepinac.textContent = 'Ovládáš: Balrog';
   Object.assign(B, {
     x: 0.3,
@@ -589,7 +622,7 @@ function snimek(now) {
     B.otoc += dt;
     if (B.otoc >= OTOC / 2) B.smer = B.novy;
     if (B.otoc >= OTOC) B.otoc = -1;
-  } else if (smerB) B.x = Math.max(0.15, Math.min(0.85, B.x + smerB * dt * 0.12));
+  } else if (smerB) B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.12));
   B.sx = B.smer * (1 - (2 / 3) * (B.otoc >= 0 ? 1 - Math.abs(1 - (2 * B.otoc) / OTOC) : 0));
   // náklon do chůze (B.nakl: −1 doleva … 1 doprava, plynule)
   B.nakl += (B.smer * B.jde - B.nakl) * Math.min(1, dt * 5);
@@ -607,9 +640,32 @@ function snimek(now) {
   const ot = B.otres * 10;
   ctx.save();
   if (ot) ctx.translate((Math.random() - 0.5) * ot, (Math.random() - 0.5) * ot);
-  pozadi(w, h);
+  // kamera za ovládanou postavou
+  const cil = Math.max(0, Math.min(SVET - 1, (aktivni === 'balrog' ? B.x : D.x) - 0.5)) * w;
+  kam += (cil - kam) * Math.min(1, dt * 4);
+  const zem = h * ZEM;
+  if (hotovo(vrstvy.sin) && hotovo(vrstvy.zlato) && hotovo(vrstvy.podlaha)) {
+    // síň vzadu: přes celou výšku, posun 0,25×
+    pas(vrstvy.sin, h, h, kam * 0.25);
+    // ztmavení horní části síně, ať vyniknou postavy a světlo ohně
+    const gt = ctx.createLinearGradient(0, 0, 0, h);
+    gt.addColorStop(0, 'rgba(0,0,0,.55)');
+    gt.addColorStop(0.55, 'rgba(0,0,0,.15)');
+    gt.addColorStop(1, 'rgba(0,0,0,.35)');
+    ctx.fillStyle = gt;
+    ctx.fillRect(0, 0, w, h);
+    // hromady zlata: posun 0,6×, spodkem kousek pod podlahou
+    pas(vrstvy.zlato, h * 0.38, zem + h * 0.02, kam * 0.6 + w * 0.15, true);
+    // podlaha: jede se světem; nahoře zlatý okraj, na kterém postavy stojí
+    pas(vrstvy.podlaha, h * 0.2, zem + h * 0.17, kam);
+  } else pozadi(w, h);
+  ctx.save();
+  ctx.translate(-kam, 0); // svět (postavy, částice, světlo) v souřadnicích arény
   // drak (za Balrogem)
-  B.otres = Math.max(B.otres, drakKresli({ ctx, w, h, t, dt, smer: smerD, castice: castice_ }));
+  B.otres = Math.max(
+    B.otres,
+    drakKresli({ ctx, w, h, t, dt, smer: smerD, castice: castice_, zem, svet: SVET })
+  );
 
   // Balrog
   const k = Math.min(h * 0.66, w * 0.42) / SPR_H,
@@ -617,15 +673,15 @@ function snimek(now) {
     sk = skokStav(B.skok),
     hup = Math.abs(Math.sin(B.krok)) * B.jde * (1 - sk.let),
     ox = w * B.x,
-    oy = h * 0.96 - hup * 14 - sk.vyska * h * 0.28,
+    oy = zem - hup * 14 - sk.vyska * h * 0.28,
     sy = 1 - 0.07 * sk.drep; // přikrčení / pružení při dopadu
   mapa = [ox, oy, k, B.sx, sy];
   // záře pod Balrogem
-  const gz = ctx.createRadialGradient(ox, h * 0.95, 0, ox, h * 0.95, w * 0.3);
+  const gz = ctx.createRadialGradient(ox, zem, 0, ox, zem, w * 0.3);
   gz.addColorStop(0, 'rgba(255,90,10,.35)');
   gz.addColorStop(1, 'rgba(255,60,0,0)');
   ctx.fillStyle = gz;
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(kam, 0, w, h);
 
   ctx.save();
   ctx.translate(ox, oy);
@@ -818,11 +874,11 @@ function snimek(now) {
     const cx = sx / sw,
       cy = sy2 / sw,
       sila = Math.min(1, sw / 900),
-      blizko = Math.max(0, Math.min(1, 1 - (h * 0.95 - cy) / (h * 0.7)));
+      blizko = Math.max(0, Math.min(1, 1 - (zem - cy) / (h * 0.7)));
     zare(cx, cy, w * 0.32, 0.22 * sila * mihot(t, 2));
     // odlesk na zemi pod proudem
     ctx.save();
-    ctx.translate(cx, h * 0.95);
+    ctx.translate(cx, zem);
     ctx.scale(1, 0.16);
     zare(0, 0, w * 0.28, 0.45 * sila * blizko * mihot(t, 4), '255,110,20');
     ctx.restore();
@@ -879,6 +935,18 @@ function snimek(now) {
     }
   }
   ctx.restore();
+  ctx.restore(); // svět
+  // siluety v popředí jen na krajích arény (levá polovina obrázku na začátku, pravá na konci), posun 1,2×
+  const pp = vrstvy.popredi;
+  if (hotovo(pp)) {
+    const vy = h * 0.5,
+      sw = (pp.naturalWidth * vy) / pp.naturalHeight,
+      pw = pp.naturalWidth / 2,
+      x0 = -kam * 1.2 - sw * 0.12,
+      x1 = SVET * w - kam * 1.2 - sw * 0.5 + sw * 0.12 + (SVET - 1) * w * 0.2;
+    ctx.drawImage(pp, 0, 0, pw, pp.naturalHeight, x0, h - vy, sw / 2, vy);
+    ctx.drawImage(pp, pw, 0, pw, pp.naturalHeight, x1, h - vy, sw / 2, vy);
+  }
   ctx.restore(); // otřes
 
   // popisky

@@ -105,7 +105,9 @@ function dil(ctx, n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
 /* jeden snímek draka. o = { ctx, w, h, t, dt, smer (−1/0/1 z ovládání), castice(x,y,vx,vy,r,zivot,typ) };
    vrací sílu otřesu obrazovky (dopad po vzletu, kousnutí) */
 export function drakKresli(o) {
-  const { ctx, w, h, t, dt, smer } = o;
+  const { ctx, w, h, t, dt, smer } = o,
+    zem = o.zem ?? h * 0.97, // výška podlahy na obrazovce
+    svet = o.svet ?? 1; // šířka arény v obrazovkách
   let otres = 0;
   // pohyb a časovače
   D.jde += ((smer ? 1 : 0) - D.jde) * Math.min(1, dt * 5);
@@ -119,7 +121,7 @@ export function drakKresli(o) {
     D.otoc += dt;
     if (D.otoc >= OTOC / 2) D.smer = D.novy;
     if (D.otoc >= OTOC) D.otoc = -1;
-  } else if (smer) D.x = Math.max(0.2, Math.min(0.8, D.x + smer * dt * 0.1));
+  } else if (smer) D.x = Math.max(0.2, Math.min(svet - 0.2, D.x + smer * dt * 0.1));
   D.sx = D.smer;
   const zuz = D.otoc >= 0 ? 1 - Math.abs(1 - (2 * D.otoc) / OTOC) : 0; // 0 → 1 (v půlce) → 0
   D.krok += dt * 6 * D.jde;
@@ -146,7 +148,7 @@ export function drakKresli(o) {
     fo = D.ohen >= 0 ? obl(D.ohen, 0.45, 0.6) * (1 - obl(D.ohen, 1.6, 1.85)) : 0,
     napr = D.ohen >= 0 ? Math.sin(obl(D.ohen, 0, 0.45) * Math.PI * 0.5) * (1 - obl(D.ohen, 0.45, 0.6)) : 0,
     ox = w * D.x,
-    oy = h * 0.97 - hup * 8 - L.vyska * h * 0.3,
+    oy = zem - hup * 8 - L.vyska * h * 0.3,
     sy = 1 - 0.06 * L.drep,
     zrc = -D.sx * (1 - (2 / 3) * zuz); // obrázek kouká doleva: sx = −1 → bez zrcadlení; při otáčení užší
   const naObr = (px, py) => [ox + (px - vypad - SPR_W / 2) * k * zrc, oy + (py - SPR_H) * k * sy];
@@ -156,7 +158,7 @@ export function drakKresli(o) {
   ctx.globalAlpha = 0.45 * (1 - L.vyska * 0.6);
   ctx.fillStyle = '#000';
   ctx.beginPath();
-  ctx.ellipse(ox, h * 0.97, w * 0.2 * (1 - L.vyska * 0.4), h * 0.025, 0, 0, Math.PI * 2);
+  ctx.ellipse(ox, zem, w * 0.2 * (1 - L.vyska * 0.4), h * 0.025, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -227,7 +229,7 @@ export function drakKresli(o) {
     for (let i = 0; i < 40; i++)
       o.castice(
         ox + (Math.random() - 0.5) * w * 0.3,
-        h * 0.96,
+        zem - h * 0.01,
         (Math.random() - 0.5) * 500,
         -Math.random() * 200,
         2 + Math.random() * 3,
