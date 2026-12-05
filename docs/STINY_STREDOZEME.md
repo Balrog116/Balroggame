@@ -46,6 +46,18 @@ po malých částech. První krok: **město Khazad-dûm – obrazovka města, su
 - Jak se prsten **získá** technicky (uložit do účtu `hraci` na serveru při výhře – ověřit jako u skóre).
 - Multiplayer (útoky na jiné hráče) později – server-autoritativní návrh to umožní.
 
+### Odpovědi uživatele (5. 12. 2026)
+- **Tokeny:** zatím samostatná surovina města (vedle zlata, drahokamů…); jak je dál využít, se rozhodne později.
+- **Mithril:** vlastní budova (jen v Morii), odemyká ji Durinův prsten. Drahokamy zvlášť.
+- **Tempo:** úroveň 1–2 pár minut, další desítky minut, od úrovně ~5 hodiny, poslední úrovně desítky hodin
+  a velké množství surovin.
+- **Vzhled:** OBĚ verze na PC i mobilu, přepínání jedním tlačítkem – obrázek města přes celou obrazovku
+  s klikatelnými budovami (výchozí na PC) a karty budov pod sebou (výchozí na mobilu).
+- **UI města:** HTML/CSS vrstva (ne canvas) – souhlas („asi ano“).
+- **Grafika:** obrázek města pošle uživatel. Ikony surovin: nakreslím SVG (ihned použitelné), uživatel je
+  může kdykoli nahradit vlastními PNG pod stejným jménem (tabulka jako OBR). Klikací zóny budov v obrázku
+  města nastavovat editorem (jako editor mapy Khazad-dûmu, jen pro TEST).
+
 ### Navržené pořadí (podle bodu 14 promptu), první etapa rozdělená na malé kroky
 1. DB: tabulka `mesto` + RPC „vyúčtuj a vrať stav“ (suroviny, produkce, sklad), prsten Durina jako odemčení.
 2. Obrazovka města: suroviny nahoře, seznam budov s úrovní a produkcí, živé počítadlo.
