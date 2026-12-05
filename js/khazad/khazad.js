@@ -35,7 +35,7 @@ import { saveAcct } from '../ucet/ucet.js';
 import { asP, eachAll } from '../zaklad/hraci.js';
 import { goTitle } from '../zaklad/menu.js';
 import { W } from '../zaklad/platno.js';
-import { rnd } from '../zaklad/util.js';
+import { rnd, varuj } from '../zaklad/util.js';
 import { playVideo } from '../zaklad/video.js';
 import { TP, exSyncBtns } from '../zaklad/vstup.js';
 import { sfx } from '../zaklad/zvuk.js';
@@ -50,7 +50,9 @@ export function exOpen() {
     try {
       applyUpg();
       S.FL = Math.round(LRP(CFG.fr[0], CFG.fr[1], S.UP.dosah / 5));
-    } catch (e) {}
+    } catch (e) {
+      varuj('khazad/khazad', e);
+    }
   };
   if (S.coop) eachAll(up);
   else up();
@@ -197,7 +199,9 @@ export function exInput() {
       if (b(2)) o.whip = true;
       if (b(3)) o.shr = true;
     }
-  } catch (e) {}
+  } catch (e) {
+    varuj('khazad/khazad', e);
+  }
   if (TP.d) {
     o.dash = true;
     TP.d = 0;
@@ -229,7 +233,9 @@ export function exLoseCombo() {
     exPop(EX.x, EX.y - 640 * exK(EX.y), 'Combo ztraceno!', '#ff5a4a', 30);
     try {
       sfx.comboLost && sfx.comboLost();
-    } catch (e) {}
+    } catch (e) {
+      varuj('khazad/khazad', e);
+    }
   }
   EX.cb = 0;
   EX.cbt = 0;

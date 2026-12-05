@@ -12,7 +12,7 @@ import { NET, netKey } from '../sit/sit.js';
 import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx, cv } from '../zaklad/platno.js';
-import { rnd } from '../zaklad/util.js';
+import { rnd, varuj } from '../zaklad/util.js';
 import { sfx } from '../zaklad/zvuk.js';
 
 /* teleport z věže (klávesa T): hráč se přesune na věž, kamera ukáže celou mapu, hra běží dál; klik/1–9 = skok k ložisku */
@@ -86,7 +86,9 @@ export function exLand() {
   exShake(20, EX.cur);
   try {
     sfx.stomp ? sfx.stomp() : sfx.boom && sfx.boom();
-  } catch (e) {}
+  } catch (e) {
+    varuj('khazad/vez', e);
+  }
   if (n >= 3) exPop(EX.x, EX.y - 420 * k, 'DOPAD  ×' + n, '#ffd23a', 32);
   if (NET.on && NET.host) NET.ev.push(['xs', Math.round(EX.x), Math.round(EX.y), n ? 1 : 0]);
 }

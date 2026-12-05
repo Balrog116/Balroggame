@@ -1,5 +1,6 @@
 /* Hráči a kooperace: data hráčů, barvy, přepínání kontextu hráče (asP, eachP). */
 import { S } from './stav.js';
+import { varuj } from './util.js';
 
 S.coop = false;
 S.out = false;
@@ -82,7 +83,9 @@ S.COL = [0, 1, 2, 3];
 S.mSkin = 0;
 try {
   S.mSkin = Math.max(0, Math.min(3, +localStorage.getItem('balrog_mskin') || 0));
-} catch (e) {}
+} catch (e) {
+  varuj('zaklad/hraci', e);
+}
 export function assignCols(pr) {
   const used = [],
     o = [0, 1, 2, 3];

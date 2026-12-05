@@ -5,6 +5,7 @@ import { EXDEPL } from './loziska.js';
 import { CH, CW, EX, GH, GL, GW, GW0, IMW } from './svet.js';
 import { EXCARTL } from './voziky.js';
 import { SB_URL, sbHead } from '../ucet/supabase.js';
+import { varuj } from '../zaklad/util.js';
 
 // ---- Khazad-dûm: velká mapa s perspektivou, trpaslíci, souboj ----
 export const EXMS =
@@ -128,5 +129,7 @@ export async function loadMapaK() {
     }
     exFlowReset();
     ED.ovD = true;
-  } catch (e) {}
+  } catch (e) {
+    varuj('khazad/mapa', e);
+  }
 }

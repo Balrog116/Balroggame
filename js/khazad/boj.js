@@ -8,7 +8,7 @@ import { NET } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
 import { di, fimg, img } from '../zaklad/grafika.js';
 import { ctx } from '../zaklad/platno.js';
-import { rnd } from '../zaklad/util.js';
+import { rnd, varuj } from '../zaklad/util.js';
 import { sfx } from '../zaklad/zvuk.js';
 
 export function exHurt() {
@@ -154,13 +154,17 @@ export function exKill(d) {
   if (exMult() > m0) {
     try {
       sfx.comboUp && sfx.comboUp();
-    } catch (e) {}
+    } catch (e) {
+      varuj('khazad/boj', e);
+    }
     exPop(EX.x, EX.y - 640 * exK(EX.y), 'Combo ×' + exMult() + '!', '#ff9a2e', 34);
   }
   exDie(d.x, d.y, d.f, d.sh);
   try {
     sfx.eat && sfx.eat();
-  } catch (e) {}
+  } catch (e) {
+    varuj('khazad/boj', e);
+  }
   if (NET.on && NET.host) NET.ev.push(['xk', Math.round(d.x), Math.round(d.y), d.f, d.sh ? 1 : 0]);
 }
 export function exStompArea() {
@@ -222,6 +226,8 @@ export function exStomp() {
   }
   try {
     sfx.stomp ? sfx.stomp() : sfx.boom && sfx.boom();
-  } catch (e) {}
+  } catch (e) {
+    varuj('khazad/boj', e);
+  }
   if (NET.on && NET.host) NET.ev.push(['xs', Math.round(EX.x), Math.round(EX.y), n ? 1 : 0]);
 }

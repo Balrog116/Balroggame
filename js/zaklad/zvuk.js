@@ -4,6 +4,7 @@ import { NET } from '../sit/sit.js';
 import { SFXV } from './nastaveni.js';
 import { cv } from './platno.js';
 import { vid } from './video.js';
+import { varuj } from './util.js';
 
 // ---- zvuk ----
 S.AC = null;
@@ -12,7 +13,9 @@ export function ac() {
   if (!S.AC) {
     try {
       S.AC = new (window.AudioContext || window.webkitAudioContext)();
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/zvuk', e);
+    }
   }
   if (S.AC && S.AC.state === 'suspended') S.AC.resume();
   return S.AC;
@@ -144,7 +147,9 @@ export function stopSrc() {
   if (S.mSrc) {
     try {
       S.mSrc.stop();
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/zvuk', e);
+    }
     S.mSrc = null;
   }
 }
@@ -164,7 +169,9 @@ export function playBuf(buf, vol, loop) {
 function unlockAudio() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
-  } catch (e) {}
+  } catch (e) {
+    varuj('zaklad/zvuk', e);
+  }
   const c = ac();
   if (c) {
     try {
@@ -173,7 +180,9 @@ function unlockAudio() {
       s.buffer = b;
       s.connect(c.destination);
       s.start(0);
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/zvuk', e);
+    }
   }
 }
 ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev =>
@@ -187,14 +196,18 @@ function applyMuteNow() {
       if (o && o.a && !o.buf) {
         try {
           o.a.pause();
-        } catch (e) {}
+        } catch (e) {
+          varuj('zaklad/zvuk', e);
+        }
       }
     }
   }
   if (S.proVoice) S.proVoice.muted = S.muted;
   try {
     if (vid) vid.muted = S.muted;
-  } catch (e) {}
+  } catch (e) {
+    varuj('zaklad/zvuk', e);
+  }
 }
 export function setMute(m) {
   S.muted = m;

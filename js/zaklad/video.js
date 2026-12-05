@@ -2,6 +2,7 @@
 import { S } from './stav.js';
 import { NET } from '../sit/sit.js';
 import { VEXT, videoCesta } from './zvuk.js';
+import { varuj } from './util.js';
 
 // ---- videa (složka videa/) ----
 export const vid = document.getElementById('vid'),
@@ -59,9 +60,13 @@ export function playVideo(name, done, once) {
           try {
             const q = vid.play();
             if (q && q.catch) q.catch(() => {});
-          } catch (e) {}
+          } catch (e) {
+            varuj('zaklad/video', e);
+          }
         });
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/video', e);
+    }
   };
   vid.onerror = () => {
     if (++vi < VEXT.length) {

@@ -9,7 +9,7 @@ import { loadBoard, submitScore } from '../ucet/zebricek.js';
 import { di, fimg, img, txt } from '../zaklad/grafika.js';
 import { LOC, PL, asP, eachAll, np, pcol, scl } from '../zaklad/hraci.js';
 import { W, ctx } from '../zaklad/platno.js';
-import { clamp, cx, cy, hb, hit } from '../zaklad/util.js';
+import { clamp, cx, cy, hb, hit, varuj } from '../zaklad/util.js';
 import { sfx } from '../zaklad/zvuk.js';
 
 S.TF = [0, 0, 0, 0];
@@ -277,7 +277,9 @@ export async function endAll(won) {
   });
   try {
     await Promise.all(ps);
-  } catch (e) {}
+  } catch (e) {
+    varuj('moria/coop', e);
+  }
   await loadBoard();
   S.boardPending = true;
 }

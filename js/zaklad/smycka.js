@@ -23,6 +23,7 @@ import { drawMenuBtn, drawPause } from './pauza.js';
 import { RS, W, ctx, cv, vOff, virt } from './platno.js';
 import { pollPad } from './vstup.js';
 import { sfx } from './zvuk.js';
+import { varuj } from './util.js';
 
 let last = performance.now(),
   inPlayCls = false;
@@ -49,7 +50,9 @@ function menuTick() {
   if (k && mtk && k !== mtk && k[0] === mtk[0]) {
     try {
       sfx.eat && sfx.eat();
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/smycka', e);
+    }
   }
   mtk = k;
 }
@@ -98,7 +101,9 @@ function syncAR() {
   cv.height = Math.round(S.H * RS);
   try {
     fitFS();
-  } catch (e) {}
+  } catch (e) {
+    varuj('zaklad/smycka', e);
+  }
 }
 export function loop(now) {
   syncAR();

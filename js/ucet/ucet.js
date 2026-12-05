@@ -3,6 +3,7 @@ import { S } from '../zaklad/stav.js';
 import { rpc } from './supabase.js';
 import { PL } from '../zaklad/hraci.js';
 import { grab } from '../zaklad/vstup.js';
+import { varuj } from '../zaklad/util.js';
 
 S.nick = '';
 S.boardOpen = false;
@@ -25,7 +26,9 @@ export const BLOCS = [
 ];
 try {
   S.nick = localStorage.getItem('balrog_nick') || '';
-} catch (e) {}
+} catch (e) {
+  varuj('ucet/ucet', e);
+}
 const nb = document.getElementById('nickbox'),
   ni = document.getElementById('nick'),
   pi = document.getElementById('pin'),
@@ -47,7 +50,9 @@ export function saveAcct() {
   try {
     if (S.acct && S.acct.pin) localStorage.setItem('balrog_acct', JSON.stringify(S.acct));
     else localStorage.removeItem('balrog_acct');
-  } catch (e) {}
+  } catch (e) {
+    varuj('ucet/ucet', e);
+  }
 }
 export function cleanNick(s) {
   return String(s || '')
@@ -185,6 +190,8 @@ async function refreshAcct() {
       S.acct = null;
       saveAcct();
     }
-  } catch (e) {}
+  } catch (e) {
+    varuj('ucet/ucet', e);
+  }
 }
 refreshAcct();

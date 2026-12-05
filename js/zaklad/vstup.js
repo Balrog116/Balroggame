@@ -24,7 +24,7 @@ import { SET } from './nastaveni.js';
 import { toggleFS } from './obrazovka.js';
 import { PITEMS, pauseAct, pauseClick, setPause } from './pauza.js';
 import { W, cv, touch } from './platno.js';
-import { cx, cy } from './util.js';
+import { cx, cy, varuj } from './util.js';
 import { skipVideo } from './video.js';
 import { ac, setMute } from './zvuk.js';
 
@@ -500,7 +500,9 @@ export function rumble(ms) {
         weakMagnitude: 0.25,
         strongMagnitude: 0.12
       }).catch(() => {});
-  } catch (e) {}
+  } catch (e) {
+    varuj('zaklad/vstup', e);
+  }
 }
 window.addEventListener('blur', () => {
   S.keys = {};

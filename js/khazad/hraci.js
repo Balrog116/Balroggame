@@ -8,7 +8,7 @@ import { exWalk } from './mapa.js';
 import { EX, EXC, EXCS, EXH0, EXW, exK } from './svet.js';
 import { NET } from '../sit/sit.js';
 import { LOC, PL, asP } from '../zaklad/hraci.js';
-import { rnd } from '../zaklad/util.js';
+import { rnd, varuj } from '../zaklad/util.js';
 import { sfx } from '../zaklad/zvuk.js';
 
 const EXPF = [
@@ -197,7 +197,9 @@ export function exMitHeal() {
   EX.msg = { s: 'Mithril obnoven  +' + EX.mitH + ' %', t: 150 };
   try {
     sfx.level && sfx.level();
-  } catch (e) {}
+  } catch (e) {
+    varuj('khazad/hraci', e);
+  }
   if (NET.on && NET.host) NET.ev.push(['s', 'level']);
 }
 export function exRevive() {
@@ -209,7 +211,9 @@ export function exRevive() {
 export function exSfx(n) {
   try {
     sfx[n] && sfx[n]();
-  } catch (e) {}
+  } catch (e) {
+    varuj('khazad/hraci', e);
+  }
   if (NET.on && NET.host) NET.ev.push(['s', n]);
 }
 // vstup hráče i: sám / lokální více hráčů (klávesnice k1,k2 nebo ovladač) / online host (vzdálení hráči)
