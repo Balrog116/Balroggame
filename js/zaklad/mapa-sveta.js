@@ -10,6 +10,7 @@ import { mestoOpen } from '../mesto/mesto.js';
 import { misto } from './mista.js';
 import { MED, medDraw, medPtr } from './mapa-editor.js';
 import { BUILD } from '../config.js';
+import { ereborOpen } from '../erebor/erebor.js';
 
 // ---- mapa Středozemě ----
 S.mapOpen = false;
@@ -66,7 +67,18 @@ export const MAPS = [
       mesto('mithlond', 'Šedé přístavy', 'Lindonu'),
       mesto('angmar', 'Angmar', 'Arnoru'),
       mesto('roklinka', 'Roklinka', 'Eriadoru'),
-      mesto('erebor', 'Erebor', 'Rhovanionu'),
+      // Erebor (kolo s drakem) – zatím jen ukázka animací Balroga pro účet TEST
+      poloha('erebor', {
+        n: 'Erebor',
+        kruh: 'mesto/mesta/erebor.webp',
+        get wip() {
+          return !jeTest();
+        },
+        go: () => {
+          if (!jeTest()) return zprava('Erebor – hlavní město Rhovanionu. Souboj se strážcem připravujeme')();
+          ereborOpen();
+        }
+      }),
       mesto('zelezny_pas', 'Železný pas', 'Rohanu'),
       mesto('minas_tirith', 'Minas Tirith', 'Gondoru'),
       mesto('minas_morgul', 'Minas Morgul', 'Ithilienu'),
