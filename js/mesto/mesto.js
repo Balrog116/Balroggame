@@ -767,12 +767,13 @@ function formular(j, lvl, nFronta) {
   for (const [s, v] of Object.entries(j.cena)) {
     const ch = el('span', 'm-chip');
     ch.dataset.sur = s;
-    ch.title = SUROVINY[s] + ' za 1 kus';
+    ch.title = SUROVINY[s] + ' – ' + v + ' za 1 kus';
     ch.appendChild(ikona(s));
     ch.appendChild(el('span', null, String(v)));
     cena.appendChild(ch);
   }
-  cena.appendChild(el('span', 'm-chip m-cas-stavby', '⏳ ' + formatCas(cas1(j)) + ' / kus'));
+  const casCh = el('span', 'm-chip m-cas-stavby');
+  cena.appendChild(casCh);
   t.appendChild(cena);
   // výběr počtu
   const r = el('div', 'm-pocet');
@@ -788,6 +789,20 @@ function formular(j, lvl, nFronta) {
     pocty[j.id] = n;
     vstup.value = String(n);
     tl.textContent = 'Cvičit ' + n + '× · ' + formatCas(cas1(j) * n);
+    // náklady a čas se přepočítají na zvolený počet (dostupnost surovin se hlídá podle celkové ceny)
+    const celkem = {};
+    for (const [k, v] of Object.entries(j.cena)) {
+      celkem[k] = v * n;
+      const sp = cena.querySelector('[data-sur="' + k + '"] span');
+      if (sp) sp.textContent = formatCislo(v * n);
+    }
+    cena.dataset.cena = JSON.stringify(celkem);
+    casCh.textContent =
+      '⏳ ' +
+      (n > 1
+        ? formatCas(cas1(j) * n) + ' (' + formatCas(cas1(j)) + ' / kus)'
+        : formatCas(cas1(j)) + ' / kus');
+    if (cena.isConnected) aktualizujCisla();
   };
   vstup.oninput = () => nastav(+vstup.value || 1);
   const minus = el('button', 'm-tl', '−');
