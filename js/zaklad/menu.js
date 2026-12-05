@@ -18,6 +18,7 @@ import { W, ctx, cv, touch, vOff } from './platno.js';
 import { vid } from './video.js';
 import { rumble } from './vstup.js';
 import { ac, setMute, sfx, stopSrc } from './zvuk.js';
+import { zvukyOpen } from './porovnani-zvuku.js';
 import { varuj } from './util.js';
 
 export function tryStart() {
@@ -59,6 +60,7 @@ export const OO = v => (v ? 'zapnuto' : 'vypnuto'),
     () => 'Otřesy obrazovky: ' + OO(SET.shk),
     () => 'Zobrazit FPS: ' + OO(SET.fps),
     () => 'Celá obrazovka: ' + OO(document.body.classList.contains('fs')),
+    () => 'Porovnat zvuky (nové)',
     () => 'Zpět'
   ],
   TWOITEMS = [() => 'Lokálně', () => 'Hostovat online', () => 'Připojit se', () => 'Zpět'],
@@ -70,8 +72,15 @@ export const OO = v => (v ? 'zapnuto' : 'vypnuto'),
   ],
   sItems = () => (S.setMode === 2 ? PROFITEMS : S.setMode ? TWOITEMS : SITEMS),
   SBOX = i => {
-    const c = sItems().length > 5;
-    return { x: W / 2 - 190, y: (c ? 215 : 250) + i * (c ? 62 : 84), w: 380, h: c ? 52 : 62 };
+    const n = sItems().length,
+      c = n > 5,
+      d = n > 8; // 9 položek: hustší řádky, ať se vejdou nad nápovědu dole
+    return {
+      x: W / 2 - 190,
+      y: (d ? 200 : c ? 215 : 250) + i * (d ? 56 : c ? 62 : 84),
+      w: 380,
+      h: d ? 48 : c ? 52 : 62
+    };
   };
 function twoAct(i) {
   ac();
@@ -138,7 +147,15 @@ export function setAct(i) {
     SET.fps = SET.fps ? 0 : 1;
     saveSet();
   } else if (i === 6) toggleFS();
-  else S.setOpen = false;
+  else if (i === 7) {
+    // porovnání zvuků; po zavření zpět do Nastavení na stejnou položku
+    S.setOpen = false;
+    zvukyOpen(() => {
+      S.setOpen = true;
+      S.setMode = 0;
+      S.setSel = 7;
+    });
+  } else S.setOpen = false;
 }
 export function setHit(e) {
   const [x, y] = cpos(e);

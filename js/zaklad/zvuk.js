@@ -5,6 +5,7 @@ import { SFXV } from './nastaveni.js';
 import { cv } from './platno.js';
 import { vid } from './video.js';
 import { varuj } from './util.js';
+import { BUILD } from '../config.js';
 
 // ---- zvuk ----
 S.AC = null;
@@ -252,20 +253,85 @@ export const SFX_SOUBORY = {
   whip: 'bic'
 };
 export const sfx = {};
+// původní zvuk efektu: soubor ze zvuky/efekty/, když existuje, jinak syntetický zvuk
+function hrajStary(k, vol) {
+  const o = snd[SFX_SOUBORY[k]];
+  if (o.ok) {
+    if (!S.muted && vol > 0) {
+      if (o.buf) playBuf(o.buf, vol);
+      else {
+        const c = o.a.cloneNode();
+        c.volume = vol;
+        c.play().catch(e => varuj('zaklad/zvuk', e));
+      }
+    }
+  } else if (vol > 0) synth[k]();
+}
+/* ---- návrhy nových efektů (zvuky/navrhy/<jméno>.mp3) a volba starý/nový ----
+   Návrh se ve hře použije jen u efektu, kde hráč v Nastavení → Porovnat zvuky zvolil „nový“
+   (volba je v localStorage). Návrhy se stahují jen pro zvolené efekty a při otevření porovnání. */
+export const ZVOLBA = {};
+try {
+  Object.assign(ZVOLBA, JSON.parse(localStorage.getItem('balrog_zvuky') || '{}'));
+} catch (e) {
+  varuj('zaklad/zvuk', e);
+}
+export function ulozZvolbu() {
+  try {
+    localStorage.setItem('balrog_zvuky', JSON.stringify(ZVOLBA));
+  } catch (e) {
+    varuj('zaklad/zvuk', e);
+  }
+}
+export const navrh = {};
+export function nactiNavrh(k) {
+  if (navrh[k]) return navrh[k].p;
+  const o = (navrh[k] = { buf: null, stav: 'nacitam' });
+  o.p = fetch('zvuky/navrhy/' + SFX_SOUBORY[k] + '.mp3?v=' + BUILD)
+    .then(r => {
+      if (!r.ok) throw new Error('návrh chybí');
+      return r.arrayBuffer();
+    })
+    .then(
+      b =>
+        new Promise((res, rej) => {
+          const c = ac();
+          if (!c) return rej(new Error('bez Web Audio'));
+          const p = c.decodeAudioData(b, res, rej);
+          if (p && p.catch) p.catch(rej);
+        })
+    )
+    .then(buf => {
+      o.buf = buf;
+      o.stav = 'ok';
+    })
+    .catch(() => {
+      o.stav = 'chybi';
+    });
+  return o.p;
+}
+// přehrání v porovnání: hraje i při vypnutém zvuku nebo efektech (hráč to výslovně chce slyšet)
+export function prehrajPorovnani(k, novy) {
+  const m = S.muted,
+    vol = Math.max(SFXV(), 0.8);
+  S.muted = false;
+  try {
+    if (novy) {
+      const n = navrh[k];
+      if (n && n.buf) playBuf(n.buf, vol);
+    } else hrajStary(k, vol);
+  } finally {
+    S.muted = m;
+  }
+}
 Object.keys(SFX_SOUBORY).forEach(k => {
   loadSnd(SFX_SOUBORY[k]);
+  if (ZVOLBA[k] === 'novy') nactiNavrh(k);
   sfx[k] = () => {
-    const o = snd[SFX_SOUBORY[k]];
-    if (o.ok) {
-      if (!S.muted && SFXV() > 0) {
-        if (o.buf) playBuf(o.buf, SFXV());
-        else {
-          const c = o.a.cloneNode();
-          c.volume = SFXV();
-          c.play().catch(() => {});
-        }
-      }
-    } else if (SFXV() > 0) synth[k]();
+    const n = navrh[k];
+    if (ZVOLBA[k] === 'novy' && n && n.buf) {
+      if (!S.muted && SFXV() > 0) playBuf(n.buf, SFXV());
+    } else hrajStary(k, SFXV());
   };
 });
 // stejný zvuk nejvýš jednou za krátký okamžik (při hromadném zabití se jinak spouští desítky zvuků v jednom snímku)
