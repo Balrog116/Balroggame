@@ -75,6 +75,7 @@ S.EXZ = EXZ0;
 S.VW = W / S.EXZ;
 S.VH = S.H / S.EXZ;
 export const EXCS = 1.2;
+export const EXBV = 1.5; // vizuální velikost Balroga (hitboxy se nemění)
 // velikost postav v Khazad-dûm
 export const exBF = y => EXCS * (1 + 0.3 * Math.max(0, Math.min(1.6, (y / EXH0 - 0.3) / 0.7)));
 export const exK = y => 0.28 + 0.4 * Math.max(0, Math.min(1.5, y / EXH0));

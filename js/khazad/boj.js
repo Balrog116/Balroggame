@@ -3,7 +3,7 @@ import { S } from '../zaklad/stav.js';
 import { exChkOut, exPl, exSfx } from './hraci.js';
 import { exShake } from './kamera.js';
 import { exLoseCombo, exMult, exSc } from './khazad.js';
-import { EX, exBF, exK } from './svet.js';
+import { EX, EXBV, exBF, exK } from './svet.js';
 import { NET } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
 import { di, fimg, img } from '../zaklad/grafika.js';
@@ -125,7 +125,7 @@ export function exGhost() {
     t: 16,
     f: EX.face,
     im: fimg(img[sk.im], sk.flt),
-    h: 600 * k * exSc() * exBF(EX.y),
+    h: 600 * k * exSc() * exBF(EX.y) * EXBV,
     lift: Math.sin((Math.max(0, EX.dT) / 16) * Math.PI) * 100 * k
   });
 }
