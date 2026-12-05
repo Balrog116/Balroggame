@@ -217,7 +217,7 @@ export function exPStep(dt) {
     EX.dw.forEach(d => {
       if (d.dead) return;
       const kk = exK(d.y);
-      if (cone(d.x, d.y - 136 * kk, 230 * kk)) {
+      if (cone(d.x, d.y - 136 * kk, 230 * kk * DWH)) {
         EX.fh++;
         if (d.sh || d.sbk === EX.fid) {
           if (d.fk !== EX.fid) {
@@ -310,6 +310,8 @@ export function exPStep(dt) {
   EX.rings.forEach(r => (r.t += dt));
   EX.rings = EX.rings.filter(r => r.t < 22);
 }
+// hitbox trpaslíků je o 20 % větší než jejich vzhled (lépe se trefují schopnosti, vizuál se nemění)
+const DWH = 1.2;
 /* Kužel plamene: zasáhne bod (x, y) s poloměrem w? (ox, oy = ústa, ax/ay = směr, FR = dosah, fw = šířka) */
 function fireCone(ox, oy, ax, ay, FR, fw, x, y, w) {
   const rx = x - ox,
@@ -331,7 +333,7 @@ function exFireBest(FR, k, cur) {
   EX.dw.forEach(d => {
     if (d.dead) return;
     const kk = exK(d.y);
-    T.push([d.x, d.y - 136 * kk, 230 * kk, 1]);
+    T.push([d.x, d.y - 136 * kk, 230 * kk * DWH, 1]);
   });
   const bb = EX.bs;
   if (bb && bb.hp > 0) {
@@ -376,7 +378,7 @@ function exWhipOne(k) {
   EX.dw.forEach(d => {
     if (d.dead) return;
     const q = Math.hypot(d.x - EX.x, (d.y - EX.y) * 1.8);
-    if (q < R) L.push([q, d]);
+    if (q < R + 17 * exK(d.y)) L.push([q, d]); // hitbox trpaslíka o 20 % větší
   });
   L.sort((a, b) => a[0] - b[0]);
   let n = 0;

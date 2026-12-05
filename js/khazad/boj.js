@@ -177,8 +177,9 @@ export function exStompKill() {
   let n = 0;
   EX.dw.forEach(d => {
     if (d.dead) return;
-    const a = (d.x - EX.x) / rx,
-      b = (d.y - EX.y) / ry;
+    const kd = exK(d.y),
+      a = (d.x - EX.x) / (rx + 17 * kd), // hitbox trpaslíka o 20 % větší
+      b = (d.y - EX.y) / (ry + 8 * kd);
     if (a * a + b * b <= 1) {
       if (d.sh) {
         d.sh = false;
