@@ -7,7 +7,8 @@ import { ac, snd } from '../zaklad/zvuk.js';
 
 export const PROLOG_TEXT =
   'Khazad-dûm probudilo při těžbě mithrilu Balroga a jeho stín proměnil slavné trpasličí království v Morii.';
-const TEXT_NAJEZD = 400, // ms, za jak dlouho se text objeví
+const HLASITOST = 0.66, // hlasitost nahrávky prologu
+  TEXT_NAJEZD = 400, // ms, za jak dlouho se text objeví
   TEXT_ODJEZD = 500, // ms před koncem nahrávky, kdy text začne mizet
   BEZ_HLASU = 7000, // ms čtení, když nahrávka nehraje (ztlumeno / nenačteno)
   ROZSVICENI_MAPY = 1500; // ms rozsvícení mapy z černé
@@ -43,7 +44,7 @@ function pustHlas() {
   } catch (x) {
     /* ještě nenačteno */
   }
-  o.a.volume = 1;
+  o.a.volume = HLASITOST; // náběh z ticha a doznění (0,1 s) jsou přímo v souboru prolog.mp3
   o.a.play().catch(() => {
     S.proVoice = null;
   });
