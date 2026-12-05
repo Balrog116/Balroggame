@@ -8,6 +8,17 @@ import { BUILD } from '../config.js';
 import { DILY } from './dily.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakReset } from './drak.js';
+import {
+  G,
+  drakRizeni,
+  hud,
+  hudSvet,
+  ohnivaVlna,
+  soubojKrok,
+  soubojReset,
+  zasahBicem,
+  zasahLanem
+} from './souboj.js';
 
 const SPR_W = 1610,
   SPR_H = 1586;
@@ -55,10 +66,19 @@ const klavesy = {};
 let aktivni = 'balrog', // koho ovládají klávesy: 'balrog' | 'drak'
   prepinac = null;
 const castice = [];
+const LANO_HOD = 0.25, // s, vrh lana
+  LANO_DRZ = 0.45, // drží (a strhává draka)
+  LANO_ZPET = 0.25;
 /* aréna: SVET obrazovek široká, kamera (kam, v pixelech) jede za ovládanou postavou;
    pozadí z vrstev s parallaxou (síň vzadu se posouvá pomaleji, siluety vpředu rychleji) */
 const SVET = 2,
-  ZEM = 0.86; // výška podlahy (podíl výšky obrazovky)
+  ZEM = 0.86, // výška podlahy (podíl výšky obrazovky)
+  TELO_B = 0.25, // výška těla Balroga (hlava–chodidla) = polovina draka
+  VYS_SKOK = 0.26, // výška skoku (podíl výšky obrazovky) – stačí na hromady zlata
+  // hromady zlata, na které se dá vyskočit: výška vrstvy, o kolik je spodkem pod podlahou, posun vzoru
+  ZL_V = 0.24,
+  ZL_B = 0.05,
+  ZL_POS = 0.3;
 let kam = 0;
 const vrstvy = {};
 function nactiVrstvy() {
@@ -70,6 +90,51 @@ function nactiVrstvy() {
   }
 }
 const hotovo = i => i && i.complete && i.naturalWidth;
+/* obrys hromad zlata (pro každý sloupec obrázku horní hrana jako podíl výšky) → terén pod nohama */
+let profil = null;
+function spoctiProfil(im) {
+  const N = 400,
+    c = document.createElement('canvas');
+  c.width = N;
+  c.height = 200;
+  const x = c.getContext('2d');
+  x.drawImage(im, 0, 0, N, 200);
+  const d = x.getImageData(0, 0, N, 200).data,
+    p = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let y = 0;
+    while (y < 199 && d[(y * N + i) * 4 + 3] < 110) y++;
+    p[i] = y / 200;
+  }
+  // lehké vyhlazení, ať se nechodí po každé minci
+  const q = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let s = 0;
+    for (let j = -3; j <= 3; j++) s += p[Math.max(0, Math.min(N - 1, i + j))];
+    q[i] = s / 7 + 0.015; // nohy se kousek zaboří do mincí
+  }
+  return q;
+}
+// výška terénu (podíl výšky obrazovky nad podlahou) v bodě x (šířky obrazovky)
+function teren(x, w, h) {
+  const im = vrstvy.zlato;
+  if (!hotovo(im)) return 0;
+  if (!profil)
+    try {
+      profil = spoctiProfil(im);
+    } catch (e) {
+      profil = new Float32Array(2).fill(1);
+    }
+  const vy = h * ZL_V,
+    sw = (im.naturalWidth * vy) / im.naturalHeight,
+    X = x * w + ZL_POS * w,
+    n = Math.floor(X / sw);
+  let f = (X - n * sw) / sw;
+  if (n % 2) f = 1 - f; // zrcadlené kopie jako v pas()
+  const i = Math.max(0, Math.min(profil.length - 1, Math.round(f * (profil.length - 1)))),
+    horni = h * ZEM + ZL_B * h - vy + profil[i] * vy;
+  return Math.max(0, (h * ZEM - horni) / h);
+}
 // vodorovně opakovaná vrstva výšky vy, spodkem na y; posun = kolik pixelů ujela (parallaxa)
 function pas(im, vy, y, posun, zrcadlit = false) {
   const sw = (im.naturalWidth * vy) / im.naturalHeight,
@@ -88,7 +153,7 @@ function pas(im, vy, y, posun, zrcadlit = false) {
 }
 
 function nacti() {
-  Object.keys(DILY).forEach(n => {
+  [...Object.keys(DILY), 'bic_rovny'].forEach(n => {
     if (obr[n]) return;
     const i = new Image();
     i.src = 'obrazky/erebor/balrog/' + n + '.webp?v=' + BUILD;
@@ -142,8 +207,11 @@ function postav() {
   prepinac = pomoc.lastChild;
   tl('Bič / Kousnutí', bic);
   tl('Oheň', ohen);
+  tl('Lano', lano);
   tl('Křídla', kridla);
   tl('Skok / Vzlet', skok);
+  tl('Znovu', novaHra);
+  tl('Souboj / ukázka', rezim);
   tl('Zpět na mapu', ereborClose);
   document.body.appendChild(pomoc);
 }
@@ -155,10 +223,16 @@ export function ereborOpen() {
   if (!cv) postav();
   cv.style.display = pomoc.style.display = '';
   S.ereborOpen = true;
+  novaHra();
+  posl = 0;
+  requestAnimationFrame(smycka);
+}
+function novaHra() {
   aktivni = 'balrog';
   drakReset(1.55);
+  soubojReset();
   kam = 0;
-  if (prepinac) prepinac.textContent = 'Ovládáš: Balrog';
+  if (prepinac) prepinac.textContent = G.rezim === 'hra' ? 'Režim: souboj' : 'Ovládáš: Balrog';
   Object.assign(B, {
     x: 0.3,
     smer: 1,
@@ -172,11 +246,17 @@ export function ereborOpen() {
     ohen: -1,
     kridla: -1,
     skok: -1,
-    otres: 0
+    otres: 0,
+    zak: 0,
+    pada: false,
+    vz: 0,
+    padOd: 0,
+    lano: -1,
+    lanoCil: null,
+    lanoChyt: false,
+    vlnaNova: false
   });
   castice.length = 0;
-  posl = 0;
-  requestAnimationFrame(smycka);
 }
 export function ereborClose() {
   S.ereborOpen = false;
@@ -185,9 +265,16 @@ export function ereborClose() {
 }
 /* ---- akce ---- */
 function prepni() {
+  if (G.rezim === 'hra') return;
   aktivni = aktivni === 'balrog' ? 'drak' : 'balrog';
   if (prepinac) prepinac.textContent = aktivni === 'balrog' ? 'Ovládáš: Balrog' : 'Ovládáš: Drak';
 }
+// P: přepnutí souboj ↔ volná ukázka animací
+function rezim() {
+  G.rezim = G.rezim === 'hra' ? 'ukazka' : 'hra';
+  novaHra();
+}
+const muze = () => !(G.rezim === 'hra' && G.konec === 'prohra');
 function zvuk(k) {
   try {
     sfx[k]();
@@ -197,14 +284,18 @@ function zvuk(k) {
 }
 function bic() {
   if (aktivni === 'drak') return drakAkce('kous') && zvuk('troll');
-  if (B.bic >= 0) return;
+  if (B.bic >= 0 || B.lano >= 0 || !muze()) return;
   B.bic = 0;
-  zvuk('whip');
+  zvuk('whip'); // zvuk má v sobě oba švihy
 }
 function ohen() {
   if (aktivni === 'drak') return drakAkce('ohen') && setTimeout(() => zvuk('fire'), 450);
-  if (B.ohen >= 0 && B.ohen < 0.6) return;
-  B.ohen = 0;
+  if ((B.ohen >= 0 && B.ohen < 0.6) || !muze()) return;
+  if (G.rezim === 'hra' && G.zar >= 100) {
+    // plný ohnivý měřič: ohnivá vlna
+    G.zar = 0;
+    B.vlnaNova = true;
+  } else B.ohen = 0;
   try {
     sfx.fire();
   } catch (e) {
@@ -213,8 +304,18 @@ function ohen() {
 }
 function skok() {
   if (aktivni === 'drak') return drakAkce('let');
-  if (B.skok >= 0) return;
+  if (B.skok >= 0 || B.pada || !muze()) return;
   B.skok = 0;
+}
+// lano (E): bič natažený do délky, chytí draka – z letu ho strhne k zemi, na zemi ho omráčí
+function lano() {
+  if (aktivni === 'drak' || B.lano >= 0 || B.bic >= 0 || !muze()) return;
+  if (G.rezim === 'hra' && G.lanoCd > 0) return;
+  B.lano = 0;
+  B.lanoCil = null;
+  B.lanoChyt = false;
+  G.lanoCd = 3;
+  zvuk('whip');
 }
 function kridla() {
   if (aktivni === 'drak') return drakAkce('kridla');
@@ -233,6 +334,9 @@ addEventListener(
     else if (e.code === 'Space') bic();
     else if (e.code === 'KeyF') ohen();
     else if (e.code === 'KeyW' || e.code === 'ArrowUp') kridla();
+    else if (e.code === 'KeyE') lano();
+    else if (e.code === 'KeyR') novaHra();
+    else if (e.code === 'KeyP') rezim();
     else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') skok();
     else if (e.code === 'Tab' || e.code === 'Digit1' || e.code === 'Digit2') {
       if (e.code === 'Tab' || (e.code === 'Digit1') !== (aktivni === 'balrog')) prepni();
@@ -447,9 +551,9 @@ function bicTw(ph) {
 
 /* ---- částice (jiskry a plameny) ---- */
 /* typ: 0 = jiskra/uhlík, 1 = plamen (z bílé přes žlutou a oranžovou do rudé, pak dým), 2 = dým */
-function castice_(x, y, vx, vy, r, zivot, typ) {
+function castice_(x, y, vx, vy, r, zivot, typ, zdroj = '') {
   if (castice.length > 1500) return;
-  castice.push({ x, y, vx, vy, r, t: 0, d: zivot, b: typ, s: Math.random() * 20 });
+  castice.push({ x, y, vx, vy, r, t: 0, d: zivot, b: typ, s: Math.random() * 20, z: zdroj });
 }
 // předkreslené měkké kotouče: barvy plamene podle stáří + tmavý dým
 const PALETA = [
@@ -583,6 +687,60 @@ function pozadi(w, h) {
 }
 
 /* ---- jeden snímek ---- */
+/* lano: rovný bič (obrazky/erebor/balrog/bic_rovny.webp, připravuje tools/bic_rovny.py) natažený
+   od ruky k cíli po kouscích; dokud není napnutý, vlní se */
+function kresliLano(hx, hy, cx, cy, e, k, napnuti) {
+  const im = obr.bic_rovny;
+  if (!hotovo(im)) return;
+  const dx = cx - hx,
+    dy = cy - hy,
+    d = Math.hypot(dx, dy),
+    L = d * e;
+  if (L < 4) return;
+  const ux = dx / d,
+    uy = dy / d,
+    nx = -uy,
+    ny = ux,
+    N = 28,
+    W = im.naturalWidth,
+    th = im.naturalHeight * k * 1.3,
+    vl = (1 - napnuti) * L * 0.07 + 2;
+  const body = [[hx, hy]];
+  for (let i = 1; i <= N; i++) {
+    const q = i / N,
+      vln =
+        Math.sin(q * Math.PI) * vl * Math.sin(t * 16 - q * 10) +
+        (1 - napnuti) * Math.sin(q * Math.PI) * L * 0.08;
+    body.push([hx + ux * L * q + nx * vln, hy + uy * L * q + ny * vln]);
+  }
+  const kresli = () => {
+    for (let i = 1; i <= N; i++) {
+      const [px, py] = body[i - 1],
+        [qx, qy] = body[i];
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(Math.atan2(qy - py, qx - px));
+      ctx.drawImage(
+        im,
+        ((i - 1) / N) * W,
+        0,
+        W / N,
+        im.naturalHeight,
+        0,
+        -th / 2,
+        Math.hypot(qx - px, qy - py) + 1.5,
+        th
+      );
+      ctx.restore();
+    }
+  };
+  ctx.save();
+  kresli();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 23);
+  kresli();
+  ctx.restore();
+}
 function smycka(now) {
   if (!S.ereborOpen) return;
   requestAnimationFrame(smycka);
@@ -609,8 +767,10 @@ function snimek(now) {
   const vlevo = klavesy.ArrowLeft || klavesy.KeyA,
     vpravo = klavesy.ArrowRight || klavesy.KeyD,
     smer = (vpravo ? 1 : 0) - (vlevo ? 1 : 0);
-  const smerB = aktivni === 'balrog' ? smer : 0,
-    smerD = aktivni === 'drak' ? smer : 0;
+  const hraje = G.rezim === 'hra';
+  if (hraje) aktivni = 'balrog';
+  const smerB = aktivni === 'balrog' && muze() ? smer : 0,
+    smerD = hraje ? drakRizeni(dt, B, w, h) : aktivni === 'drak' ? smer : 0;
   B.jde += ((smerB ? 1 : 0) - B.jde) * Math.min(1, dt * 6);
   /* otočení (0,2 s): v první půlce se zúží na třetinu šířky, v půlce se převrátí na druhou stranu
      a v druhé půlce se zase roztáhne; během otáčení stojí na místě */
@@ -622,26 +782,74 @@ function snimek(now) {
     B.otoc += dt;
     if (B.otoc >= OTOC / 2) B.smer = B.novy;
     if (B.otoc >= OTOC) B.otoc = -1;
-  } else if (smerB) B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.12));
+  } else if (smerB) {
+    // na strmý svah hromady zlata nevyjde – musí vyskočit; ve vzduchu letí kamkoli
+    const nx = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.12)),
+      vzduch = B.pada || (B.skok >= ODRAZ && B.skok < DOPAD),
+      strmost = (teren(nx, w, h) - B.zak) / Math.max(1e-6, Math.abs(nx - B.x) * (w / h));
+    if (vzduch || strmost < 0.65) B.x = nx;
+  }
   B.sx = B.smer * (1 - (2 / 3) * (B.otoc >= 0 ? 1 - Math.abs(1 - (2 * B.otoc) / OTOC) : 0));
   // náklon do chůze (B.nakl: −1 doleva … 1 doprava, plynule)
   B.nakl += (B.smer * B.jde - B.nakl) * Math.min(1, dt * 5);
   B.krok += dt * 5.5 * B.jde;
-  const predBic = B.bic;
   if (B.bic >= 0 && (B.bic += dt) > BIC) B.bic = -1;
-  if (predBic >= 0 && predBic < 1 && B.bic >= 1) zvuk('whip'); // druhý švih
   if (B.ohen >= 0 && (B.ohen += dt) > 1.6) B.ohen = -1;
   if (B.kridla >= 0 && (B.kridla += dt) > 1.4) B.kridla = -1;
   const predSkokem = B.skok;
   if (B.skok >= 0 && (B.skok += dt) > SKOK) B.skok = -1;
   B.otres = Math.max(0, B.otres - dt * 3);
+  // svislý pohyb: výskok na hromadu zlata, seskok, pád z hrany (B.zak = výška pod nohama, podíl h)
+  const g = teren(B.x, w, h),
+    veSkoku = B.skok >= ODRAZ && B.skok < DOPAD;
+  let dopadl = predSkokem >= 0 && predSkokem < DOPAD && B.skok >= DOPAD;
+  if (veSkoku) {
+    const alt = B.zak + skokStav(B.skok).vyska * VYS_SKOK;
+    if (B.skok > (ODRAZ + DOPAD) / 2 && alt <= g) {
+      B.zak = g; // doskočil na hromadu
+      B.skok = DOPAD;
+      dopadl = true;
+    }
+  } else if (dopadl && g < B.zak - 0.02) {
+    // seskočil z hromady: místo dopadu padá dál
+    dopadl = false;
+    B.skok = -1;
+    B.pada = true;
+    B.vz = -0.8;
+    B.padOd = B.zak;
+  }
+  if (B.pada) {
+    B.vz -= 3 * dt;
+    B.zak += B.vz * dt;
+    if (B.zak <= g) {
+      B.zak = g;
+      B.pada = false;
+      if (B.padOd - g > 0.05) {
+        B.skok = DOPAD; // dopérování
+        dopadl = true;
+      }
+    }
+  } else if (!veSkoku) {
+    if (g < B.zak - 0.02) {
+      B.pada = true; // sešel z hrany
+      B.vz = 0;
+      B.padOd = B.zak;
+    } else B.zak = g;
+  }
+  if (B.lano >= 0 && (B.lano += dt) > LANO_HOD + LANO_DRZ + LANO_ZPET) B.lano = -1;
 
   // otřes obrazovky při prásknutí bičem
   const ot = B.otres * 10;
   ctx.save();
   if (ot) ctx.translate((Math.random() - 0.5) * ot, (Math.random() - 0.5) * ot);
   // kamera za ovládanou postavou
-  const cil = Math.max(0, Math.min(SVET - 1, (aktivni === 'balrog' ? B.x : D.x) - 0.5)) * w;
+  let cx = (aktivni === 'balrog' ? B.x : D.x) - 0.5;
+  if (hraje) {
+    // v souboji drží v záběru oba, Balrog ale nesmí utéct z obrazovky
+    cx = (B.x + D.x) / 2 - 0.5;
+    cx = Math.max(B.x - 0.85, Math.min(B.x - 0.15, cx));
+  }
+  const cil = Math.max(0, Math.min(SVET - 1, cx)) * w;
   kam += (cil - kam) * Math.min(1, dt * 4);
   const zem = h * ZEM;
   if (hotovo(vrstvy.sin) && hotovo(vrstvy.zlato) && hotovo(vrstvy.podlaha)) {
@@ -654,8 +862,11 @@ function snimek(now) {
     gt.addColorStop(1, 'rgba(0,0,0,.35)');
     ctx.fillStyle = gt;
     ctx.fillRect(0, 0, w, h);
-    // hromady zlata: posun 0,6×, spodkem kousek pod podlahou
-    pas(vrstvy.zlato, h * 0.38, zem + h * 0.02, kam * 0.6 + w * 0.15, true);
+    // hromady zlata: vzdálené (posun 0,5×, ztmavené) a blízké, které jedou se světem a dá se na ně vyskočit
+    ctx.globalAlpha = 0.55;
+    pas(vrstvy.zlato, h * 0.3, zem - h * 0.03, kam * 0.5 + w * 0.15, true);
+    ctx.globalAlpha = 1;
+    pas(vrstvy.zlato, h * ZL_V, zem + ZL_B * h, kam + ZL_POS * w, true);
     // podlaha: jede se světem; nahoře zlatý okraj, na kterém postavy stojí
     pas(vrstvy.podlaha, h * 0.2, zem + h * 0.17, kam);
   } else pozadi(w, h);
@@ -664,26 +875,40 @@ function snimek(now) {
   // drak (za Balrogem)
   B.otres = Math.max(
     B.otres,
-    drakKresli({ ctx, w, h, t, dt, smer: smerD, castice: castice_, zem, svet: SVET })
+    drakKresli({
+      ctx,
+      w,
+      h,
+      t,
+      dt,
+      smer: smerD,
+      castice: castice_,
+      zem,
+      svet: SVET,
+      teren: x => teren(x, w, h)
+    })
   );
 
   // Balrog
-  const k = Math.min(h * 0.66, w * 0.42) / SPR_H,
+  const k = (h * TELO_B) / 964, // tělo na vrstvách: hlava (y 568) až chodidla (~1532)
     dech = Math.sin(t * 1.7),
-    sk = skokStav(B.skok),
+    sk = B.pada ? { drep: 0, vyska: 0, let: 1, kr: 0.5 } : skokStav(B.skok),
     hup = Math.abs(Math.sin(B.krok)) * B.jde * (1 - sk.let),
     ox = w * B.x,
-    oy = zem - hup * 14 - sk.vyska * h * 0.28,
+    oy = zem - B.zak * h - hup * h * 0.007 - sk.vyska * VYS_SKOK * h,
     sy = 1 - 0.07 * sk.drep; // přikrčení / pružení při dopadu
   mapa = [ox, oy, k, B.sx, sy];
   // záře pod Balrogem
-  const gz = ctx.createRadialGradient(ox, zem, 0, ox, zem, w * 0.3);
+  const gz = ctx.createRadialGradient(ox, oy, 0, ox, oy, h * 0.35);
   gz.addColorStop(0, 'rgba(255,90,10,.35)');
   gz.addColorStop(1, 'rgba(255,60,0,0)');
   ctx.fillStyle = gz;
   ctx.fillRect(kam, 0, w, h);
 
   ctx.save();
+  // zásah: krátké blikání; prohra: Balrog pohasne
+  if (G.nezr > 0 && hraje) ctx.globalAlpha = Math.floor(t * 20) % 2 ? 0.55 : 1;
+  if (hraje && G.konec === 'prohra') ctx.globalAlpha = Math.max(0.25, 1 - G.konecT * 0.5);
   ctx.translate(ox, oy);
   ctx.rotate(B.nakl * 0.045); // náklon do chůze (kolem nohou)
   ctx.scale(k * B.sx, k * sy);
@@ -731,7 +956,7 @@ function snimek(now) {
   kridloLposl = kridloL + rukaU;
   vKloubu('kridlo_leve', kridloL + rukaU, () => {
     dil('kridlo_leve', 0);
-    bicSit(bicP);
+    if (B.lano < 0) bicSit(bicP); // při hodu lanem je bič natažený zvlášť
     if (wph >= 0 && wph < 0.3) {
       // rozzáření biče na začátku švihu (jako ve hře)
       ctx.save();
@@ -749,6 +974,69 @@ function snimek(now) {
   });
   ctx.restore();
   ctx.restore(); // konec Balroga
+  const bTelo = naObr(900, 820);
+
+  // lano: rovný bič od ruky k drakovi
+  if (B.lano >= 0) {
+    const [kx, ky] = KLOUB.kridlo_leve,
+      u = kridloLposl,
+      [rx, ry] = [529 - kx, 977 - ky],
+      ruka = naObr(kx + rx * Math.cos(u) - ry * Math.sin(u), ky + rx * Math.sin(u) + ry * Math.cos(u)),
+      im = obr.bic_rovny,
+      dosah = (hotovo(im) ? im.naturalWidth : 4850) * k;
+    // cíl: krk draka (mezi tělem a tlamou); dál než dosah → lano se natáhne naprázdno
+    const cilD = () => {
+      if (!D.telo) return [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5];
+      const tb = D.tlamaBod || D.telo;
+      return [(D.telo[0] + tb[0]) / 2, (D.telo[1] + tb[1]) / 2];
+    };
+    if (!B.lanoCil) {
+      let [cx, cy] = cilD();
+      const d = Math.hypot(cx - ruka[0], cy - ruka[1]);
+      if (d > dosah) {
+        cx = ruka[0] + ((cx - ruka[0]) / d) * dosah;
+        cy = ruka[1] + ((cy - ruka[1]) / d) * dosah;
+      }
+      B.lanoCil = [cx, cy];
+    }
+    if (B.lano >= LANO_HOD && B.lano - dt < LANO_HOD) {
+      B.lanoChyt = zasahLanem(B.lanoCil[0], B.lanoCil[1], h);
+      if (B.lanoChyt) B.otres = Math.max(B.otres, 0.5);
+    }
+    if (B.lanoChyt) B.lanoCil = cilD(); // drží draka a jede s ním
+    const f = B.lano,
+      e =
+        f < LANO_HOD
+          ? hlad(f / LANO_HOD)
+          : f < LANO_HOD + LANO_DRZ
+            ? 1
+            : 1 - hlad((f - LANO_HOD - LANO_DRZ) / LANO_ZPET),
+      napnuti =
+        f < LANO_HOD ? hlad(f / LANO_HOD) * 0.7 : f < LANO_HOD + LANO_DRZ ? (B.lanoChyt ? 1 : 0.6) : 0.3;
+    kresliLano(ruka[0], ruka[1], B.lanoCil[0], B.lanoCil[1], e, k, napnuti);
+  }
+  // ohnivá vlna z plného měřiče
+  if (B.vlnaNova) {
+    B.vlnaNova = false;
+    B.otres = Math.max(B.otres, 0.9);
+    zvuk('fire');
+    for (let i = 0; i < 160; i++) {
+      const a = Math.PI + Math.random() * Math.PI, // horní půlkruh
+        v = 500 + Math.random() * 500;
+      castice_(
+        bTelo[0],
+        bTelo[1],
+        Math.cos(a) * v,
+        Math.sin(a) * v * 0.5,
+        8 + Math.random() * 10,
+        0.8 + Math.random() * 0.4,
+        1,
+        'v'
+      );
+    }
+    ohnivaVlna(bTelo, h);
+  }
+  soubojKrok(dt, { B, w, h, castice, bTelo });
 
   // částice: žhavé uhlíky z ohně na hlavě
   const hlavaBod = naObr(KLOUB.ohen[0], KLOUB.ohen[1] - 160);
@@ -779,11 +1067,11 @@ function snimek(now) {
         vx = B.smer * Math.cos(u) * v,
         vy = Math.sin(u) * v,
         o = Math.random() * dt; // rozprostřít po dráze snímku, ať proud nemá mezery
-      castice_(tx + vx * o, ty + vy * o, vx, vy, 6 + Math.random() * 8, 0.85 + Math.random() * 0.4, 1);
+      castice_(tx + vx * o, ty + vy * o, vx, vy, 6 + Math.random() * 8, 0.85 + Math.random() * 0.4, 1, 'b');
     }
   }
   // dopad po skoku: otřes a jiskry od nohou
-  if (predSkokem >= 0 && predSkokem < DOPAD && B.skok >= DOPAD) {
+  if (dopadl) {
     B.otres = Math.max(B.otres, 0.6);
     const [nx, ny] = naObr(SPR_W / 2, SPR_H - 40);
     for (let i = 0; i < 30; i++)
@@ -809,7 +1097,8 @@ function snimek(now) {
         kx + (px - kx) * Math.cos(u) - (py - ky) * Math.sin(u),
         ky + (px - kx) * Math.sin(u) + (py - ky) * Math.cos(u)
       );
-    for (let i = 0; i < 30; i++) {
+    const trefa = zasahBicem(naObr(900, 820), h);
+    for (let i = 0; i < (trefa ? 60 : 30); i++) {
       const a = Math.random() * Math.PI * 2,
         r = 80 + Math.random() * 260;
       castice_(
@@ -935,6 +1224,7 @@ function snimek(now) {
     }
   }
   ctx.restore();
+  hudSvet(ctx);
   ctx.restore(); // svět
   // siluety v popředí jen na krajích arény (levá polovina obrázku na začátku, pravá na konci), posun 1,2×
   const pp = vrstvy.popredi;
@@ -949,22 +1239,26 @@ function snimek(now) {
   }
   ctx.restore(); // otřes
 
+  hud(ctx, w, h);
   // popisky
   ctx.fillStyle = '#ffb060';
   ctx.font = 'bold 28px Georgia,serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Erebor – ukázka animací Balroga a draka', w / 2, 40);
+  ctx.fillText(G.rezim === 'hra' ? 'Erebor – souboj s drakem' : 'Erebor – ukázka animací', w / 2, 40);
   ctx.font = '15px Georgia,serif';
   ctx.fillStyle = '#c9b090';
   ctx.fillText(
-    'Tab – přepnout Balrog/drak · Šipky – chůze · Shift – skok/vzlet · Mezerník – bič/kousnutí · F – oheň · ' +
-      'W – křídla · Esc – mapa',
+    G.rezim === 'hra'
+      ? 'Šipky – chůze · Shift – skok · Mezerník – bič · E – lano · F – oheň · R – znovu · P – ukázka · Esc – mapa'
+      : 'Tab – přepnout Balrog/drak · Šipky – chůze · Shift – skok/vzlet · Mezerník – bič/kousnutí · F – oheň · ' +
+          'E – lano · W – křídla · P – souboj · Esc – mapa',
     w / 2,
     66
   );
   ctx.fillStyle = '#ffd23a';
   ctx.fillText(
-    'Ovládáš: ' + (aktivni === 'balrog' ? 'BALROGA' : 'DRAKA') + '   (vidí jen účet TEST)',
+    (G.rezim === 'hra' ? 'Souboj' : 'Ovládáš: ' + (aktivni === 'balrog' ? 'BALROGA' : 'DRAKA')) +
+      '   (vidí jen účet TEST)',
     w / 2,
     88
   );
