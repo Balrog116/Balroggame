@@ -273,15 +273,15 @@
 }
 .m-plocha {
   position: relative;
-  width: min(100%, calc(100vh - 250px));
+  width: min(100%, calc((100vh - 250px) * 16 / 9));
   min-width: min(100%, 340px);
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 16 / 9;
   background: #000 center / cover no-repeat;
   border-radius: 12px;
   border: 1px solid #4a3018;
 }
 .s-frontou .m-plocha {
-  width: min(100%, calc(100vh - 230px - 34px * var(--n, 2)));
+  width: min(100%, calc((100vh - 230px - 34px * var(--n, 2)) * 16 / 9));
 }
 .m-hot {
   position: absolute;

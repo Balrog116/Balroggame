@@ -645,3 +645,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Mapa světa → Mlžné hory: nové místo „Město Khazad-dûm“ (zamčené bez prstenu, šedé).
 - Prsteny: po výhře nad Durinem zpráva o Durinově prstenu a odemčení města; po Gandalfovi text o Naryi (elfí Prsten ohně).
 - Obrázky budov od uživatele v `obrazky/mesto/` (zmenšené WebP), mithrilový důl = náhled mapy Khazad-dûmu.
+
+## v18.1 (BUILD 20261205-3210)
+- Nové pozadí města od uživatele (16:9, 1672×941) → `obrazky/mesto/mesto_pozadi.webp`; původní čtvercové uloženo
+  jako `mesto_pozadi_stare.webp` (použije se jinde). Pohled Obraz města přepnut na poměr 16:9, pozice všech 16 budov
+  (`POZICE` v js/mesto/data.js) nastaveny podle nového obrázku.

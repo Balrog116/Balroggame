@@ -55,24 +55,24 @@ export const POPIS = {
   sin_podmanenych: 'Správa podmaněných ras a jejich práce. Brzy.'
 };
 
-/* Pozice budov v obrázku města (obrazky/mesto/mesto_pozadi.webp), v procentech šířky/výšky. */
+/* Pozice budov v obrázku města (obrazky/mesto/mesto_pozadi.webp, poměr 16:9), v procentech šířky/výšky. */
 export const POZICE = {
-  trunni_sin: [70, 20],
-  temna_svatyne: [88, 27],
-  dul_mithril: [30, 14],
-  sin_podmanenych: [44, 44],
-  valecna_sin: [66, 37],
-  dul_zelezo: [7, 45],
-  kasarny_jeskynni: [24, 52],
-  sklad: [89, 55],
-  kasarny_skreti: [22, 65],
-  kovarna: [57, 70],
-  zbrojnice: [90, 75],
-  drevorubci: [10, 76],
-  dul_drahokamy: [70, 80],
-  mucirna: [50, 88],
-  dul_zlato: [87, 90],
-  lom_hlina: [11, 93]
+  trunni_sin: [49, 15],
+  temna_svatyne: [71, 17],
+  valecna_sin: [30, 20],
+  dul_mithril: [25, 8],
+  dul_zelezo: [6, 16],
+  sin_podmanenych: [31, 35],
+  kasarny_jeskynni: [9, 50],
+  kovarna: [53, 45],
+  sklad: [76, 39],
+  drevorubci: [93, 34],
+  zbrojnice: [74, 62],
+  kasarny_skreti: [18, 64],
+  mucirna: [29, 78],
+  dul_drahokamy: [53, 84],
+  dul_zlato: [82, 85],
+  lom_hlina: [8, 82]
 };
 
 /* „2 h 35 min“, „45 min“, „12 s“ */
