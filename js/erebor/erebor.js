@@ -91,7 +91,7 @@ const SVET = 2,
 let kam = 0;
 const vrstvy = {};
 function nactiVrstvy() {
-  for (const n of ['sin', 'zlato', 'podlaha', 'popredi']) {
+  for (const n of ['sin', 'zlato', 'podlaha', 'popredi', 'podstavec']) {
     if (vrstvy[n]) continue;
     const i = new Image();
     i.src = 'obrazky/erebor/pozadi/' + n + '.webp?v=' + BUILD;
@@ -106,14 +106,15 @@ const HL = 0.03, // o kolik výš (dál) stojí pata plošin než přední rovin
   PLOSINY = [
     { x: 0.6, s: 0.1, v: 0.2, typ: 'sloup' },
     { x: 1.02, s: 0.17, v: 0.13, typ: 'kostka' },
-    { x: 1.5, s: 0.24, v: 0.09, typ: 'trosky' }
+    // kamenný podstavec (obrázek 1066 × 442, horní deska kousek pod horním okrajem)
+    { x: 1.5, s: 0.3, v: 0.112, typ: 'podstavec' }
   ];
 // výška plochy pod nohama v bodě x pro někoho ve výšce alt (plošina se počítá, jen když je pod ním)
 function povrch(x, alt, w, h) {
   let g = 0;
   for (const p of PLOSINY) {
     const top = p.v + HL;
-    if (Math.abs(x - p.x) * w <= (p.s * h) / 2 && top <= alt + 0.025) g = Math.max(g, top);
+    if (Math.abs(x - p.x) * w <= (p.s * h * 0.9) / 2 && top <= alt + 0.025) g = Math.max(g, top);
   }
   return g;
 }
@@ -130,7 +131,13 @@ function kresliPlosiny(w, h) {
     ctx.beginPath();
     ctx.ellipse(cx, pata + h * 0.01, sw * 0.65, h * 0.018, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (p.typ === 'kostka') {
+    if (p.typ === 'podstavec') {
+      const im = vrstvy.podstavec;
+      if (hotovo(im)) {
+        const vy = (sw * im.naturalHeight) / im.naturalWidth;
+        ctx.drawImage(im, cx - sw / 2, pata - vy, sw, vy);
+      }
+    } else if (p.typ === 'kostka') {
       const g = ctx.createLinearGradient(cx - sw / 2, top, cx + sw / 2, pata);
       g.addColorStop(0, '#ffe28a');
       g.addColorStop(0.45, '#d9a12a');
@@ -907,16 +914,16 @@ function snimek(now) {
     B.otoc += dt;
     if (B.otoc >= OTOC / 2) B.smer = B.novy;
     if (B.otoc >= OTOC) B.otoc = -1;
-  } else if (smerB) B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.12));
+  } else if (smerB) B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.36)); // 3× rychlejší než dřív
   B.sx = B.smer * (1 - (2 / 3) * (B.otoc >= 0 ? 1 - Math.abs(1 - (2 * B.otoc) / OTOC) : 0));
   // náklon do chůze (B.nakl: −1 doleva … 1 doprava, plynule)
   B.nakl += (B.smer * B.jde - B.nakl) * Math.min(1, dt * 5);
-  B.krok += dt * 5.5 * B.jde;
+  B.krok += dt * 11 * B.jde; // rychlejší kroky k rychlejší chůzi
   if (B.bic >= 0 && (B.bic += dt) > BIC) B.bic = -1;
   if (B.ohen >= 0 && (B.ohen += dt) > 1.6) B.ohen = -1;
   if (B.kridla >= 0 && (B.kridla += dt) > 1.4) B.kridla = -1;
   const predSkokem = B.skok;
-  if (B.skok >= 0 && (B.skok += dt) > SKOK) B.skok = -1;
+  if (B.skok >= 0 && (B.skok += dt * 2) > SKOK) B.skok = -1; // skok běží 2× rychleji
   B.otres = Math.max(0, B.otres - dt * 3);
   // svislý pohyb: výskok na plošinu, seskok, pád z hrany (B.zak = výška pod nohama, podíl h)
   const veSkoku = B.skok >= ODRAZ && B.skok < DOPAD,
@@ -935,11 +942,11 @@ function snimek(now) {
     dopadl = false;
     B.skok = -1;
     B.pada = true;
-    B.vz = -0.8;
+    B.vz = -1.6;
     B.padOd = B.zak;
   }
   if (B.pada) {
-    B.vz -= 3 * dt;
+    B.vz -= 12 * dt; // pád odpovídá 2× rychlejšímu skoku
     B.zak += B.vz * dt;
     if (B.zak <= g) {
       B.zak = g;
