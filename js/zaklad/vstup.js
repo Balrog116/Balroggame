@@ -80,7 +80,7 @@ export function inputDir() {
   return [dx / l, dy / l];
 }
 window.addEventListener('keydown', e => {
-  if (e.target && (e.target.id === 'nick' || e.target.id === 'pin' || e.target.id === 'code')) return;
+  if (e.target && (e.target.id === 'nick' || e.target.id === 'pin')) return;
   if (LB.open) {
     e.preventDefault();
     if (!e.repeat) lbKey(e);

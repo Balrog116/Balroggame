@@ -215,7 +215,7 @@ cv.addEventListener('pointermove', e => {
 });
 window.addEventListener('keydown', e => {
   if (!EX.on || ED.on || e.repeat || S.paused) return;
-  if (e.target && ['nick', 'pin', 'code'].includes(e.target.id)) return;
+  if (e.target && ['nick', 'pin'].includes(e.target.id)) return;
   const g = NET.on && !NET.host,
     p = exPl(g ? NET.me : EX.view | 0) || EX;
   if (g) {

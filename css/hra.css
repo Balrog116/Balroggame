@@ -202,60 +202,6 @@ body.inplay #lb {
   font-size: 18px;
   padding: 4px 18px;
 }
-#codebox {
-  display: none;
-  position: absolute;
-  inset: 0;
-  z-index: 9;
-  background: #000c;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 14px;
-  font-size: 22px;
-  color: #ffd9a0;
-}
-#codebox input {
-  font: inherit;
-  font-size: 34px;
-  letter-spacing: 6px;
-  text-transform: uppercase;
-  text-align: center;
-  padding: 8px 12px;
-  width: min(320px, 70%);
-  border-radius: 8px;
-  border: 2px solid #8a5a2a;
-  background: #1a0d05;
-  color: #fff;
-  outline: none;
-}
-#codebox button {
-  font: inherit;
-  font-size: 24px;
-  padding: 8px 26px;
-  border-radius: 8px;
-  border: 2px solid #ffd23a;
-  background: #ff8a20;
-  color: #1a0d05;
-  cursor: pointer;
-}
-#codeerr {
-  min-height: 24px;
-  color: #ff8a7a;
-  font-size: 19px;
-}
-#codebox button.sec {
-  background: #2a1a10;
-  color: #ffd9a0;
-  border-color: #8a5a2a;
-  font-size: 18px;
-  padding: 4px 18px;
-}
-#codebox small {
-  font-size: 14px;
-  color: #a98;
-  max-width: 80%;
-}
 #nickbox small {
   font-size: 14px;
   color: #a98;

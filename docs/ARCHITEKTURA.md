@@ -16,14 +16,14 @@ js/
   sit/                online multiplayer, seznam her, lokální coop
   moria/              úroveň Moria (vlny skřetů, Gandalf)
   khazad/             úroveň Khazad-dûm (trpaslíci, ložiska, vozíky, věž, Durin, editor mapy)
-obrazky/              spolecne/ balrog/ moria/ khazad/ zdroje/   (viz obrazky/CO_SEM_PATRI.txt)
+obrazky/              spolecne/ balrog/ moria/ khazad/          (viz obrazky/CO_SEM_PATRI.txt)
                       web/ = automaticky vytvořené menší WebP verze (tools/obrazky.js), neupravovat ručně
 zvuky/                hudba/ efekty/                             (viz zvuky/CO_SEM_PATRI.txt)
 videa/                moria/ khazad/                            (viz videa/CO_SEM_PATRI.txt)
 hodnoty.json          herní hodnoty pro ladění bez zásahu do kódu (generuje tools/tabulka_na_json.py z tabulka/)
 supabase/             SQL skripty databáze (tabulky, RPC funkce)
 testy/                automatické deterministické testy (viz testy/README.md)
-tools/                novy_build.py (verze + importmapa), rozdel_bic.py, tabulka_na_json.py, migrace/ (jednorázový převod na moduly)
+tools/                novy_build.py (verze + importmapa), rozdel_bic.py, tabulka_na_json.py, obrazky.js (WebP)
 docs/                 ARCHITEKTURA.md (tento soubor), POZNAMKY_VYVOJAR.md (historie změn), NAVOD.txt
 ```
 

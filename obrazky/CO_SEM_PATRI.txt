@@ -4,7 +4,6 @@ obrazky/spolecne/  nápis, tlačítko, pozadí menu, mapa světa, mlžné hory, 
 obrazky/balrog/    Balrog a jeho skiny (balrog, balrog2, balrog3) + vrstvy _tel/_bic pro animaci biče
 obrazky/moria/     Gandalf, troll, skřet, skurut, pozadí vln a souboje s Gandalfem
 obrazky/khazad/    mapy Khazad-dûmu, trpaslíci (obyčejný, se štítem, s kuší), Durin, krystal mithrilu
-obrazky/zdroje/    zdrojové a nepoužívané obrázky (hra je nenačítá)
 obrazky/web/       AUTOMATICKY vytvořené menší WebP verze – nesahat, vznikají samy při nové verzi hry
                    (originály nahrávej jako dosud do spolecne/balrog/moria/khazad)
 
