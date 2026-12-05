@@ -6,6 +6,7 @@ import { ac, sfx } from '../zaklad/zvuk.js';
 import { varuj } from '../zaklad/util.js';
 import { BUILD } from '../config.js';
 import { DILY } from './dily.js';
+import { drakAkce, drakKresli, drakNacti, drakReset } from './drak.js';
 
 const SPR_W = 1610,
   SPR_H = 1586;
@@ -34,6 +35,8 @@ let cv = null,
 // stav Balroga
 const B = { x: 0.5, smer: 1, sx: 1, krok: 0, jde: 0, bic: -1, ohen: -1, kridla: -1, skok: -1, otres: 0 };
 const klavesy = {};
+let aktivni = 'balrog', // koho ovládají klávesy: 'balrog' | 'drak'
+  prepinac = null;
 const castice = [];
 
 function nacti() {
@@ -87,21 +90,27 @@ function postav() {
     () => (klavesy.ArrowRight = 1),
     () => (klavesy.ArrowRight = 0)
   );
-  tl('Bič', bic);
+  tl('Ovládáš: Balrog', prepni);
+  prepinac = pomoc.lastChild;
+  tl('Bič / Kousnutí', bic);
   tl('Oheň', ohen);
   tl('Křídla', kridla);
-  tl('Skok', skok);
+  tl('Skok / Vzlet', skok);
   tl('Zpět na mapu', ereborClose);
   document.body.appendChild(pomoc);
 }
 export function ereborOpen() {
   ac();
   nacti();
+  drakNacti();
   if (!cv) postav();
   cv.style.display = pomoc.style.display = '';
   S.ereborOpen = true;
+  aktivni = 'balrog';
+  drakReset(0.72);
+  if (prepinac) prepinac.textContent = 'Ovládáš: Balrog';
   Object.assign(B, {
-    x: 0.5,
+    x: 0.3,
     smer: 1,
     sx: 1,
     krok: 0,
@@ -122,7 +131,19 @@ export function ereborClose() {
   Object.keys(klavesy).forEach(k => (klavesy[k] = 0));
 }
 /* ---- akce ---- */
+function prepni() {
+  aktivni = aktivni === 'balrog' ? 'drak' : 'balrog';
+  if (prepinac) prepinac.textContent = aktivni === 'balrog' ? 'Ovládáš: Balrog' : 'Ovládáš: Drak';
+}
+function zvuk(k) {
+  try {
+    sfx[k]();
+  } catch (e) {
+    varuj('erebor/zvuk', e);
+  }
+}
 function bic() {
+  if (aktivni === 'drak') return drakAkce('kous') && zvuk('troll');
   if (B.bic >= 0 && B.bic < 0.5) return;
   B.bic = 0;
   try {
@@ -132,6 +153,7 @@ function bic() {
   }
 }
 function ohen() {
+  if (aktivni === 'drak') return drakAkce('ohen') && setTimeout(() => zvuk('fire'), 450);
   if (B.ohen >= 0 && B.ohen < 0.6) return;
   B.ohen = 0;
   try {
@@ -141,10 +163,12 @@ function ohen() {
   }
 }
 function skok() {
+  if (aktivni === 'drak') return drakAkce('let');
   if (B.skok >= 0) return;
   B.skok = 0;
 }
 function kridla() {
+  if (aktivni === 'drak') return drakAkce('kridla');
   if (B.kridla >= 0 && B.kridla < 0.9) return;
   B.kridla = 0;
 }
@@ -161,6 +185,9 @@ addEventListener(
     else if (e.code === 'KeyF') ohen();
     else if (e.code === 'KeyW' || e.code === 'ArrowUp') kridla();
     else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') skok();
+    else if (e.code === 'Tab' || e.code === 'Digit1' || e.code === 'Digit2') {
+      if (e.code === 'Tab' || (e.code === 'Digit1') !== (aktivni === 'balrog')) prepni();
+    }
   },
   true
 );
@@ -306,10 +333,12 @@ function snimek(now) {
   const vlevo = klavesy.ArrowLeft || klavesy.KeyA,
     vpravo = klavesy.ArrowRight || klavesy.KeyD,
     smer = (vpravo ? 1 : 0) - (vlevo ? 1 : 0);
-  B.jde += ((smer ? 1 : 0) - B.jde) * Math.min(1, dt * 6);
-  if (smer) {
-    B.smer = smer;
-    B.x = Math.max(0.2, Math.min(0.8, B.x + smer * dt * 0.12));
+  const smerB = aktivni === 'balrog' ? smer : 0,
+    smerD = aktivni === 'drak' ? smer : 0;
+  B.jde += ((smerB ? 1 : 0) - B.jde) * Math.min(1, dt * 6);
+  if (smerB) {
+    B.smer = smerB;
+    B.x = Math.max(0.15, Math.min(0.85, B.x + smerB * dt * 0.12));
   }
   // otočení: zrcadlové převrácení plynule během 0,2 s (B.sx jde z 1 do −1 a naopak)
   B.sx += Math.sign(B.smer - B.sx) * Math.min(Math.abs(B.smer - B.sx), dt * 10);
@@ -326,9 +355,11 @@ function snimek(now) {
   ctx.save();
   if (ot) ctx.translate((Math.random() - 0.5) * ot, (Math.random() - 0.5) * ot);
   pozadi(w, h);
+  // drak (za Balrogem)
+  B.otres = Math.max(B.otres, drakKresli({ ctx, w, h, t, dt, smer: smerD, castice: castice_ }));
 
   // Balrog
-  const k = (Math.min(h * 0.82, w * 0.75) / SPR_H) * 1,
+  const k = Math.min(h * 0.66, w * 0.42) / SPR_H,
     dech = Math.sin(t * 1.7),
     sk = skokStav(B.skok),
     hup = Math.abs(Math.sin(B.krok)) * B.jde * (1 - sk.let),
@@ -492,12 +523,19 @@ function snimek(now) {
   ctx.fillStyle = '#ffb060';
   ctx.font = 'bold 28px Georgia,serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Erebor – ukázka animací Balroga', w / 2, 40);
+  ctx.fillText('Erebor – ukázka animací Balroga a draka', w / 2, 40);
   ctx.font = '15px Georgia,serif';
   ctx.fillStyle = '#c9b090';
   ctx.fillText(
-    'Šipky – chůze · Shift – skok · Mezerník – bič · F – oheň · W – křídla · Esc – zpět na mapu   (vidí jen účet TEST)',
+    'Tab – přepnout Balrog/drak · Šipky – chůze · Shift – skok/vzlet · Mezerník – bič/kousnutí · F – oheň · ' +
+      'W – křídla · Esc – mapa',
     w / 2,
     66
+  );
+  ctx.fillStyle = '#ffd23a';
+  ctx.fillText(
+    'Ovládáš: ' + (aktivni === 'balrog' ? 'BALROGA' : 'DRAKA') + '   (vidí jen účet TEST)',
+    w / 2,
+    88
   );
 }
