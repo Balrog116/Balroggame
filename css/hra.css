@@ -127,22 +127,6 @@ body.fsios #wrap {
   top: 50%;
   transform: translate(-50%, -50%);
 }
-#lb {
-  z-index: 7;
-  position: absolute;
-  right: 106px;
-  top: 10px;
-  font-size: 20px;
-  background: #0008;
-  color: var(--fg);
-  border: 1px solid #fff4;
-  border-radius: 6px;
-  padding: 2px 8px;
-  cursor: pointer;
-}
-body.inplay #lb {
-  display: none;
-}
 #nickbox {
   display: none;
   position: absolute;
@@ -356,7 +340,6 @@ body.paused #btns {
   }
   #mute,
   #fs,
-  #lb,
   #pause {
     top: -42px;
   }

@@ -18,7 +18,7 @@ import { toggleFS } from './obrazovka.js';
 import { W, ctx, cv, touch, vOff } from './platno.js';
 import { vid } from './video.js';
 import { rumble } from './vstup.js';
-import { ac, menuTik, setMute, stopSrc } from './zvuk.js';
+import { ac, menuTik, setMute } from './zvuk.js';
 import { zvukyOpen } from './porovnani-zvuku.js';
 import { varuj } from './util.js';
 
@@ -55,7 +55,7 @@ S.setMode = 0;
 export const OO = v => (v ? 'zapnuto' : 'vypnuto'),
   SITEMS = [
     () => 'Zvuk celkově: ' + (S.muted ? 'vypnutý' : 'zapnutý'),
-    () => 'Hudba: ' + LVN[SET.mus],
+    () => 'Hudba: ' + SET.mv + ' %',
     () => 'Efekty: ' + LVN[SET.sfx],
     () => 'Vibrace ovladače: ' + OO(SET.rum),
     () => 'Otřesy obrazovky: ' + OO(SET.shk),
@@ -130,9 +130,7 @@ export function setAct(i) {
     setMute(!S.muted);
     if (vid) vid.muted = S.muted;
   } else if (i === 1) {
-    SET.mus = (SET.mus + 1) % 4;
-    stopSrc();
-    saveSet();
+    musStep(SET.mv >= 100 ? -100 : 10); // Enter: +10 %, od 100 % zpět na 0
   } else if (i === 2) {
     SET.sfx = (SET.sfx + 1) % 4;
     saveSet();
@@ -157,6 +155,17 @@ export function setAct(i) {
       S.setSel = 7;
     });
   } else S.setOpen = false;
+}
+// posuvník hlasitosti hudby (Nastavení): změna o d procent, nebo nastavení podle polohy ukazatele
+export function musStep(d) {
+  SET.mv = Math.max(0, Math.min(100, Math.round(SET.mv + d)));
+  saveSet();
+}
+export function musAt(e) {
+  const [x] = cpos(e),
+    b = SBOX(1);
+  SET.mv = Math.max(0, Math.min(100, Math.round(((x - b.x) / b.w) * 10) * 10));
+  saveSet();
 }
 export function setHit(e) {
   const [x, y] = cpos(e);
@@ -195,7 +204,21 @@ export function drawSet() {
     const b = SBOX(i),
       s = i === S.setSel;
     fbtn(b, s);
-    txt(f(), W / 2, b.y + b.h / 2 + 10, 28, s ? '#fff' : '#ffd9a0');
+    txt(f(), W / 2, b.y + b.h / 2 + (i === 1 && !S.setMode ? 4 : 10), 28, s ? '#fff' : '#ffd9a0');
+    if (i === 1 && !S.setMode) {
+      // posuvník hlasitosti hudby pod popiskem
+      const sx = b.x + 30,
+        sw = b.w - 60,
+        sy = b.y + b.h - 11;
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.fillRect(sx, sy, sw, 6);
+      ctx.fillStyle = '#ff9a2e';
+      ctx.fillRect(sx, sy, (sw * SET.mv) / 100, 6);
+      ctx.fillStyle = '#fff4c0';
+      ctx.beginPath();
+      ctx.arc(sx + (sw * SET.mv) / 100, sy + 3, 7, 0, 6.2832);
+      ctx.fill();
+    }
   });
   txt(touch ? 'Ťukni na volbu' : '↑↓ + Enter  ·  Esc – zpět', W / 2, S.H - 70, 22, '#bbb');
   ctx.restore();

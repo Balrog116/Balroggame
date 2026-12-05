@@ -170,7 +170,10 @@ export function loop(now) {
   drawMapFade();
   drawEx();
   if (ED.on) edUI();
-  if (EX.on && !ED.on) drawPause();
+  if (EX.on && !ED.on) {
+    drawPause();
+    if (S.boardOpen) virt(drawBoard); // žebříček z pauzy kola Khazad-dûm leží nad hrou
+  }
   virt(() => {
     drawNet();
     drawLoc();

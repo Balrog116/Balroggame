@@ -6,6 +6,8 @@ import { musOff, musVol } from './nastaveni.js';
 import { ARP, BASS, nactiZvuk, playBuf, snd, stopSrc, tone } from './zvuk.js';
 
 S.curM = null;
+// hudba v menu (Lothlórien) hraje na poloviční hlasitost oproti nastavení hudby
+const trackVol = u => musVol() * (u === 'hudba_menu' ? 0.5 : 1);
 S.fpsV = 60;
 function wantMusic() {
   return EX.on && S.state !== 'video'
@@ -47,12 +49,12 @@ setInterval(() => {
       const a = snd[use].a;
       a.currentTime = 0;
       a.loop = true;
-      a.volume = musVol();
+      a.volume = trackVol(use);
       if (!musOff()) a.play().catch(() => {});
     }
   } else if (use && !snd[use].buf) {
     const a = snd[use].a;
-    a.volume = musVol();
+    a.volume = trackVol(use);
     if (musOff() && !a.paused) a.pause();
     else if (!musOff() && a.paused) a.play().catch(() => {});
   }
@@ -60,7 +62,8 @@ setInterval(() => {
     // skladba se právě dodekódovala, zatímco hrála přes přehrávač – přehrávač vypnout, ať nehraje dvakrát
     if (!snd[use].a.paused) snd[use].a.pause();
     if (musOff()) stopSrc();
-    else if (!S.mSrc) S.mSrc = playBuf(snd[use].buf, musVol(), true);
+    else if (!S.mSrc) S.mSrc = playBuf(snd[use].buf, trackVol(use), true);
+    else if (S.mSrc._gn) S.mSrc._gn.gain.value = trackVol(use);
   }
   if (!use && (S.state === 'play' || S.state === 'clear') && !musOff() && S.AC) {
     const b = BASS[S.mstep % 8];

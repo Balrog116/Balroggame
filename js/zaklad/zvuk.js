@@ -167,6 +167,7 @@ export function playBuf(buf, vol, loop) {
   s.buffer = buf;
   s.loop = !!loop;
   gn.gain.value = vol;
+  s._gn = gn; // hlasitost jde měnit za běhu (posuvník hudby)
   s.connect(gn);
   gn.connect(c.destination);
   s.start();

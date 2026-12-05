@@ -19,11 +19,23 @@ import { boardClick, boardKey, openBoard } from '../ucet/zebricek.js';
 import { LOC, asP } from './hraci.js';
 import { MAPS, mapClick, mapClose, mapGo, mapMove, mapXY } from './mapa-sveta.js';
 import { MED, mapaTest, medKey, medOpen } from './mapa-editor.js';
-import { MN, cpos, goTitle, menuAct, menuHit, sItems, setAct, setHit, tryStart } from './menu.js';
+import {
+  MN,
+  cpos,
+  goTitle,
+  menuAct,
+  menuHit,
+  musAt,
+  musStep,
+  sItems,
+  setAct,
+  setHit,
+  tryStart
+} from './menu.js';
 import { helpNext } from './napoveda.js';
 import { SET } from './nastaveni.js';
 import { toggleFS } from './obrazovka.js';
-import { PITEMS, pauseAct, pauseClick, setPause } from './pauza.js';
+import { pItems, pauseAct, pauseClick, setPause } from './pauza.js';
 import { W, cv, touch } from './platno.js';
 import { cx, cy, varuj } from './util.js';
 import { skipVideo } from './video.js';
@@ -168,6 +180,8 @@ window.addEventListener('keydown', e => {
     else if (c === 'ArrowUp' || c === 'KeyW') S.setSel = (S.setSel + n - 1) % n;
     else if (c === 'ArrowDown' || c === 'KeyS') S.setSel = (S.setSel + 1) % n;
     else if (c === 'Enter' || c === 'Space') setAct(S.setSel);
+    else if ((c === 'ArrowLeft' || c === 'KeyA') && S.setSel === 1 && !S.setMode) musStep(-10);
+    else if ((c === 'ArrowRight' || c === 'KeyD') && S.setSel === 1 && !S.setMode) musStep(10);
     return;
   }
   if (S.helpOpen) {
@@ -269,10 +283,10 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
     if (e.repeat) return;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') {
-      S.psel = (S.psel + PITEMS.length - 1) % PITEMS.length;
+      S.psel = (S.psel + pItems().length - 1) % pItems().length;
       S.pc = false;
     } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-      S.psel = (S.psel + 1) % PITEMS.length;
+      S.psel = (S.psel + 1) % pItems().length;
       S.pc = false;
     } else if (e.code === 'Enter' || e.code === 'Space') pauseAct(S.psel);
     else if (e.code === 'KeyM') pauseAct(1);
@@ -450,11 +464,11 @@ export function pollPad() {
   }
   if (S.paused) {
     if (pr('up')) {
-      S.psel = (S.psel + PITEMS.length - 1) % PITEMS.length;
+      S.psel = (S.psel + pItems().length - 1) % pItems().length;
       S.pc = false;
     }
     if (pr('dn')) {
-      S.psel = (S.psel + 1) % PITEMS.length;
+      S.psel = (S.psel + 1) % pItems().length;
       S.pc = false;
     }
     if (pr('fire')) pauseAct(S.psel);
@@ -523,6 +537,10 @@ function setT(e) {
   S.target = { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * S.H) / r.height };
 }
 cv.addEventListener('pointerdown', e => {
+  if (EX.on && S.boardOpen) {
+    boardClick(e);
+    return;
+  }
   if (EX.on) {
     if (ED.on) {
       edPtr(e, 'down');
@@ -560,6 +578,13 @@ cv.addEventListener('pointerdown', e => {
   if (S.setOpen) {
     grab();
     const i = setHit(e);
+    if (i === 1 && !S.setMode) {
+      // posuvník hudby: klik/tah nastaví hlasitost podle polohy
+      S.setSel = 1;
+      S.musDrag = true;
+      musAt(e);
+      return;
+    }
     if (i >= 0) {
       S.setSel = i;
       setAct(i);
@@ -649,6 +674,10 @@ cv.addEventListener('pointermove', e => {
     return;
   }
   if (S.setOpen) {
+    if (S.musDrag) {
+      musAt(e);
+      return;
+    }
     const i = setHit(e);
     if (i >= 0) S.setSel = i;
     return;
@@ -664,6 +693,7 @@ cv.addEventListener('pointermove', e => {
   }
   if (S.down && e.pointerType !== 'mouse') setT(e);
 });
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => (S.musDrag = false)));
 ['pointerup', 'pointercancel'].forEach(t =>
   cv.addEventListener(t, () => {
     S.down = false;

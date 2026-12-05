@@ -14,15 +14,19 @@ S.boardMap = null;
 S.boardDirect = false;
 S.bsel = 0;
 S.boardFor = '';
+// první je strategie Stíny Středozemě (body za všechna města), pak úrovně a hlavní města z mapy světa
 export const BLOCS = [
+  { id: 'stiny', n: 'Stíny Středozemě' },
   { id: 'khazad', n: 'Khazad-dûm' },
   { id: 'moria', n: 'Moria' },
-  { id: 'stiny', n: 'Stíny Středozemě (města)' },
-  { n: 'Fangorn' },
+  { n: 'Šedé přístavy' },
+  { n: 'Angmar' },
+  { n: 'Roklinka' },
   { n: 'Erebor' },
+  { n: 'Železný pas' },
+  { n: 'Minas Tirith' },
   { n: 'Minas Morgul' },
-  { n: 'Cirith Ungol' },
-  { n: 'Mordor' }
+  { n: 'Barad-dûr' }
 ];
 try {
   S.nick = localStorage.getItem('balrog_nick') || '';

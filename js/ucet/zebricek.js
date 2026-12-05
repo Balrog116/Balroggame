@@ -1,11 +1,12 @@
 /* Žebříček: načítání, odeslání skóre, kreslení. */
 import { S } from '../zaklad/stav.js';
+import { EX } from '../khazad/svet.js';
 import { setTok } from '../moria/coop.js';
 import { SB_URL, rpc, sbHead } from './supabase.js';
 import { BLOCS, saveAcct } from './ucet.js';
 import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
-import { W, ctx, cv, touch } from '../zaklad/platno.js';
+import { W, ctx, touch } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 
 export async function loadBoard(m) {
@@ -115,7 +116,7 @@ export function openBoard(m) {
   S.boardMap = m || null;
   if (m && S.boardFor !== m) loadBoard(m);
 }
-const BROW = i => ({ x: W / 2 - 280, y: 190 + i * 66, w: 560, h: 56 });
+const BROW = i => ({ x: W / 2 - 280, y: 175 + i * 47, w: 560, h: 40 });
 function boardPick(i) {
   const l = BLOCS[i];
   if (!l) return;
@@ -156,16 +157,10 @@ export function boardClick(e) {
   }
   S.boardOpen = false;
 }
-document.getElementById('lb').onclick = e => {
-  e.stopPropagation();
-  e.currentTarget.blur();
-  cv.focus();
-  openBoard();
-};
 export function drawBoard() {
   if (!S.boardOpen) return;
   ctx.save();
-  ctx.fillStyle = 'rgba(6,3,2,.97)';
+  ctx.fillStyle = EX.on ? '#060302' : 'rgba(6,3,2,.97)'; // z pauzy Khazad-dûmu zakryje pauzu úplně
   ctx.fillRect(0, 0, W, S.H);
   if (!S.boardMap) {
     txt('Žebříček', W / 2, 110, 56, '#ff9a2e', 0, 1);
@@ -178,8 +173,8 @@ export function drawBoard() {
       ctx.strokeStyle = sel ? '#ff9a2e' : '#5a3a1a';
       ctx.lineWidth = 2;
       ctx.strokeRect(b.x, b.y, b.w, b.h);
-      txt(l.n, b.x + 24, b.y + 38, 30, l.id ? '#fff' : '#777', 'left');
-      if (!l.id) txt('ve vývoji', b.x + b.w - 20, b.y + 36, 20, '#777', 'right');
+      txt(l.n, b.x + 24, b.y + 29, 26, l.id ? '#fff' : '#777', 'left');
+      if (!l.id) txt('ve vývoji', b.x + b.w - 20, b.y + 27, 18, '#777', 'right');
     });
     txt(
       touch ? 'Ťukni na lokaci   ·   ťukni mimo – zavřít' : '↑ ↓ výběr   Enter – otevřít   Esc – zavřít',

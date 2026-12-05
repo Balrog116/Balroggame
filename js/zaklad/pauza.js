@@ -4,7 +4,7 @@ import { exClose } from '../khazad/khazad.js';
 import { EX } from '../khazad/svet.js';
 import { saveBest } from '../moria/hra.js';
 import { NET } from '../sit/sit.js';
-import { submitScore } from '../ucet/zebricek.js';
+import { openBoard, submitScore } from '../ucet/zebricek.js';
 import { txt } from './grafika.js';
 import { eachAll } from './hraci.js';
 import { goTitle } from './menu.js';
@@ -14,18 +14,21 @@ import { vid } from './video.js';
 import { setMute, snd } from './zvuk.js';
 import { varuj } from './util.js';
 
-export const PITEMS = [
+const PZPET = () =>
+  EX.on
+    ? S.pc
+      ? 'Opravdu? Potvrď'
+      : 'Zpět na mapu'
+    : S.pc
+      ? 'Opravdu? Potvrď (skóre se uloží)'
+      : 'Zpět do menu';
+// v Khazad-dûmu je v pauze navíc přímo žebříček tohoto kola (před „Zpět na mapu“)
+export const pItems = () => [
   () => 'Pokračovat',
   () => 'Zvuk: ' + (S.muted ? 'vypnutý' : 'zapnutý'),
   () => 'Celá obrazovka: ' + (document.body.classList.contains('fs') ? 'zapnutá' : 'vypnutá'),
-  () =>
-    EX.on
-      ? S.pc
-        ? 'Opravdu? Potvrď'
-        : 'Zpět na mapu'
-      : S.pc
-        ? 'Opravdu? Potvrď (skóre se uloží)'
-        : 'Zpět do menu'
+  ...(EX.on ? [() => 'Žebříček Khazad-dûm'] : []),
+  PZPET
 ];
 export function setPause(on) {
   if (NET.on) return;
@@ -47,7 +50,12 @@ export function setPause(on) {
   }
 }
 export function pauseAct(i) {
-  if (i !== 3) S.pc = false;
+  const zpet = pItems().length - 1;
+  if (i !== zpet) S.pc = false;
+  if (EX.on && i === 3) {
+    openBoard('khazad');
+    return;
+  }
   if (i === 0) setPause(false);
   else if (i === 1) {
     setMute(!S.muted);
@@ -96,7 +104,7 @@ export function drawPause() {
   ctx.fillStyle = 'rgba(6,3,2,.72)';
   ctx.fillRect(0, 0, W, S.H);
   txt('Pozastaveno', W / 2, 230, 60, '#ff9a2e', 0, 1);
-  PITEMS.forEach((f, i) => {
+  pItems().forEach((f, i) => {
     const b = PBOX(i),
       s = i === S.psel;
     ctx.fillStyle = s ? 'rgba(255,138,32,.9)' : 'rgba(40,24,14,.9)';
@@ -106,14 +114,20 @@ export function drawPause() {
     ctx.strokeRect(b.x, b.y, b.w, b.h);
     txt(f(), W / 2, b.y + b.h / 2 + 10, 30, s ? '#1a0d05' : '#ffd9a0');
   });
-  txt(touch ? 'Ťukni na volbu' : 'Esc / P = pokračovat   ↑↓ + Enter = výběr', W / 2, 600, 22, '#bbb');
+  txt(
+    touch ? 'Ťukni na volbu' : 'Esc / P = pokračovat   ↑↓ + Enter = výběr',
+    W / 2,
+    268 + pItems().length * 76 + 18,
+    22,
+    '#bbb'
+  );
   ctx.restore();
 }
 export function pauseClick(e) {
   const r = cv.getBoundingClientRect(),
     x = ((e.clientX - r.left) * W) / r.width,
     y = ((e.clientY - r.top) * S.H) / r.height;
-  for (let i = 0; i < PITEMS.length; i++) {
+  for (let i = 0; i < pItems().length; i++) {
     const b = PBOX(i);
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       S.psel = i;
