@@ -1,6 +1,8 @@
 /* Město Khazad-dûm: statická data klienta – názvy surovin, ikony (SVG), rozmístění budov v obrázku města,
    popisy budov a formátování času. Čísla (ceny, časy, produkce) posílá server (mesto_def v supabase/mesto.sql). */
 
+import { OBR_WEB } from '../zaklad/obrazky-web.js';
+
 export const SUROVINY = {
   zlato: 'Zlato',
   zelezo: 'Železo',
@@ -74,6 +76,13 @@ export const POZICE = {
   dul_zlato: [82, 85],
   lom_hlina: [8, 82]
 };
+
+/* Obrázek jednotky: postavy z Morie (WebP verze, když existuje). Nová jednotka: přidej sem její obrázek. */
+const OBR_JEDNOTEK = { skret: 'moria/skret.png', troll: 'moria/troll.png', skurut: 'moria/skurut.png' };
+export function obrJednotky(id) {
+  const o = OBR_JEDNOTEK[id] || 'moria/' + id + '.png';
+  return OBR_WEB[o] ? 'obrazky/web/' + o.replace(/\.png$/, '.webp') : 'obrazky/' + o;
+}
 
 /* „2 h 35 min“, „45 min“, „12 s“ */
 export function formatCas(s) {

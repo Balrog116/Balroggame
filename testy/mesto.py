@@ -30,7 +30,7 @@ def main():
             def rpc(route, req):
                 fn = req.url.rsplit("/", 1)[1]
                 volani.append((fn, req.post_data))
-                if fn == "mesto_stavet":
+                if fn == "mesto_stavet" or fn == "mesto_cvicit":
                     route.fulfill(status=200, content_type="application/json",
                                   body=json.dumps({"ok": False, "chyba": "fronta_plna"}))
                 elif fn == "mesto_stav":
@@ -74,6 +74,17 @@ def main():
             pg.wait_for_timeout(800)
             vysl[jmeno + "_zprava"] = pg.evaluate("()=>(document.querySelector('#mesto .m-zprava')||{}).textContent")
             pg.screenshot(path=f"/tmp/mesto_{jmeno}_4.png")
+            # záložka Armáda: přehled a výcvik
+            pg.click("#mesto .m-nav-tl >> nth=1")
+            pg.wait_for_timeout(500)
+            vysl[jmeno + "_armada"] = pg.evaluate("()=>[document.querySelectorAll('#mesto .m-arm-j').length,document.querySelectorAll('#mesto .m-jed').length,document.querySelectorAll('#mesto [data-vycvik]').length,(document.querySelector('#mesto [data-armada=skret]')||{}).textContent]")
+            pg.screenshot(path=f"/tmp/mesto_{jmeno}_5.png", full_page=False)
+            pg.click("#mesto .m-pocet .m-tl >> nth=2")  # tlačítko 10
+            pg.click("#mesto .m-jed .m-stavet >> nth=0")
+            pg.wait_for_timeout(600)
+            vysl[jmeno + "_cvicit"] = [v[1] for v in volani if v[0] == "mesto_cvicit"][-1:]
+            pg.click("#mesto .m-nav-tl >> nth=0")
+            pg.wait_for_timeout(300)
             # klávesy nesmí ovládat hru pod městem
             st0 = pg.evaluate("()=>[T.state,T.mapOpen]")
             pg.keyboard.press("Enter")

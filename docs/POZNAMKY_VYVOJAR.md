@@ -665,3 +665,12 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Úvodní obrazovka a menu na čtverci zvětšené 1,7× (`S.vk`, virt(fn, k), cpos přepočítá); okna nad menu beze změny.
 - Mimo hru (menu, mapy) je plátno na telefonu svisle uprostřed (body:not(.inplay) justify-content center), ve hře
   zůstává nahoře kvůli ovládání pod ním.
+
+## v18.4 – MĚSTO, krok 2: ARMÁDA (BUILD 20261205-3300)
+- Server (migrace `mesto_armada_vycvik`, zdroj `supabase/mesto.sql`): sloupec `mesto.armada`, tabulka `mesto_vycvik`,
+  `mesto_def()->'jednotky'` (skřet: 30 zlata, 15 železa, 10 dřeva, 60 s; troll: 120 zlata, 60 železa, 40 hlíny,
+  5 drahokamů, 300 s), vyúčtování výcviku v `mesto_vyuctuj` (jednotky po jedné), RPC `mesto_cvicit`.
+  Ověřeno SQL: platba, 2 z 5 skřetů po 160 s, po dni všech 8, fronta max 2 dávky, bez kasáren troll nejde.
+- Klient: záložka Armáda – přehled jednotek (obrázky skřeta a trolla z Morie), celkový útok/obrana/nosnost,
+  panely kasáren s výcvikem (−/+/10/max, cena za kus, čas, odpočet „další za / vše za“), tlačítko „Výcvik jednotek“
+  na kartách kasáren. Test `testy/mesto.py` rozšířen o záložku Armáda a odeslání výcviku.

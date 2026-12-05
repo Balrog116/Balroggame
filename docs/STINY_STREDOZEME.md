@@ -62,7 +62,9 @@ po malých částech. První krok: **město Khazad-dûm – obrazovka města, su
 - **Krok 1 hotový (BUILD 20261205-3200):** prsteny (zprávy po výhře; vlastnictví = `dokoncil_khazad` / `dokoncil`
   na serveru), server města (`supabase/mesto.sql`: suroviny, produkce, sklad, fronta 2 staveb, 16 budov × 10 úrovní),
   obrazovka města (obraz + karty, spodní navigace, časovače). Armáda zatím jen tlačítko „brzy“.
-- **Další:** výcvik vojáků (kasárny), přehled armády; editor pozic budov v obrázku (TEST); buffy prstenů.
+- **Krok 2 hotový (BUILD 20261205-3300):** výcvik jednotek – Skřet (Kasárny skřetů), Jeskynní troll (Jeskynní kasárny),
+  obrázky z Morie; záložka Armáda (přehled, statistiky, výcvik s volbou počtu, odpočet po kusech, i při zavřené hře).
+- **Další:** víc jednotek (skurut, horský skřet, bojový troll…), výpravy na mapě a rabování, souboje; buffy prstenů.
 
 ### Navržené pořadí (podle bodu 14 promptu), první etapa rozdělená na malé kroky
 1. DB: tabulka `mesto` + RPC „vyúčtuj a vrať stav“ (suroviny, produkce, sklad), prsten Durina jako odemčení.

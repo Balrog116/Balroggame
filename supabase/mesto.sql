@@ -26,6 +26,23 @@ create table if not exists public.mesto_fronta (
   konec timestamptz not null
 );
 create index if not exists mesto_fronta_nick on public.mesto_fronta(nick, konec);
+-- armáda: počty vycvičených jednotek {jednotka: počet}
+alter table public.mesto add column if not exists armada jsonb not null default '{}'::jsonb;
+-- výcvik: dávka N jednotek v jedné budově; jednotky přibývají po jedné (každá trvá cas1 sekund)
+create table if not exists public.mesto_vycvik (
+  id bigserial primary key,
+  nick text not null references public.mesto(nick) on update cascade on delete cascade,
+  budova text not null,
+  jednotka text not null,
+  pocet int not null,
+  hotovo int not null default 0,
+  cas1 int not null,
+  zacatek timestamptz not null,
+  konec timestamptz not null
+);
+create index if not exists mesto_vycvik_nick on public.mesto_vycvik(nick, budova, konec);
+alter table public.mesto_vycvik enable row level security;
+revoke all on public.mesto_vycvik from anon, authenticated;
 alter table public.mesto enable row level security;
 alter table public.mesto_fronta enable row level security;
 revoke all on public.mesto, public.mesto_fronta from anon, authenticated;
@@ -47,6 +64,19 @@ select jsonb_build_object(
   'max', 10,
   'fronta', 2,
   'sklad', jsonb_build_array(1000,1500,2200,3200,4600,6600,9400,13400,19000,27000),
+  -- jednotky: cena a čas za 1 kus; čas se zkracuje s úrovní budovy (×0.92 za každou úroveň nad 1)
+  'vycvik_fronta', 2,
+  'vycvik_max', 500,
+  'jednotky', jsonb_build_array(
+    jsonb_build_object('id','skret','nazev','Skřet','budova','kasarny_skreti','min',1,'cas',60,
+      'utok',10,'obrana',8,'zivoty',30,'rychlost',12,'nosnost',20,
+      'cena',jsonb_build_object('zlato',30,'zelezo',15,'drevo',10),
+      'popis','Levná skřetí pěchota. Rychlí, početní, ale slabí.'),
+    jsonb_build_object('id','troll','nazev','Jeskynní troll','budova','kasarny_jeskynni','min',1,'cas',300,
+      'utok',45,'obrana',35,'zivoty',160,'rychlost',22,'nosnost',60,
+      'cena',jsonb_build_object('zlato',120,'zelezo',60,'hlina',40,'drahokamy',5),
+      'popis','Těžká síla. Pomalý, ale vydrží a rozdrtí obranu.')
+  ),
   'budovy', jsonb_build_array(
     jsonb_build_object('id','dul_zlato','nazev','Důl na zlato','typ','eko','sur','zlato','start',1,'cas',1.0,
       'prod',jsonb_build_array(30,55,90,135,195,270,360,470,600,760),'cena',jsonb_build_object('drevo',60,'hlina',50,'zelezo',30)),
@@ -130,7 +160,7 @@ end $$;
 -- vyúčtování města hráče k aktuálnímu času (volat jen z RPC níže; řádek musí být zamčený)
 create or replace function public.mesto_vyuctuj(p_nick text) returns void
 language plpgsql security definer set search_path = public as $$
-declare m public.mesto; q public.mesto_fronta; t timestamptz; ted timestamptz := now();
+declare m public.mesto; q public.mesto_fronta; v public.mesto_vycvik; hot int; t timestamptz; ted timestamptz := now();
 begin
   select * into m from public.mesto where nick = p_nick for update;
   if not found then return; end if;
@@ -144,7 +174,17 @@ begin
     delete from public.mesto_fronta where id = q.id;
   end loop;
   m.suroviny := public.mesto_produkce(m.suroviny, m.budovy, t, ted);
-  update public.mesto set suroviny = m.suroviny, budovy = m.budovy, posledni = ted where nick = p_nick;
+  -- výcvik: kolik jednotek z každé dávky je už hotových (po jedné, každá cas1 sekund)
+  for v in select * from public.mesto_vycvik where nick = p_nick and zacatek <= ted order by konec loop
+    hot := least(v.pocet, floor(extract(epoch from (ted - v.zacatek)) / v.cas1)::int);
+    if hot > v.hotovo then
+      m.armada := jsonb_set(m.armada, array[v.jednotka], to_jsonb(coalesce((m.armada->>v.jednotka)::int, 0) + hot - v.hotovo));
+    end if;
+    if hot >= v.pocet then delete from public.mesto_vycvik where id = v.id;
+    elsif hot > v.hotovo then update public.mesto_vycvik set hotovo = hot where id = v.id;
+    end if;
+  end loop;
+  update public.mesto set suroviny = m.suroviny, budovy = m.budovy, armada = m.armada, posledni = ted where nick = p_nick;
 end $$;
 
 -- ověření hráče + přístup do města (Durinův prsten = dokončený Khazad-dûm, nebo účet test)
@@ -176,7 +216,10 @@ begin
   select * into m from public.mesto where nick = p_nick;
   select * into r from public.hraci where nick = p_nick;
   return json_build_object('ok', true, 'cas', now(), 'def', public.mesto_def(),
-    'suroviny', m.suroviny, 'budovy', m.budovy, 'kapacita', public.mesto_kapacita(m.budovy),
+    'suroviny', m.suroviny, 'budovy', m.budovy, 'kapacita', public.mesto_kapacita(m.budovy), 'armada', m.armada,
+    'vycvik', coalesce((select json_agg(json_build_object('id', id, 'budova', budova, 'jednotka', jednotka, 'pocet', pocet,
+                        'hotovo', hotovo, 'cas1', cas1, 'zacatek', zacatek, 'konec', konec) order by konec)
+                        from public.mesto_vycvik where nick = p_nick), '[]'::json),
     'tokeny', r.tokeny, 'prsteny', json_build_object('durin', r.dokoncil_khazad, 'narya', r.dokoncil),
     'fronta', coalesce((select json_agg(json_build_object('id', id, 'budova', budova, 'uroven', uroven, 'zacatek', zacatek, 'konec', konec) order by konec)
                         from public.mesto_fronta where nick = p_nick), '[]'::json),
@@ -235,7 +278,45 @@ begin
   return public.mesto_odpoved(r.nick);
 end $$;
 
--- Veřejně volatelné jsou jen mesto_stav a mesto_stavet; pomocné funkce ne.
+-- RPC: výcvik jednotek (suroviny za celou dávku se platí hned; dávka navazuje na předchozí v téže budově)
+create or replace function public.mesto_cvicit(p_nick text, p_pin text, p_jednotka text, p_pocet int) returns json
+language plpgsql security definer set search_path = public as $$
+declare r public.hraci; m public.mesto; j jsonb; lvl int; cas1 int; k text; v int; zac timestamptz; nq int;
+begin
+  begin
+    r := public.mesto_overeni(p_nick, p_pin);
+  exception when others then
+    return json_build_object('ok', false, 'chyba', sqlerrm);
+  end;
+  perform public.mesto_vyuctuj(r.nick);
+  select * into m from public.mesto where nick = r.nick for update;
+  select x into j from jsonb_array_elements(public.mesto_def()->'jednotky') x where x->>'id' = p_jednotka;
+  if j is null then return json_build_object('ok', false, 'chyba', 'neznama_jednotka'); end if;
+  if p_pocet is null or p_pocet < 1 or p_pocet > (public.mesto_def()->>'vycvik_max')::int then
+    return json_build_object('ok', false, 'chyba', 'spatny_pocet');
+  end if;
+  lvl := coalesce((m.budovy->>(j->>'budova'))::int, 0);
+  if lvl < (j->>'min')::int then return json_build_object('ok', false, 'chyba', 'bez_budovy'); end if;
+  select count(*) into nq from public.mesto_vycvik where nick = r.nick and budova = j->>'budova';
+  if nq >= (public.mesto_def()->>'vycvik_fronta')::int then return json_build_object('ok', false, 'chyba', 'vycvik_plny'); end if;
+  for k, v in select key, value::int from jsonb_each_text(j->'cena') loop
+    if coalesce((m.suroviny->>k)::numeric, 0) < v * p_pocet then
+      return json_build_object('ok', false, 'chyba', 'malo_surovin', 'surovina', k);
+    end if;
+  end loop;
+  for k, v in select key, value::int from jsonb_each_text(j->'cena') loop
+    m.suroviny := jsonb_set(m.suroviny, array[k], to_jsonb((m.suroviny->>k)::numeric - v * p_pocet));
+  end loop;
+  update public.mesto set suroviny = m.suroviny where nick = r.nick;
+  cas1 := greatest(1, round((j->>'cas')::numeric * power(0.92, lvl - 1))::int);
+  select greatest(now(), coalesce(max(konec), now())) into zac from public.mesto_vycvik where nick = r.nick and budova = j->>'budova';
+  insert into public.mesto_vycvik (nick, budova, jednotka, pocet, cas1, zacatek, konec)
+  values (r.nick, j->>'budova', p_jednotka, p_pocet, cas1, zac, zac + make_interval(secs => cas1 * p_pocet));
+  return public.mesto_odpoved(r.nick);
+end $$;
+
+-- Veřejně volatelné jsou jen mesto_stav, mesto_stavet a mesto_cvicit; pomocné funkce ne.
 revoke execute on function public.mesto_vyuctuj(text), public.mesto_overeni(text, text), public.mesto_odpoved(text),
   public.mesto_produkce(jsonb, jsonb, timestamptz, timestamptz) from public, anon, authenticated;
-grant execute on function public.mesto_stav(text, text), public.mesto_stavet(text, text, text) to anon, authenticated;
+grant execute on function public.mesto_stav(text, text), public.mesto_stavet(text, text, text),
+  public.mesto_cvicit(text, text, text, int) to anon, authenticated;

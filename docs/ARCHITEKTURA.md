@@ -105,6 +105,11 @@ Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/k
   mají přednost před SVG.
 * **Nová budova:** přidej ji do `mesto_def()` (SQL, nasadit migrací), obrázek do `obrazky/mesto/`, popis a
   pozici do `js/mesto/data.js`.
+* **Armáda a výcvik:** jednotky v `mesto_def()->'jednotky'` (cena a čas za kus, statistiky, budova, minimální úroveň).
+  Tabulka `mesto_vycvik` = dávky výcviku (jednotky přibývají po jedné, každá `cas1` s; čas ×0,92 za úroveň kasáren nad 1),
+  vycvičené počty v `mesto.armada`. RPC `mesto_cvicit(nick, pin, jednotka, pocet)`, fronta max 2 dávky na budovu.
+  Klient: záložka Armáda (`armadaPohled` v mesto.js), obrázky jednotek `obrJednotky` v data.js (postavy z Morie).
+  **Nová jednotka:** přidej ji do `mesto_def()` a obrázek do `OBR_JEDNOTEK` v data.js.
 * Test: `python3 testy/mesto.py` (odpovědi serveru podstrčené z `testy/data/mesto_stav.json`).
 
 ## Načítání a výkon
