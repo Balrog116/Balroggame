@@ -274,8 +274,17 @@ function vykresli() {
   else if (zalozka === 'zebricek') obsah.appendChild(zebricekPohled());
   else if (zalozka === 'stredozem') obsah.appendChild(stredozemPohled(pom()));
   else {
-    if (stav.fronta.length) obsah.appendChild(fronta());
-    if (pohled === 'obraz') {
+    const siroky =
+      pohled === 'obraz' && matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+    if (stav.fronta.length && !siroky) obsah.appendChild(fronta());
+    if (siroky) {
+      /* PC: mapa přes celou výšku mezi horní a dolní lištou, vlevo stavby, vpravo výcvik vojáků */
+      obsah.classList.add('s-obrazem', 's-siroky');
+      obsah.style.backgroundImage = 'url(obrazky/mesto/mesto_pozadi_rozmazane.webp?v=' + BUILD + ')';
+      const st = el('div', 'm-stred');
+      st.appendChild(obraz());
+      obsah.append(bocniStavby(), st, bocniVycvik());
+    } else if (pohled === 'obraz') {
       // rozmazaná kopie obrázku města vyplní boky na širokém displeji
       obsah.classList.add('s-obrazem');
       obsah.style.backgroundImage = 'url(obrazky/mesto/mesto_pozadi_rozmazane.webp?v=' + BUILD + ')';
@@ -428,6 +437,57 @@ function fronta() {
     f.appendChild(r);
   }
   return f;
+}
+
+/* boční panel vlevo: stavby */
+function bocniStavby() {
+  const p = el('div', 'm-bok');
+  if (stav.fronta.length) p.appendChild(fronta());
+  else {
+    const f = el('div', 'm-fronta');
+    f.appendChild(el('div', 'm-fronta-t', 'Stavby (0/' + stav.def.fronta + ')'));
+    f.appendChild(el('div', 'm-popis', 'Nic se nestaví. Klikni na budovu na mapě.'));
+    p.appendChild(f);
+  }
+  return p;
+}
+/* boční panel vpravo: výcvik vojáků a armáda doma */
+function bocniVycvik() {
+  const p = el('div', 'm-bok'),
+    f = el('div', 'm-fronta'),
+    vy = stav.vycvik || [];
+  f.appendChild(el('div', 'm-fronta-t', 'Výcvik vojáků (' + vy.length + ')'));
+  if (!vy.length) f.appendChild(el('div', 'm-popis', 'Nikdo se necvičí.'));
+  for (const v of vy) {
+    const r = el('div', 'm-fronta-r');
+    r.dataset.vycvik = v.id;
+    r.appendChild(el('span', 'm-fronta-n m-vyc-n', jdef(v.jednotka).nazev));
+    r.appendChild(el('span', 'm-cas'));
+    const bar = el('span', 'm-bar');
+    bar.appendChild(el('i'));
+    r.appendChild(bar);
+    f.appendChild(r);
+  }
+  const tl = el('button', 'm-tl m-na-vycvik', '⚔ Rekrutovat');
+  tl.onclick = () => {
+    zalozka = 'armada';
+    detail = null;
+    vykresli();
+  };
+  f.appendChild(tl);
+  p.appendChild(f);
+  const a = el('div', 'm-fronta');
+  a.appendChild(el('div', 'm-fronta-t', 'Armáda doma'));
+  for (const j of stav.def.jednotky || []) {
+    const r = el('div', 'm-fronta-r');
+    r.appendChild(el('span', 'm-fronta-n', j.nazev));
+    const n = el('span', 'm-cas');
+    n.dataset.armada = j.id;
+    r.appendChild(n);
+    a.appendChild(r);
+  }
+  p.appendChild(a);
+  return p;
 }
 
 function info(b, lvl) {

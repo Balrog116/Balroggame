@@ -801,3 +801,34 @@
     border-radius: 0;
   }
 }
+
+/* PC, pohled obraz: mapa na celou výšku, vlevo stavby, vpravo výcvik vojáků */
+@media (min-width: 900px) and (orientation: landscape) {
+  .m-obsah.s-siroky {
+    display: grid;
+    grid-template-columns: clamp(180px, 14vw, 250px) minmax(0, 1fr) clamp(180px, 14vw, 250px);
+    gap: 10px;
+    padding: 8px 10px 52px;
+    overflow: hidden;
+  }
+  .m-obsah.s-siroky .m-bok {
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .m-obsah.s-siroky .m-stred {
+    container-type: size;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .m-obsah.s-siroky .m-obraz {
+    width: auto;
+  }
+  .m-obsah.s-siroky .m-plocha,
+  .m-obsah.s-siroky.s-obrazem .m-plocha {
+    width: min(100cqw, calc(100cqh * 16 / 9));
+    min-width: 0;
+  }
+}
