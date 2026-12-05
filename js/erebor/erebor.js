@@ -253,10 +253,9 @@ const BIC_N = 30,
   BIC_C = [0.5, 0.52];
 let bicS = null,
   bicKryti = null;
-function bicPokryti(im) {
-  // které buňky sítě obsahují něco z biče (prázdné se nekreslí)
-  const n = BIC_N,
-    R = 64,
+function bicPokryti(im, n = BIC_N) {
+  // které buňky sítě obsahují něco z obrázku (prázdné se nekreslí)
+  const R = 64,
     c = document.createElement('canvas');
   c.width = c.height = R;
   const x = c.getContext('2d');
@@ -306,6 +305,10 @@ function bicSit(P) {
       V[(j * (n + 1) + i) * 2] = q[0];
       V[(j * (n + 1) + i) * 2 + 1] = q[1];
     }
+  sit(im, n, bicKryti, V);
+}
+/* vykreslení obrázku deformovaného sítí: V = vrcholy (n+1)×(n+1) v souřadnicích plátna vrstev */
+function sit(im, n, kryti, V) {
   const W0 = im.naturalWidth,
     H0 = im.naturalHeight,
     sw = W0 / n,
@@ -313,7 +316,7 @@ function bicSit(P) {
     ex = 1.6;
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
-      if (!bicKryti[j * n + i]) continue;
+      if (!kryti[j * n + i]) continue;
       const a = (j * (n + 1) + i) * 2,
         b = a + 2,
         c = a + (n + 1) * 2,
@@ -339,6 +342,51 @@ function bicSit(P) {
       ctx.restore();
     }
 }
+/* ---- oheň na hlavě jako deformovaná síť: spodek drží na temeni, špičky plamenů se kroutí a šlehají ---- */
+const OHEN_N = 16;
+let ohenKryti = null;
+const ohenV = new Float32Array((OHEN_N + 1) * (OHEN_N + 1) * 2);
+function ohenSit(pl, fo, faze) {
+  const im = obr.ohen;
+  if (!im || !im.complete || !im.naturalWidth) return;
+  const n = OHEN_N;
+  if (!ohenKryti)
+    try {
+      ohenKryti = bicPokryti(im, n);
+    } catch (e) {
+      ohenKryti = new Uint8Array(n * n).fill(1);
+    }
+  const [x0, y0, W, H] = DILY.ohen,
+    [kx, ky] = KLOUB.ohen,
+    tt = t + faze,
+    vitr = -B.jde * 0.1 - B.nakl * 0.02; // při chůzi plameny vlají dozadu
+  for (let j = 0; j <= n; j++) {
+    const v = j / n,
+      hf = Math.pow(1 - v, 1.5); // nahoře se hýbe nejvíc, u kořene nic
+    for (let i = 0; i <= n; i++) {
+      const u = i / n,
+        dx =
+          hf *
+          W *
+          (0.05 * Math.sin(tt * 4.7 + v * 8 + u * 3) +
+            0.03 * Math.sin(tt * 7.9 - v * 13 + u * 5) +
+            0.015 * Math.sin(tt * 13.3 + u * 11) +
+            vitr),
+        dy =
+          -hf *
+          H *
+          (0.05 * (0.5 + 0.5 * Math.sin(tt * 6.1 + u * 6.5)) +
+            0.025 * Math.sin(tt * 11.7 + u * 9 - v * 4) +
+            fo * 0.25),
+        bx = x0 + u * W,
+        by = y0 + v * H;
+      ohenV[(j * (n + 1) + i) * 2] = kx + (bx - kx) * pl + dx;
+      ohenV[(j * (n + 1) + i) * 2 + 1] = ky + (by - ky) * pl + dy;
+    }
+  }
+  sit(im, n, ohenKryti, ohenV);
+}
+
 /* natočení ruky při švihu (jako P.tw v exPose): nápřah, švih, návrat */
 function bicTw(ph) {
   if (ph < 0) return 0;
@@ -348,9 +396,65 @@ function bicTw(ph) {
 }
 
 /* ---- částice (jiskry a plameny) ---- */
-function castice_(x, y, vx, vy, r, zivot, barva) {
-  if (castice.length > 500) return;
-  castice.push({ x, y, vx, vy, r, t: 0, d: zivot, b: barva });
+/* typ: 0 = jiskra/uhlík, 1 = plamen (z bílé přes žlutou a oranžovou do rudé, pak dým), 2 = dým */
+function castice_(x, y, vx, vy, r, zivot, typ) {
+  if (castice.length > 1500) return;
+  castice.push({ x, y, vx, vy, r, t: 0, d: zivot, b: typ, s: Math.random() * 20 });
+}
+// předkreslené měkké kotouče: barvy plamene podle stáří + tmavý dým
+const PALETA = [
+  [0, 255, 250, 228],
+  [0.15, 255, 226, 125],
+  [0.35, 255, 150, 40],
+  [0.6, 228, 70, 14],
+  [1, 110, 18, 4]
+];
+let skvrny = null,
+  dymSkvrna = null;
+function skvrna(r, g, b, stred = 1) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d'),
+    gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${r},${g},${b},${stred})`);
+  gr.addColorStop(0.45, `rgba(${r},${g},${b},${stred * 0.45})`);
+  gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 64, 64);
+  return c;
+}
+function pripravSkvrny() {
+  skvrny = [];
+  for (let i = 0; i < 32; i++) {
+    const q = i / 31;
+    let k = 1;
+    while (k < PALETA.length - 1 && PALETA[k][0] < q) k++;
+    const A = PALETA[k - 1],
+      Bp = PALETA[k],
+      f = (q - A[0]) / (Bp[0] - A[0] || 1);
+    skvrny.push(skvrna(...[1, 2, 3].map(j => Math.round(A[j] + (Bp[j] - A[j]) * f))));
+  }
+  dymSkvrna = skvrna(28, 22, 20, 0.9);
+}
+// mihotání světla ohně
+const mihot = (tt, f = 0) =>
+  0.8 + 0.12 * Math.sin(tt * 17 + f) + 0.08 * Math.sin(tt * 31 + 1 + f) + 0.05 * Math.sin(tt * 7.7 + f);
+function zare(x, y, r, a, rgb = '255,120,30') {
+  if (a <= 0.003 || r <= 0) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${rgb},${a.toFixed(3)})`);
+  g.addColorStop(0.5, `rgba(${rgb},${(a * 0.35).toFixed(3)})`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+function kresliSkvrnu(im, x, y, r, natah, uhel, a) {
+  ctx.globalAlpha = Math.min(1, a);
+  ctx.translate(x, y);
+  ctx.rotate(uhel);
+  ctx.drawImage(im, -r * natah, -r, 2 * r * natah, 2 * r);
+  ctx.rotate(-uhel);
+  ctx.translate(-x, -y);
 }
 // bod z plátna vrstev → obrazovka (podle aktuální polohy Balroga, bez natočení dílů)
 let mapa = null;
@@ -533,10 +637,13 @@ function snimek(now) {
   ctx.save();
   ctx.translate(0, hlavaY);
   vKloubu('hlava', hlavaU, () => {
-    const pl = 1 + 0.05 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 13.1) + fo * 0.35;
+    const pl = 1 + 0.03 * Math.sin(t * 7.3) + 0.02 * Math.sin(t * 13.1) + fo * 0.2;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 9);
-    dil('ohen', 0.03 * Math.sin(t * 3.1), pl * (1 + 0.02 * Math.sin(t * 5)), pl);
+    ctx.globalAlpha = 0.75 + 0.1 * Math.sin(t * 9);
+    ohenSit(pl, fo, 0);
+    // druhá vrstva s jiným fází – plameny se proplétají a nejsou jako gumová maska
+    ctx.globalAlpha = 0.3 + 0.08 * Math.sin(t * 11);
+    ohenSit(pl * 1.04, fo, 2.7);
   });
   ctx.restore();
 
@@ -590,18 +697,14 @@ function snimek(now) {
       my = TLAMA[1] - ky,
       [tx, ty] = naObr(kx + mx * c - my * sn, ky + mx * sn + my * c + hlavaY),
       smer = 0.6 - hlavaU * 2.6; // úhel letu pod vodorovnou
-    for (let i = 0; i < 6; i++) {
-      const u = smer + (Math.random() - 0.5) * 0.35,
-        v = (300 + Math.random() * 350) * fo;
-      castice_(
-        tx,
-        ty,
-        B.smer * Math.cos(u) * v,
-        Math.sin(u) * v,
-        14 + Math.random() * 22,
-        0.5 + Math.random() * 0.4,
-        1
-      );
+    // úzký proud: hodně malých částic s malým rozptylem, rozšíří se až cestou (růst + turbulence)
+    for (let i = 0; i < 14; i++) {
+      const u = smer + (Math.random() - 0.5) * 0.14,
+        v = (520 + Math.random() * 300) * fo,
+        vx = B.smer * Math.cos(u) * v,
+        vy = Math.sin(u) * v,
+        o = Math.random() * dt; // rozprostřít po dráze snímku, ať proud nemá mezery
+      castice_(tx + vx * o, ty + vy * o, vx, vy, 6 + Math.random() * 8, 0.85 + Math.random() * 0.4, 1);
     }
   }
   // dopad po skoku: otřes a jiskry od nohou
@@ -645,8 +748,13 @@ function snimek(now) {
       );
     }
   }
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
+  // částice: pohyb (odpor, vztlak, turbulence) + těžiště plamenů pro světlo
+  let sw = 0,
+    sx = 0,
+    sy2 = 0,
+    mw = 0,
+    mx2 = 0,
+    my2 = 0;
   for (let i = castice.length - 1; i >= 0; i--) {
     const c = castice[i];
     c.t += dt;
@@ -654,18 +762,94 @@ function snimek(now) {
       castice.splice(i, 1);
       continue;
     }
+    const p = c.t / c.d;
+    if (c.b === 1) {
+      const odpor = Math.exp(-dt * 1.6),
+        tu = (40 + 320 * p) * dt;
+      c.vx = c.vx * odpor + Math.sin(c.y * 0.013 + t * 4 + c.s) * tu;
+      c.vy = c.vy * odpor + Math.cos(c.x * 0.011 + t * 3.3 + c.s) * tu - 260 * p * dt;
+      const q = Math.min(1, p / 0.72),
+        wq = (1 - q) * c.r;
+      sw += wq;
+      sx += c.x * wq;
+      sy2 += c.y * wq;
+      if (p < 0.12) {
+        mw += c.r;
+        mx2 += c.x * c.r;
+        my2 += c.y * c.r;
+      }
+    } else if (c.b === 2) {
+      const odpor = Math.exp(-dt * 1.2);
+      c.vx = c.vx * odpor + Math.sin(c.y * 0.02 + t * 2 + c.s) * 40 * dt;
+      c.vy = c.vy * odpor - 25 * dt;
+    } else {
+      c.vy += 30 * dt;
+      c.vx += Math.sin(c.y * 0.03 + t * 5 + c.s) * 60 * dt;
+    }
     c.x += c.vx * dt;
     c.y += c.vy * dt;
-    c.vy += (c.b ? -40 : 30) * dt;
+  }
+
+  // (4) mihotavé světlo ohně na tělech a na zemi
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const fl = mihot(t);
+  zare(hlavaBod[0], hlavaBod[1] + 60 * k, 620 * k, 0.1 * fl);
+  if (sw > 0) {
+    const cx = sx / sw,
+      cy = sy2 / sw,
+      sila = Math.min(1, sw / 900),
+      blizko = Math.max(0, Math.min(1, 1 - (h * 0.95 - cy) / (h * 0.7)));
+    zare(cx, cy, w * 0.32, 0.22 * sila * mihot(t, 2));
+    // odlesk na zemi pod proudem
+    ctx.save();
+    ctx.translate(cx, h * 0.95);
+    ctx.scale(1, 0.16);
+    zare(0, 0, w * 0.28, 0.45 * sila * blizko * mihot(t, 4), '255,110,20');
+    ctx.restore();
+  }
+  if (mw > 0) {
+    const sila = Math.min(1, mw / 120);
+    zare(mx2 / mw, my2 / mw, 260 * k + 40, 0.35 * sila * mihot(t, 1), '255,200,110');
+  }
+  ctx.restore();
+
+  // (3) částice: nejdřív dým (normálně, zakrývá), pak plameny a jiskry (sčítáním světla)
+  if (!skvrny) pripravSkvrny();
+  ctx.save();
+  for (const c of castice) {
+    if (c.b === 0) continue;
+    const p = c.t / c.d;
+    if (c.b === 1) {
+      if (p < 0.4) continue;
+      const a = 0.32 * Math.sin(((p - 0.4) / 0.6) * Math.PI);
+      kresliSkvrnu(dymSkvrna, c.x, c.y - 10 * p, c.r * (1.2 + 2.6 * p), 1, 0, a);
+    } else kresliSkvrnu(dymSkvrna, c.x, c.y, c.r * (1 + 2 * p), 1, 0, 0.28 * Math.sin(p * Math.PI));
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const c of castice) {
+    if (c.b === 2) continue;
     const p = c.t / c.d,
-      a = (1 - p) * (c.b ? 0.35 : 0.9),
-      r = c.r * (c.b ? 1 + p * 2.5 : 1 - p * 0.5);
-    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
-    g.addColorStop(0, 'rgba(255,230,150,' + a.toFixed(3) + ')');
-    g.addColorStop(0.4, 'rgba(255,120,20,' + (a * 0.7).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(200,30,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(c.x - r, c.y - r, 2 * r, 2 * r);
+      rych = Math.hypot(c.vx, c.vy),
+      uhel = Math.atan2(c.vy, c.vx);
+    if (c.b === 1) {
+      const q = Math.min(1, p / 0.72);
+      if (q >= 1) continue;
+      const a = (q < 0.06 ? q / 0.06 : 1) * Math.pow(1 - q, 1.2) * 0.6,
+        natah = 1 + Math.min(1.8, rych / 320) * (1 - q);
+      kresliSkvrnu(skvrny[Math.floor(q * 31)], c.x, c.y, c.r * (0.45 + 2.4 * q), natah, uhel, a);
+    } else {
+      const natah = 1 + Math.min(2, rych / 200);
+      kresliSkvrnu(
+        skvrny[Math.floor(p * 18)],
+        c.x,
+        c.y,
+        c.r * 1.6 * (1 - p * 0.5),
+        natah,
+        uhel,
+        (1 - p) * 0.9
+      );
+    }
   }
   ctx.restore();
   ctx.restore(); // otřes

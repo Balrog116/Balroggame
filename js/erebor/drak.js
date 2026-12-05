@@ -207,23 +207,18 @@ export function drakKresli(o) {
     dopr = Math.sign(zrc) || 1; // dopředu na obrazovce: −1 doleva (obrázek), zrcadlený doprava
   if (fo > 0.1) {
     const uhel = 0.35 - hlavaU * 1.8; // úhel pod vodorovnou (hlava nahoru = plamen výš)
-    for (let i = 0; i < 9; i++) {
-      const u = uhel + (Math.random() - 0.5) * 0.3,
-        v = (420 + Math.random() * 420) * fo;
-      o.castice(
-        px,
-        py,
-        -dopr * Math.cos(u) * v,
-        Math.sin(u) * v,
-        16 + Math.random() * 26,
-        0.55 + Math.random() * 0.45,
-        1
-      );
+    for (let i = 0; i < 16; i++) {
+      const u = uhel + (Math.random() - 0.5) * 0.12,
+        v = (600 + Math.random() * 320) * fo,
+        vx = -dopr * Math.cos(u) * v,
+        vy = Math.sin(u) * v,
+        q = Math.random() * dt;
+      o.castice(px + vx * q, py + vy * q, vx, vy, 7 + Math.random() * 9, 0.9 + Math.random() * 0.45, 1);
     }
   }
   // dýmání z nozder v klidu
   if (D.ohen < 0 && Math.random() < dt * 4)
-    o.castice(px, py - 20 * k, -dopr * 30, -40 - Math.random() * 40, 6 + Math.random() * 6, 0.9, 1);
+    o.castice(px, py - 20 * k, -dopr * 30, -40 - Math.random() * 40, 6 + Math.random() * 6, 1.4, 2);
   // kousnutí – cvaknutí čelistí
   if (predKous >= 0 && predKous < 0.18 && D.kous >= 0.18) otres = 0.4;
   // dopad po vzletu
