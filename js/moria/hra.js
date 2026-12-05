@@ -16,7 +16,7 @@ import { submitScore } from '../ucet/zebricek.js';
 import { img } from '../zaklad/grafika.js';
 import { PL, anyOther, eachAll, eachP, scl } from '../zaklad/hraci.js';
 import { W } from '../zaklad/platno.js';
-import { clamp, cx, cy, hb, hit, rnd } from '../zaklad/util.js';
+import { clamp, cx, cy, hb, hit, rnd, varuj } from '../zaklad/util.js';
 import { playVideo } from '../zaklad/video.js';
 import { inputDir, syncAbilBtns } from '../zaklad/vstup.js';
 import { ac, sfx } from '../zaklad/zvuk.js';
@@ -51,7 +51,9 @@ export const mult = () => Math.min(11, 1 + Math.floor(S.combo / 5));
 S.best = 0;
 try {
   S.best = +localStorage.getItem('balrogBest') || 0;
-} catch (e) {}
+} catch (e) {
+  varuj('moria/hra', e);
+}
 S.flame = null;
 let skT = 0;
 S.proPage = 0;
@@ -86,7 +88,9 @@ export function saveBest() {
     S.best = S.score;
     try {
       localStorage.setItem('balrogBest', S.best);
-    } catch (e) {}
+    } catch (e) {
+      varuj('moria/hra', e);
+    }
   }
 }
 // ---- Nekonečný boj po porážce Gandalfa ----

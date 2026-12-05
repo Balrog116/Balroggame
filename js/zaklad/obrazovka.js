@@ -1,6 +1,7 @@
 /* Celá obrazovka, přizpůsobení velikosti, iOS nápověda. */
 import { S } from './stav.js';
 import { W, cv } from './platno.js';
+import { varuj } from './util.js';
 
 export function fitFS() {
   const on = document.body.classList.contains('fs'),
@@ -46,10 +47,14 @@ function tryRealFS() {
         try {
           if (screen.orientation && screen.orientation.lock)
             screen.orientation.lock('landscape').catch(() => {});
-        } catch (e) {}
+        } catch (e) {
+          varuj('zaklad/obrazovka', e);
+        }
       }).catch(() => {});
     else wantFS = false;
-  } catch (e) {}
+  } catch (e) {
+    varuj('zaklad/obrazovka', e);
+  }
   return true;
 }
 ['pointerup', 'touchend', 'click', 'keydown'].forEach(t =>
@@ -99,7 +104,9 @@ export function toggleFS() {
     try {
       if (document.fullscreenElement) document.exitFullscreen();
       else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/obrazovka', e);
+    }
   }
 }
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(t =>

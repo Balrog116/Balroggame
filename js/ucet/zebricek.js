@@ -6,6 +6,7 @@ import { BLOCS, saveAcct } from './ucet.js';
 import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx, cv, touch } from '../zaklad/platno.js';
+import { varuj } from '../zaklad/util.js';
 
 export async function loadBoard(m) {
   m = m || 'moria';
@@ -101,7 +102,9 @@ export async function submitScore(won) {
       setTok(me, 'Tokeny: +' + s + '  (celkem ' + a.tokeny + ')');
       return true;
     }
-  } catch (e) {}
+  } catch (e) {
+    varuj('ucet/zebricek', e);
+  }
   return false;
 }
 S.boardPending = false;

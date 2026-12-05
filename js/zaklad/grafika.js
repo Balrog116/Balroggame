@@ -4,6 +4,7 @@ import { fireTxt, fireTxtX } from '../moria/kresleni.js';
 import { OBR_WEB } from './obrazky-web.js';
 import { RS, W, ctx } from './platno.js';
 import { loop } from './smycka.js';
+import { varuj } from './util.js';
 
 /* obrázky: klíč → soubor ve složce obrazky/ (podsložky spolecne, balrog, moria, khazad) */
 const OBR = {
@@ -216,7 +217,9 @@ export function fimg(im, f) {
         a[i + 2] = M[6] * r + M[7] * g + M[8] * b;
       }
       x.putImageData(d, 0, 0);
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/grafika', e);
+    }
   }
   c.naturalWidth = c.width;
   c.naturalHeight = c.height;

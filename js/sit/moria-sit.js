@@ -15,7 +15,7 @@ import { img } from '../zaklad/grafika.js';
 import { PL, asP, eachAll } from '../zaklad/hraci.js';
 import { fitFS } from '../zaklad/obrazovka.js';
 import { W } from '../zaklad/platno.js';
-import { clamp, cx, cy, rnd } from '../zaklad/util.js';
+import { clamp, cx, cy, rnd, varuj } from '../zaklad/util.js';
 import { endVideo, playVideo } from '../zaklad/video.js';
 import { inputDir, syncAbilBtns } from '../zaklad/vstup.js';
 import { sfx } from '../zaklad/zvuk.js';
@@ -29,7 +29,9 @@ export function netTick(dt) {
       NET.ws.send(
         JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++NET.ref) })
       );
-    } catch (e) {}
+    } catch (e) {
+      varuj('sit/moria-sit', e);
+    }
   }
   if (NET.note && NET.note.t > 0) NET.note.t -= dt;
   if (NET.host) {

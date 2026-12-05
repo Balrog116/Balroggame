@@ -6,6 +6,7 @@ import { saveAcct } from './ucet.js';
 import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx } from '../zaklad/platno.js';
+import { varuj } from '../zaklad/util.js';
 
 export const UPG = [
   {
@@ -78,7 +79,9 @@ function cfgApply() {
   });
   try {
     applyUpg();
-  } catch (e) {}
+  } catch (e) {
+    varuj('ucet/obchod', e);
+  }
 }
 export async function loadCfg() {
   try {
@@ -99,7 +102,9 @@ export async function loadCfg() {
       } else if (ok(v)) CFG[k] = v;
     }
     cfgApply();
-  } catch (e) {}
+  } catch (e) {
+    varuj('ucet/obchod', e);
+  }
 }
 export function applyUpg() {
   S.UP = {

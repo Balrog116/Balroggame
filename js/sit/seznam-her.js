@@ -5,6 +5,7 @@ import { SB_KEY, SB_URL } from '../ucet/supabase.js';
 import { fbtn, txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx } from '../zaklad/platno.js';
+import { varuj } from '../zaklad/util.js';
 
 // ---- seznam otevřených her (bez kódu) ----
 export const LB = { ws: null, open: false, ref: 0, games: {}, sel: 0, adv: null, advOn: false, hb: null };
@@ -41,7 +42,9 @@ function lbConn(onMsg) {
           join_ref: r
         })
       );
-    } catch (e) {}
+    } catch (e) {
+      varuj('sit/seznam-her', e);
+    }
   };
   ws.onmessage = ev => {
     if (ws !== LB.ws) return;
@@ -61,7 +64,9 @@ function lbConn(onMsg) {
     if (ws.readyState === 1)
       try {
         ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++LB.ref) }));
-      } catch (e) {}
+      } catch (e) {
+        varuj('sit/seznam-her', e);
+      }
   }, 20000);
 }
 function lbClose() {
@@ -73,7 +78,9 @@ function lbClose() {
       w.onclose = w.onerror = w.onmessage = null;
       w.close();
     }
-  } catch (e) {}
+  } catch (e) {
+    varuj('sit/seznam-her', e);
+  }
 }
 function lbSend(o) {
   const w = LB.ws;
@@ -87,7 +94,9 @@ function lbSend(o) {
         ref: String(++LB.ref)
       })
     );
-  } catch (e) {}
+  } catch (e) {
+    varuj('sit/seznam-her', e);
+  }
 }
 export function lbHostStart() {
   lbStopHost(true);

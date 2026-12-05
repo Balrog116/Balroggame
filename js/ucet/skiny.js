@@ -3,6 +3,7 @@ import { S } from '../zaklad/stav.js';
 import { di, img, txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
+import { varuj } from '../zaklad/util.js';
 
 const PALS = {
   o: {
@@ -138,7 +139,9 @@ let skinPick = 'premium';
 S.newSkin = false;
 try {
   skinPick = localStorage.getItem('balrog_skin') || 'premium';
-} catch (e) {}
+} catch (e) {
+  varuj('ucet/skiny', e);
+}
 export const skin = () =>
   S.coop
     ? SKINS[[0, 2, 3, 4][S.COL[S.curP]] || 0]
@@ -174,7 +177,9 @@ export function skinChoose(i) {
   skinPick = SKN[i];
   try {
     localStorage.setItem('balrog_skin', skinPick);
-  } catch (e) {}
+  } catch (e) {
+    varuj('ucet/skiny', e);
+  }
 }
 export function skinClick(e) {
   const [x, y] = cpos(e);

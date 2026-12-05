@@ -18,6 +18,7 @@ import { W, ctx, cv, touch, vOff } from './platno.js';
 import { vid } from './video.js';
 import { rumble } from './vstup.js';
 import { ac, setMute, sfx, stopSrc } from './zvuk.js';
+import { varuj } from './util.js';
 
 export function tryStart() {
   if (S.nickOpen || S.boardOpen || S.helpOpen || (NET.on && !NET.host)) return;
@@ -100,7 +101,9 @@ function profAct(i) {
     S.mSkin = (S.mSkin + 1) % 4;
     try {
       localStorage.setItem('balrog_mskin', S.mSkin);
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/menu', e);
+    }
   } else S.setOpen = false;
 }
 export function setAct(i) {

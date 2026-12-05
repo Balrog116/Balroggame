@@ -16,7 +16,7 @@ import { PL, asP, assignCols, eachAll } from '../zaklad/hraci.js';
 import { goTitle } from '../zaklad/menu.js';
 import { fitFS } from '../zaklad/obrazovka.js';
 import { W } from '../zaklad/platno.js';
-import { clamp } from '../zaklad/util.js';
+import { clamp, varuj } from '../zaklad/util.js';
 
 export const NET = {
   on: false,
@@ -72,7 +72,9 @@ export function netSend(o) {
         ref: String(++NET.ref)
       })
     );
-  } catch (e) {}
+  } catch (e) {
+    varuj('sit/sit', e);
+  }
 }
 export function netKey(k, d) {
   if (S.state !== 'play' || !NET.joined) return;
@@ -112,7 +114,9 @@ function netOpen(code) {
           join_ref: jr
         })
       );
-    } catch (e) {}
+    } catch (e) {
+      varuj('sit/sit', e);
+    }
   };
   ws.onmessage = ev => {
     if (ws !== NET.ws) return;
@@ -255,7 +259,9 @@ export function leaveOnline() {
         submitScore(false);
       }
     });
-  } catch (e) {}
+  } catch (e) {
+    varuj('sit/sit', e);
+  }
   goTitle();
 }
 export function netLeave() {
@@ -269,7 +275,9 @@ export function netLeave() {
       w.onclose = w.onerror = w.onmessage = null;
       w.close();
     }
-  } catch (e) {}
+  } catch (e) {
+    varuj('sit/sit', e);
+  }
   if (was) {
     if (!NET.host && NET.myAcct) {
       S.acct = NET.myAcct;
@@ -286,7 +294,9 @@ export function netLeave() {
   NET.ready = false;
   try {
     fitFS();
-  } catch (e) {}
+  } catch (e) {
+    varuj('sit/sit', e);
+  }
   NET.joined = false;
   NET.started = false;
   NET.peer = '';

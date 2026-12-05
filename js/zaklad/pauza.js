@@ -12,6 +12,7 @@ import { toggleFS } from './obrazovka.js';
 import { W, ctx, cv, touch } from './platno.js';
 import { vid } from './video.js';
 import { setMute, snd } from './zvuk.js';
+import { varuj } from './util.js';
 
 export const PITEMS = [
   () => 'Pokračovat',
@@ -68,7 +69,9 @@ export function pauseAct(i) {
           submitScore(false);
         }
       });
-    } catch (e) {}
+    } catch (e) {
+      varuj('zaklad/pauza', e);
+    }
     S.flame = null;
     S.fireHeld = false;
     goTitle();
