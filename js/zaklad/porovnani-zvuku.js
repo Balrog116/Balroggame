@@ -30,7 +30,7 @@ const POPIS = {
   menu: 'Přejíždění tlačítek v menu'
 };
 // efekty, které se právě porovnávají, a kolik verzí návrhu mají (zvuky/navrhy/<jméno>_1..n.mp3)
-const POROVNAT_POCET = { eat: 3, comboLost: 1 },
+const POROVNAT_POCET = {}, // teď nic – hotovo: zabití skřeta = verze 1, combo zůstalo původní
   POROVNAT = Object.keys(POROVNAT_POCET),
   verze = k => Array.from({ length: POROVNAT_POCET[k] }, (_, i) => i + 1);
 let koren = null,
@@ -130,9 +130,11 @@ function vykresli() {
     el(
       'div',
       'pz-souhrn',
-      nove.length
-        ? 'Nové ve hře: ' + nove.map(k => (POPIS[k] || k) + ' – verze ' + ZVOLBA[k]).join(', ')
-        : 'Ve hře zatím hrají jen staré zvuky.'
+      !POROVNAT.length
+        ? 'Teď nejsou žádné nové návrhy k porovnání.'
+        : nove.length
+          ? 'Nové ve hře: ' + nove.map(k => (POPIS[k] || k) + ' – verze ' + ZVOLBA[k]).join(', ')
+          : 'Ve hře zatím hrají jen staré zvuky.'
     )
   );
   koren.appendChild(d);

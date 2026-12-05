@@ -5,17 +5,15 @@ Soubory tady hra NEPOUŽIJE automaticky. Ve hře: Nastavení → Porovnat zvuky 
 Volba platí jen v daném prohlížeči. Schválené soubory se přesunou do zvuky/efekty/
 (pak je uslyší všichni). Které efekty panel ukazuje, určuje POROVNAT v js/zaklad/porovnani-zvuku.js.
 
-Teď k porovnání (ElevenLabs Sound Effects v3, free tarif, 5. 12. 2026), soubory <jméno>_1/_2/_3.mp3:
-  zabiti_skreta_1 .. Single short meaty slash impact, quick wet thwack with a crunch, punchy and satisfying, no voice
-  zabiti_skreta_2 .. Quick fiery whoosh burst with a crisp crackle, enemy incinerated instantly, short and punchy
-  zabiti_skreta_3 .. Low bassy pop with a short crunchy crack, satisfying arcade enemy defeat sound, very short
-                     (všechny zkrácené na 0,6–0,85 s a srovnané na špičku −6 dB)
-  combo_ztraceno_1 . Short descending low tone with a soft deflating whoosh, combo streak lost, game UI sound
-                     (zkrácené na 1,1 s, špička −3 dB; „starý“ = dnešní combo_ztraceno v efekty/)
-Zamítnuté dřív: zabiti_skreta „sežrání“ (2 návrhy) a „výkřik skřeta“ (3 verze); menu (4 návrhy) –
-menu zůstává s původním pípnutím.
+Teď tu nic k porovnání není.
+
+Hotovo 5. 12. 2026:
+  zabiti_skreta → zvuky/efekty/ = návrh 1 „Single short meaty slash impact, quick wet thwack with a crunch,
+                  punchy and satisfying, no voice“ (zkrácený na 0,6 s, špička −6 dB)
+  combo_ztraceno → zůstává původní syntetický tón (soubor z ElevenLabs odebrán)
+  menu → zůstává původní pípnutí
 
 Už schválené a přesunuté do zvuky/efekty/ (5. 12. 2026): zabiti_trolla (zkrácený na 1,3 s), zraneni,
-zasah_gandalfa, gandalf_strelba, vlna_dokoncena, konec_hry, vyhra, skurut_strelba, combo_vyssi, combo_ztraceno.
+zasah_gandalfa, gandalf_strelba, vlna_dokoncena, konec_hry, vyhra, skurut_strelba, combo_vyssi.
 
 Free tarif ElevenLabs: jen nekomerční použití a s uvedením zdroje („zvuky: ElevenLabs“).
