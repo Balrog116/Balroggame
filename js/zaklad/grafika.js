@@ -299,9 +299,10 @@ function fireSprite(s, z, fi) {
   FSC.set(key, c);
   return c;
 }
-export function popDraw(s, x, y, z, c, a, tl, t) {
+export function popDraw(s, x, y, z, c, a, tl, t, zv = 0.8) {
+  // zv = jak moc je číslo na začátku zvětšené (Khazad-dûm: menší)
   if (s[0] === '+') {
-    const k = 1 + Math.max(0, (tl - 48) / 12) * 0.8,
+    const k = 1 + Math.max(0, (tl - 48) / 12) * zv,
       zz = z * 0.65,
       zq = Math.max(9, Math.round(zz / 3) * 3),
       sp = S.LQ ? null : fireSprite(s, zz, Math.floor(Math.abs(t) / 2) % 12);

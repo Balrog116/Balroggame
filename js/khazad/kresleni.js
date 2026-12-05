@@ -75,7 +75,8 @@ function exDrawPops() {
       q.c,
       Math.min(1, q.t / 30),
       q.t,
-      EX.t + q.x * 0.03
+      EX.t + q.x * 0.03,
+      0.4
     )
   );
   ctx.globalAlpha = 1;
@@ -572,7 +573,7 @@ export function drawEx() {
         EX.rings.forEach(r => {
           if (r.t < 0) return;
           const f = r.t / 22,
-            R = 170 * (0.5 + 0.5 * k) * 2.1 * (0.15 + 0.85 * Math.sqrt(f)),
+            R = 170 * (0.5 + 0.5 * k) * 2.1 * 1.5 * (0.15 + 0.85 * Math.sqrt(f)),
             ry = sy - 100 * k,
             al = (1 - f) * (r.w || 1);
           ctx.save();

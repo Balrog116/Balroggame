@@ -121,7 +121,7 @@ export function exPStep(dt) {
   pv.fi = I.fire;
   pv.wp = I.whip;
   pv.sr = I.shr;
-  let sp = (3 + 8.5 * k) * 1.25;
+  let sp = (3 + 8.5 * k) * 1.25 * 1.2;
   if (EX.dT > 0) {
     EX.dT -= dt;
     sp *= 1.9;
@@ -323,7 +323,7 @@ export function exPStep(dt) {
       exWhipOne(k);
       exWaves();
     }
-    const R = 170 * (0.5 + 0.5 * k) * 1.7;
+    const R = 170 * (0.5 + 0.5 * k) * 1.7 * 1.5;
     {
       const b = EX.bs;
       if (b && b.hp > 0 && b.wid !== EX.whId && Math.hypot(b.x - EX.x, (b.y - EX.y) * 1.8) < R * 1.4) {
@@ -336,7 +336,7 @@ export function exPStep(dt) {
   EX.rings = EX.rings.filter(r => r.t < 22);
 }
 function exWhipOne(k) {
-  const R = 170 * (0.5 + 0.5 * k) * 2.5,
+  const R = 170 * (0.5 + 0.5 * k) * 2.5 * 1.5,
     L = [];
   exDepFort(Math.max(420, R * 1.1));
   EX.dw.forEach(d => {
