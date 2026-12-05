@@ -95,6 +95,7 @@ export function exOpen() {
   EX.shk = 0;
   EX.msg = null;
   EX.bs = null;
+  EXC.max = S.coop || NET.on ? 1000 : 3000; // mithril: ve více hráčích 1000, sám 3000
   EX.mit = EXC.max;
   EX.t = 0;
   EX.flowT = 0;
