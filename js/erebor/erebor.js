@@ -12,14 +12,14 @@ const SPR_W = 1610,
   SPR_H = 1586;
 /* klouby v souřadnicích plátna vrstev (1610 × 1586) */
 const KLOUB = {
-  trup: [850, 1330], // dýchání – roztahuje se od pasu nahoru
+  trup: [900, 1110], // dýchání – roztahuje se od pasu nahoru
   hlava: [830, 815], // krk
   ohen: [905, 585], // oheň sedí na temeni a plápolá nahoru
   kridlo_leve: [690, 610], // levé rameno (s rukou, která drží bič)
   kridlo_prave: [1045, 625],
   noha_leva: [765, 965],
   noha_prava: [955, 1015],
-  ocas: [700, 1240],
+  ocas: [1000, 1115], // ocas vychází zpoza těla vpravo
   bic: [525, 1000] // ruka s bičem
 };
 const KONEC_BICE = [30, 1520], // špička bice (vlevo dole)
@@ -33,7 +33,19 @@ let cv = null,
   posl = 0,
   t = 0;
 // stav Balroga
-const B = { x: 0.5, smer: 1, sx: 1, krok: 0, jde: 0, bic: -1, ohen: -1, kridla: -1, skok: -1, otres: 0 };
+const B = {
+  x: 0.5,
+  smer: 1,
+  sx: 1,
+  nakl: 0,
+  krok: 0,
+  jde: 0,
+  bic: -1,
+  ohen: -1,
+  kridla: -1,
+  skok: -1,
+  otres: 0
+};
 const klavesy = {};
 let aktivni = 'balrog', // koho ovládají klávesy: 'balrog' | 'drak'
   prepinac = null;
@@ -113,6 +125,7 @@ export function ereborOpen() {
     x: 0.3,
     smer: 1,
     sx: 1,
+    nakl: 0,
     krok: 0,
     jde: 0,
     bic: -1,
@@ -340,8 +353,9 @@ function snimek(now) {
     B.smer = smerB;
     B.x = Math.max(0.15, Math.min(0.85, B.x + smerB * dt * 0.12));
   }
-  // otočení: zrcadlové převrácení plynule během 0,2 s (B.sx jde z 1 do −1 a naopak)
-  B.sx += Math.sign(B.smer - B.sx) * Math.min(Math.abs(B.smer - B.sx), dt * 10);
+  /* Balrog se dívá do kamery, takže se při změně směru nepřevrací – jen se nakloní do chůze
+     a hlavou i křídly se natočí po směru (B.nakl: −1 doleva … 1 doprava, plynule) */
+  B.nakl += (B.smer * B.jde - B.nakl) * Math.min(1, dt * 5);
   B.krok += dt * 5.5 * B.jde;
   if (B.bic >= 0 && (B.bic += dt) > 1.1) B.bic = -1;
   if (B.ohen >= 0 && (B.ohen += dt) > 1.6) B.ohen = -1;
@@ -376,6 +390,7 @@ function snimek(now) {
 
   ctx.save();
   ctx.translate(ox, oy);
+  ctx.rotate(B.nakl * 0.045); // náklon do chůze (kolem nohou)
   ctx.scale(k * B.sx, k * sy);
   ctx.translate(-SPR_W / 2, -SPR_H);
 
@@ -383,8 +398,8 @@ function snimek(now) {
   const fk =
       (B.kridla >= 0 ? Math.sin((B.kridla / 1.4) * Math.PI * 2) * Math.sin((B.kridla / 1.4) * Math.PI) : 0) +
       sk.let * Math.sin(B.skok * 14) * 0.9,
-    kridloL = -0.03 - 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3)) - fk * 0.28 - hup * 0.03,
-    kridloP = 0.03 + 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3 + 0.3)) + fk * 0.28 + hup * 0.03,
+    kridloL = -0.03 - 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3)) - fk * 0.28 - hup * 0.03 + B.nakl * 0.05,
+    kridloP = 0.03 + 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3 + 0.3)) + fk * 0.28 + hup * 0.03 + B.nakl * 0.05,
     sv = B.bic >= 0 ? svih(B.bic) : 0,
     bicU = 0.025 * Math.sin(t * 2.1) + sv,
     rukaU = sv * 0.25, // ruka s křídlem se při švihu trochu pohne
@@ -393,7 +408,10 @@ function snimek(now) {
     ocasU = 0.05 * Math.sin(t * 1.1) + Math.sin(B.krok * 0.5) * 0.05 * B.jde,
     fo = B.ohen >= 0 ? Math.sin(Math.min(1, B.ohen / 1.6) * Math.PI) : 0,
     // při chrlení ohně hlava míří tlamou po směru a trochu přejíždí plamenem
-    hlavaU = 0.025 * Math.sin(t * 0.9) * (1 - fo) + fo * (0.11 + 0.045 * Math.sin(B.ohen * 5)),
+    hlavaU =
+      0.025 * Math.sin(t * 0.9) * (1 - fo) +
+      B.nakl * 0.07 * (1 - fo) +
+      fo * B.smer * (0.15 + 0.05 * Math.sin(B.ohen * 5)),
     hlavaY = -3 * dech + fo * 10 + sk.drep * 8;
   // oheň na hlavě – kreslí se za hlavou i tělem (spodek plamene je schovaný, při pohybu nevznikne mezera)
   ctx.save();
@@ -446,14 +464,14 @@ function snimek(now) {
       mx = TLAMA[0] - kx,
       my = TLAMA[1] - ky,
       [tx, ty] = naObr(kx + mx * c - my * sn, ky + mx * sn + my * c + hlavaY),
-      smer = 0.6 - hlavaU * 2.6; // úhel letu pod vodorovnou
+      smer = 0.6 - hlavaU * B.smer * 2.6; // úhel letu pod vodorovnou
     for (let i = 0; i < 6; i++) {
       const u = smer + (Math.random() - 0.5) * 0.35,
         v = (300 + Math.random() * 350) * fo;
       castice_(
         tx,
         ty,
-        Math.sign(B.sx || B.smer) * Math.cos(u) * v,
+        B.smer * Math.cos(u) * v,
         Math.sin(u) * v,
         14 + Math.random() * 22,
         0.5 + Math.random() * 0.4,

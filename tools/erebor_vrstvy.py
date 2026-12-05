@@ -75,7 +75,14 @@ def rozsir(maska, px):
 
 
 # 1) díra v trupu pod hlavou a nohama: úzký pruh u kloubů (aby při pohybu nebyla vidět mezera)
-dopln(trup, np.maximum.reduce([a(hlava), a(nl), a(np_)]) > 0.3, 10)
+# ručně domalovaný trup a ocas z Photoshopu (balrog_trup.png, balrog_ocas.png) mají přednost – pak se
+# nedopočítávají ani nedokreslují
+RUCNI_TRUP = os.path.exists(f'{SRC}/balrog_trup.png')
+RUCNI_OCAS = os.path.exists(f'{SRC}/balrog_ocas.png')
+if RUCNI_TRUP:
+    trup = nac('balrog_trup')
+else:
+    dopln(trup, np.maximum.reduce([a(hlava), a(nl), a(np_)]) > 0.3, 10)
 
 # 2) žlutá záře po biči na těle: v pruhu kolem bice stáhnout světlé barvy do barvy okolního těla;
 #    jemná struktura kůže (poměr jasu k rozmazanému jasu) zůstane
@@ -86,7 +93,7 @@ def rozmaz_n(x, n, r=2):
 
 
 pruh = rozsir(a(bic) > 0.05, 40)
-for vr in (trup, nl, np_, ocas, kl, kp):
+for vr in [v for v, rucni in ((trup, RUCNI_TRUP), (nl, 0), (np_, 0), (ocas, RUCNI_OCAS), (kl, 0), (kp, 0)) if not rucni]:
     m = pruh & (vr[..., 3] > 8)
     if not m.any():
         continue
@@ -105,7 +112,10 @@ for vr in (trup, nl, np_, ocas, kl, kp):
     v[..., :3] = (rgb * (1 - f) + nova * f).astype(np.uint8)
 
 # 3) ocas: dokreslit, co je schované za nohama (spojí kusy ocasu a napojí ho k tělu)
-dopln(ocas, (np.maximum(a(nl), a(np_)) > 0.3) & rozsir(a(ocas) > 0.5, 20), 10)
+if RUCNI_OCAS:
+    ocas = nac('balrog_ocas')
+else:
+    dopln(ocas, (np.maximum(a(nl), a(np_)) > 0.3) & rozsir(a(ocas) > 0.5, 20), 10)
 
 # 4) oheň na hlavě prodloužit dolů (kreslí se za hlavou a tělem, při pohybu pak není vidět mezera)
 ohen_d = np.zeros_like(ohen)
