@@ -338,6 +338,13 @@ export function exStep(dt) {
         EX.msg = { s: wn + ' zvládnuty   ♥ +1   ·   mithril +' + (EX.mitH || 0) + ' %', t: 150 };
       }
     }
+  } else if (EX.wst === 'run' && EX.wave === 11 && EX.bs && EX.bs.hp > 0) {
+    // trvalý příliv trpaslíků během souboje s Durinem – řidší a s nižším stropem než v dřívějších vlnách
+    EX.sp -= dt;
+    if (EX.sp <= 0 && alive < 55) {
+      exSpawn(exPickH());
+      EX.sp = rnd(26, 46) * EXSPF * 1.7;
+    }
   } else if (EX.wst === 'run' && EX.wave < 11) {
     EX.sp -= dt;
     const cap = Math.min(30, 8 + 2 * EX.wave);

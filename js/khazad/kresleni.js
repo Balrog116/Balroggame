@@ -10,7 +10,7 @@ import { EXWC, exLk, exMult, exSc } from './khazad.js';
 import { exDrawDep } from './loziska.js';
 import { EXS, exDraw } from './mapa.js';
 import { XBC, exDrawAr } from './strelci.js';
-import { EX, EXBV, EXC, EXCS, EXH0, EXW, IMW, exBF, exK } from './svet.js';
+import { EX, exBV, EXC, EXCS, EXH0, EXW, IMW, exBF, exK } from './svet.js';
 import { TWFALL, exDrawTw } from './vez.js';
 import { exWN } from './vlny.js';
 import { exDrawCart } from './voziky.js';
@@ -458,7 +458,7 @@ export function drawEx() {
       exAs(e.ci, () => {
         const k = exK(EX.y),
           sk = skin(),
-          h = 600 * k * exBF(EX.y) * EXBV,
+          h = 600 * k * exBF(EX.y) * exBV(EX.y),
           w = h,
           sx = EX.x - EX.cx,
           sy = EX.y - EX.cy,
@@ -484,7 +484,7 @@ export function drawEx() {
         const k = exK(EX.y),
           sk = skin(),
           sc = exSc(),
-          h = 600 * k * sc * exBF(EX.y) * EXBV,
+          h = 600 * k * sc * exBF(EX.y) * exBV(EX.y),
           w = h,
           sx = EX.x - EX.cx,
           sy = EX.y - EX.cy,

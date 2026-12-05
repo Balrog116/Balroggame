@@ -80,11 +80,11 @@ export function exBossHit(a) {
   }
   if (!b.s1 && b.hp <= 5.5) {
     b.s1 = 1;
-    exSum(5);
+    exSum(110);
   }
   if (!b.s2 && b.hp <= 2.5) {
     b.s2 = 1;
-    exSum(6);
+    exSum(110);
   }
   if (b.hp <= 0) {
     b.hp = 0;

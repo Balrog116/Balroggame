@@ -8,7 +8,7 @@ import { exBossHit } from './durin.js';
 import { exInputP, exRevTry, exSfx } from './hraci.js';
 import { EXWC, EXWP, exLk, exLoseCombo, exSc } from './khazad.js';
 import { exDepFort } from './loziska.js';
-import { EX, EXBV, exBF, exK } from './svet.js';
+import { EX, exBV, exBF, exK } from './svet.js';
 import { exFallStep, exTwStep } from './vez.js';
 import { exBlast } from './voziky.js';
 import { DCDV, FWM, MISS, SHRCD, exFR } from '../moria/schopnosti.js';
@@ -20,7 +20,7 @@ export function exFlameFx() {
     FR = EX.frv || 200,
     ax = Math.cos(EX.fa || 0),
     ay = Math.sin(EX.fa || 0),
-    mh = 600 * k * exSc() * exBF(EX.y) * EXBV,
+    mh = 600 * k * exSc() * exBF(EX.y) * exBV(EX.y),
     mo = skin().mouth || [0.51, 0.475],
     ox = EX.x + (mo[0] - 0.5) * mh * EX.face,
     oy = EX.y - mh * 0.92 + mo[1] * mh + Math.sin(EX.t * 0.1) * 8 * k;
@@ -192,7 +192,7 @@ export function exPStep(dt) {
       ay = Math.sin(EX.fa);
     if (Math.abs(ax) > 0.1) EX.face = ax > 0 ? 1 : -1;
     EX.fdir = [ax, ay];
-    const mh = 600 * k * exSc() * exBF(EX.y) * EXBV,
+    const mh = 600 * k * exSc() * exBF(EX.y) * exBV(EX.y),
       mo = skin().mouth || [0.51, 0.475],
       ox = EX.x + (mo[0] - 0.5) * mh * EX.face,
       oy = EX.y - mh * 0.92 + mo[1] * mh + Math.sin(EX.t * 0.1) * 8 * k,
@@ -321,10 +321,10 @@ function fireCone(ox, oy, ax, ay, FR, fw, x, y, w) {
   if (s2 < -w * 0.3 || s2 > FR + w * 0.4) return false;
   return pp <= (22 + Math.max(0, s2) * 0.22) * fw * FWM() + w * 0.38;
 }
-/* Nejlepší směr plamene = ten, který zasáhne nejvíc nepřátel najednou (boss se počítá za 3, ostatní za 1).
+/* Nejlepší směr plamene = ten, který zasáhne nejvíc nepřátel najednou (Durin má přednost před davem, ostatní se počítají za 1).
    Zkouší pravidelné směry i směry přímo na jednotlivé nepřátele; při shodě vyhrává směr bližší stávajícímu. */
 function exFireBest(FR, k, cur) {
-  const mh = 600 * k * exSc() * exBF(EX.y) * EXBV,
+  const mh = 600 * k * exSc() * exBF(EX.y) * exBV(EX.y),
     mo = skin().mouth || [0.51, 0.475],
     ox = EX.x + (mo[0] - 0.5) * mh * EX.face,
     oy = EX.y - mh * 0.92 + mo[1] * mh,
@@ -338,7 +338,7 @@ function exFireBest(FR, k, cur) {
   const bb = EX.bs;
   if (bb && bb.hp > 0) {
     const kb = exK(bb.y);
-    T.push([bb.x, bb.y - 300 * kb, 360 * kb, 3]);
+    T.push([bb.x, bb.y - 300 * kb, 360 * kb, 1000]); // Durin má přednost před davem
   }
   if (EX.ct)
     EX.ct.forEach(c => {

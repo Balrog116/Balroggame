@@ -56,7 +56,8 @@ export function exSpawn(i) {
   });
 }
 export function exSum(n) {
-  for (let i = 0; i < n; i++) exSpawn(Math.floor(Math.random() * EXS.length));
+  // posily: n trpaslíků najednou, rovnoměrně ze všech spawnerů
+  for (let i = 0; i < n; i++) exSpawn(i % EXS.length);
   EX.msg = { s: 'Durin volá posily!', t: 130 };
 }
 export const EXSEP = 255,
