@@ -52,11 +52,20 @@ export function drakReset(x) {
     zasah: 0, // záblesk po zásahu
     smrt: -1, // čas od smrti, −1 = žije
     vyska: 0, // poslední výška letu (pro stržení)
+    // volný let řízený soubojem: vol = letí; y = výška nad podlahou (podíl h), z = hloubka 0 (vepředu)
+    // … 1 (daleko vzadu – menší, tmavší, posouvá se pomaleji), mir = úhel plamene pod vodorovnou
+    vol: false,
+    y: 0,
+    z: 0,
+    mir: null,
+    ocas: -1, // švih ocasem (s)
+    ocasBod: null,
     udalosti: [] // 'kous' (cvaknutí čelistí), 'dopad' (přistání), 'srazen' (dopad po stržení)
   });
 }
 drakReset(0.7);
 
+const OCAS = 0.9; // s, švih ocasem
 const OTOC = 0.2,
   KOUS = 0.7,
   OHEN = 2,
@@ -64,6 +73,11 @@ const OTOC = 0.2,
   LET = 2.6;
 export function drakAkce(a) {
   if (D.smrt >= 0 || D.omr > 0 || D.pad >= 0) return false;
+  if (a === 'ocas') {
+    if (D.ocas >= 0) return false;
+    D.ocas = 0;
+    return true;
+  }
   if (a === 'kous' && D.kous < 0) D.kous = 0;
   else if (a === 'ohen' && D.ohen < 0) D.ohen = 0;
   else if (a === 'kridla' && D.kridla < 0) D.kridla = 0;
@@ -115,14 +129,20 @@ function dil(ctx, n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
 
 /* stržení lanem z letu: drak spadne z aktuální výšky; vrací true, když byl ve vzduchu */
 export function drakSrazit() {
-  if (D.smrt >= 0 || D.pad >= 0 || D.vyska < 0.15) return false;
-  D.pad = D.vyska;
+  if (D.smrt >= 0 || D.pad >= 0) return false;
+  if (D.vol) {
+    if (D.z > 0.4) return false; // vzadu na pozadí ho lano nedosáhne
+    D.pad = 1;
+  } else {
+    if (D.vyska < 0.15) return false;
+    D.pad = D.vyska;
+  }
   D.padV = 0.5;
   D.let = -1;
-  D.ohen = D.kous = -1;
+  D.ohen = D.kous = D.ocas = -1;
   return true;
 }
-export const drakVeVzduchu = () => D.pad >= 0 || D.vyska > 0.15;
+export const drakVeVzduchu = () => D.pad >= 0 || (D.vol ? D.y > 0.05 : D.vyska > 0.15);
 
 /* jeden snímek draka. o = { ctx, w, h, t, dt, smer (−1/0/1 z ovládání), castice(x,y,vx,vy,r,zivot,typ) };
    vrací sílu otřesu obrazovky (dopad po vzletu, kousnutí) */
@@ -130,7 +150,8 @@ export function drakKresli(o) {
   const { ctx, w, h, t, dt } = o,
     zem = o.zem ?? h * 0.97, // výška podlahy na obrazovce
     svet = o.svet ?? 1, // šířka arény v obrazovkách
-    teren = o.teren || (() => 0); // výška terénu (podíl h) v bodě x (obrazovky)
+    teren = o.teren || (() => 0), // výška terénu (podíl h) v bodě x (obrazovky)
+    kam = o.kam || 0; // posun kamery (pro parallaxu draka v hloubce)
   if (D.smrt >= 0) D.smrt += dt;
   D.omr = Math.max(0, D.omr - dt);
   D.zasah = Math.max(0, D.zasah - dt);
@@ -149,10 +170,13 @@ export function drakKresli(o) {
     D.otoc += dt;
     if (D.otoc >= OTOC / 2) D.smer = D.novy;
     if (D.otoc >= OTOC) D.otoc = -1;
-  } else if (smer) D.x = Math.max(0.25, Math.min(svet - 0.25, D.x + smer * dt * 0.1));
+  } else if (smer && !D.vol) D.x = Math.max(0.25, Math.min(svet - 0.25, D.x + smer * dt * 0.1));
   D.sx = D.smer;
   const zuz = D.otoc >= 0 ? 1 - Math.abs(1 - (2 * D.otoc) / OTOC) : 0; // 0 → 1 (v půlce) → 0
+  if (D.vol) D.jde = 0;
   D.krok += dt * 6 * D.jde;
+  const predOcas = D.ocas;
+  if (D.ocas >= 0 && (D.ocas += dt) > OCAS) D.ocas = -1;
   const predLetem = D.let,
     predKous = D.kous;
   if (D.kous >= 0 && (D.kous += dt) > KOUS) D.kous = -1;
@@ -161,8 +185,26 @@ export function drakKresli(o) {
   if (D.let >= 0 && (D.let += dt) > LET) D.let = -1;
 
   let L = letStav(D.let);
-  // pád po stržení lanem: zrychluje k zemi, křídla bezvládně nahoře
-  if (D.pad >= 0) {
+  // volný let: mává křídly; pád po stržení lanem: padá k zemi a přitom se přiblíží dopředu
+  if (D.vol) {
+    if (D.pad >= 0) {
+      D.padV += 3.2 * dt;
+      D.y -= D.padV * dt * 0.45;
+      D.z = Math.max(0, D.z - dt * 2);
+      if (D.y <= 0) {
+        D.y = 0;
+        D.z = 0;
+        D.pad = -1;
+        D.vol = false; // leží na zemi
+        D.omr = 3;
+        otres = 1.2;
+        D.udalosti.push('srazen');
+      }
+    }
+    L = D.vol
+      ? { drep: 0, vyska: 0, vzduch: 1, kr: D.pad >= 0 ? 0.7 + 0.2 * Math.sin(t * 20) : Math.sin(t * 6.5) }
+      : letStav(-1);
+  } else if (D.pad >= 0) {
     D.padV += 3.2 * dt;
     D.pad -= D.padV * dt;
     if (D.pad <= 0) {
@@ -175,12 +217,14 @@ export function drakKresli(o) {
   }
   D.vyska = L.vyska;
   // ve vzduchu letí k cíli (rychlost mu dává souboj)
-  if (L.vzduch > 0 && D.pad < 0) D.x = Math.max(0.25, Math.min(svet - 0.25, D.x + D.vx * dt * L.vzduch));
+  if (!D.vol && L.vzduch > 0 && D.pad < 0)
+    D.x = Math.max(0.25, Math.min(svet - 0.25, D.x + D.vx * dt * L.vzduch));
   // terén pod nohama (hromady zlata) – plynule
   D.zak += (teren(D.x) - D.zak) * Math.min(1, dt * 6);
   const smrtF = D.smrt >= 0 ? hlad(Math.min(1, D.smrt / 1.4)) : 0,
     omrF = Math.min(1, D.omr * 2);
-  const k = (h * 0.5) / 720, // tělo draka (hlava–drápy, 720 px vrstev) = polovina výšky obrazovky
+  const kz = D.vol ? 1 - 0.62 * D.z : 1, // zmenšení v hloubce
+    k = ((h * 0.5) / 720) * kz, // tělo draka (hlava–drápy, 720 px vrstev) = polovina výšky obrazovky
     dech = Math.sin(t * 1.4),
     hup = Math.abs(Math.sin(D.krok)) * D.jde * (1 - L.vzduch),
     // kousnutí: výpad dopředu
@@ -194,15 +238,18 @@ export function drakKresli(o) {
     // oheň: napřáhnutí hlavy (0–0,45 s), chrlení (0,45–1,7 s), návrat
     fo = D.ohen >= 0 ? obl(D.ohen, 0.45, 0.6) * (1 - obl(D.ohen, 1.6, 1.85)) : 0,
     napr = D.ohen >= 0 ? Math.sin(obl(D.ohen, 0, 0.45) * Math.PI * 0.5) * (1 - obl(D.ohen, 0.45, 0.6)) : 0,
-    ox = w * D.x,
-    oy = zem - D.zak * h - hup * 8 - L.vyska * h * 0.3 + smrtF * h * 0.05,
+    // v hloubce: posouvá se s kamerou pomaleji (parallaxa) a stojí výš (dál k obzoru)
+    ox = w * D.x + (D.vol ? kam * 0.6 * D.z : 0),
+    oy = D.vol
+      ? zem - D.z * h * 0.32 - D.y * h * kz
+      : zem - D.zak * h - hup * 8 - L.vyska * h * 0.3 + smrtF * h * 0.05,
     sy = 1 - 0.06 * L.drep,
     zrc = -D.sx * (1 - (2 / 3) * zuz); // obrázek kouká doleva: sx = −1 → bez zrcadlení; při otáčení užší
   const naObr = (px, py) => [ox + (px - vypad - SPR_W / 2) * k * zrc, oy + (py - SPR_H) * k * sy];
 
   // stín na zemi
   ctx.save();
-  ctx.globalAlpha = 0.45 * (1 - L.vyska * 0.6);
+  ctx.globalAlpha = D.vol ? 0.45 * Math.max(0, 1 - D.y * 2 - D.z * 2) : 0.45 * (1 - L.vyska * 0.6);
   ctx.fillStyle = '#000';
   ctx.beginPath();
   ctx.ellipse(ox, zem - D.zak * h, w * 0.2 * (1 - L.vyska * 0.4), h * 0.025, 0, 0, Math.PI * 2);
@@ -212,6 +259,9 @@ export function drakKresli(o) {
   ctx.save();
   ctx.translate(ox, oy);
   if (smrtF) ctx.rotate(-Math.sign(zrc) * smrtF * 0.12); // smrt: sesune se a hlavou k zemi
+  // v hloubce tmavší a méně syté (vzduch v síni); Safari filtr nezná – pak jen bez ztmavení
+  if (D.vol && D.z > 0.02)
+    ctx.filter = `brightness(${(1 - 0.5 * D.z).toFixed(2)}) saturate(${(1 - 0.4 * D.z).toFixed(2)})`;
   ctx.scale(k * zrc, k * sy);
   ctx.translate(-SPR_W / 2 - vypad, -SPR_H); // výpad: dopředu = doleva v obrázku
 
@@ -227,8 +277,20 @@ export function drakKresli(o) {
     sklKr = 1 - 0.12 * Math.max(0, -m), // při máchnutí dolů se křídlo zkrátí (perspektiva)
     f1 = Math.sin(D.krok) * 0.16 * D.jde * (1 - L.vzduch),
     nohy = L.vzduch * 0.25, // ve vzduchu nohy visí / přitahuje je
+    // švih ocasem: nápřah dolů, prudký švih nahoru a zpět
+    ocasSv =
+      D.ocas >= 0
+        ? D.ocas < 0.3
+          ? 0.35 * hlad(D.ocas / 0.3)
+          : D.ocas < 0.5
+            ? 0.35 - 1.25 * hlad((D.ocas - 0.3) / 0.2)
+            : -0.9 * (1 - hlad((D.ocas - 0.5) / 0.4))
+        : 0,
     ocasU =
-      0.06 * Math.sin(t * 1.3) + 0.05 * Math.sin(D.krok * 0.5) * D.jde + L.vzduch * 0.1 * Math.sin(t * 4),
+      0.06 * Math.sin(t * 1.3) +
+      0.05 * Math.sin(D.krok * 0.5) * D.jde +
+      L.vzduch * 0.1 * Math.sin(t * 4) +
+      ocasSv,
     hlavaU =
       0.03 * Math.sin(t * 0.8) * (1 - fo) +
       napr * 0.22 -
@@ -260,6 +322,19 @@ export function drakKresli(o) {
   // tělo a tlama pro souboj (souřadnice arény v pixelech)
   D.telo = naObr(800, 600);
   D.k = k;
+  {
+    // špička ocasu (natočená se švihem) – pro zásah
+    const [ox2, oy2] = KLOUB.ocas,
+      cu = Math.cos(ocasU),
+      su = Math.sin(ocasU),
+      dx2 = 1440 - ox2,
+      dy2 = 600 - oy2;
+    D.ocasBod = naObr(ox2 + dx2 * cu - dy2 * su, oy2 + dx2 * su + dy2 * cu);
+  }
+  if (predOcas >= 0 && predOcas < 0.42 && D.ocas >= 0.42) {
+    otres = Math.max(otres, 0.5);
+    D.udalosti.push('ocas');
+  }
 
   // tlama natočená s hlavou → obrazovka; oheň letí po směru hlavy
   const [kx, ky] = KLOUB.hlava,
@@ -272,14 +347,23 @@ export function drakKresli(o) {
     [px, py] = naObr(tx, ty),
     dopr = Math.sign(zrc) || 1; // dopředu na obrazovce: −1 doleva (obrázek), zrcadlený doprava
   if (fo > 0.1) {
-    const uhel = 0.35 - hlavaU * 1.8; // úhel pod vodorovnou (hlava nahoru = plamen výš)
+    const uhel = D.mir ?? 0.35 - hlavaU * 1.8; // úhel pod vodorovnou (hlava nahoru = plamen výš)
     for (let i = 0; i < 16; i++) {
       const u = uhel + (Math.random() - 0.5) * 0.12,
-        v = (600 + Math.random() * 320) * fo,
+        v = (600 + Math.random() * 320) * fo * kz,
         vx = -dopr * Math.cos(u) * v,
         vy = Math.sin(u) * v,
         q = Math.random() * dt;
-      o.castice(px + vx * q, py + vy * q, vx, vy, 7 + Math.random() * 9, 0.9 + Math.random() * 0.45, 1, 'd');
+      o.castice(
+        px + vx * q,
+        py + vy * q,
+        vx,
+        vy,
+        (7 + Math.random() * 9) * kz,
+        0.9 + Math.random() * 0.45,
+        1,
+        D.z < 0.3 ? 'd' : ''
+      );
     }
   }
   // dýmání z nozder v klidu

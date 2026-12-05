@@ -94,7 +94,7 @@ export const EXT = ['mp3', 'ogg', 'wav', 'm4a'],
 export const snd = {};
 /* Hudba úrovní se stahuje až když je potřeba (nactiZvuk), ne při startu – šetří data i paměť
    (dekódovaná skladba zabere v paměti desítky MB). */
-export const ODLOZENE = new Set(['hudba', 'hudba_boss', 'hudba_khazad']);
+export const ODLOZENE = new Set(['hudba', 'hudba_boss', 'hudba_khazad', 'hudba_erebor']);
 export function nactiZvuk(name) {
   const o = snd[name];
   if (o && o.odlozeno) {
@@ -370,6 +370,7 @@ Object.keys(sfx).forEach(k => {
 });
 loadSnd('hudba');
 loadSnd('hudba_boss');
+loadSnd('hudba_erebor');
 loadSnd('prolog');
 loadSnd('hudba_menu');
 loadSnd('hudba_khazad');

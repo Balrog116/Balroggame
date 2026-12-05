@@ -10,6 +10,7 @@ S.curM = null;
 const trackVol = u => musVol() * (u === 'hudba_menu' ? 0.5 : 1);
 S.fpsV = 60;
 function wantMusic() {
+  if (S.ereborOpen) return 'hudba_erebor'; // Erebor (zatím jen účet TEST)
   return EX.on && S.state !== 'video'
     ? 'hudba_khazad'
     : S.state === 'title' && S.launched
@@ -28,7 +29,7 @@ function pickTrack() {
   const w = wantMusic();
   if (!w) return null;
   nactiZvuk(w);
-  if (w !== 'hudba') nactiZvuk('hudba');
+  if (w !== 'hudba' && w !== 'hudba_erebor') nactiZvuk('hudba');
   if (snd[w].ok) return w;
   if ((w === 'hudba_boss' || w === 'hudba_khazad') && snd.hudba.ok) return 'hudba';
   return null;
