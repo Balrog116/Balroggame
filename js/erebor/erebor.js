@@ -40,7 +40,8 @@ const TLAMA = [830, 735];
 
 S.ereborOpen = false;
 const obr = {};
-let kridloLposl = 0, // poslední natočení levého křídla (s rukou a bičem) – pro jiskry ze špičky
+let lanoRuka = null,
+  kridloLposl = 0, // poslední natočení levého křídla (s rukou a bičem) – pro jiskry ze špičky
   cv = null,
   ctx = null,
   pomoc = null,
@@ -68,9 +69,15 @@ const klavesy = {};
 let aktivni = 'balrog', // koho ovládají klávesy: 'balrog' | 'drak'
   prepinac = null;
 const castice = [];
-const LANO_HOD = 0.25, // s, vrh lana
-  LANO_DRZ = 0.45, // drží (a strhává draka)
-  LANO_ZPET = 0.25;
+/* natažený bič (Q): špička skutečného biče doletí na draka a připevní se (HOD), bič se postupně
+   narovná do přímky (ROV), napnutý drží a přitahuje (DRZ), pak zmizí a znovu se objeví švihem
+   s tlakovou vlnou od ruky – bič je vidět jen tam, kam už vlna doběhla (ODHAL) */
+const LANO_HOD = 0.3,
+  LANO_ROV = 0.35,
+  LANO_DRZ = 0.35,
+  LANO_ODHAL = 1,
+  LANO_KONEC = LANO_HOD + LANO_ROV + LANO_DRZ + LANO_ODHAL;
+let mSvet = null; // transformace světa (pro převod cíle lana do souřadnic vrstev)
 /* aréna: SVET obrazovek široká, kamera (kam, v pixelech) jede za ovládanou postavou;
    pozadí z vrstev s parallaxou (síň vzadu se posouvá pomaleji, siluety vpředu rychleji) */
 const SVET = 2,
@@ -458,7 +465,7 @@ function bicBod(u, v, s, P) {
     dy = (v - BIC_C[1]) * sw[1];
   return [d[0] + (BIC_C[0] + dx * c - dy * sn) * d[2], d[1] + (BIC_C[1] + dx * sn + dy * c) * d[3]];
 }
-function bicSit(P) {
+function bicSit(P, lano = null) {
   const im = obr.bic;
   if (!im || !im.complete || !im.naturalWidth) return;
   const n = BIC_N;
@@ -470,16 +477,98 @@ function bicSit(P) {
       bicKryti = new Uint8Array(n * n).fill(1);
     }
   const V = new Float32Array((n + 1) * (n + 1) * 2);
+  // lano: rovná poloha (od ruky k cíli T) a míra narovnání každého bodu
+  let rov = null;
+  if (lano && lano.T) {
+    if (!bicOds) bicOds = spoctiOdsazeni(n);
+    const P0 = bicOds.P0,
+      dx = lano.T[0] - P0[0],
+      dy = lano.T[1] - P0[1],
+      Ls = Math.hypot(dx, dy) || 1;
+    rov = { P0, ux: dx / Ls, uy: dy / Ls, Ls };
+  }
   for (let j = 0; j <= n; j++)
     for (let i = 0; i <= n; i++) {
-      const q = bicBod(i / n, j / n, bicS[j * (n + 1) + i], P);
-      V[(j * (n + 1) + i) * 2] = q[0];
-      V[(j * (n + 1) + i) * 2 + 1] = q[1];
+      const id = j * (n + 1) + i,
+        sv = bicS[id],
+        q = bicBod(i / n, j / n, sv, P);
+      if (rov) {
+        // špička se připne první (a1·s³), pak se narovná celý bič (a2)
+        const b = Math.max(lano.a1 * sv * sv * sv, lano.a2),
+          d = bicOds.d[id],
+          rx = rov.P0[0] + rov.ux * sv * rov.Ls - rov.uy * d,
+          ry = rov.P0[1] + rov.uy * sv * rov.Ls + rov.ux * d;
+        q[0] += (rx - q[0]) * b;
+        q[1] += (ry - q[1]) * b;
+      }
+      V[id * 2] = q[0];
+      V[id * 2 + 1] = q[1];
     }
-  sit(im, n, bicKryti, V);
+  let bunka = null;
+  const s4 = (i, j) => {
+    const a = j * (n + 1) + i;
+    return [bicS[a], bicS[a + 1], bicS[a + n + 1], bicS[a + n + 2]];
+  };
+  if (rov && (lano.a1 > 0.02 || lano.a2 > 0.02))
+    // buňky, kde se bič kříží sám se sebou (rohy z různých míst biče), by se při narovnání roztrhly
+    bunka = (i, j) => {
+      const q = s4(i, j);
+      return Math.max(...q) - Math.min(...q) > 0.12 ? 0 : (lano.alfa ?? 1);
+    };
+  else if (lano && lano.celo !== undefined)
+    // odhalování: vidět jen část biče, kam už doběhla tlaková vlna
+    bunka = (i, j) => {
+      const q = s4(i, j),
+        sp = (q[0] + q[1] + q[2] + q[3]) / 4;
+      return Math.max(0, Math.min(1, (lano.celo - sp) / 0.05));
+    };
+  sit(im, n, bicKryti, V, bunka);
+}
+/* pro každý bod sítě biče: kolmá vzdálenost od trasy biče (souřadnice vrstev) – aby měl narovnaný bič
+   stejnou tloušťku a tvar */
+let bicOds = null;
+function spoctiOdsazeni(n) {
+  const [x0, y0, W, H] = DILY.bic,
+    tr = EXTR1.map(q => [x0 + q[0] * W, y0 + q[1] * H]),
+    cum = [0];
+  for (let i = 1; i < tr.length; i++)
+    cum.push(cum[i - 1] + Math.hypot(tr[i][0] - tr[i - 1][0], tr[i][1] - tr[i - 1][1]));
+  const L = cum[cum.length - 1],
+    SP = [];
+  for (let k = 1; k < tr.length; k++) {
+    const p = tr[k - 1],
+      q = tr[k],
+      l = cum[k] - cum[k - 1],
+      tx = (q[0] - p[0]) / (l || 1),
+      ty = (q[1] - p[1]) / (l || 1);
+    for (let m = 0; m < 12; m++) {
+      const f = m / 12;
+      SP.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, (cum[k - 1] + l * f) / L, tx, ty]);
+    }
+  }
+  const d = new Float32Array((n + 1) * (n + 1));
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) {
+      const id = j * (n + 1) + i,
+        vx = x0 + (i / n) * W,
+        vy = y0 + (j / n) * H,
+        sv = bicS[id];
+      let nej = null,
+        nc = Infinity;
+      for (const q of SP) {
+        const ds = (q[2] - sv) * L,
+          c = (vx - q[0]) ** 2 + (vy - q[1]) ** 2 + ds * ds * 0.5;
+        if (c < nc) {
+          nc = c;
+          nej = q;
+        }
+      }
+      d[id] = Math.max(-110, Math.min(110, (vx - nej[0]) * -nej[4] + (vy - nej[1]) * nej[3]));
+    }
+  return { d, P0: tr[0] };
 }
 /* vykreslení obrázku deformovaného sítí: V = vrcholy (n+1)×(n+1) v souřadnicích plátna vrstev */
-function sit(im, n, kryti, V) {
+function sit(im, n, kryti, V, bunka) {
   const W0 = im.naturalWidth,
     H0 = im.naturalHeight,
     sw = W0 / n,
@@ -488,6 +577,8 @@ function sit(im, n, kryti, V) {
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       if (!kryti[j * n + i]) continue;
+      const al = bunka ? bunka(i, j) : 1;
+      if (al <= 0.003) continue;
       const a = (j * (n + 1) + i) * 2,
         b = a + 2,
         c = a + (n + 1) * 2,
@@ -498,6 +589,7 @@ function sit(im, n, kryti, V) {
         cx = (V[c] - V[a]) / sh,
         cy = (V[c + 1] - V[a + 1]) / sh;
       ctx.save();
+      if (al < 1) ctx.globalAlpha *= al;
       ctx.transform(ax, ay, cx, cy, V[a] - ax * X0 - cx * Y0, V[a + 1] - ay * X0 - cy * Y0);
       ctx.drawImage(
         im,
@@ -575,6 +667,42 @@ function ohenKresli(pl, fo, faze) {
   ctx.restore();
 }
 
+/* bič během nataženého biče (kreslí se v souřadnicích vrstev uvnitř kloubu levé ruky) */
+function lanoSit(tt) {
+  const f = B.lano,
+    klid = { t: tt * 60, wph: -1 };
+  if (f >= LANO_HOD + LANO_ROV + LANO_DRZ) {
+    // znovu se objeví švihem: tlaková vlna od ruky, bič vidět jen za ní
+    const wph = Math.min(1, (f - LANO_HOD - LANO_ROV - LANO_DRZ) / LANO_ODHAL),
+      cs = Math.min(1, Math.max(0, wph / 0.42)),
+      cel = cs * cs * (3 - 2 * cs) * 1.3;
+    bicSit({ t: tt * 60, wph }, { celo: cel });
+    return;
+  }
+  if (!B.lanoCil || !mSvet || !ctx.getTransform) return;
+  // cíl ze světa do souřadnic vrstev (inverze aktuální transformace)
+  const m0 = ctx.getTransform();
+  if (!m0.invertSelf) return;
+  const inv = m0.invertSelf(),
+    sx = B.lanoCil[0],
+    sy2 = B.lanoCil[1],
+    dx = mSvet.a * sx + mSvet.c * sy2 + mSvet.e,
+    dy = mSvet.b * sx + mSvet.d * sy2 + mSvet.f,
+    T = [inv.a * dx + inv.c * dy + inv.e, inv.b * dx + inv.d * dy + inv.f];
+  let a1, a2;
+  if (f < LANO_HOD) {
+    a1 = hlad(f / LANO_HOD);
+    a2 = 0;
+  } else if (B.lanoChyt) {
+    a1 = 1;
+    a2 = hlad(Math.min(1, (f - LANO_HOD) / LANO_ROV));
+  } else {
+    a1 = 1 - hlad(Math.min(1, (f - LANO_HOD) / LANO_ROV)); // minul: bič se stáhne zpátky
+    a2 = 0;
+  }
+  if (f >= LANO_HOD + LANO_ROV && B.lanoChyt) return; // napnutý – kreslí se rovným pruhem ve světě
+  bicSit(klid, { T, a1, a2, alfa: 1 - Math.max(0, (a2 - 0.7) / 0.3) });
+}
 /* natočení ruky při švihu (jako P.tw v exPose): nápřah, švih, návrat */
 function bicTw(ph) {
   if (ph < 0) return 0;
@@ -723,56 +851,19 @@ function pozadi(w, h) {
 /* ---- jeden snímek ---- */
 /* lano: rovný bič (obrazky/erebor/balrog/bic_rovny.webp, připravuje tools/bic_rovny.py) natažený
    od ruky k cíli po kouscích; dokud není napnutý, vlní se */
-function kresliLano(hx, hy, cx, cy, e, k, napnuti) {
+function kresliLano(hx, hy, cx, cy, k, alfa) {
   const im = obr.bic_rovny;
-  if (!hotovo(im)) return;
-  const dx = cx - hx,
-    dy = cy - hy,
-    d = Math.hypot(dx, dy),
-    L = d * e;
-  if (L < 4) return;
-  const ux = dx / d,
-    uy = dy / d,
-    nx = -uy,
-    ny = ux,
-    N = 28,
-    W = im.naturalWidth,
-    th = im.naturalHeight * k * 1.3,
-    vl = (1 - napnuti) * L * 0.07 + 2;
-  const body = [[hx, hy]];
-  for (let i = 1; i <= N; i++) {
-    const q = i / N,
-      vln =
-        Math.sin(q * Math.PI) * vl * Math.sin(t * 16 - q * 10) +
-        (1 - napnuti) * Math.sin(q * Math.PI) * L * 0.08;
-    body.push([hx + ux * L * q + nx * vln, hy + uy * L * q + ny * vln]);
-  }
-  const kresli = () => {
-    for (let i = 1; i <= N; i++) {
-      const [px, py] = body[i - 1],
-        [qx, qy] = body[i];
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(Math.atan2(qy - py, qx - px));
-      ctx.drawImage(
-        im,
-        ((i - 1) / N) * W,
-        0,
-        W / N,
-        im.naturalHeight,
-        0,
-        -th / 2,
-        Math.hypot(qx - px, qy - py) + 1.5,
-        th
-      );
-      ctx.restore();
-    }
-  };
+  if (!hotovo(im) || alfa <= 0.01) return;
+  const L = Math.hypot(cx - hx, cy - hy),
+    th = im.naturalHeight * k;
   ctx.save();
-  kresli();
+  ctx.translate(hx, hy);
+  ctx.rotate(Math.atan2(cy - hy, cx - hx));
+  ctx.globalAlpha = alfa;
+  ctx.drawImage(im, 0, -th / 2, L, th);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 23);
-  kresli();
+  ctx.globalAlpha = alfa * (0.35 + 0.15 * Math.sin(t * 23));
+  ctx.drawImage(im, 0, -th / 2, L, th);
   ctx.restore();
 }
 function smycka(now) {
@@ -865,7 +956,14 @@ function snimek(now) {
       B.padOd = B.zak;
     } else B.zak = g;
   }
-  if (B.lano >= 0 && (B.lano += dt) > LANO_HOD + LANO_DRZ + LANO_ZPET) B.lano = -1;
+  if (B.lano >= 0) {
+    const pred = B.lano;
+    B.lano += dt;
+    // minul: bič se vrátí a konec; chycený: po přitažení se bič znovu objeví švihem (zvuk švihu)
+    if (!B.lanoChyt && B.lano >= LANO_HOD + LANO_ROV && pred >= LANO_HOD) B.lano = -1;
+    else if (pred < LANO_HOD + LANO_ROV + LANO_DRZ && B.lano >= LANO_HOD + LANO_ROV + LANO_DRZ) zvuk('whip');
+    if (B.lano >= LANO_KONEC) B.lano = -1;
+  }
   // na plošině stojí kousek v pozadí (menší), na rovině vepředu
   B.hl += ((B.zak > 0.01 && !B.pada ? 1 : 0) - B.hl) * Math.min(1, dt * 6);
 
@@ -919,6 +1017,7 @@ function snimek(now) {
   } else pozadi(w, h);
   ctx.save();
   ctx.translate(-kam, 0); // svět (postavy, částice, světlo) v souřadnicích arény
+  mSvet = ctx.getTransform ? ctx.getTransform() : null;
   kresliPlosiny(w, h);
   // drak vepředu (za Balrogem)
   if (!drakNakreslen) kresliDraka();
@@ -932,6 +1031,35 @@ function snimek(now) {
     oy = zem - B.zak * h - hup * h * 0.007 - sk.vyska * VYS_SKOK * h,
     sy = 1 - 0.07 * sk.drep; // přikrčení / pružení při dopadu
   mapa = [ox, oy, k, B.sx, sy];
+  // natažený bič: ruka, cíl (krk draka), zásah ve chvíli, kdy špička doletí
+  lanoRuka = null;
+  if (B.lano >= 0) {
+    const [kx, ky] = KLOUB.kridlo_leve,
+      u = kridloLposl,
+      [rx, ry] = [529 - kx, 977 - ky],
+      ruka = naObr(kx + rx * Math.cos(u) - ry * Math.sin(u), ky + rx * Math.sin(u) + ry * Math.cos(u)),
+      dosah = (hotovo(obr.bic_rovny) ? obr.bic_rovny.naturalWidth : 4850) * k;
+    lanoRuka = ruka;
+    const cilD = () => {
+      if (!D.telo) return [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5];
+      const tb = D.tlamaBod || D.telo;
+      return [(D.telo[0] + tb[0]) / 2, (D.telo[1] + tb[1]) / 2];
+    };
+    if (!B.lanoCil) {
+      let [cx, cy] = cilD();
+      const d = Math.hypot(cx - ruka[0], cy - ruka[1]);
+      if (d > dosah) {
+        cx = ruka[0] + ((cx - ruka[0]) / d) * dosah;
+        cy = ruka[1] + ((cy - ruka[1]) / d) * dosah;
+      }
+      B.lanoCil = [cx, cy];
+    }
+    if (B.lano >= LANO_HOD && B.lano - dt < LANO_HOD) {
+      B.lanoChyt = zasahLanem(B.lanoCil[0], B.lanoCil[1], h);
+      if (B.lanoChyt) B.otres = Math.max(B.otres, 0.5);
+    }
+    if (B.lanoChyt) B.lanoCil = cilD(); // drží draka a jede s ním
+  }
   // záře pod Balrogem
   const gz = ctx.createRadialGradient(ox, oy, 0, ox, oy, h * 0.35);
   gz.addColorStop(0, 'rgba(255,90,10,.35)');
@@ -954,7 +1082,12 @@ function snimek(now) {
       -sk.kr * 1.3, // skok: kladné kr = křídla nahoru nad hlavu (úhel opačně než rozmáchnutí do stran)
     kridloL = -0.03 - 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3)) - fk * 0.28 - hup * 0.03 + B.jde * 0.05,
     kridloP = 0.03 + 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3 + 0.3)) + fk * 0.28 + hup * 0.03 + B.jde * 0.05,
-    wph = B.bic >= 0 ? B.bic % 1 : -1, // fáze švihu biče (0 → 1), −1 = klid
+    wph =
+      B.bic >= 0
+        ? B.bic % 1
+        : B.lano >= LANO_HOD + LANO_ROV + LANO_DRZ
+          ? Math.min(1, (B.lano - LANO_HOD - LANO_ROV - LANO_DRZ) / LANO_ODHAL)
+          : -1, // fáze švihu biče (0 → 1), −1 = klid
     bicP = { t: t * 60, wph },
     rukaU = bicTw(wph) * 0.06, // ruka s křídlem se při švihu napřáhne a švihne
     nohaL = Math.sin(B.krok) * 0.13 * B.jde * (1 - sk.let) - sk.let * 0.18,
@@ -990,8 +1123,9 @@ function snimek(now) {
   kridloLposl = kridloL + rukaU;
   vKloubu('kridlo_leve', kridloL + rukaU, () => {
     dil('kridlo_leve', 0);
-    if (B.lano < 0) bicSit(bicP); // při hodu lanem je bič natažený zvlášť
-    if (wph >= 0 && wph < 0.3) {
+    if (B.lano < 0) bicSit(bicP);
+    else lanoSit(t);
+    if (B.lano < 0 && wph >= 0 && wph < 0.3) {
       // rozzáření biče na začátku švihu (jako ve hře)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -1010,44 +1144,10 @@ function snimek(now) {
   ctx.restore(); // konec Balroga
   const bTelo = naObr(900, 820);
 
-  // lano: rovný bič od ruky k drakovi
-  if (B.lano >= 0) {
-    const [kx, ky] = KLOUB.kridlo_leve,
-      u = kridloLposl,
-      [rx, ry] = [529 - kx, 977 - ky],
-      ruka = naObr(kx + rx * Math.cos(u) - ry * Math.sin(u), ky + rx * Math.sin(u) + ry * Math.cos(u)),
-      im = obr.bic_rovny,
-      dosah = (hotovo(im) ? im.naturalWidth : 4850) * k;
-    // cíl: krk draka (mezi tělem a tlamou); dál než dosah → lano se natáhne naprázdno
-    const cilD = () => {
-      if (!D.telo) return [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5];
-      const tb = D.tlamaBod || D.telo;
-      return [(D.telo[0] + tb[0]) / 2, (D.telo[1] + tb[1]) / 2];
-    };
-    if (!B.lanoCil) {
-      let [cx, cy] = cilD();
-      const d = Math.hypot(cx - ruka[0], cy - ruka[1]);
-      if (d > dosah) {
-        cx = ruka[0] + ((cx - ruka[0]) / d) * dosah;
-        cy = ruka[1] + ((cy - ruka[1]) / d) * dosah;
-      }
-      B.lanoCil = [cx, cy];
-    }
-    if (B.lano >= LANO_HOD && B.lano - dt < LANO_HOD) {
-      B.lanoChyt = zasahLanem(B.lanoCil[0], B.lanoCil[1], h);
-      if (B.lanoChyt) B.otres = Math.max(B.otres, 0.5);
-    }
-    if (B.lanoChyt) B.lanoCil = cilD(); // drží draka a jede s ním
-    const f = B.lano,
-      e =
-        f < LANO_HOD
-          ? hlad(f / LANO_HOD)
-          : f < LANO_HOD + LANO_DRZ
-            ? 1
-            : 1 - hlad((f - LANO_HOD - LANO_DRZ) / LANO_ZPET),
-      napnuti =
-        f < LANO_HOD ? hlad(f / LANO_HOD) * 0.7 : f < LANO_HOD + LANO_DRZ ? (B.lanoChyt ? 1 : 0.6) : 0.3;
-    kresliLano(ruka[0], ruka[1], B.lanoCil[0], B.lanoCil[1], e, k, napnuti);
+  // natažený bič: napnutý úsek kreslený rovným pruhem (během narovnání se do něj prolne síť biče)
+  if (B.lano >= LANO_HOD && B.lanoChyt && B.lano < LANO_HOD + LANO_ROV + LANO_DRZ && lanoRuka) {
+    const a2 = hlad(Math.min(1, (B.lano - LANO_HOD) / LANO_ROV));
+    kresliLano(lanoRuka[0], lanoRuka[1], B.lanoCil[0], B.lanoCil[1], k, Math.max(0, (a2 - 0.7) / 0.3));
   }
   // ohnivá vlna z plného měřiče
   if (B.vlnaNova) {
