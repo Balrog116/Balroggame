@@ -729,3 +729,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Editor `js/zaklad/mapa-editor.js`: na otevřené mapě G (účet TEST) – tažení myší, Tab, šipky (Shift ×10),
   L strana popisku, R výchozí, Z zpět, Enter uložit, G/Esc konec. Na mapě světa je navíc bod Khazad-dûm pro mapu Středozem.
 - Mapa Středozem: Khazad-dûm má kulatý náhled hlavního obrázku města.
+
+## v19.2 – odkaz na interaktivní mapu (BUILD 20261205-3460)
+- `pribeh.html`: sekce „Užitečné odkazy“ dole – https://middle-earth-interactive-map.web.app/
