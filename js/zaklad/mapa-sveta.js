@@ -213,6 +213,61 @@ addEventListener('pointerup', e => {
 export const mestoOdemceno = () =>
   !!(S.acct && S.acct.pin && (S.acct.dokoncilK || String(S.acct.nick).toLowerCase() === 'test'));
 const MAPB = { x: 16, y: 16, w: 200, h: 48 };
+const MAPX = { x: 228, y: 16, w: 330, h: 48 }; // tlačítko Interaktivní mapa Středozemě (jen počítač)
+/* Interaktivní mapa Středozemě: cizí web vložený přes iframe do okna hry (jen na počítači, Esc nebo Zavřít). */
+const EXT_URL = 'https://middle-earth-interactive-map.web.app/';
+let extEl = null;
+function extZavrit() {
+  if (!extEl) return;
+  extEl.remove();
+  extEl = null;
+  removeEventListener('keydown', extKlavesa, true);
+}
+function extKlavesa(e) {
+  if (e.code !== 'Escape') return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  extZavrit();
+}
+function extOtevri() {
+  if (extEl) return;
+  const st = (el, css) => (el.style.cssText = css) && el;
+  extEl = document.createElement('div');
+  st(extEl, 'position:fixed;inset:0;z-index:9999;background:#120a05;display:flex;flex-direction:column');
+  const bar = document.createElement('div');
+  st(
+    bar,
+    'display:flex;gap:10px;align-items:center;padding:8px 12px;background:#1e1208;border-bottom:2px solid #8a5a2a;font:20px Georgia,serif;color:#ffd9a0'
+  );
+  const nad = document.createElement('span');
+  nad.textContent = 'Interaktivní mapa Středozemě';
+  nad.style.flex = '1';
+  const tl = (t, f) => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    st(
+      b,
+      'font:18px Georgia,serif;padding:6px 14px;background:#4a2a10;color:#ffe9c0;border:2px solid #8a5a2a;border-radius:6px;cursor:pointer'
+    );
+    b.onclick = f;
+    return b;
+  };
+  const nova = document.createElement('a');
+  nova.href = EXT_URL;
+  nova.target = '_blank';
+  nova.rel = 'noopener';
+  nova.textContent = 'Otevřít v nové záložce';
+  st(nova, 'color:#ffd23a;font:16px Georgia,serif');
+  bar.append(nad, nova, tl('Zavřít (Esc)', extZavrit));
+  const fr = document.createElement('iframe');
+  fr.src = EXT_URL;
+  fr.title = 'Interaktivní mapa Středozemě';
+  fr.referrerPolicy = 'no-referrer';
+  st(fr, 'flex:1;border:0;width:100%;background:#fff');
+  extEl.append(bar, fr);
+  document.body.appendChild(extEl);
+  addEventListener('keydown', extKlavesa, true);
+}
 S.mapSelL = [0, 0];
 export function worldOpen() {
   S.mapLvl = 0;
@@ -270,6 +325,8 @@ export function mapClick(e, zTahu) {
       return;
     }
   }
+  if (!touch && S.mapLvl === 0 && x >= MAPX.x && x <= MAPX.x + MAPX.w && y >= MAPX.y && y <= MAPX.y + MAPX.h)
+    return extOtevri();
   if (x >= MAPB.x && x <= MAPB.x + MAPB.w && y >= MAPB.y && y <= MAPB.y + MAPB.h) mapClose();
 }
 /* Kulatý náhled místa jako na strategické mapě Středozem ve městě (obrázek v kruhu, název kurzívou, zámek). */
@@ -438,6 +495,13 @@ export function drawMap() {
   ctx.lineWidth = 2;
   ctx.strokeRect(MAPB.x, MAPB.y, MAPB.w, MAPB.h);
   txt('Zpět (Esc)', MAPB.x + MAPB.w / 2, MAPB.y + 32, 24, '#ffd9a0');
+  if (!touch && S.mapLvl === 0) {
+    ctx.fillStyle = 'rgba(30,16,6,.85)';
+    ctx.fillRect(MAPX.x, MAPX.y, MAPX.w, MAPX.h);
+    ctx.strokeStyle = '#8a5a2a';
+    ctx.strokeRect(MAPX.x, MAPX.y, MAPX.w, MAPX.h);
+    txt('Interaktivní mapa Středozemě', MAPX.x + MAPX.w / 2, MAPX.y + 32, 22, '#ffd9a0');
+  }
   if (mapMsgT > 0) {
     mapMsgT--;
     ctx.font = 'bold 28px Georgia,serif';
