@@ -83,6 +83,7 @@ export function exOpen() {
   EX.vd = 0;
   EX.wvT = 0;
   EX.epi = false;
+  EX.endT = 0;
   EX.wk = 0;
   EX.wdPrev = 1;
   EX.bn = 0;
@@ -304,8 +305,11 @@ export function exStep(dt) {
     }
   }
   if (EX.dead || EX.win) {
-    if (S.keys.Enter && !pv.en && S.state !== 'video' && (!EX.win || EX.vd) && !EX.gst) exOpen();
-    pv.en = !!S.keys.Enter;
+    // znovu: Enter, nebo mezerník (ten až po chvilce, ať ho hráč nestiskne omylem ještě v boji)
+    EX.endT = (EX.endT || 0) + dt;
+    const again = S.keys.Enter || (S.keys.Space && EX.endT > 40);
+    if (again && !pv.en && S.state !== 'video' && (!EX.win || EX.vd) && !EX.gst) exOpen();
+    pv.en = !!again;
     EX.pt.forEach(p => {
       p.x += p.vx * dt;
       p.y += p.vy * dt;

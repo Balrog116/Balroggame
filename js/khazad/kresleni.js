@@ -815,7 +815,7 @@ export function drawEx() {
       );
       txt(
         (EX.np > 1 ? '' : 'Skóre: ' + (EX.pts || 0) + '   –   zabito trpaslíků: ' + EX.sc + '   –   ') +
-          (touch ? 'Ťukni = zpět na mapu' : 'Enter = znovu, Esc = zpět'),
+          (touch ? 'Ťukni = zpět na mapu' : 'Enter / mezerník = znovu, Esc = zpět'),
         W / 2,
         S.H / 2 + 60,
         24,
@@ -864,7 +864,7 @@ export function drawEx() {
             : 'Esc = konec (hostitel může hrát znovu)'
           : touch
             ? 'Ťukni vlevo = znovu, vpravo = zpět na mapu'
-            : 'Enter = znovu, Esc = zpět',
+            : 'Enter / mezerník = znovu, Esc = zpět',
         W / 2,
         S.H / 2 + 64,
         24,
