@@ -29,9 +29,10 @@ const POPIS = {
   whip: 'Bič',
   menu: 'Přejíždění tlačítek v menu'
 };
-// efekty, které se právě porovnávají (mají návrh v zvuky/navrhy/)
-const POROVNAT = ['menu', 'eat'],
-  VERZE = [1, 2, 3];
+// efekty, které se právě porovnávají, a kolik verzí návrhu mají (zvuky/navrhy/<jméno>_1..n.mp3)
+const POROVNAT_POCET = { eat: 3, comboLost: 1 },
+  POROVNAT = Object.keys(POROVNAT_POCET),
+  verze = k => Array.from({ length: POROVNAT_POCET[k] }, (_, i) => i + 1);
 let koren = null,
   poZavreni = null;
 
@@ -71,7 +72,7 @@ function vykresli() {
     el(
       'p',
       'pz-nap',
-      '▶ Starý = dnešní zvuk ve hře, ▶ 1 / 2 / 3 = tři nové návrhy z ElevenLabs. Dole v řádku vybereš, který ' +
+      '▶ Starý = dnešní zvuk ve hře, ▶ 1 / 2 / 3 = nové návrhy z ElevenLabs. Dole v řádku vybereš, který ' +
         'zvuk se má ve hře opravdu používat – můžeš si to hned zahrát. Volba platí jen v tomto prohlížeči.'
     )
   );
@@ -80,11 +81,11 @@ function vykresli() {
         const n = navrh[navrhKlic(k, v)];
         return !!(n && n.buf);
       },
-      nacita = VERZE.some(v => {
+      nacita = verze(k).some(v => {
         const n = navrh[navrhKlic(k, v)];
         return !n || n.stav === 'nacitam';
       }),
-      pocet = VERZE.filter(ma).length,
+      pocet = verze(k).filter(ma).length,
       r = el('div', 'pz-rad'),
       jm = el('div', 'pz-jm', POPIS[k] || k);
     jm.appendChild(
@@ -98,7 +99,7 @@ function vykresli() {
     const bs = el('button', '', '▶ Starý');
     bs.onclick = () => prehrajPorovnani(k, 0);
     r.appendChild(bs);
-    VERZE.forEach(v => {
+    verze(k).forEach(v => {
       const b = el('button', '', '▶ ' + v);
       b.disabled = !ma(v);
       b.onclick = () => prehrajPorovnani(k, v);
@@ -106,7 +107,7 @@ function vykresli() {
     });
     const vol = el('div', 'pz-vol'),
       zvol = ZVOLBA[k] > 0 ? ZVOLBA[k] : 0;
-    [0, ...VERZE].forEach(v => {
+    [0, ...verze(k)].forEach(v => {
       const b = el('button', zvol === v ? 'on' : '', v ? String(v) : 'Ve hře: starý');
       if (v) b.disabled = !ma(v);
       b.onclick = () => {
@@ -150,7 +151,7 @@ export function zvukyOpen(zpet) {
   vykresli();
   // stáhnout všechny návrhy; po každém načtení překreslit
   POROVNAT.forEach(k =>
-    VERZE.forEach(v =>
+    verze(k).forEach(v =>
       nactiNavrh(k, v).then(() => {
         if (S.zvukyOpen) vykresli();
       })
