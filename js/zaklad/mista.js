@@ -5,25 +5,25 @@
 import { rpc } from '../ucet/supabase.js';
 import { KRAJE } from '../mesto/kraje.js';
 
-const P = (x, y, lp) => [x / 1920, y / 1080, lp]; // mapa Středozemě (obrazky/spolecne/mapa.jpg, 1920 × 1080)
+const P = (x, y, lp) => [x / 1920, y / 1080, lp]; // mapa Středozemě (obrazky/spolecne/mapa.jpg 3840 × 2160; souřadnice v prostoru 1920 × 1080)
 const M = (x, y, lp) => [x / 1365, y / 768, lp]; // mapa Mlžných hor (1365 × 768)
 
 export const MISTA0 = {
   // mapa světa
-  mlzne_hory: P(1010, 270),
-  fangorn: P(1075, 398),
+  mlzne_hory: P(1011, 270),
+  fangorn: P(1076, 398),
   mithlond: P(548, 300, 'l'),
-  angmar: P(890, 125),
-  roklinka: P(905, 425, 'l'),
-  erebor: P(1285, 225),
-  zelezny_pas: P(975, 500),
-  minas_tirith: P(1110, 690, 'l'),
-  minas_morgul: P(1215, 630),
-  barad_dur: P(1490, 670),
-  cirith_ungol: P(1300, 575, 'u'),
+  angmar: P(891, 125),
+  roklinka: P(906, 426, 'l'),
+  erebor: P(1287, 225),
+  zelezny_pas: P(976, 501),
+  minas_tirith: P(1111, 691, 'l'),
+  minas_morgul: P(1217, 631),
+  barad_dur: P(1492, 671),
+  cirith_ungol: P(1302, 576, 'u'),
   stary_hvozd: P(720, 315, 'd'),
   // jen strategická mapa Středozem: tvoje město
-  khazad: P(985, 400),
+  khazad: P(986, 400),
   // mapa Mlžných hor
   lvl_khazad: M(300, 250),
   mesto_khazad: M(690, 360),

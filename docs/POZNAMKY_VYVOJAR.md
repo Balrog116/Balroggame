@@ -738,3 +738,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Editor míst (G): klávesa K přepne režim **Hranice** – táhni bod obrysu říše, body se stejnými souřadnicemi
   v sousedních říších se posunou s ním; šipky, Z zpět, R všechny hranice výchozí, Enter uloží (RPC `uloz_kraje`,
   sloupec `mapa_mista.kraje`, migrace `mapa_kraje_editor`). Strategická mapa čte obrysy přes `obrys(id)` v mista.js.
+
+## v19.4 – nová mapa Středozemě ve vyšším rozlišení (BUILD 20261205-3480)
+- `obrazky/spolecne/mapa.jpg` nahrazena verzí od uživatele (originál 7680 × 4320, do hry zmenšeno na 3840 × 2160, JPG q82).
+- Zarovnání staré a nové mapy (SIFT + RANSAC, rms 0,2 px): měřítko 1,00265, posun (−1,7; −0,6) px v prostoru 1920 × 1080.
+  Tímto převodem přepočítány výchozí polohy míst (mista.js), obrysy a štítky říší (kraje.js) i úpravy z editoru v DB
+  (`mapa_mista.mista`). Souřadnice zůstávají v prostoru 1920 × 1080 / zlomky obrázku.
