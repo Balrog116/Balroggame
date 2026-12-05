@@ -507,6 +507,16 @@ function info(b, lvl) {
     );
   }
   const kr = stav.kraje;
+  if (b.id === 'kasarny_skreti' || b.id === 'kasarny_jeskynni') {
+    const sk = b.id === 'kasarny_skreti',
+      nx = stav.ceny[b.id] && stav.ceny[b.id].uroven;
+    return (
+      'Výcvik o ' +
+      Math.round((1 - Math.pow(0.92, Math.max(0, lvl - 1))) * 100) +
+      ' % rychlejší (−8 % za úroveň)' +
+      (nx ? '  ·  Odměna za další úroveň: +' + nx * (sk ? 10 : 3) + (sk ? ' skřetů' : ' trollů') : '')
+    );
+  }
   if (kr && b.id === 'kovarna')
     return (
       'Útok armády: +' +
