@@ -139,7 +139,14 @@ export function loop(now) {
   // okna nad menu: na čtvercovém plátně ztmavit pás nad a pod oknem, samotné okno kreslit do pásu 16:9
   if (
     vOff() &&
-    (S.shopOpen || S.setOpen || S.skinOpen || S.boardOpen || S.helpOpen || NET.stage || LOC.stage || LB.open)
+    (S.shopOpen ||
+      S.setOpen ||
+      S.skinOpen ||
+      S.boardOpen ||
+      (S.helpOpen && !S.sqUI) ||
+      NET.stage ||
+      LOC.stage ||
+      LB.open)
   ) {
     ctx.fillStyle = 'rgba(8,4,2,.8)';
     ctx.fillRect(0, 0, W, vOff());

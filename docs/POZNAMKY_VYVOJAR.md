@@ -704,3 +704,13 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v18.8 – poznámky pro případné zveřejnění (BUILD 20261205-3420)
 - Hra je soukromá (autor + ~5 kamarádů). Seznam toho, co by bylo nutné opravit při zveřejnění
   (obrázky, videa, hudba, texty, Tolkienova práva, přihlášení, podvádění se skóre, GDPR), je v `docs/VEREJNA_VERZE.md`.
+
+## v18.9 – nápověda a stránka Příběh podle aktuální verze (BUILD 20261205-3430)
+- Nápověda (`js/zaklad/napoveda.js`): 8 stránek – Cesta hrou (mapa, prsteny), Khazad-dûm, Moria, Ovládání (+ věž T),
+  Více hráčů (Moria i Khazad-dûm, oživení ohněm), Účet a obchod (+ žebříčky), Stíny Středozemě – město,
+  Armáda a výpravy. Podnadpis = řádek končící dvojtečkou (zlatě).
+- Telefon na výšku: nápověda se kreslí přes celý čtverec s větším písmem a zalamováním (`drawHelpCtverec`),
+  bez ztmavení pásů nad a pod (smycka.js).
+- `pribeh.html`: aktualizováno – hotové věci (Khazad-dûm, Moria, prsteny, více hráčů, žebříčky, Stíny Středozemě:
+  město, armáda, 8 říší), plán (dobývání hlavních měst minihrami, jednotky, rasy a strach, rozvoj Balroga,
+  síla prstenů), tabulka prstenů, nepřátelé.

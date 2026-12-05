@@ -473,7 +473,8 @@ export function draw() {
   }
   if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash, S.vk);
   else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu, S.vk);
-  if (S.state === 'title' && S.helpOpen) virt(drawHelp);
+  // telefon na výšku (čtvercové plátno): nápověda přes celý čtverec s větším písmem, jinak v pásu 16:9
+  if (S.state === 'title' && S.helpOpen) S.sqUI ? drawHelp() : virt(drawHelp);
   if (S.state === 'prolog') {
     const P = PROLOG[S.proPage],
       d = S.proVoice ? S.proDurCur : proDur(S.proPage),
