@@ -624,7 +624,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Start hry: 22,6 MB → 8,7 MB stažených dat.
 
 ## v17.3 (BUILD 20261205-3110) – sloučení a úklid
-- Větve `refaktor` a `optimalizace` sloučeny do main a smazány.
+- Větve `refaktor` a `optimalizace` sloučeny do main (smazat je jde ručně na GitHubu, odsud to proxy nedovolí).
 - Smazáno, co už není potřeba: `tools/migrace/` (jednorázový převod na moduly – hotovo), `obrazky/zdroje/`
   (4 nepoužívané obrázky; jsou dál v záloze Balroggame_zaloha a v historii gitu), nepoužívané okno „Připojit kódem“
   (#codebox v index.html + CSS – nikde se neotvíralo; připojení jde přes seznam her).
