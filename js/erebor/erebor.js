@@ -8,6 +8,7 @@ import { BUILD } from '../config.js';
 import { DILY } from './dily.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakReset } from './drak.js';
+import { hlaskyNacti, hlaskyStop } from './hlasky.js';
 import {
   G,
   drakRizeni,
@@ -16,6 +17,7 @@ import {
   ohnivaVlna,
   soubojKrok,
   soubojReset,
+  soubojUvod,
   zasahBicem,
   zasahLanem
 } from './souboj.js';
@@ -219,6 +221,7 @@ export function ereborOpen() {
   ac();
   nacti();
   nactiVrstvy();
+  hlaskyNacti();
   drakNacti();
   if (!cv) postav();
   cv.style.display = pomoc.style.display = '';
@@ -231,6 +234,8 @@ function novaHra() {
   aktivni = 'balrog';
   drakReset(1.55);
   soubojReset();
+  hlaskyStop();
+  soubojUvod();
   kam = 0;
   if (prepinac) prepinac.textContent = G.rezim === 'hra' ? 'Režim: souboj' : 'Ovládáš: Balrog';
   Object.assign(B, {
@@ -260,6 +265,7 @@ function novaHra() {
 }
 export function ereborClose() {
   S.ereborOpen = false;
+  hlaskyStop();
   if (cv) cv.style.display = pomoc.style.display = 'none';
   Object.keys(klavesy).forEach(k => (klavesy[k] = 0));
 }

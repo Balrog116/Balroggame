@@ -3,6 +3,7 @@
    posunutý o kameru). Drak je ohnivzdorný – Balrogův oheň ho skoro nebolí; dračí oheň Balroga
    jen málo pálí a hlavně mu plní ohnivý měřič. Plný měřič = ohnivá vlna (F). */
 import { D, drakAkce, drakSrazit } from './drak.js';
+import { rekni } from './hlasky.js';
 
 export const ZIVOT_B = 100,
   ZIVOT_D = 400;
@@ -17,7 +18,8 @@ export const G = {
   konec: null, // null | 'vyhra' | 'prohra'
   konecT: 0,
   ai: { t: 2, couv: 0 },
-  texty: []
+  texty: [],
+  rekl: {} // které jednorázové hlášky už v tomto souboji zazněly
 };
 export function soubojReset() {
   Object.assign(G, {
@@ -30,8 +32,20 @@ export function soubojReset() {
     konec: null,
     konecT: 0,
     ai: { t: 2, couv: 0 },
-    texty: []
+    texty: [],
+    rekl: {}
   });
+}
+// úvod souboje: Balrog provokuje, drak odpoví
+export function soubojUvod() {
+  if (G.rezim !== 'hra') return;
+  rekni('b_melkor', 1);
+  rekni('d_morgoth', 0.4);
+}
+function jednou(k, hlaska, pauza) {
+  if (G.rekl[k]) return;
+  G.rekl[k] = 1;
+  rekni(hlaska, pauza);
 }
 const hra = () => G.rezim === 'hra' && !G.konec;
 function text(x, y, s, barva = '#ffd23a') {
@@ -43,9 +57,11 @@ function zranDraka(n, x, y) {
   G.zD = Math.max(0, G.zD - n);
   D.zasah = 0.2;
   if (x !== undefined) text(x, y, '−' + Math.round(n), D.omr > 0 ? '#ffe680' : '#ffb060');
+  if (G.zD <= ZIVOT_D / 2) jednou('pulka', 'b_udun', 0.2); // drak na půlce života
   if (G.zD <= 0) {
     D.smrt = 0;
     G.konec = 'vyhra';
+    jednou('konec', 'b_zlato', 0.8);
   }
 }
 function zranBalroga(n, bTelo, nezr = 0.7) {
@@ -55,7 +71,10 @@ function zranBalroga(n, bTelo, nezr = 0.7) {
   if (nezr) G.nezr = nezr;
   G.bolest = Math.max(G.bolest, Math.min(0.6, n / 25));
   if (n >= 1) text(bTelo[0], bTelo[1] - 40, '−' + Math.round(n), '#ff5a3a');
-  if (G.zB <= 0) G.konec = 'prohra';
+  if (G.zB <= 0) {
+    G.konec = 'prohra';
+    jednou('konec', 'd_trpaslici', 0.6);
+  }
 }
 // je bod (x, y) v elipse těla draka? (rozměry podle výšky obrazovky h)
 function vDrakovi(x, y, h, rez = 1, pridej = 0) {
@@ -84,6 +103,7 @@ export function zasahLanem(x, y, h) {
   if (drakSrazit()) {
     zranDraka(10, x, y);
     text(x, y - 50, 'Stržen!', '#ffe680');
+    jednou('strzen', 'b_angband', 0.5); // poprvé stržený drak – Balrog se vysměje
     return true;
   }
   if (D.smrt < 0 && vDrakovi(x, y, h, 1.3)) {
