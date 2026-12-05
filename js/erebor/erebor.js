@@ -33,7 +33,12 @@ let cv = null,
   posl = 0,
   t = 0;
 // stav Balroga
+const OTOC = 0.4,
+  VLNA = 0.55; // s, jak dlouho se rozpíná tlaková vlna biče
 const B = {
+  otoc: -1,
+  novy: 1,
+  vlna: -1, // čas od prásknutí bičem (tlaková vlna), −1 = žádná
   x: 0.5,
   smer: 1,
   sx: 1,
@@ -126,6 +131,9 @@ export function ereborOpen() {
     smer: 1,
     sx: 1,
     nakl: 0,
+    otoc: -1,
+    novy: 1,
+    vlna: -1,
     krok: 0,
     jde: 0,
     bic: -1,
@@ -216,19 +224,30 @@ addEventListener(
 
 /* ---- pomocné křivky ---- */
 const hlad = x => x * x * (3 - 2 * x);
-/* skok (Shift): přikrčení 0–0,15 s, let 0,15–0,8 s, dopad a pružení do 1 s */
-const SKOK = 1,
-  ODRAZ = 0.15,
-  DOPAD = 0.8;
+/* skok (Shift): v podřepu se rozmáchne křídly nahoru (0–0,28 s), máchnutím dolů se odrazí (0,28–0,42 s),
+   ve vzduchu křídla zase pomalu zvedne (plachtí), dopad 0,95 s a dopérování do 1,2 s.
+   kr = poloha křídel: 1 rozmáchnutá nahoru, −1 máchnutá dolů */
+const SKOK = 1.2,
+  ROZMACH = 0.28,
+  ODRAZ = 0.42,
+  DOPAD = 0.95;
 function skokStav(f) {
-  if (f < 0) return { drep: 0, vyska: 0, let: 0 };
-  if (f < ODRAZ) return { drep: Math.sin((f / ODRAZ) * Math.PI * 0.5), vyska: 0, let: 0 };
+  if (f < 0) return { drep: 0, vyska: 0, let: 0, kr: 0 };
+  const o = x => hlad(Math.max(0, Math.min(1, x)));
+  if (f < ROZMACH) return { drep: o(f / ROZMACH), vyska: 0, let: 0, kr: o(f / ROZMACH) };
   if (f < DOPAD) {
-    const p = (f - ODRAZ) / (DOPAD - ODRAZ);
-    return { drep: 0, vyska: Math.sin(p * Math.PI), let: Math.sin(p * Math.PI) };
+    const p = Math.max(0, (f - 0.3) / (DOPAD - 0.3)),
+      v = Math.sin(p * Math.PI),
+      dolu = o((f - ROZMACH) / (ODRAZ - ROZMACH));
+    return {
+      drep: 1 - dolu,
+      vyska: v,
+      let: v,
+      kr: f < ODRAZ ? 1 - 2 * dolu : mezi(-1, 0.25, o((f - ODRAZ) / 0.35))
+    };
   }
   const p = (f - DOPAD) / (SKOK - DOPAD);
-  return { drep: Math.sin(p * Math.PI) * (1 - p * 0.3), vyska: 0, let: 0 };
+  return { drep: Math.sin(p * Math.PI) * (1 - p * 0.3), vyska: 0, let: 0, kr: 0.25 * (1 - p) };
 }
 const mezi = (a, b, x) => a + (b - a) * x;
 /* průběh švihu bičem (0 → 1,1 s): napřáhnutí, prásknutí, dokmitání */
@@ -349,12 +368,19 @@ function snimek(now) {
   const smerB = aktivni === 'balrog' ? smer : 0,
     smerD = aktivni === 'drak' ? smer : 0;
   B.jde += ((smerB ? 1 : 0) - B.jde) * Math.min(1, dt * 6);
-  if (smerB) {
-    B.smer = smerB;
-    B.x = Math.max(0.15, Math.min(0.85, B.x + smerB * dt * 0.12));
+  /* otočení (0,4 s): v první půlce se zúží na třetinu šířky, v půlce se převrátí na druhou stranu
+     a v druhé půlce se zase roztáhne; během otáčení stojí na místě */
+  if (smerB && smerB !== B.smer && B.otoc < 0) {
+    B.otoc = 0;
+    B.novy = smerB;
   }
-  /* Balrog se dívá do kamery, takže se při změně směru nepřevrací – jen se nakloní do chůze
-     a hlavou i křídly se natočí po směru (B.nakl: −1 doleva … 1 doprava, plynule) */
+  if (B.otoc >= 0) {
+    B.otoc += dt;
+    if (B.otoc >= OTOC / 2) B.smer = B.novy;
+    if (B.otoc >= OTOC) B.otoc = -1;
+  } else if (smerB) B.x = Math.max(0.15, Math.min(0.85, B.x + smerB * dt * 0.12));
+  B.sx = B.smer * (1 - (2 / 3) * (B.otoc >= 0 ? 1 - Math.abs(1 - (2 * B.otoc) / OTOC) : 0));
+  // náklon do chůze (B.nakl: −1 doleva … 1 doprava, plynule)
   B.nakl += (B.smer * B.jde - B.nakl) * Math.min(1, dt * 5);
   B.krok += dt * 5.5 * B.jde;
   if (B.bic >= 0 && (B.bic += dt) > 1.1) B.bic = -1;
@@ -363,6 +389,7 @@ function snimek(now) {
   const predSkokem = B.skok;
   if (B.skok >= 0 && (B.skok += dt) > SKOK) B.skok = -1;
   B.otres = Math.max(0, B.otres - dt * 3);
+  if (B.vlna >= 0 && (B.vlna += dt) > VLNA) B.vlna = -1;
 
   // otřes obrazovky při prásknutí bičem
   const ot = B.otres * 10;
@@ -397,9 +424,9 @@ function snimek(now) {
   // úhly dílů
   const fk =
       (B.kridla >= 0 ? Math.sin((B.kridla / 1.4) * Math.PI * 2) * Math.sin((B.kridla / 1.4) * Math.PI) : 0) +
-      sk.let * Math.sin(B.skok * 14) * 0.9,
-    kridloL = -0.03 - 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3)) - fk * 0.28 - hup * 0.03 + B.nakl * 0.05,
-    kridloP = 0.03 + 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3 + 0.3)) + fk * 0.28 + hup * 0.03 + B.nakl * 0.05,
+      -sk.kr * 1.3, // skok: kladné kr = křídla nahoru nad hlavu (úhel opačně než rozmáchnutí do stran)
+    kridloL = -0.03 - 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3)) - fk * 0.28 - hup * 0.03 + B.jde * 0.05,
+    kridloP = 0.03 + 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3 + 0.3)) + fk * 0.28 + hup * 0.03 + B.jde * 0.05,
     sv = B.bic >= 0 ? svih(B.bic) : 0,
     bicU = 0.025 * Math.sin(t * 2.1) + sv,
     rukaU = sv * 0.25, // ruka s křídlem se při švihu trochu pohne
@@ -410,8 +437,8 @@ function snimek(now) {
     // při chrlení ohně hlava míří tlamou po směru a trochu přejíždí plamenem
     hlavaU =
       0.025 * Math.sin(t * 0.9) * (1 - fo) +
-      B.nakl * 0.07 * (1 - fo) +
-      fo * B.smer * (0.15 + 0.05 * Math.sin(B.ohen * 5)),
+      B.jde * 0.07 * (1 - fo) + // hlava po směru chůze (obrázek je zrcadlený, kladný úhel = dopředu)
+      fo * (0.15 + 0.05 * Math.sin(B.ohen * 5)),
     hlavaY = -3 * dech + fo * 10 + sk.drep * 8;
   // oheň na hlavě – kreslí se za hlavou i tělem (spodek plamene je schovaný, při pohybu nevznikne mezera)
   ctx.save();
@@ -464,7 +491,7 @@ function snimek(now) {
       mx = TLAMA[0] - kx,
       my = TLAMA[1] - ky,
       [tx, ty] = naObr(kx + mx * c - my * sn, ky + mx * sn + my * c + hlavaY),
-      smer = 0.6 - hlavaU * B.smer * 2.6; // úhel letu pod vodorovnou
+      smer = 0.6 - hlavaU * 2.6; // úhel letu pod vodorovnou
     for (let i = 0; i < 6; i++) {
       const u = smer + (Math.random() - 0.5) * 0.35,
         v = (300 + Math.random() * 350) * fo;
@@ -497,6 +524,7 @@ function snimek(now) {
   // prásknutí: jiskry ze špičky bice
   if (B.bic >= 0.36 && B.bic < 0.36 + dt) {
     B.otres = 1;
+    B.vlna = 0;
     const [bx, by] = naObr(KONEC_BICE[0], KONEC_BICE[1]);
     for (let i = 0; i < 40; i++) {
       const u = Math.random() * Math.PI * 2,
@@ -511,6 +539,34 @@ function snimek(now) {
         0
       );
     }
+  }
+  // tlaková vlna biče (jako v Morii a Khazad-dûmu): bílý kruh se rozepne od Balroga a zlatý dozvuk
+  if (B.vlna >= 0) {
+    const q = B.vlna / VLNA,
+      [vx, vy] = naObr(850, 900),
+      R = 950 * k * (0.25 + 0.75 * (1 - (1 - q) * (1 - q)));
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (1 - q) * 0.9;
+    ctx.lineWidth = 16 * (1 - q) + 2;
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(vx, vy, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = (1 - q) * 0.5;
+    ctx.lineWidth = 34 * (1 - q) + 4;
+    ctx.strokeStyle = '#ffb040';
+    ctx.beginPath();
+    ctx.arc(vx, vy, R * 0.94, 0, Math.PI * 2);
+    ctx.stroke();
+    // vlna po zemi
+    ctx.globalAlpha = (1 - q) * 0.6;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#ffd23a';
+    ctx.beginPath();
+    ctx.ellipse(mapa[0], h * 0.96, R * 1.3, R * 0.18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';

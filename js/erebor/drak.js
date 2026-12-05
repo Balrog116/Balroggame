@@ -52,7 +52,7 @@ const OTOC = 0.4,
   KOUS = 0.7,
   OHEN = 2,
   KRIDLA = 1.2,
-  LET = 2.4;
+  LET = 2.6;
 export function drakAkce(a) {
   if (a === 'kous' && D.kous < 0) D.kous = 0;
   else if (a === 'ohen' && D.ohen < 0) D.ohen = 0;
@@ -64,21 +64,28 @@ export function drakAkce(a) {
 
 const hlad = x => x * x * (3 - 2 * x);
 const obl = (f, a, b) => Math.max(0, Math.min(1, (f - a) / (b - a))); // 0→1 mezi a a b
-/* vzlet: přikrčení, odraz, vznášení s máváním, přistání */
+/* vzlet: v přikrčení se rozmáchne křídly nahoru, máchnutím dolů se odrazí do vzduchu, ve vzduchu mává
+   (při každém máchnutí dolů ho to trochu nadzvedne), pak přistane a dopéruje.
+   kr = poloha křídel: 1 nahoře, −1 dole */
+const ROZMACH = 0.35,
+  ODRAZ = 0.5,
+  PRISTANI = 2.2;
 function letStav(f) {
-  if (f < 0) return { drep: 0, vyska: 0, vzduch: 0 };
-  if (f < 0.25) return { drep: Math.sin((f / 0.25) * Math.PI * 0.5), vyska: 0, vzduch: 0 };
-  if (f < 2.1) {
-    const p = (f - 0.25) / 1.85,
-      v = Math.sin(p * Math.PI);
-    return {
-      drep: 0,
-      vyska: Math.min(1, v * 1.4) * (0.92 + 0.08 * Math.sin(f * 9)),
-      vzduch: Math.min(1, v * 2)
-    };
+  if (f < 0) return { drep: 0, vyska: 0, vzduch: 0, kr: 0 };
+  const obl_ = x => hlad(Math.max(0, Math.min(1, x)));
+  if (f < ROZMACH) {
+    const p = obl_(f / ROZMACH);
+    return { drep: p, vyska: 0, vzduch: 0, kr: p };
   }
-  const p = (f - 2.1) / (LET - 2.1);
-  return { drep: Math.sin(p * Math.PI) * 0.8, vyska: 0, vzduch: 0 };
+  if (f < PRISTANI) {
+    const p = Math.max(0, (f - 0.38) / (PRISTANI - 0.38)),
+      v = Math.min(1, Math.sin(p * Math.PI) * 1.4),
+      kr = f < ODRAZ ? 1 - 2 * obl_((f - ROZMACH) / (ODRAZ - ROZMACH)) : -Math.cos((f - ODRAZ) * 9),
+      drep = f < ODRAZ ? 1 - obl_((f - ROZMACH) / (ODRAZ - ROZMACH)) : 0;
+    return { drep, vyska: Math.max(0, v - 0.05 * kr * Math.min(1, v * 3)), vzduch: Math.min(1, v * 2), kr };
+  }
+  const p = (f - PRISTANI) / (LET - PRISTANI);
+  return { drep: Math.sin(p * Math.PI) * 0.8, vyska: 0, vzduch: 0, kr: 0.4 * Math.sin(p * Math.PI) };
 }
 
 function dil(ctx, n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
@@ -102,8 +109,8 @@ export function drakKresli(o) {
   let otres = 0;
   // pohyb a časovače
   D.jde += ((smer ? 1 : 0) - D.jde) * Math.min(1, dt * 5);
-  /* otočení (0,4 s): drak se stáhne, zabalí se do křídel a v půlce – kdy je nejužší a schovaný
-     za křídly – se převrátí; pak se zase roztáhne. Během otáčení stojí na místě. */
+  /* otočení (0,4 s): v první půlce se zúží na třetinu šířky, v půlce se převrátí na druhou stranu
+     a v druhé půlce se zase roztáhne. Během otáčení stojí na místě. */
   if (smer && smer !== D.smer && D.otoc < 0) {
     D.otoc = 0;
     D.novy = smer;
@@ -114,7 +121,7 @@ export function drakKresli(o) {
     if (D.otoc >= OTOC) D.otoc = -1;
   } else if (smer) D.x = Math.max(0.2, Math.min(0.8, D.x + smer * dt * 0.1));
   D.sx = D.smer;
-  const zabal = D.otoc >= 0 ? Math.sin((D.otoc / OTOC) * Math.PI) : 0;
+  const zuz = D.otoc >= 0 ? 1 - Math.abs(1 - (2 * D.otoc) / OTOC) : 0; // 0 → 1 (v půlce) → 0
   D.krok += dt * 6 * D.jde;
   const predLetem = D.let,
     predKous = D.kous;
@@ -141,7 +148,7 @@ export function drakKresli(o) {
     ox = w * D.x,
     oy = h * 0.97 - hup * 8 - L.vyska * h * 0.3,
     sy = 1 - 0.06 * L.drep,
-    zrc = -D.sx * (1 - 0.5 * zabal); // obrázek kouká doleva: sx = −1 → bez zrcadlení; při otáčení užší
+    zrc = -D.sx * (1 - (2 / 3) * zuz); // obrázek kouká doleva: sx = −1 → bez zrcadlení; při otáčení užší
   const naObr = (px, py) => [ox + (px - vypad - SPR_W / 2) * k * zrc, oy + (py - SPR_H) * k * sy];
 
   // stín na zemi
@@ -163,12 +170,11 @@ export function drakKresli(o) {
       D.kridla >= 0
         ? Math.sin((D.kridla / KRIDLA) * Math.PI * 3) * Math.sin((D.kridla / KRIDLA) * Math.PI)
         : 0,
-    mavLet = L.vzduch * Math.sin(D.let * 11),
-    m = mav * 0.45 + mavLet * 0.5 - zabal * 0.55, // při otáčení křídla dolů kolem těla
+    m = mav * 0.45 + L.kr * 0.5,
     klid = 0.04 * Math.sin(t * 1.1),
     kridloL = klid + m, // levé křídlo je vlevo od ramene: kladný úhel = nahoru
     kridloP = -klid * 1.2 - m,
-    sklKr = 1 - 0.12 * Math.max(0, -m) - 0.15 * zabal, // při máchnutí dolů se křídlo zkrátí (perspektiva)
+    sklKr = 1 - 0.12 * Math.max(0, -m), // při máchnutí dolů se křídlo zkrátí (perspektiva)
     f1 = Math.sin(D.krok) * 0.16 * D.jde * (1 - L.vzduch),
     nohy = L.vzduch * 0.25, // ve vzduchu nohy visí / přitahuje je
     ocasU =
@@ -221,7 +227,7 @@ export function drakKresli(o) {
   // kousnutí – cvaknutí čelistí
   if (predKous >= 0 && predKous < 0.18 && D.kous >= 0.18) otres = 0.4;
   // dopad po vzletu
-  if (predLetem >= 0 && predLetem < 2.1 && (D.let >= 2.1 || D.let < 0)) {
+  if (predLetem >= 0 && predLetem < PRISTANI && (D.let >= PRISTANI || D.let < 0)) {
     otres = 1;
     for (let i = 0; i < 40; i++)
       o.castice(
