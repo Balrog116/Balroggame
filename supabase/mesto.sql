@@ -138,7 +138,7 @@ select jsonb_build_object(
 $$;
 
 -- ---------------------------------------------------------------------
--- ŘÍŠE (kraje) STŘEDOZEMĚ (rabování) – 8 říší, každá má jedno hlavní město s bossem (klient: js/mesto/kraje.js). x, y = střed kraje na mapě světa (1920×1080); vzdálenost se měří od Morie.
+-- ŘÍŠE (kraje) STŘEDOZEMĚ (rabování) – 9 říší (Mlžné hory = domovská, hlavní město je tvůj Khazad-dûm), ostatní každá má jedno hlavní město s bossem (klient: js/mesto/kraje.js). x, y = střed kraje na mapě světa (1920×1080); vzdálenost se měří od Morie.
 -- obrana = síla obránců; zasoba = maximum surovin, které v kraji jde vyrabovat (obnoví se za 'obnova_h' hodin).
 -- Obrysy krajů a popisy má klient (js/mesto/kraje.js).
 -- ---------------------------------------------------------------------
@@ -154,6 +154,8 @@ select jsonb_build_object(
   'seznam', jsonb_build_array(
     jsonb_build_object('id','eriador','nazev','Eriador','x',800,'y',450,'obrana',150,
       'zasoba',jsonb_build_object('drevo',900,'hlina',700,'zlato',300)),
+    jsonb_build_object('id','mlzne','nazev','Mlžné hory','x',1010,'y',230,'obrana',250,
+      'zasoba',jsonb_build_object('zelezo',800,'hlina',500,'drahokamy',120,'zlato',200)),
     jsonb_build_object('id','arnor','nazev','Arnor','x',800,'y',190,'obrana',450,
       'zasoba',jsonb_build_object('zelezo',900,'hlina',800,'zlato',400,'temna',40)),
     jsonb_build_object('id','rhovanion','nazev','Rhovanion','x',1260,'y',320,'obrana',900,

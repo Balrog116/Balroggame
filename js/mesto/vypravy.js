@@ -217,7 +217,7 @@ function krajPanel(h, id) {
       h.vykresli();
     };
     p.appendChild(b);
-  }
+  } else if (id === 'mlzne') p.appendChild(el('p', 'm-ef', '🏰 Hlavní město: Khazad-dûm – tvoje sídlo.'));
   // zásoba
   const zas = el('div', 'm-cena m-sz-zasoba');
   const z = zasobaTed(h, id);

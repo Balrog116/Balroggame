@@ -18,6 +18,23 @@ const wip = n => () => {
   mapMsg = n + ': ' + WIP;
   mapMsgT = 180;
 };
+const zprava =
+  (t, n = 200) =>
+  () => {
+    mapMsg = t;
+    mapMsgT = n;
+  };
+// hlavní město říše na mapě světa (zatím zamčené – boss)
+const mesto = (n, x, y, rise, lp) => ({
+  n,
+  x: x / 1920,
+  y: y / 1080,
+  lp,
+  wip: 1,
+  go: zprava(n + ' – hlavní město ' + rise + '. Souboj se strážcem připravujeme')
+});
+// doplňkové kolo
+const dopl = (n, x, y, text, lp) => ({ n, x: x / 1920, y: y / 1080, lp, wip: 1, go: zprava(text) });
 export const MAPS = [
   {
     im: 'mapa',
@@ -31,11 +48,18 @@ export const MAPS = [
           mapMsg = '';
         }
       },
-      { n: 'Fangorn', x: 1075 / 1920, y: 398 / 1080, go: wip('Fangorn'), wip: 1 },
-      { n: 'Erebor', x: 1285 / 1920, y: 225 / 1080, go: wip('Erebor'), wip: 1 },
-      { n: 'Cirith Ungol', x: 1262 / 1920, y: 595 / 1080, go: wip('Cirith Ungol'), wip: 1 },
-      { n: 'Mordor', x: 1590 / 1920, y: 650 / 1080, go: wip('Mordor'), wip: 1 },
-      { n: 'Minas Morgul', x: 1258 / 1920, y: 700 / 1080, go: wip('Minas Morgul'), wip: 1 }
+      // hlavní města říší (souboj Balroga se strážcem se připravuje) a doplňková kola; lp = kde je popisek (l/r/u/d)
+      mesto('Šedé přístavy', 548, 300, 'Lindonu', 'l'),
+      mesto('Angmar', 890, 125, 'Arnoru'),
+      mesto('Roklinka', 905, 425, 'Eriadoru', 'l'),
+      mesto('Erebor', 1285, 225, 'Rhovanionu'),
+      mesto('Železný pas', 975, 500, 'Rohanu'),
+      mesto('Minas Tirith', 1110, 690, 'Gondoru', 'l'),
+      mesto('Minas Morgul', 1215, 630, 'Ithilienu'),
+      mesto('Barad-dûr', 1490, 670, 'Mordoru'),
+      dopl('Cirith Ungol', 1300, 575, 'Cirith Ungol: doplňkové kolo u Minas Morgul – připravujeme', 'u'),
+      dopl('Starý hvozd', 720, 315, 'Starý hvozd: tajné doplňkové kolo – připravujeme', 'd'),
+      { n: 'Fangorn', x: 1075 / 1920, y: 398 / 1080, go: wip('Fangorn'), wip: 1 }
     ]
   },
   {
@@ -253,14 +277,23 @@ export function drawMap() {
     ctx.arc(x, y, 4, 0, 6.2832);
     ctx.fill();
     ctx.font = 'bold 24px Georgia,serif';
-    const tw = ctx.measureText(m.n).width;
-    ctx.fillStyle = 'rgba(30,16,6,.82)';
+    const tw = ctx.measureText(m.n).width,
+      bw = tw + 20,
+      // umístění popisku: vpravo (výchozí), vlevo, nad, pod značkou
+      [bx, by] =
+        m.lp === 'l'
+          ? [x - 22 - bw, y - 18]
+          : m.lp === 'u'
+            ? [x - bw / 2, y - 58]
+            : m.lp === 'd'
+              ? [x - bw / 2, y + 22]
+              : [x + 22, y - 18];
     ctx.fillStyle = sel ? 'rgba(90,50,10,.95)' : 'rgba(30,16,6,.82)';
-    ctx.fillRect(x + 22, y - 18, tw + 20, 36);
+    ctx.fillRect(bx, by, bw, 36);
     ctx.strokeStyle = sel ? '#ffd23a' : '#8a5a2a';
     ctx.lineWidth = sel ? 3 : 2;
-    ctx.strokeRect(x + 22, y - 18, tw + 20, 36);
-    txt(m.n, x + 32, y + 8, 24, sel ? '#fff4c0' : '#ffd9a0', 'left', 1);
+    ctx.strokeRect(bx, by, bw, 36);
+    txt(m.n, bx + 10, by + 26, 24, sel ? '#fff4c0' : '#ffd9a0', 'left', 1);
     ctx.restore();
   });
   ctx.fillStyle = 'rgba(30,16,6,.85)';

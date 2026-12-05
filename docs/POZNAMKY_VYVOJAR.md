@@ -714,3 +714,11 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - `pribeh.html`: aktualizováno – hotové věci (Khazad-dûm, Moria, prsteny, více hráčů, žebříčky, Stíny Středozemě:
   město, armáda, 8 říší), plán (dobývání hlavních měst minihrami, jednotky, rasy a strach, rozvoj Balroga,
   síla prstenů), tabulka prstenů, nepřátelé.
+
+## v19.0 – Mlžné hory, hranice bez mezer, města na mapě světa (BUILD 20261205-3440)
+- Nová říše **Mlžné hory** (`mlzne`, migrace `mesto_rise_mlzne_hory`; obrana 250, hlavní město = tvůj Khazad-dûm).
+- Hranice všech 9 říší sdílejí body (bez mezer; výjimka okraje mapy a ostrovy) – `js/mesto/kraje.js`.
+- Mapa světa (Hrát): přidána hlavní města 8 říší (zamčená, zpráva „souboj se strážcem připravujeme“),
+  doplňková kola Cirith Ungol (u Minas Morgul) a Starý hvozd (tajné, Bombadil); místo „Mordor“ je Barad-dûr.
+  Popisek místa může být vlevo/vpravo/nad/pod (`lp: 'l'|'r'|'u'|'d'`).
+- Nápověda a pribeh.html upraveny (9 říší, doplňková kola).

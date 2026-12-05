@@ -134,7 +134,7 @@ def main():
     ok = (not chyby and vysl["pc_otevreno"][0] and vysl["mobil_otevreno"][0] and vysl["pc_otevreno"][2] == 8
           and vysl.get("pc_detail") and "plná" in (vysl["pc_zprava"] or "") and vysl["pc_zavreno"] == [False, True]
           and vysl["pc_hra_v_klidu"] and vysl["mobil_hra_v_klidu"] and "Sauron" in vysl["pc_zebricek"]
-          and "118" in (vysl["pc_body"][0] or "") and vysl["pc_sz_kraje"] == [8, 8]
+          and "118" in (vysl["pc_body"][0] or "") and vysl["pc_sz_kraje"] == [9, 8]
           and "Výprava vyrazila: Eriador" in (vysl["pc_sz_zprava"] or "") and vysl["mobil_sz_mesto"] == "Minas Tirith"
           and any('"p_jednotky":{"skret":10}' in (d or "").replace(" ", "") for f, d in volani if f == "mesto_vyslat"))
     print("VÝSLEDEK:", "OK" if ok else "CHYBA")

@@ -19,7 +19,7 @@ const HELP = [
       'Porazíš Gandalfa → Narya, elfí Prsten ohně, kterou nosil Gandalf.',
       'Další prsteny (Král Nazgûlů, Jeden prsten) a jejich síla přijdou později.',
       '',
-      'Ostatní místa na mapě (Fangorn, Erebor, Mordor…) se teprve staví.'
+      'Hlavní města říší, Cirith Ungol a Starý hvozd (doplňková kola) se teprve staví.'
     ]
   ],
   [
@@ -133,7 +133,7 @@ const HELP = [
       'Kovárna +5 % útoku · Zbrojnice −4 % ztrát · Válečná síň víc výprav.',
       '',
       'Středozem:',
-      '8 říší – Eriador, Arnor, Rhovanion, Rohan, Ithilien, Lindon, Mordor, Gondor.',
+      '9 říší: Mlžné hory, Eriador, Arnor, Rhovanion, Rohan, Ithilien, Lindon, Mordor, Gondor.',
       'Pošli armádu rabovat: bitva se spočítá při příchodu, přeživší přinesou kořist.',
       'Barva říše = jak silná je proti tvé armádě. Vyrabovaná říše se obnoví za 24 h.',
       '',

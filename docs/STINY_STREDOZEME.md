@@ -66,10 +66,11 @@ po malých částech. První krok: **město Khazad-dûm – obrazovka města, su
   obrázky z Morie; záložka Armáda (přehled, statistiky, výcvik s volbou počtu, odpočet po kusech, i při zavřené hře).
 - **Další:** víc jednotek (skurut, horský skřet, bojový troll…), výpravy na mapě a rabování, souboje; buffy prstenů.
 
-- Krok 3 HOTOVO (BUILD 20261205-3410): záložka Středozem – 8 říší podle mapy uživatele (Lindon, Arnor, Eriador,
-  Rhovanion, Rohan, Gondor, Ithilien, Mordor), výpravy skřetů a trollů, bitva a kořist na serveru, obnova 24 h,
-  hlášení. Každý hráč má říše zvlášť. Hlavní města (boss, útočí jen Balrog – souboj se navrhne u každého zvlášť):
-  Šedé přístavy, Angmar, Roklinka, Erebor, Železný pas, Minas Tirith, Minas Morgul, Barad-dûr.
+- Krok 3 HOTOVO (BUILD 20261205-3440): záložka Středozem – 9 říší (Mlžné hory = domovská s Khazad-dûmem, Lindon,
+  Arnor, Eriador, Rhovanion, Rohan, Gondor, Ithilien, Mordor), hranice bez mezer, výpravy skřetů a trollů, bitva a kořist
+  na serveru, obnova 24 h, hlášení. Každý hráč má říše zvlášť. Hlavní města (boss, útočí jen Balrog – souboj se navrhne
+  u každého zvlášť): Šedé přístavy, Angmar, Roklinka, Erebor, Železný pas, Minas Tirith, Minas Morgul, Barad-dûr.
+  Doplňková kola: Cirith Ungol (u Minas Morgul), Starý hvozd (tajné – Tom Bombadil). Města jsou i na mapě světa.
 
 ### Navržené pořadí (podle bodu 14 promptu), první etapa rozdělená na malé kroky
 1. DB: tabulka `mesto` + RPC „vyúčtuj a vrať stav“ (suroviny, produkce, sklad), prsten Durina jako odemčení.
