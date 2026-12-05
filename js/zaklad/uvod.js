@@ -1,4 +1,4 @@
-/* Úvodní obrazovka „klikni a začni“: tmavý první snímek videa menu_top s pomalou animací ohně;
+/* Úvodní obrazovka „klikni a začni“: tmavý první snímek videa menu_top, Balrog zahalený kouřem a ohněm;
    po kliknutí se přehraje video (zvuk 50 %) a plynule se prolne do statického menu. */
 import { S } from './stav.js';
 import { goTitle } from './menu.js';
@@ -7,41 +7,64 @@ import { playVideo, vid } from './video.js';
 import { ac } from './zvuk.js';
 
 const HLASITOST = 0.5,
-  PRECHOD = 0.7; // s před koncem videa, kdy se začne prolínat do menu (poslední snímek videa je černý)
+  PRECHOD = 0.7, // s před koncem videa, kdy se začne prolínat do menu (poslední snímek videa je černý)
+  VYNORENI = 0.6; // s, za jak dlouho se video rozsvítí přes zahalený první snímek
 
 S.uvodBezi = false; // video úvodu se načítá nebo hraje
 S.menuFadeT = 0; // čas začátku prolnutí menu z černé (po přeskočení videa)
 
-/* ---- oheň: místa plamene v prvním snímku (pixely obrázku 1280 × 720) ---- */
+/* ---- zahalení Balroga na prvním snímku (pixely obrázku 1280 × 720) ----
+   Hlavu s rohem, oči a obě ruce překryje pomalu se převalující tmavý kouř a přes něj šlehají
+   plameny – dokud hráč neklikne, nemá být poznat, kdo se ve tmě skrývá. */
+// kouř: [x, y, poloměr x, poloměr y, krytí]
+const KOUR = [
+  [480, 190, 230, 170, 0.9], // hlava a roh
+  [520, 172, 70, 50, 0.97], // oči (svítící body)
+  [470, 405, 135, 105, 0.85], // levá ruka (pěst)
+  [770, 515, 170, 130, 0.85], // pravá ruka
+  [620, 380, 120, 90, 0.6] // mezi hlavou a rukama
+];
+// plameny vznikají hlavně ve spodní části zahalených míst a stoupají přes ně: [x, y, šíře]
 const OHEN = [
-  [470, 220, 70],
-  [520, 290, 60],
-  [600, 390, 70],
-  [670, 440, 80],
-  [760, 480, 70],
-  [850, 520, 55],
-  [560, 470, 50]
+  [430, 300, 150],
+  [560, 280, 120],
+  [470, 470, 120],
+  [640, 430, 110],
+  [770, 590, 170],
+  [380, 220, 90],
+  [600, 200, 90]
 ];
 const jiskry = [];
 function novaJiskra() {
   const z = OHEN[(Math.random() * OHEN.length) | 0];
   return {
-    x: z[0] + (Math.random() - 0.5) * z[2] * 1.4,
-    y: z[1] + (Math.random() - 0.5) * z[2] * 0.8,
-    vx: (Math.random() - 0.5) * 0.25,
-    vy: -0.25 - Math.random() * 0.45,
-    r: 10 + Math.random() * 22,
+    x: z[0] + (Math.random() - 0.5) * z[2],
+    y: z[1] + (Math.random() - 0.3) * 40,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: -0.35 - Math.random() * 0.55,
+    r: 22 + Math.random() * 34,
     t: 0,
-    d: 140 + Math.random() * 160 // délka života ve snímcích (pomalé)
+    d: 150 + Math.random() * 170 // délka života ve snímcích (pomalé)
   };
 }
-for (let i = 0; i < 46; i++) {
+for (let i = 0; i < 60; i++) {
   const j = novaJiskra();
   j.t = Math.random() * j.d;
   jiskry.push(j);
 }
 let posl = 0;
-/* kreslí oheň přes první snímek; m = převod z obrázku na plátno (stejný výřez jako pozadí) */
+// měkká elipsa (radiální přechod roztažený do elipsy)
+function elipsa(x, y, rx, ry, stops) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(rx / ry, 1);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
+  stops.forEach(([o, c]) => g.addColorStop(o, c));
+  ctx.fillStyle = g;
+  ctx.fillRect(-ry, -ry, 2 * ry, 2 * ry);
+  ctx.restore();
+}
+/* kreslí kouř a oheň přes první snímek; ox, oy, sw, sh = výřez obrázku, který pokrývá plátno */
 export function drawUvodOhen(ox, oy, sw, sh) {
   const now = performance.now(),
     dt = posl ? Math.min(3, (now - posl) / 16.667) : 1,
@@ -52,32 +75,40 @@ export function drawUvodOhen(ox, oy, sw, sh) {
   const X = x => (x - ox) * sx,
     Y = y => (y - oy) * sy;
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  // pomalu dýchající žár pod plamenem
-  OHEN.forEach((z, i) => {
-    const a = 0.1 + 0.07 * Math.sin(t * 0.9 + i * 1.7) + 0.04 * Math.sin(t * 2.3 + i),
-      r = z[2] * 1.6 * sx,
-      g = ctx.createRadialGradient(X(z[0]), Y(z[1]), 0, X(z[0]), Y(z[1]), r);
-    g.addColorStop(0, 'rgba(255,150,40,' + a.toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(255,80,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(X(z[0]) - r, Y(z[1]) - r, 2 * r, 2 * r);
+  // 1) tmavý kouř, pomalu se převaluje
+  KOUR.forEach(([x, y, rx, ry, a], i) => {
+    const dx = Math.sin(t * 0.35 + i * 2.1) * 10,
+      dy = Math.cos(t * 0.28 + i * 1.3) * 7,
+      k = a * (0.94 + 0.06 * Math.sin(t * 0.5 + i));
+    elipsa(X(x + dx), Y(y + dy), rx * sx, ry * sy, [
+      [0, 'rgba(6,2,1,' + k.toFixed(3) + ')'],
+      [0.6, 'rgba(6,2,1,' + (k * 0.85).toFixed(3) + ')'],
+      [1, 'rgba(6,2,1,0)']
+    ]);
   });
-  // plaménky a jiskry pomalu stoupají a mizí
+  // 2) oheň přes kouř: dýchající žár a stoupající plameny
+  ctx.globalCompositeOperation = 'lighter';
+  OHEN.forEach((z, i) => {
+    const a = 0.09 + 0.06 * Math.sin(t * 0.8 + i * 1.7) + 0.03 * Math.sin(t * 2.1 + i);
+    elipsa(X(z[0]), Y(z[1]), z[2] * sx, z[2] * 0.7 * sy, [
+      [0, 'rgba(255,140,30,' + a.toFixed(3) + ')'],
+      [1, 'rgba(255,60,0,0)']
+    ]);
+  });
   jiskry.forEach((j, i) => {
     j.t += dt;
     if (j.t >= j.d) jiskry[i] = j = novaJiskra();
-    j.x += j.vx * dt + Math.sin((j.t + i * 40) * 0.03) * 0.15 * dt;
+    j.x += j.vx * dt + Math.sin((j.t + i * 40) * 0.03) * 0.2 * dt;
     j.y += j.vy * dt;
     const p = j.t / j.d,
-      a = Math.sin(p * Math.PI) * 0.22,
-      r = j.r * (1 - p * 0.6) * sx,
-      g = ctx.createRadialGradient(X(j.x), Y(j.y), 0, X(j.x), Y(j.y), r);
-    g.addColorStop(0, 'rgba(255,220,120,' + a.toFixed(3) + ')');
-    g.addColorStop(0.4, 'rgba(255,120,20,' + (a * 0.6).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(200,40,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(X(j.x) - r, Y(j.y) - r, 2 * r, 2 * r);
+      a = Math.sin(p * Math.PI) * 0.3,
+      r = j.r * (1 - p * 0.55) * sx;
+    // plamen = protáhlá kapka (vyšší než širší)
+    elipsa(X(j.x), Y(j.y), r * 0.7, r * 1.3, [
+      [0, 'rgba(255,225,130,' + a.toFixed(3) + ')'],
+      [0.35, 'rgba(255,130,25,' + (a * 0.65).toFixed(3) + ')'],
+      [1, 'rgba(200,40,0,0)']
+    ]);
   });
   ctx.restore();
 }
@@ -102,6 +133,17 @@ export function launchIntro() {
     },
     false,
     HLASITOST
+  );
+  // Balrog se vynoří ze tmy: video se rozsvítí přes zahalený první snímek
+  vid.style.opacity = '0';
+  vid.addEventListener(
+    'playing',
+    () => {
+      if (prechod) return;
+      vid.style.transition = 'opacity ' + VYNORENI + 's ease-in';
+      vid.style.opacity = '1';
+    },
+    { once: true }
   );
   // kousek před koncem: pod videem už je menu a video se rozplyne
   vid.ontimeupdate = () => {
