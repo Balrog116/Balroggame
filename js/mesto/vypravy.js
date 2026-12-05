@@ -5,7 +5,7 @@
 import { BUILD } from '../config.js';
 import { KRAJE, MESTA } from './kraje.js';
 import { SUROVINY, formatCas, formatCislo } from './data.js';
-import { misto } from '../zaklad/mista.js';
+import { misto, obrys } from '../zaklad/mista.js';
 
 // poloha místa v pixelech mapy 1920 × 1080 (společný zdroj s mapou světa, upravuje se editorem na klávese G)
 const xy = id => {
@@ -136,7 +136,13 @@ function mapa(h) {
     const t1 = svg('title');
     t1.textContent = k.nazev + ' – obrana ' + k.obrana;
     g.appendChild(t1);
-    g.appendChild(svg('polygon', { points: t.body.map(b => b.join(',')).join(' ') }));
+    g.appendChild(
+      svg('polygon', {
+        points: obrys(k.id)
+          .map(b => b.join(','))
+          .join(' ')
+      })
+    );
     const nap = svg('text', { x: t.stit[0], y: t.stit[1], class: 'm-kraj-n' });
     nap.textContent = (naCeste.has(k.id) ? '⚔ ' : '') + k.nazev;
     g.appendChild(nap);

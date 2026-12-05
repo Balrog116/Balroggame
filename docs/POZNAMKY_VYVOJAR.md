@@ -732,3 +732,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v19.2 – odkaz na interaktivní mapu (BUILD 20261205-3460)
 - `pribeh.html`: sekce „Užitečné odkazy“ dole – https://middle-earth-interactive-map.web.app/
+
+## v19.3 – skrytá místa, editor hranic říší (BUILD 20261205-3470)
+- Mapa světa: Cirith Ungol, Starý hvozd a Fangorn vidí jen účet TEST (`skryte`, `MAPS[0].locs` je getter nad `vse`).
+- Editor míst (G): klávesa K přepne režim **Hranice** – táhni bod obrysu říše, body se stejnými souřadnicemi
+  v sousedních říších se posunou s ním; šipky, Z zpět, R všechny hranice výchozí, Enter uloží (RPC `uloz_kraje`,
+  sloupec `mapa_mista.kraje`, migrace `mapa_kraje_editor`). Strategická mapa čte obrysy přes `obrys(id)` v mista.js.

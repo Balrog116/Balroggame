@@ -3,6 +3,7 @@
    popisek = strana štítku na mapě světa: 'r' vpravo (výchozí), 'l' vlevo, 'u' nad, 'd' pod.
    Úpravy z editoru (účet TEST, klávesa G na mapě) se ukládají do databáze (mapa_mista) a mají přednost. */
 import { rpc } from '../ucet/supabase.js';
+import { KRAJE } from '../mesto/kraje.js';
 
 const P = (x, y, lp) => [x / 1920, y / 1080, lp]; // mapa Středozemě (obrazky/spolecne/mapa.jpg, 1920 × 1080)
 const M = (x, y, lp) => [x / 1365, y / 768, lp]; // mapa Mlžných hor (1365 × 768)
@@ -48,4 +49,25 @@ export async function nactiMista() {
     // bez sítě zůstanou výchozí polohy
   }
 }
+/* Hranice říší: výchozí obrysy v js/mesto/kraje.js, úpravy z editoru (režim Hranice) v databázi (mapa_mista.kraje).
+   Body jsou v pixelech mapy 1920 × 1080; sousední říše sdílejí stejné body. */
+export const KRAJE_UPR = {};
+export const obrys = id => KRAJE_UPR[id] || (KRAJE[id] && KRAJE[id].body) || [];
+export async function nactiKraje() {
+  try {
+    const r = await rpc('nacti_kraje', {});
+    if (r && typeof r === 'object' && !Array.isArray(r))
+      for (const [k, v] of Object.entries(r))
+        if (
+          KRAJE[k] &&
+          Array.isArray(v) &&
+          v.length >= 3 &&
+          v.every(b => Array.isArray(b) && b.length === 2 && b.every(n => typeof n === 'number'))
+        )
+          KRAJE_UPR[k] = v;
+  } catch (e) {
+    // bez sítě zůstanou výchozí hranice
+  }
+}
 nactiMista();
+nactiKraje();

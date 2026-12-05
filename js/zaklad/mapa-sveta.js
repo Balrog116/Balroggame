@@ -40,11 +40,12 @@ export function poloha(id, o) {
 const mesto = (id, n, rise) =>
   poloha(id, { n, wip: 1, go: zprava(n + ' – hlavní město ' + rise + '. Souboj se strážcem připravujeme') });
 // doplňkové kolo
-const dopl = (id, n, text) => poloha(id, { n, wip: 1, go: zprava(text) });
+const dopl = (id, n, text, skryte) => poloha(id, { n, wip: 1, skryte, go: zprava(text) });
+const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
 export const MAPS = [
   {
     im: 'mapa',
-    locs: [
+    vse: [
       poloha('mlzne_hory', {
         n: 'Mlžné hory',
         go: () => {
@@ -61,10 +62,14 @@ export const MAPS = [
       mesto('minas_tirith', 'Minas Tirith', 'Gondoru'),
       mesto('minas_morgul', 'Minas Morgul', 'Ithilienu'),
       mesto('barad_dur', 'Barad-dûr', 'Mordoru'),
-      dopl('cirith_ungol', 'Cirith Ungol', 'Cirith Ungol: doplňkové kolo u Minas Morgul – připravujeme'),
-      dopl('stary_hvozd', 'Starý hvozd', 'Starý hvozd: tajné doplňkové kolo – připravujeme'),
-      poloha('fangorn', { n: 'Fangorn', go: wip('Fangorn'), wip: 1 })
-    ]
+      // skrytá místa: vidí je jen účet TEST (editor), hráčům se zatím neukazují
+      dopl('cirith_ungol', 'Cirith Ungol', 'Cirith Ungol: doplňkové kolo u Minas Morgul – připravujeme', 1),
+      dopl('stary_hvozd', 'Starý hvozd', 'Starý hvozd: tajné doplňkové kolo – připravujeme', 1),
+      poloha('fangorn', { n: 'Fangorn', go: wip('Fangorn'), wip: 1, skryte: 1 })
+    ],
+    get locs() {
+      return jeTest() ? this.vse : this.vse.filter(l => !l.skryte);
+    }
   },
   {
     im: 'mlz',

@@ -1,15 +1,29 @@
 /* Editor poloh míst na mapě světa a mapě Mlžných hor (jen účet TEST, klávesa G při otevřené mapě).
    Táhni místo myší (nebo vyber Tabem a posouvej šipkami), L změní stranu popisku, Enter uloží pro všechny hráče
-   (RPC uloz_mista → tabulka mapa_mista). Polohy čte mapa světa i strategická mapa Středozem (js/zaklad/mista.js). */
+   (RPC uloz_mista → tabulka mapa_mista). Polohy čte mapa světa i strategická mapa Středozem (js/zaklad/mista.js).
+   K přepne režim Hranice (jen mapa světa): táhni bod hranice říše – stejné body sousedních říší se posunou s ním,
+   takže mezi říšemi nevznikne mezera. Enter uloží i hranice (RPC uloz_kraje). */
 import { S } from './stav.js';
 import { txt } from './grafika.js';
 import { cpos } from './menu.js';
 import { W, ctx } from './platno.js';
-import { MISTA, MISTA0, misto } from './mista.js';
+import { KRAJE_UPR, MISTA, MISTA0, misto, obrys } from './mista.js';
+import { KRAJE } from '../mesto/kraje.js';
 import { MAPS, mapRozmer, mapXY, poloha } from './mapa-sveta.js';
 import { rpc } from '../ucet/supabase.js';
 
-export const MED = { on: false, sel: 0, tah: false, undo: [], neulozeno: false, msg: '', msgT: 0 };
+export const MED = {
+  on: false,
+  rezim: 'mista', // 'mista' | 'hranice'
+  sel: 0,
+  vrchol: null, // vybraný bod hranice: [[id říše, index bodu], ...] – všechny říše, které ho sdílejí
+  tah: false,
+  undo: [],
+  neulozeno: false,
+  hraniceZmeneny: false,
+  msg: '',
+  msgT: 0
+};
 
 // místa jen pro strategickou mapu (na mapě světa se jinak nekreslí)
 const NAVIC = [poloha('khazad', { n: 'Khazad-dûm (mapa Středozem ve městě)' })];
@@ -32,7 +46,7 @@ export function medClose() {
   if (MED.neulozeno) zprava('Změny nejsou uložené – platí jen do obnovení stránky', 300);
 }
 function zaloha() {
-  MED.undo.push(JSON.stringify(MISTA));
+  MED.undo.push(JSON.stringify({ m: MISTA, k: KRAJE_UPR }));
   if (MED.undo.length > 40) MED.undo.shift();
 }
 function nastav(id, x, y, lp) {
@@ -47,6 +61,12 @@ async function uloz() {
     for (const [k, v] of Object.entries(MISTA))
       mista[k] = v.map(n => (typeof n === 'number' ? Math.round(n * 10000) / 10000 : n));
     const r = await rpc('uloz_mista', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_mista: mista });
+    if (r && r.ok && MED.hraniceZmeneny) {
+      const r2 = await rpc('uloz_kraje', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_kraje: KRAJE_UPR });
+      if (!(r2 && r2.ok))
+        return zprava('Hranice se nepodařilo uložit (' + ((r2 && r2.chyba) || 'chyba') + ')', 400);
+      MED.hraniceZmeneny = false;
+    }
     if (r && r.ok) {
       MED.neulozeno = false;
       zprava('Uloženo – platí pro všechny hráče');
@@ -63,6 +83,12 @@ export function medKey(e) {
     krok = e.shiftKey ? 10 : 1,
     R = mapRozmer();
   if (c === 'Escape' || c === 'KeyG') medClose();
+  else if (c === 'KeyK') {
+    if (S.mapLvl !== 0) return zprava('Hranice říší jdou upravovat jen na mapě světa');
+    MED.rezim = MED.rezim === 'mista' ? 'hranice' : 'mista';
+    MED.vrchol = null;
+    zprava(MED.rezim === 'hranice' ? 'Režim Hranice: táhni bod hranice říše' : 'Režim Místa', 200);
+  } else if (MED.rezim === 'hranice') hraniceKlavesa(e);
   else if (c === 'Tab') MED.sel = (MED.sel + (e.shiftKey ? B.length - 1 : 1)) % B.length;
   else if (/^Arrow/.test(c)) {
     if (!e.repeat) zaloha();
@@ -83,12 +109,16 @@ export function medKey(e) {
   } else if (c === 'KeyZ' || c === 'KeyU') {
     const u = MED.undo.pop();
     if (!u) return zprava('Není co vracet');
+    const z = JSON.parse(u);
     for (const k of Object.keys(MISTA)) delete MISTA[k];
-    Object.assign(MISTA, JSON.parse(u));
-    MED.neulozeno = true;
+    Object.assign(MISTA, z.m);
+    for (const k of Object.keys(KRAJE_UPR)) delete KRAJE_UPR[k];
+    Object.assign(KRAJE_UPR, z.k);
+    MED.neulozeno = MED.hraniceZmeneny = true;
   } else if (c === 'Enter') uloz();
 }
 export function medPtr(e, co) {
+  if (MED.rezim === 'hranice' && S.mapLvl === 0) return hranicePtr(e, co);
   const [x, y] = cpos(e),
     R = mapRozmer(),
     B = body();
@@ -113,6 +143,7 @@ export function medPtr(e, co) {
   } else if (co === 'up') MED.tah = false;
 }
 export function medDraw() {
+  if (MED.rezim === 'hranice' && S.mapLvl === 0) return hraniceDraw();
   const B = body(),
     im = MAPS[S.mapLvl].im === 'mapa' ? [1920, 1080] : [1365, 768];
   B.forEach((m, i) => {
@@ -160,7 +191,163 @@ export function medDraw() {
     'left'
   );
   txt(
-    'Táhni myší · Tab = další · šipky = posun (Shift ×10) · L = strana popisku · R = výchozí · Z = zpět · Enter = uložit · G/Esc = konec',
+    'Táhni myší · Tab = další · šipky (Shift ×10) · L = strana popisku · R = výchozí · Z = zpět · K = hranice říší · Enter = uložit · G/Esc = konec',
+    16,
+    84,
+    16,
+    '#c9a979',
+    'left'
+  );
+  if (MED.msgT > 0) {
+    MED.msgT--;
+    ctx.font = 'bold 24px Georgia,serif';
+    const tw = ctx.measureText(MED.msg).width;
+    ctx.fillStyle = 'rgba(30,16,6,.92)';
+    ctx.fillRect(W / 2 - tw / 2 - 20, S.H - 80, tw + 40, 46);
+    txt(MED.msg, W / 2, S.H - 48, 24, '#ffd9a0', 'center', 1);
+  }
+}
+
+/* ---------- režim Hranice: body obrysů říší (pixely mapy 1920 × 1080) ---------- */
+const IDS = () => Object.keys(KRAJE);
+const naPlatno = ([x, y]) => {
+  const R = mapRozmer();
+  return [R.x + (x / 1920) * R.w, (y / 1080) * R.h];
+};
+// všechny body se stejnými souřadnicemi (sdílené hranice sousedních říší)
+function skupina(bod) {
+  const g = [];
+  for (const id of IDS())
+    obrys(id).forEach((b, i) => {
+      if (b[0] === bod[0] && b[1] === bod[1]) g.push([id, i]);
+    });
+  return g;
+}
+function zapsatObrys(id) {
+  if (!KRAJE_UPR[id]) KRAJE_UPR[id] = obrys(id).map(b => b.slice());
+  return KRAJE_UPR[id];
+}
+function posunVrchol(x, y) {
+  if (!MED.vrchol) return;
+  x = Math.max(0, Math.min(1920, Math.round(x)));
+  y = Math.max(0, Math.min(1080, Math.round(y)));
+  for (const [id, i] of MED.vrchol) zapsatObrys(id)[i] = [x, y];
+  MED.neulozeno = MED.hraniceZmeneny = true;
+}
+function hranicePtr(e, co) {
+  const [x, y] = cpos(e),
+    R = mapRozmer();
+  if (co === 'down') {
+    let best = null,
+      bd = 16;
+    for (const id of IDS())
+      obrys(id).forEach(b => {
+        const [px, py] = naPlatno(b),
+          d = Math.hypot(x - px, y - py);
+        if (d < bd) {
+          bd = d;
+          best = b;
+        }
+      });
+    if (!best) return;
+    MED.vrchol = skupina(best);
+    MED.tah = true;
+    zaloha();
+  } else if (co === 'move' && MED.tah) posunVrchol(((x - R.x) / R.w) * 1920, (y / R.h) * 1080);
+  else if (co === 'up') MED.tah = false;
+}
+function hraniceKlavesa(e) {
+  const c = e.code;
+  if (c === 'Enter') return uloz();
+  if (c === 'KeyZ' || c === 'KeyU') {
+    const u = MED.undo.pop();
+    if (!u) return zprava('Není co vracet');
+    const z = JSON.parse(u);
+    for (const k of Object.keys(MISTA)) delete MISTA[k];
+    Object.assign(MISTA, z.m);
+    for (const k of Object.keys(KRAJE_UPR)) delete KRAJE_UPR[k];
+    Object.assign(KRAJE_UPR, z.k);
+    MED.vrchol = null;
+    MED.neulozeno = MED.hraniceZmeneny = true;
+    return;
+  }
+  if (c === 'KeyR') {
+    // všechny hranice zpět na výchozí
+    zaloha();
+    for (const k of Object.keys(KRAJE_UPR)) delete KRAJE_UPR[k];
+    MED.vrchol = null;
+    MED.neulozeno = MED.hraniceZmeneny = true;
+    return zprava('Všechny hranice vráceny na výchozí – Enter uloží');
+  }
+  if (/^Arrow/.test(c) && MED.vrchol) {
+    if (!e.repeat) zaloha();
+    const k = e.shiftKey ? 10 : 1,
+      [id, i] = MED.vrchol[0],
+      b = obrys(id)[i];
+    posunVrchol(
+      b[0] + (c === 'ArrowLeft' ? -k : c === 'ArrowRight' ? k : 0),
+      b[1] + (c === 'ArrowUp' ? -k : c === 'ArrowDown' ? k : 0)
+    );
+  }
+}
+function hraniceDraw() {
+  const barvy = [
+    '#ff5a3a',
+    '#3aff7a',
+    '#3ab4ff',
+    '#ffd23a',
+    '#ff3aff',
+    '#3affff',
+    '#ff9a2e',
+    '#b07aff',
+    '#ffffff'
+  ];
+  IDS().forEach((id, n) => {
+    const B = obrys(id).map(naPlatno);
+    if (!B.length) return;
+    ctx.strokeStyle = barvy[n % barvy.length];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    B.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.stroke();
+    const st = KRAJE[id].stit;
+    if (st) txt(id, ...naPlatno(st), 16, barvy[n % barvy.length], 'center', 1);
+  });
+  const vyb = MED.vrchol && MED.vrchol[0] && obrys(MED.vrchol[0][0])[MED.vrchol[0][1]];
+  for (const id of IDS())
+    for (const b of obrys(id)) {
+      const [x, y] = naPlatno(b),
+        sel = vyb && b[0] === vyb[0] && b[1] === vyb[1];
+      ctx.fillStyle = sel ? '#ff2a1a' : '#fff';
+      ctx.fillRect(x - (sel ? 6 : 4), y - (sel ? 6 : 4), sel ? 12 : 8, sel ? 12 : 8);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - (sel ? 6 : 4), y - (sel ? 6 : 4), sel ? 12 : 8, sel ? 12 : 8);
+    }
+  ctx.fillStyle = 'rgba(10,6,3,.88)';
+  ctx.fillRect(0, 0, W, 92);
+  txt(
+    'EDITOR HRANIC ŘÍŠÍ (TEST)' + (MED.neulozeno ? '  ·  neuloženo' : ''),
+    16,
+    30,
+    22,
+    MED.neulozeno ? '#ffb13a' : '#7fffa0',
+    'left',
+    1
+  );
+  txt(
+    vyb
+      ? 'Bod x ' + vyb[0] + '  y ' + vyb[1] + '  ·  sdílí: ' + MED.vrchol.map(v => v[0]).join(', ')
+      : 'Klikni na bílý bod hranice',
+    16,
+    58,
+    20,
+    '#fff',
+    'left'
+  );
+  txt(
+    'Táhni bod myší · šipky = posun (Shift ×10) · Z = zpět · R = všechny hranice výchozí · K = zpět na místa · Enter = uložit · G/Esc = konec',
     16,
     84,
     16,
