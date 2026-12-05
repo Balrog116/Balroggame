@@ -391,6 +391,47 @@
   color: #ffb44a;
   box-shadow: inset 0 3px 0 #ffb44a;
 }
+.m-body {
+  font-size: 15px;
+  color: #ffd27a;
+  background: #241810;
+  border: 1px solid #6a4420;
+  border-radius: 8px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+.m-body-b {
+  color: #ffd27a;
+}
+.m-zeb {
+  max-width: 700px;
+  margin: 0 auto;
+}
+.m-zeb-t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.m-zeb-t th {
+  text-align: left;
+  font-weight: normal;
+  color: #c9a979;
+  font-size: 13px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #4a3018;
+}
+.m-zeb-t td {
+  padding: 7px 6px;
+  border-bottom: 1px solid #2a1a10;
+}
+.m-zeb-t th:nth-child(n + 3),
+.m-zeb-t td:nth-child(n + 3) {
+  text-align: right;
+}
+.m-zeb-t tr.ja td {
+  background: rgba(255, 138, 32, 0.18);
+  color: #ffd23a;
+}
 /* záložka Armáda */
 .m-armada {
   display: flex;

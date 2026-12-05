@@ -674,3 +674,11 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Klient: záložka Armáda – přehled jednotek (obrázky skřeta a trolla z Morie), celkový útok/obrana/nosnost,
   panely kasáren s výcvikem (−/+/10/max, cena za kus, čas, odpočet „další za / vše za“), tlačítko „Výcvik jednotek“
   na kartách kasáren. Test `testy/mesto.py` rozšířen o záložku Armáda a odeslání výcviku.
+
+## v18.5 – BODY a žebříček Stíny Středozemě (BUILD 20261205-3310)
+- Server (migrace `mesto_body_zebricek`, `mesto_odpoved_body`): body města = podíl nákladů (součet všech surovin)
+  postavených úrovní na nákladech celého města × 33 000 (`mesto_body`); plně dostavěný Khazad-dûm = 33 000, start 44.
+  `mesto_budovy_ted` započítá i doběhlé stavby hráčů, kteří od té doby hru neotevřeli. Veřejné RPC `mesto_zebricek`
+  (top 100, skryté účty vynechány) sčítá body všech měst hráče – další města se přičtou (cíl celá Středozem ~300 000).
+- Klient: body města v hlavičce („🏆 X b.“), na kartě budovy body a přírůstek za další úroveň, záložka Žebříček ve městě,
+  v hlavním žebříčku nová lokace „Stíny Středozemě (města)“.

@@ -16,6 +16,7 @@ S.boardFor = '';
 export const BLOCS = [
   { id: 'khazad', n: 'Khazad-dûm' },
   { id: 'moria', n: 'Moria' },
+  { id: 'stiny', n: 'Stíny Středozemě (města)' },
   { n: 'Fangorn' },
   { n: 'Erebor' },
   { n: 'Minas Morgul' },

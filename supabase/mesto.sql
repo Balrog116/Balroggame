@@ -208,6 +208,51 @@ begin
   return r;
 end $$;
 
+-- ---------------------------------------------------------------------
+-- BODY a žebříček „Stíny Středozemě“
+-- Body města = podíl nákladů (součet všech surovin) postavených úrovní na nákladech celého dostavěného
+-- města × 33 000. Plně dostavěný Khazad-dûm = 33 000 bodů. Žebříček sčítá body všech měst hráče
+-- (zatím jedno; další dobytá města se jen přičtou – cíl: celá Středozem ~300 000 bodů).
+-- ---------------------------------------------------------------------
+create or replace function public.mesto_naklad(p_id text, p_uroven int) returns numeric
+language sql immutable set search_path = public as $$
+  select coalesce(sum(value::numeric), 0) from jsonb_each_text(public.mesto_cena(p_id, p_uroven))
+$$;
+create or replace function public.mesto_naklad_celkem() returns numeric
+language sql immutable set search_path = public as $$
+  select sum(public.mesto_naklad(b->>'id', l))
+  from jsonb_array_elements(public.mesto_def()->'budovy') b, generate_series(1, (public.mesto_def()->>'max')::int) l
+$$;
+create or replace function public.mesto_body(p_budovy jsonb) returns int
+language sql immutable set search_path = public as $$
+  select round(33000 * coalesce(sum(public.mesto_naklad(b->>'id', l)), 0) / public.mesto_naklad_celkem())::int
+  from jsonb_array_elements(public.mesto_def()->'budovy') b,
+       generate_series(1, least(coalesce((p_budovy->>(b->>'id'))::int, 0), (public.mesto_def()->>'max')::int)) l
+$$;
+-- úrovně budov včetně staveb, které už doběhly, ale hráč od té doby hru neotevřel
+create or replace function public.mesto_budovy_ted(p_nick text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select m.budovy || coalesce((select jsonb_object_agg(budova, u) from (
+           select budova, max(uroven) u from public.mesto_fronta f
+           where f.nick = m.nick and f.konec <= now() group by budova) x
+         where x.u > coalesce((m.budovy->>x.budova)::int, 0)), '{}'::jsonb)
+  from public.mesto m where m.nick = p_nick
+$$;
+create or replace function public.mesto_zebricek() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('nick', nick, 'body', body, 'mest', mest) order by body desc, nick), '[]'::json)
+  from (
+    select m.nick, sum(public.mesto_body(public.mesto_budovy_ted(m.nick)))::int body, count(*)::int mest
+    from public.mesto m join public.hraci h on h.nick = m.nick
+    where not coalesce(h.skryty, false)
+    group by m.nick
+    order by body desc, m.nick
+    limit 100
+  ) t
+$$;
+revoke execute on function public.mesto_budovy_ted(text) from public, anon, authenticated;
+grant execute on function public.mesto_zebricek() to anon, authenticated;
+
 -- stav města pro klienta
 create or replace function public.mesto_odpoved(p_nick text) returns json
 language plpgsql security definer set search_path = public as $$
@@ -217,6 +262,7 @@ begin
   select * into r from public.hraci where nick = p_nick;
   return json_build_object('ok', true, 'cas', now(), 'def', public.mesto_def(),
     'suroviny', m.suroviny, 'budovy', m.budovy, 'kapacita', public.mesto_kapacita(m.budovy), 'armada', m.armada,
+    'body', public.mesto_body(m.budovy), 'body_max', 33000, 'naklad_celkem', public.mesto_naklad_celkem(),
     'vycvik', coalesce((select json_agg(json_build_object('id', id, 'budova', budova, 'jednotka', jednotka, 'pocet', pocet,
                         'hotovo', hotovo, 'cas1', cas1, 'zacatek', zacatek, 'konec', konec) order by konec)
                         from public.mesto_vycvik where nick = p_nick), '[]'::json),

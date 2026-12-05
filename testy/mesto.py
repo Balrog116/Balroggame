@@ -33,6 +33,10 @@ def main():
                 if fn == "mesto_stavet" or fn == "mesto_cvicit":
                     route.fulfill(status=200, content_type="application/json",
                                   body=json.dumps({"ok": False, "chyba": "fronta_plna"}))
+                elif fn == "mesto_zebricek":
+                    route.fulfill(status=200, content_type="application/json",
+                                  body=json.dumps([{"nick": "Sauron", "body": 33000, "mest": 1},
+                                                   {"nick": "zz_mesto_t", "body": 118, "mest": 1}]))
                 elif fn == "mesto_stav":
                     route.fulfill(status=200, content_type="application/json", body=STAV)
                 else:
@@ -83,8 +87,14 @@ def main():
             pg.click("#mesto .m-jed .m-stavet >> nth=0")
             pg.wait_for_timeout(600)
             vysl[jmeno + "_cvicit"] = [v[1] for v in volani if v[0] == "mesto_cvicit"][-1:]
+            # záložka Žebříček
+            pg.click("#mesto .m-nav-tl >> nth=2")
+            pg.wait_for_timeout(600)
+            vysl[jmeno + "_zebricek"] = pg.evaluate("()=>[...document.querySelectorAll('#mesto .m-zeb-t td')].map(t=>t.textContent).join('|')")
+            pg.screenshot(path=f"/tmp/mesto_{jmeno}_6.png")
             pg.click("#mesto .m-nav-tl >> nth=0")
             pg.wait_for_timeout(300)
+            vysl[jmeno + "_body"] = pg.evaluate("()=>[(document.querySelector('#mesto .m-body')||{}).textContent,(document.querySelector('#mesto .m-body-b')||{}).textContent]")
             # klávesy nesmí ovládat hru pod městem
             st0 = pg.evaluate("()=>[T.state,T.mapOpen]")
             pg.keyboard.press("Enter")
@@ -105,7 +115,8 @@ def main():
     print("RPC volání:", [v[0] for v in volani])
     ok = (not chyby and vysl["pc_otevreno"][0] and vysl["mobil_otevreno"][0] and vysl["pc_otevreno"][2] == 8
           and vysl.get("pc_detail") and "plná" in (vysl["pc_zprava"] or "") and vysl["pc_zavreno"] == [False, True]
-          and vysl["pc_hra_v_klidu"] and vysl["mobil_hra_v_klidu"])
+          and vysl["pc_hra_v_klidu"] and vysl["mobil_hra_v_klidu"] and "Sauron" in vysl["pc_zebricek"]
+          and "118" in (vysl["pc_body"][0] or ""))
     print("VÝSLEDEK:", "OK" if ok else "CHYBA")
     sys.exit(0 if ok else 1)
 

@@ -79,6 +79,18 @@ function suroviny() {
   return out;
 }
 const def = id => stav.def.budovy.find(b => b.id === id);
+// body budovy na úrovni l (stejný výpočet jako server: podíl nákladů na celém městě × 33 000)
+function naklad(b, l) {
+  let s = 0;
+  for (const v of Object.values(b.cena)) s += Math.round((v * Math.pow(stav.def.narust, l - 1)) / 5) * 5;
+  return s;
+}
+function bodyBudovy(b, lvl) {
+  if (!stav.naklad_celkem) return 0;
+  let s = 0;
+  for (let l = 1; l <= lvl; l++) s += naklad(b, l);
+  return ((stav.body_max || 33000) * s) / stav.naklad_celkem;
+}
 const jdef = id => (stav.def.jednotky || []).find(j => j.id === id);
 // armáda teď: stav serveru + jednotky, které mezitím dokončil výcvik (přibývají po jedné)
 function armada() {
@@ -213,6 +225,11 @@ function vykresli() {
   // horní lišta: název, suroviny, přepínač pohledu, zavřít (na mobilu suroviny pod nimi, na PC v jednom řádku)
   const horni = el('div', 'm-horni');
   horni.appendChild(el('span', 'm-nazev', 'Khazad-dûm'));
+  if (stav && stav.body != null) {
+    const b = el('span', 'm-body', '🏆 ' + formatCislo(stav.body) + ' b.');
+    b.title = 'Body města (plně dostavěné: ' + (stav.body_max || 33000) + ')';
+    horni.appendChild(b);
+  }
   horni.appendChild(el('div', 'm-suroviny'));
   const prep = el('button', 'm-tl m-prepinac', pohled === 'obraz' ? '▦ Karty' : '▣ Obraz města');
   if (zalozka !== 'mesto') prep.hidden = true;
@@ -233,6 +250,7 @@ function vykresli() {
   if (!stav) {
     obsah.appendChild(el('div', 'm-info', zprava || 'Načítám město…'));
   } else if (zalozka === 'armada') obsah.appendChild(armadaPohled());
+  else if (zalozka === 'zebricek') obsah.appendChild(zebricekPohled());
   else {
     if (stav.fronta.length) obsah.appendChild(fronta());
     if (pohled === 'obraz') obsah.appendChild(obraz());
@@ -268,6 +286,16 @@ function navigace() {
   const polozky = [
     ['Město', prepni('mesto'), zalozka === 'mesto'],
     ['Armáda', prepni('armada'), zalozka === 'armada'],
+    [
+      'Žebříček',
+      () => {
+        zalozka = 'zebricek';
+        detail = null;
+        nactiZebricek();
+        vykresli();
+      },
+      zalozka === 'zebricek'
+    ],
     [
       'Mapa světa',
       () => {
@@ -424,6 +452,11 @@ function karta(b, velka) {
   t.appendChild(el('p', 'm-popis', POPIS[b.id] || ''));
   const i = info(b, lvl);
   if (i) t.appendChild(el('p', 'm-ef', i));
+  const bt = Math.round(bodyBudovy(b, lvl)),
+    bd = lvl < stav.def.max ? Math.round(bodyBudovy(b, lvl + 1)) - bt : 0;
+  t.appendChild(
+    el('p', 'm-ef m-body-b', '🏆 ' + bt + ' b.' + (bd ? '  ·  další úroveň +' + bd + ' b.' : ''))
+  );
   if (c) {
     const cena = el('div', 'm-cena');
     cena.dataset.cena = JSON.stringify(c.cena);
@@ -641,4 +674,51 @@ function formular(j, lvl, nFronta) {
   t.appendChild(tl);
   f.appendChild(t);
   return f;
+}
+
+/* ---------- záložka Žebříček: Stíny Středozemě (body všech měst hráče) ---------- */
+let zeb = null,
+  zebMsg = '',
+  zebT = 0;
+async function nactiZebricek() {
+  if (zeb && Date.now() - zebT < 30000) return;
+  zebMsg = 'Načítám žebříček…';
+  try {
+    zeb = await rpc('mesto_zebricek', {});
+    zebT = Date.now();
+    zebMsg = zeb.length ? '' : 'Zatím tu nikdo není.';
+  } catch (e) {
+    zebMsg = 'Žebříček se nepodařilo načíst.';
+  }
+  if (S.mestoOpen && zalozka === 'zebricek') vykresli();
+}
+function zebricekPohled() {
+  const p = el('div', 'm-panel m-zeb');
+  p.appendChild(el('h3', null, 'Žebříček – Stíny Středozemě'));
+  p.appendChild(
+    el(
+      'p',
+      'm-popis',
+      'Body za postavené budovy ve všech městech. Plně dostavěný Khazad-dûm = 33 000 bodů; ' +
+        'každé další podmaněné město body přidá.'
+    )
+  );
+  if (zebMsg) p.appendChild(el('p', 'm-ef', zebMsg));
+  if (zeb && zeb.length) {
+    const t = el('table', 'm-zeb-t');
+    const h = el('tr');
+    for (const x of ['#', 'Hráč', 'Města', 'Body']) h.appendChild(el('th', null, x));
+    t.appendChild(h);
+    const ja = S.acct && String(S.acct.nick).toLowerCase();
+    zeb.forEach((r, i) => {
+      const tr = el('tr', String(r.nick).toLowerCase() === ja ? 'ja' : '');
+      tr.appendChild(el('td', null, String(i + 1)));
+      tr.appendChild(el('td', null, String(r.nick)));
+      tr.appendChild(el('td', null, String(r.mest)));
+      tr.appendChild(el('td', null, Number(r.body).toLocaleString('cs-CZ')));
+      t.appendChild(tr);
+    });
+    p.appendChild(t);
+  }
+  return p;
 }

@@ -12,6 +12,18 @@ export async function loadBoard(m) {
   S.boardFor = m;
   S.board = null;
   S.boardMsg = 'Načítám…';
+  if (m === 'stiny') {
+    // strategická hra: body všech měst hráče (server, RPC mesto_zebricek)
+    try {
+      const r = await rpc('mesto_zebricek', {});
+      S.board = (r || []).slice(0, 10);
+      S.boardMsg = S.board.length ? '' : 'Zatím tu nikdo není.';
+    } catch (e) {
+      S.board = null;
+      S.boardMsg = 'Žebříček se nepodařilo načíst.';
+    }
+    return;
+  }
   try {
     const r = await fetch(
       SB_URL +
@@ -176,6 +188,11 @@ export function drawBoard() {
     ctx.restore();
     return;
   }
+  if (S.boardMap === 'stiny') {
+    drawBoardStiny();
+    ctx.restore();
+    return;
+  }
   const KH = S.boardMap === 'khazad';
   txt('Žebříček – ' + (KH ? 'Khazad-dûm' : 'Moria'), W / 2, 110, 50, '#ff9a2e', 0, 1);
   const x0 = W / 2 - 350,
@@ -218,4 +235,40 @@ export function drawBoard() {
     '#ffd23a'
   );
   ctx.restore();
+}
+
+function drawBoardStiny() {
+  txt('Žebříček – Stíny Středozemě', W / 2, 110, 50, '#ff9a2e', 0, 1);
+  txt('body za postavené budovy ve všech městech (Khazad-dûm max. 33 000)', W / 2, 145, 20, '#c9a979');
+  const x0 = W / 2 - 300;
+  txt('#', x0 + 30, 185, 22, '#bbb', 'center');
+  txt('Nick', x0 + 70, 185, 22, '#bbb', 'left');
+  txt('Města', x0 + 450, 185, 22, '#bbb', 'right');
+  txt('Body', x0 + 600, 185, 22, '#bbb', 'right');
+  if (S.board)
+    S.board.forEach((r, i) => {
+      const y = 232 + i * 50,
+        me = S.nick && String(r.nick).toLowerCase() === S.nick.toLowerCase();
+      ctx.fillStyle = me ? 'rgba(255,138,32,.25)' : i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)';
+      ctx.fillRect(x0 - 10, y - 30, 620, 42);
+      const c = me ? '#ffd23a' : '#fff';
+      txt(String(i + 1), x0 + 30, y, 26, c, 'center');
+      txt(String(r.nick), x0 + 70, y, 26, c, 'left');
+      txt(String(r.mest), x0 + 450, y, 26, c, 'right');
+      txt(String(r.body), x0 + 600, y, 26, c, 'right');
+    });
+  if (S.boardMsg) txt(S.boardMsg, W / 2, 380, 30, '#ffd9a0');
+  txt(
+    S.boardDirect
+      ? touch
+        ? 'Ťukni – zavřít'
+        : 'Mezerník / Esc – zavřít'
+      : touch
+        ? 'Ťukni – zpět na lokace'
+        : 'Esc – zpět na lokace',
+    W / 2,
+    S.H - 50,
+    24,
+    '#ffd23a'
+  );
 }
