@@ -240,6 +240,11 @@ synth.comboUp = () => {
   tone(660, 0.1, 'triangle', 0.06);
   tone(880, 0.15, 'triangle', 0.06, 0, 0.08);
 };
+// krystalový zvuk opevnění ložiska mithrilu (dokud chybí soubor stit_krystalu.mp3, hraje krátký syntetický cinkot)
+synth.krystal = () => {
+  tone(1040, 0.18, 'sine', 0.05, 380);
+  tone(1560, 0.22, 'sine', 0.035, 300, 0.07);
+};
 synth.menu = synth.eat; // původní pípnutí v menu (stejné jako dřív u sežrání skřeta)
 synth.comboLost = () => tone(220, 0.35, 'sawtooth', 0.07, -140);
 // názvy souborů ve složce zvuky/ (přípona mp3, ogg, wav nebo m4a)
@@ -258,6 +263,7 @@ export const SFX_SOUBORY = {
   comboUp: 'combo_vyssi',
   comboLost: 'combo_ztraceno',
   whip: 'bic',
+  krystal: 'stit_krystalu', // opevnění ložiska mithrilu (Khazad-dûm)
   menu: 'menu' // přejíždění tlačítek v menu
 };
 export const sfx = {};

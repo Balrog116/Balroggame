@@ -141,7 +141,7 @@ export function exDepFort(rg, quiet, force) {
   T.hp = EXDHP;
   exDepSpark(T, 40);
   exPop(T.x, T.y - 260, 'Ložisko opevněno', '#ffb347', 26);
-  if (!quiet) exSfx('fire');
+  if (!quiet) exSfx('krystal');
 }
 export function exDepHit(d) {
   const T = EX.dep && EX.dep[d.dep];

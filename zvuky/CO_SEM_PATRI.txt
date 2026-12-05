@@ -26,6 +26,7 @@ zvuky/efekty/
   vlna_dokoncena.mp3 ... dokončená vlna
   konec_hry.mp3 ........ prohra
   vyhra.mp3 ............ výhra nad Gandalfem
+  stit_krystalu.mp3 .... opevnění ložiska mithrilu v Khazad-dûmu (oheň nebo bič; když chybí, krátký syntetický cinkot)
   menu.mp3 ............. přejíždění tlačítek v menu (když chybí, hraje krátké syntetické pípnutí)
   (úplný seznam efektů: SFX_SOUBORY v js/zaklad/zvuk.js; chybějící efekt nahradí syntetický zvuk)
 
