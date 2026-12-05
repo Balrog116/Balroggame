@@ -744,3 +744,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Zarovnání staré a nové mapy (SIFT + RANSAC, rms 0,2 px): měřítko 1,00265, posun (−1,7; −0,6) px v prostoru 1920 × 1080.
   Tímto převodem přepočítány výchozí polohy míst (mista.js), obrysy a štítky říší (kraje.js) i úpravy z editoru v DB
   (`mapa_mista.mista`). Souřadnice zůstávají v prostoru 1920 × 1080 / zlomky obrázku.
+
+## v19.5 – editor míst: menší panel dole (BUILD 20261205-3490)
+- Panel editoru (místa i hranice) přesunut z horní lišty do malého průhledného pruhu vlevo dole (`panel()` v mapa-editor.js);
+  H skryje/ukáže řádek s klávesami. Hlášky editoru jsou nad panelem.

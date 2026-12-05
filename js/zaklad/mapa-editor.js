@@ -14,6 +14,7 @@ import { rpc } from '../ucet/supabase.js';
 
 export const MED = {
   on: false,
+  napoveda: true, // H skryje/ukáže řádek s klávesami
   rezim: 'mista', // 'mista' | 'hranice'
   sel: 0,
   vrchol: null, // vybraný bod hranice: [[id říše, index bodu], ...] – všechny říše, které ho sdílejí
@@ -83,6 +84,7 @@ export function medKey(e) {
     krok = e.shiftKey ? 10 : 1,
     R = mapRozmer();
   if (c === 'Escape' || c === 'KeyG') medClose();
+  else if (c === 'KeyH') MED.napoveda = !MED.napoveda;
   else if (c === 'KeyK') {
     if (S.mapLvl !== 0) return zprava('Hranice říší jdou upravovat jen na mapě světa');
     MED.rezim = MED.rezim === 'mista' ? 'hranice' : 'mista';
@@ -165,18 +167,8 @@ export function medDraw() {
   });
   // horní panel
   const m = B[MED.sel] || B[0];
-  ctx.fillStyle = 'rgba(10,6,3,.88)';
-  ctx.fillRect(0, 0, W, 92);
-  txt(
-    'EDITOR MÍST (TEST)' + (MED.neulozeno ? '  ·  neuloženo' : ''),
-    16,
-    30,
-    22,
-    MED.neulozeno ? '#ffb13a' : '#7fffa0',
-    'left',
-    1
-  );
-  txt(
+  panel(
+    'EDITOR MÍST (TEST)',
     m.n +
       '  ·  x ' +
       Math.round(m.x * im[0]) +
@@ -184,27 +176,15 @@ export function medDraw() {
       Math.round(m.y * im[1]) +
       '  ·  popisek: ' +
       (m.lp || 'r'),
-    16,
-    58,
-    20,
-    '#fff',
-    'left'
-  );
-  txt(
-    'Táhni myší · Tab = další · šipky (Shift ×10) · L = strana popisku · R = výchozí · Z = zpět · K = hranice říší · Enter = uložit · G/Esc = konec',
-    16,
-    84,
-    16,
-    '#c9a979',
-    'left'
+    'Táhni myší · Tab = další · šipky (Shift ×10) · L = strana popisku · R = výchozí · Z = zpět · K = hranice říší · Enter = uložit · G/Esc = konec'
   );
   if (MED.msgT > 0) {
     MED.msgT--;
     ctx.font = 'bold 24px Georgia,serif';
     const tw = ctx.measureText(MED.msg).width;
     ctx.fillStyle = 'rgba(30,16,6,.92)';
-    ctx.fillRect(W / 2 - tw / 2 - 20, S.H - 80, tw + 40, 46);
-    txt(MED.msg, W / 2, S.H - 48, 24, '#ffd9a0', 'center', 1);
+    ctx.fillRect(W / 2 - tw / 2 - 20, S.H - 130, tw + 40, 46);
+    txt(MED.msg, W / 2, S.H - 98, 24, '#ffd9a0', 'center', 1);
   }
 }
 
@@ -325,41 +305,41 @@ function hraniceDraw() {
       ctx.lineWidth = 1;
       ctx.strokeRect(x - (sel ? 6 : 4), y - (sel ? 6 : 4), sel ? 12 : 8, sel ? 12 : 8);
     }
-  ctx.fillStyle = 'rgba(10,6,3,.88)';
-  ctx.fillRect(0, 0, W, 92);
-  txt(
-    'EDITOR HRANIC ŘÍŠÍ (TEST)' + (MED.neulozeno ? '  ·  neuloženo' : ''),
-    16,
-    30,
-    22,
-    MED.neulozeno ? '#ffb13a' : '#7fffa0',
-    'left',
-    1
-  );
-  txt(
+  panel(
+    'EDITOR HRANIC ŘÍŠÍ (TEST)',
     vyb
       ? 'Bod x ' + vyb[0] + '  y ' + vyb[1] + '  ·  sdílí: ' + MED.vrchol.map(v => v[0]).join(', ')
       : 'Klikni na bílý bod hranice',
-    16,
-    58,
-    20,
-    '#fff',
-    'left'
-  );
-  txt(
-    'Táhni bod myší · šipky = posun (Shift ×10) · Z = zpět · R = všechny hranice výchozí · K = zpět na místa · Enter = uložit · G/Esc = konec',
-    16,
-    84,
-    16,
-    '#c9a979',
-    'left'
+    'Táhni bod myší · šipky = posun (Shift ×10) · Z = zpět · R = všechny hranice výchozí · K = zpět na místa · Enter = uložit · G/Esc = konec'
   );
   if (MED.msgT > 0) {
     MED.msgT--;
     ctx.font = 'bold 24px Georgia,serif';
     const tw = ctx.measureText(MED.msg).width;
     ctx.fillStyle = 'rgba(30,16,6,.92)';
-    ctx.fillRect(W / 2 - tw / 2 - 20, S.H - 80, tw + 40, 46);
-    txt(MED.msg, W / 2, S.H - 48, 24, '#ffd9a0', 'center', 1);
+    ctx.fillRect(W / 2 - tw / 2 - 20, S.H - 130, tw + 40, 46);
+    txt(MED.msg, W / 2, S.H - 98, 24, '#ffd9a0', 'center', 1);
   }
+}
+
+/* Panel editoru: malý průhledný pruh dole vlevo (mapa nahoře zůstane volná); H skryje řádek s klávesami. */
+function panel(nadpis, info, napoveda) {
+  ctx.save();
+  const radky = [
+    [nadpis + (MED.neulozeno ? '  ·  neuloženo' : ''), 16, MED.neulozeno ? '#ffb13a' : '#7fffa0', 1],
+    [info, 15, '#fff', 0]
+  ];
+  if (MED.napoveda) radky.push([napoveda + '  ·  H = skrýt nápovědu', 13, '#e6c999', 0]);
+  else radky.push(['H = nápověda', 13, '#e6c999', 0]);
+  let w = 0;
+  for (const [t, sz, , b] of radky) {
+    ctx.font = (b ? 'bold ' : '') + sz + 'px Georgia,serif';
+    w = Math.max(w, ctx.measureText(t).width);
+  }
+  const h = radky.length * 20 + 10,
+    y0 = S.H - h - 8;
+  ctx.fillStyle = 'rgba(10,6,3,.62)';
+  ctx.fillRect(8, y0, Math.min(W - 16, w + 20), h);
+  radky.forEach(([t, sz, c, b], i) => txt(t, 18, y0 + 20 + i * 20, sz, c, 'left', b));
+  ctx.restore();
 }
