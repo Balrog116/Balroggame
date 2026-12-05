@@ -43,7 +43,7 @@ const mesto = (id, n, rise) =>
     n,
     wip: 1,
     kruh: 'mesto/mesta/' + id + '.webp',
-    popisek: 'dole',
+
     go: zprava(n + ' – hlavní město ' + rise + '. Souboj se strážcem připravujeme')
   });
 // doplňkové kolo
@@ -57,7 +57,6 @@ export const MAPS = [
         n: 'Mlžné hory',
         kruh: 'mesto/mesto_pozadi.webp',
         kruhR: 30,
-        popisek: 'nahore',
         go: () => {
           S.mapLvl = 1;
           mapMsg = '';
@@ -325,16 +324,20 @@ function kruhMisto(m, x, y, k, sel, p) {
     ctx.fillStyle = '#fff';
     ctx.fillText('🔒', x + r - 2, y + r + 2);
   }
+  // strana popisku z editoru: l / r / u / d (výchozí vpravo)
   const fs = Math.max(16, Math.round(22 * k)),
-    ty = m.popisek === 'nahore' ? y - r - 10 : y + r + 30 * Math.max(0.8, k);
-  ctx.font = (m.popisek === 'nahore' ? 'bold ' : 'italic ') + fs + 'px Georgia,serif';
-  ctx.textAlign = 'center';
+    lp = m.lp || 'r',
+    mez = r + 10,
+    tx = lp === 'l' ? x - mez : lp === 'r' ? x + mez : x,
+    ty = lp === 'u' ? y - mez : lp === 'd' ? y + mez + fs * 0.8 : y + fs * 0.35;
+  ctx.font = 'italic bold ' + fs + 'px Georgia,serif';
+  ctx.textAlign = lp === 'l' ? 'right' : lp === 'r' ? 'left' : 'center';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 6;
   ctx.strokeStyle = 'rgba(20,10,4,.85)';
-  ctx.strokeText(m.n, x, ty);
-  ctx.fillStyle = m.popisek === 'nahore' ? '#ffd23a' : sel ? '#fff4c0' : '#e8d2a8';
-  ctx.fillText(m.n, x, ty);
+  ctx.strokeText(m.n, tx, ty);
+  ctx.fillStyle = sel ? '#fff4c0' : '#ffd9a0';
+  ctx.fillText(m.n, tx, ty);
 }
 export function drawMap() {
   if (!S.mapOpen) return;
