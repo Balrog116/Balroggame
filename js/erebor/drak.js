@@ -59,15 +59,22 @@ export function drakReset(x) {
     z: 0,
     mir: null,
     ocas: -1, // švih ocasem (s)
+    drap: -1, // úder drápem přední nohy (s): 0,5 s nápřah, pak úder
     ocasBod: null,
     udalosti: [] // 'kous' (cvaknutí čelistí), 'dopad' (přistání), 'srazen' (dopad po stržení)
   });
 }
 drakReset(0.7);
 
-const OCAS = 0.9; // s, švih ocasem
+/* útoky mají zřetelný nápřah, aby měl hráč čas uskočit:
+   drápy 0,5 s nápřah nohy, ocas 0,5 s nápřah, kousnutí 0,4 s stažení hlavy */
+const OCAS = 1.1, // s, švih ocasem
+  OCAS_N = 0.5, // nápřah ocasu
+  DRAP = 1.05,
+  DRAP_N = 0.5, // nápřah drápů
+  KOUS_N = 0.4; // stažení hlavy před cvaknutím
 const OTOC = 0.2,
-  KOUS = 0.7,
+  KOUS = 0.95,
   OHEN = 2,
   KRIDLA = 1.2,
   LET = 2.6;
@@ -76,6 +83,11 @@ export function drakAkce(a) {
   if (a === 'ocas') {
     if (D.ocas >= 0) return false;
     D.ocas = 0;
+    return true;
+  }
+  if (a === 'drap') {
+    if (D.drap >= 0) return false;
+    D.drap = 0;
     return true;
   }
   if (a === 'kous' && D.kous < 0) D.kous = 0;
@@ -139,7 +151,7 @@ export function drakSrazit() {
   }
   D.padV = 0.5;
   D.let = -1;
-  D.ohen = D.kous = D.ocas = -1;
+  D.ohen = D.kous = D.ocas = D.drap = -1;
   return true;
 }
 export const drakVeVzduchu = () => D.pad >= 0 || (D.vol ? D.y > 0.05 : D.vyska > 0.15);
@@ -177,6 +189,8 @@ export function drakKresli(o) {
   D.krok += dt * 6 * D.jde;
   const predOcas = D.ocas;
   if (D.ocas >= 0 && (D.ocas += dt) > OCAS) D.ocas = -1;
+  const predDrap = D.drap;
+  if (D.drap >= 0 && (D.drap += dt) > DRAP) D.drap = -1;
   const predLetem = D.let,
     predKous = D.kous;
   if (D.kous >= 0 && (D.kous += dt) > KOUS) D.kous = -1;
@@ -230,11 +244,29 @@ export function drakKresli(o) {
     // kousnutí: výpad dopředu
     fk =
       D.kous >= 0
-        ? D.kous < 0.18
-          ? -0.3 * hlad(D.kous / 0.18)
-          : Math.sin(obl(D.kous, 0.18, KOUS) * Math.PI)
+        ? D.kous < KOUS_N
+          ? -0.4 * hlad(D.kous / KOUS_N)
+          : Math.sin(obl(D.kous, KOUS_N, KOUS) * Math.PI)
         : 0,
-    vypad = Math.max(0, fk) * 60,
+    /* drápy: nápřah = přední noha se zvedá dopředu nahoru (tělo se trochu stáhne zpět),
+       úder = prudce dolů s výpadem dopředu, pak návrat */
+    drapU =
+      D.drap >= 0
+        ? D.drap < DRAP_N
+          ? 1.15 * hlad(D.drap / DRAP_N)
+          : D.drap < DRAP_N + 0.1
+            ? 1.15 - 1.45 * hlad((D.drap - DRAP_N) / 0.1)
+            : -0.3 * (1 - hlad(obl(D.drap, DRAP_N + 0.1, DRAP)))
+        : 0,
+    fd =
+      D.drap >= 0
+        ? D.drap < DRAP_N
+          ? -0.4 * hlad(D.drap / DRAP_N)
+          : D.drap < DRAP_N + 0.1
+            ? -0.4 + 1.4 * hlad((D.drap - DRAP_N) / 0.1)
+            : 1 - hlad(obl(D.drap, DRAP_N + 0.1, DRAP))
+        : 0,
+    vypad = Math.max(0, fk) * 60 + fd * 70,
     // oheň: napřáhnutí hlavy (0–0,45 s), chrlení (0,45–1,7 s), návrat
     fo = D.ohen >= 0 ? obl(D.ohen, 0.45, 0.6) * (1 - obl(D.ohen, 1.6, 1.85)) : 0,
     napr = D.ohen >= 0 ? Math.sin(obl(D.ohen, 0, 0.45) * Math.PI * 0.5) * (1 - obl(D.ohen, 0.45, 0.6)) : 0,
@@ -280,11 +312,11 @@ export function drakKresli(o) {
     // švih ocasem: nápřah dolů, prudký švih nahoru a zpět
     ocasSv =
       D.ocas >= 0
-        ? D.ocas < 0.3
-          ? 0.35 * hlad(D.ocas / 0.3)
-          : D.ocas < 0.5
-            ? 0.35 - 1.25 * hlad((D.ocas - 0.3) / 0.2)
-            : -0.9 * (1 - hlad((D.ocas - 0.5) / 0.4))
+        ? D.ocas < OCAS_N
+          ? 0.45 * hlad(D.ocas / OCAS_N)
+          : D.ocas < OCAS_N + 0.2
+            ? 0.45 - 1.35 * hlad((D.ocas - OCAS_N) / 0.2)
+            : -0.9 * (1 - hlad(obl(D.ocas, OCAS_N + 0.2, OCAS)))
         : 0,
     ocasU =
       0.06 * Math.sin(t * 1.3) +
@@ -295,7 +327,9 @@ export function drakKresli(o) {
       0.03 * Math.sin(t * 0.8) * (1 - fo) +
       napr * 0.22 -
       fo * (0.05 + 0.05 * Math.sin(D.ohen * 4)) -
-      fk * 0.14 -
+      fk * 0.14 +
+      Math.max(0, drapU) * 0.12 - // při nápřahu drápů zvedne hlavu
+      Math.max(0, fd) * 0.08 -
       omrF * (0.22 + 0.05 * Math.sin(t * 3)) - // omráčený: hlava klesne a motá se
       smrtF * 0.45;
   const telo = () => {
@@ -304,10 +338,10 @@ export function drakKresli(o) {
     dil(ctx, 'noha_prava_zadni', -f1 * 0.8 - nohy);
     dil(ctx, 'noha_leva_zadni', f1 * 0.8 - nohy);
     dil(ctx, 'trup', 0, 1, 1 + 0.012 * dech);
-    dil(ctx, 'noha_prava_predni', f1 + nohy * 0.6);
+    dil(ctx, 'noha_prava_predni', f1 + nohy * 0.6 + drapU * 0.25);
     dil(ctx, 'kridlo_leve', kridloL, 1, sklKr);
     dil(ctx, 'hlava', hlavaU, 1, 1, 0, -2 * dech);
-    dil(ctx, 'noha_leva_predni', -f1 + nohy * 0.6);
+    dil(ctx, 'noha_leva_predni', -f1 + nohy * 0.6 + drapU);
   };
   telo();
   if (D.zasah > 0) {
@@ -331,7 +365,7 @@ export function drakKresli(o) {
       dy2 = 600 - oy2;
     D.ocasBod = naObr(ox2 + dx2 * cu - dy2 * su, oy2 + dx2 * su + dy2 * cu);
   }
-  if (predOcas >= 0 && predOcas < 0.42 && D.ocas >= 0.42) {
+  if (predOcas >= 0 && predOcas < OCAS_N + 0.12 && D.ocas >= OCAS_N + 0.12) {
     otres = Math.max(otres, 0.5);
     D.udalosti.push('ocas');
   }
@@ -371,7 +405,15 @@ export function drakKresli(o) {
     o.castice(px, py - 20 * k, -dopr * 30, -40 - Math.random() * 40, 6 + Math.random() * 6, 1.4, 2);
   // kousnutí – cvaknutí čelistí
   D.tlamaBod = [px, py];
-  if (predKous >= 0 && predKous < 0.18 && D.kous >= 0.18) {
+  if (predDrap >= 0 && predDrap < DRAP_N + 0.08 && D.drap >= DRAP_N + 0.08) {
+    otres = Math.max(otres, 0.6);
+    D.udalosti.push('drap');
+    // drápy škrábnou o zem – jiskry a prach
+    const [fx, fy] = naObr(330, 1010);
+    for (let i = 0; i < 18; i++)
+      o.castice(fx, fy, (Math.random() - 0.5) * 400, -Math.random() * 260, 2 + Math.random() * 3, 0.5, 0);
+  }
+  if (predKous >= 0 && predKous < KOUS_N && D.kous >= KOUS_N) {
     otres = 0.4;
     D.udalosti.push('kous');
   }

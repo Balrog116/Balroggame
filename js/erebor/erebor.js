@@ -18,6 +18,7 @@ import {
   soubojKrok,
   soubojReset,
   soubojUvod,
+  zonaKresli,
   zasahBicem,
   zasahLanem
 } from './souboj.js';
@@ -101,13 +102,13 @@ function nactiVrstvy() {
 const hotovo = i => i && i.complete && i.naturalWidth;
 /* plošiny, na které se dá vyskočit (stojí kousek v pozadí: Balrog je na nich menší; když spadne,
    vrátí se dopředu na rovinu). x = střed (šířky obrazovky), s = šířka, v = výška horní plochy nad
-   podlahou (podíl výšky obrazovky). Zatím kreslené provizorně, než dorazí vrstva s předměty. */
+   podlahou (podíl výšky obrazovky). Všechny tři jsou vytesané kamenné podstavce. */
 const HL = 0.03, // o kolik výš (dál) stojí pata plošin než přední rovina
   PLOSINY = [
-    { x: 0.6, s: 0.1, v: 0.2, typ: 'sloup' },
-    { x: 1.02, s: 0.17, v: 0.13, typ: 'kostka' },
-    // kamenný podstavec (obrázek 1066 × 442, horní deska kousek pod horním okrajem)
-    { x: 1.5, s: 0.3, v: 0.112, typ: 'podstavec' }
+    // kamenný podstavec (obrázek 1066 × 442, horní deska kousek pod horním okrajem: v ≈ 0,374 · s)
+    { x: 0.55, s: 0.24, v: 0.09 },
+    { x: 1.02, s: 0.27, v: 0.101 },
+    { x: 1.5, s: 0.3, v: 0.112 }
   ];
 // výška plochy pod nohama v bodě x pro někoho ve výšce alt (plošina se počítá, jen když je pod ním)
 function povrch(x, alt, w, h) {
@@ -123,56 +124,17 @@ function kresliPlosiny(w, h) {
   for (const p of PLOSINY) {
     const cx = p.x * w,
       sw = p.s * h,
-      pata = zem - HL * h,
-      top = pata - p.v * h;
+      pata = zem - HL * h;
     ctx.save();
     // stín na podlaze
     ctx.fillStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath();
     ctx.ellipse(cx, pata + h * 0.01, sw * 0.65, h * 0.018, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (p.typ === 'podstavec') {
-      const im = vrstvy.podstavec;
-      if (hotovo(im)) {
-        const vy = (sw * im.naturalHeight) / im.naturalWidth;
-        ctx.drawImage(im, cx - sw / 2, pata - vy, sw, vy);
-      }
-    } else if (p.typ === 'kostka') {
-      const g = ctx.createLinearGradient(cx - sw / 2, top, cx + sw / 2, pata);
-      g.addColorStop(0, '#ffe28a');
-      g.addColorStop(0.45, '#d9a12a');
-      g.addColorStop(1, '#6e4a0c');
-      ctx.fillStyle = g;
-      ctx.fillRect(cx - sw / 2, top, sw, pata - top);
-      ctx.fillStyle = 'rgba(255,240,180,.55)';
-      ctx.fillRect(cx - sw / 2, top, sw, h * 0.012);
-      ctx.strokeStyle = 'rgba(80,50,5,.8)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cx - sw / 2, top, sw, pata - top);
-    } else {
-      const g = ctx.createLinearGradient(cx - sw / 2, 0, cx + sw / 2, 0);
-      g.addColorStop(0, '#2a2622');
-      g.addColorStop(0.35, '#5d564c');
-      g.addColorStop(1, '#1d1a17');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      if (p.typ === 'sloup') {
-        // ulomený sloup s hlavicí
-        ctx.rect(cx - sw * 0.38, top + h * 0.02, sw * 0.76, pata - top - h * 0.02);
-        ctx.rect(cx - sw / 2, top, sw, h * 0.025);
-      } else {
-        // hromada kamenných trosek s rovnou horní deskou
-        ctx.moveTo(cx - sw / 2 - h * 0.03, pata);
-        ctx.lineTo(cx - sw / 2, top + h * 0.01);
-        ctx.lineTo(cx - sw * 0.1, top);
-        ctx.lineTo(cx + sw / 2, top + h * 0.005);
-        ctx.lineTo(cx + sw / 2 + h * 0.04, pata);
-        ctx.closePath();
-      }
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,.6)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+    const im = vrstvy.podstavec;
+    if (hotovo(im)) {
+      const vy = (sw * im.naturalHeight) / im.naturalWidth;
+      ctx.drawImage(im, cx - sw / 2, pata - vy, sw, vy);
     }
     ctx.restore();
   }
@@ -929,6 +891,7 @@ function snimek(now) {
   const veSkoku = B.skok >= ODRAZ && B.skok < DOPAD,
     altNyni = B.zak + (veSkoku ? skokStav(B.skok).vyska * VYS_SKOK : 0),
     g = povrch(B.x, altNyni, w, h);
+  B.alt = altNyni; // výška nohou nad podlahou – souboj podle ní pozná přeskočení útoku
   let dopadl = predSkokem >= 0 && predSkokem < DOPAD && B.skok >= DOPAD;
   if (veSkoku) {
     const alt = altNyni;
@@ -1026,6 +989,7 @@ function snimek(now) {
   ctx.translate(-kam, 0); // svět (postavy, částice, světlo) v souřadnicích arény
   mSvet = ctx.getTransform ? ctx.getTransform() : null;
   kresliPlosiny(w, h);
+  zonaKresli(ctx); // rudá značka na zemi, kam dopadne dračí útok
   // drak vepředu (za Balrogem)
   if (!drakNakreslen) kresliDraka();
 
