@@ -342,49 +342,66 @@ function sit(im, n, kryti, V) {
       ctx.restore();
     }
 }
-/* ---- oheň na hlavě jako deformovaná síť: spodek drží na temeni, špičky plamenů se kroutí a šlehají ---- */
-const OHEN_N = 16;
-let ohenKryti = null;
-const ohenV = new Float32Array((OHEN_N + 1) * (OHEN_N + 1) * 2);
-function ohenSit(pl, fo, faze) {
-  const im = obr.ohen;
-  if (!im || !im.complete || !im.naturalWidth) return;
-  const n = OHEN_N;
-  if (!ohenKryti)
-    try {
-      ohenKryti = bicPokryti(im, n);
-    } catch (e) {
-      ohenKryti = new Uint8Array(n * n).fill(1);
-    }
-  const [x0, y0, W, H] = DILY.ohen,
-    [kx, ky] = KLOUB.ohen,
+/* ---- oheň na hlavě: obrázek se překreslí po tenkých vodorovných proužcích do pomocného plátna –
+   každý proužek se posune do strany a natáhne, spodek drží na temeni, špičky se kroutí a šlehají.
+   Proužky na sebe přesně navazují (celé pixely), takže nevzniká žádná viditelná mřížka. ---- */
+let ohenPl = null;
+function ohenVrstva(fo, faze) {
+  const im = obr.ohen,
+    Wi = im.naturalWidth,
+    Hi = im.naturalHeight,
+    padX = Math.round(Wi * 0.25),
+    padY = Math.round(Hi * 0.5);
+  if (!ohenPl) ohenPl = document.createElement('canvas');
+  if (ohenPl.width !== Wi + 2 * padX || ohenPl.height !== Hi + padY) {
+    ohenPl.width = Wi + 2 * padX;
+    ohenPl.height = Hi + padY;
+  }
+  const o = ohenPl.getContext('2d'),
     tt = t + faze,
-    vitr = -B.jde * 0.1 - B.nakl * 0.02; // při chůzi plameny vlají dozadu
+    vitr = -B.jde * 0.1 - B.nakl * 0.02, // při chůzi plameny vlají dozadu
+    n = Math.ceil(Hi / 3),
+    hs = Hi / n,
+    hf = v => Math.pow(1 - v, 1.5), // nahoře se hýbe nejvíc, u kořene nic
+    Y = new Array(n + 1);
   for (let j = 0; j <= n; j++) {
     const v = j / n,
-      hf = Math.pow(1 - v, 1.5); // nahoře se hýbe nejvíc, u kořene nic
-    for (let i = 0; i <= n; i++) {
-      const u = i / n,
-        dx =
-          hf *
-          W *
-          (0.05 * Math.sin(tt * 4.7 + v * 8 + u * 3) +
-            0.03 * Math.sin(tt * 7.9 - v * 13 + u * 5) +
-            0.015 * Math.sin(tt * 13.3 + u * 11) +
-            vitr),
-        dy =
-          -hf *
-          H *
-          (0.05 * (0.5 + 0.5 * Math.sin(tt * 6.1 + u * 6.5)) +
-            0.025 * Math.sin(tt * 11.7 + u * 9 - v * 4) +
-            fo * 0.25),
-        bx = x0 + u * W,
-        by = y0 + v * H;
-      ohenV[(j * (n + 1) + i) * 2] = kx + (bx - kx) * pl + dx;
-      ohenV[(j * (n + 1) + i) * 2 + 1] = ky + (by - ky) * pl + dy;
-    }
+      nat = 0.05 * (0.5 + 0.5 * Math.sin(tt * 6.1)) + 0.02 * Math.sin(tt * 11.7 - v * 4) + fo * 0.25; // natažení nahoru
+    Y[j] = Math.round(padY + v * Hi - hf(v) * Hi * nat);
   }
-  sit(im, n, ohenKryti, ohenV);
+  o.clearRect(0, 0, ohenPl.width, ohenPl.height);
+  for (let j = 0; j < n; j++) {
+    const y0 = Math.max(Y[j], j ? Y[j - 1] : 0),
+      y1 = Y[j + 1];
+    if (y1 <= y0) continue;
+    const v = (j + 0.5) / n,
+      f = hf(v),
+      dx =
+        f *
+        Wi *
+        (0.05 * Math.sin(tt * 4.7 + v * 8) +
+          0.03 * Math.sin(tt * 7.9 - v * 13) +
+          0.015 * Math.sin(tt * 13.3 + v * 21) +
+          vitr),
+      ws = 1 + f * (0.08 * Math.sin(tt * 6.3 + v * 10) + 0.04 * Math.sin(tt * 9.1 - v * 17));
+    o.drawImage(im, 0, j * hs, Wi, hs, padX + (Wi * (1 - ws)) / 2 + dx, y0, Wi * ws, y1 - y0);
+  }
+  return [ohenPl, padX, padY];
+}
+function ohenKresli(pl, fo, faze) {
+  const im = obr.ohen;
+  if (!im || !im.complete || !im.naturalWidth) return;
+  const [pc, padX, padY] = ohenVrstva(fo, faze),
+    [x0, y0, W, H] = DILY.ohen,
+    [kx, ky] = KLOUB.ohen,
+    mx = W / im.naturalWidth,
+    my = H / im.naturalHeight;
+  ctx.save();
+  ctx.translate(kx, ky);
+  ctx.scale(pl, pl);
+  ctx.translate(-kx, -ky);
+  ctx.drawImage(pc, x0 - padX * mx, y0 - padY * my, pc.width * mx, pc.height * my);
+  ctx.restore();
 }
 
 /* natočení ruky při švihu (jako P.tw v exPose): nápřah, švih, návrat */
@@ -436,6 +453,8 @@ function pripravSkvrny() {
   }
   dymSkvrna = skvrna(28, 22, 20, 0.9);
 }
+// rozšíření konce proudu: 0 v první půlce, plynule do 1 na konci
+const kon = q => (q < 0.5 ? 0 : (x => x * x * (3 - 2 * x))((q - 0.5) / 0.5));
 // mihotání světla ohně
 const mihot = (tt, f = 0) =>
   0.8 + 0.12 * Math.sin(tt * 17 + f) + 0.08 * Math.sin(tt * 31 + 1 + f) + 0.05 * Math.sin(tt * 7.7 + f);
@@ -640,10 +659,10 @@ function snimek(now) {
     const pl = 1 + 0.03 * Math.sin(t * 7.3) + 0.02 * Math.sin(t * 13.1) + fo * 0.2;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.75 + 0.1 * Math.sin(t * 9);
-    ohenSit(pl, fo, 0);
+    ohenKresli(pl, fo, 0);
     // druhá vrstva s jiným fází – plameny se proplétají a nejsou jako gumová maska
     ctx.globalAlpha = 0.3 + 0.08 * Math.sin(t * 11);
-    ohenSit(pl * 1.04, fo, 2.7);
+    ohenKresli(pl * 1.04, fo, 2.7);
   });
   ctx.restore();
 
@@ -823,7 +842,7 @@ function snimek(now) {
     if (c.b === 1) {
       if (p < 0.4) continue;
       const a = 0.32 * Math.sin(((p - 0.4) / 0.6) * Math.PI);
-      kresliSkvrnu(dymSkvrna, c.x, c.y - 10 * p, c.r * (1.2 + 2.6 * p), 1, 0, a);
+      kresliSkvrnu(dymSkvrna, c.x, c.y - 10 * p, c.r * (1.2 + 2.6 * p) * (1 + 0.2 * kon(p)), 1, 0, a);
     } else kresliSkvrnu(dymSkvrna, c.x, c.y, c.r * (1 + 2 * p), 1, 0, 0.28 * Math.sin(p * Math.PI));
   }
   ctx.globalCompositeOperation = 'lighter';
@@ -837,7 +856,15 @@ function snimek(now) {
       if (q >= 1) continue;
       const a = (q < 0.06 ? q / 0.06 : 1) * Math.pow(1 - q, 1.2) * 0.6,
         natah = 1 + Math.min(1.8, rych / 320) * (1 - q);
-      kresliSkvrnu(skvrny[Math.floor(q * 31)], c.x, c.y, c.r * (0.45 + 2.4 * q), natah, uhel, a);
+      kresliSkvrnu(
+        skvrny[Math.floor(q * 31)],
+        c.x,
+        c.y,
+        c.r * (0.45 + 2.4 * q) * (1 + 0.2 * kon(q)),
+        natah,
+        uhel,
+        a
+      );
     } else {
       const natah = 1 + Math.min(2, rych / 200);
       kresliSkvrnu(
