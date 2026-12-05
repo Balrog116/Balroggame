@@ -244,6 +244,31 @@ export function exDepStep(dt) {
     }
   });
 }
+/* krystal s jemně průhledným spodkem (pár pixelů), aby nezačínal hned ostrou hranou; vytvoří se jednou */
+let krystalMasked = null,
+  krystalZdroj = null;
+function krystalMek() {
+  const im = img.krystal;
+  if (!im || !im.naturalWidth) return null;
+  if (krystalZdroj !== im) {
+    krystalZdroj = im;
+    const c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    const o = c.getContext('2d');
+    o.drawImage(im, 0, 0);
+    const f = Math.max(10, Math.round(c.height * 0.07)); // výška průhledného pásu
+    o.globalCompositeOperation = 'destination-in';
+    const g = o.createLinearGradient(0, c.height - f, 0, c.height);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0.05)');
+    o.fillStyle = g;
+    o.fillRect(0, 0, c.width, c.height - f);
+    o.fillRect(0, c.height - f, c.width, f);
+    krystalMasked = c;
+  }
+  return krystalMasked;
+}
 export function exDrawDep() {
   if (!EX.dep) return;
   const rx = (EXDRB * EXW) / IMW;
@@ -270,10 +295,10 @@ export function exDrawDep() {
     ctx.fill();
     ctx.restore();
     {
-      const im = img.krystal;
-      if (im && im.naturalWidth) {
+      const im = krystalMek();
+      if (im && im.width) {
         const w = 380 * exK(T.y),
-          h = (w * im.naturalHeight) / im.naturalWidth;
+          h = (w * im.height) / im.width;
         ctx.drawImage(im, T.x - w / 2, T.y + 14 * kk - h, w, h);
       }
     }
