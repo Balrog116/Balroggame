@@ -282,8 +282,16 @@ export function drawSplash() {
   ctx.save();
   ctx.fillStyle = 'rgba(8,4,2,.25)'; // pozadí (první snímek úvodního videa) je samo tmavé
   ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
-  txt('Balrog', W / 2, 300, 110, '#ff9a2e', 0, 1);
-  txt('Durinova zhouba', W / 2, 360, 34, '#ffd9a0');
+  const logo = img.logoBalrog;
+  if (logo && logo.naturalWidth) {
+    // ohnivý nápis BALROG (průhledné PNG)
+    const lw = Math.min(820, W * 0.62),
+      lh = (lw * logo.naturalHeight) / logo.naturalWidth;
+    ctx.drawImage(logo, (W - lw) / 2, 330 - lh / 2 - 60, lw, lh);
+  } else {
+    txt('Balrog', W / 2, 300, 110, '#ff9a2e', 0, 1);
+    txt('Durinova zhouba', W / 2, 360, 34, '#ffd9a0');
+  }
   if (Math.floor(S.animT / 30) % 2 === 0 || true) {
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(S.animT * 0.08);
     txt(

@@ -24,6 +24,7 @@ const OBR = {
   goblin: 'moria/skret.png',
   background: 'spolecne/pozadi.png',
   menuTop: 'spolecne/menu_top.jpg', // první snímek úvodního videa (úvodní obrazovka)
+  logoBalrog: 'spolecne/logo_balrog.png', // ohnivý nápis BALROG na úvodní obrazovce
   bg1: 'moria/pozadi_vlny.jpg',
   bgg: 'moria/pozadi_gandalf.jpg',
   boom: 'spolecne/vybuch.png',
