@@ -1,5 +1,5 @@
-/* Prolog: při prvním „Hrát“ po spuštění hry. Obrazovka se pomalu rozední, démonický hlas přečte
-   větu (zvuky/hudba/prolog.mp3), pak se pomalu ztmaví a z černé se plynule rozsvítí mapa Středozemě. */
+/* Prolog: při prvním „Hrát“ po spuštění hry. Hned se pustí démonický hlas (zvuky/hudba/prolog.mp3)
+   a objeví se text; ke konci nahrávky text zmizí a jakmile hlas dozní, z černé se rozsvítí mapa Středozemě. */
 import { S } from '../zaklad/stav.js';
 import { goTitle } from '../zaklad/menu.js';
 import { W, ctx } from '../zaklad/platno.js';
@@ -7,20 +7,17 @@ import { ac, snd } from '../zaklad/zvuk.js';
 
 export const PROLOG_TEXT =
   'Khazad-dûm probudilo při těžbě mithrilu Balroga a jeho stín proměnil slavné trpasličí království v Morii.';
-const SVITANI = 2000, // ms rozednění
-  PRED_HLASEM = 400, // ms po rozednění, než začne hlas
+const TEXT_NAJEZD = 400, // ms, za jak dlouho se text objeví
+  TEXT_ODJEZD = 500, // ms před koncem nahrávky, kdy text začne mizet
   BEZ_HLASU = 7000, // ms čtení, když nahrávka nehraje (ztlumeno / nenačteno)
-  PO_HLASU = 900, // ms ticha po dočtení
-  STMIVANI = 1800, // ms ztmavnutí
   ROZSVICENI_MAPY = 1500; // ms rozsvícení mapy z černé
 
 S.proSeen = false; // prolog už v tomto spuštění hry proběhl
-S.proFaze = ''; // svitani | cteni | stmivani
+S.proFaze = ''; // cteni
 S.proT0 = 0; // začátek aktuální fáze (performance.now)
 S.proVoice = null;
 S.proDone = null;
 S.mapFadeT = 0;
-S.proKonecT = 0;
 S.launched = false; // hráč už klikl na úvodní obrazovce
 
 function faze(f) {
@@ -34,7 +31,8 @@ export function prologPredMapou(pak) {
   S.state = 'prolog';
   S.proDone = pak;
   S.proVoice = null;
-  faze('svitani');
+  faze('cteni');
+  pustHlas();
 }
 function pustHlas() {
   const o = snd.prolog;
@@ -54,11 +52,10 @@ function zastavHlas() {
   if (S.proVoice) S.proVoice.pause();
   S.proVoice = null;
 }
-/* přeskočení (klik / mezerník / Esc / ovladač): rovnou ztmavnout */
+/* přeskočení (klik / mezerník / Esc / ovladač): rovnou na mapu */
 export function preskocProlog() {
-  if (S.state !== 'prolog' || S.proFaze === 'stmivani') return;
-  zastavHlas();
-  faze('stmivani');
+  // pojistka: stejný klik / klávesa, které prolog spustily, ho nesmí hned přeskočit
+  if (S.state === 'prolog' && performance.now() - S.proT0 > 400) konec();
 }
 function konec() {
   zastavHlas();
@@ -69,32 +66,24 @@ function konec() {
   if (pak) pak();
   S.mapFadeT = performance.now();
 }
-/* časování fází – volá se každý snímek */
+/* kolik ms zbývá do konce čtení (nahrávky, nebo náhradního času bez zvuku) */
+function zbyva() {
+  const v = S.proVoice;
+  if (v && v.duration > 0) return v.ended ? 0 : (v.duration - v.currentTime) * 1000;
+  return BEZ_HLASU - (performance.now() - S.proT0);
+}
+/* časování – volá se každý snímek: jakmile nahrávka dohraje, hned na mapu */
 export function updateProlog() {
   if (S.state !== 'prolog') return;
-  const t = performance.now() - S.proT0;
-  if (S.proFaze === 'svitani' && t >= SVITANI + PRED_HLASEM) {
-    faze('cteni');
-    pustHlas();
-  } else if (S.proFaze === 'cteni') {
-    const v = S.proVoice,
-      hotovo = v ? v.ended || (v.paused && t > 1500) : t > BEZ_HLASU;
-    if (hotovo) {
-      if (!S.proKonecT) S.proKonecT = performance.now();
-      if (performance.now() - S.proKonecT > PO_HLASU) {
-        S.proKonecT = 0;
-        zastavHlas();
-        faze('stmivani');
-      }
-    }
-  } else if (S.proFaze === 'stmivani' && t >= STMIVANI) konec();
+  const v = S.proVoice;
+  // nahrávka se nespustila (např. blokované přehrávání) → čtení bez zvuku
+  if (v && v.paused && !v.ended && performance.now() - S.proT0 > 1500) S.proVoice = null;
+  if (zbyva() <= 0) konec();
 }
-/* tma přes prolog: 1 = černá, 0 = plně vidět */
-export function prologTma() {
+/* průhlednost textu prologu: rychle se objeví, před koncem nahrávky zmizí */
+export function prologText() {
   const t = performance.now() - S.proT0;
-  if (S.proFaze === 'svitani') return Math.max(0, 1 - t / SVITANI);
-  if (S.proFaze === 'stmivani') return Math.min(1, t / STMIVANI);
-  return 0;
+  return Math.max(0, Math.min(1, t / TEXT_NAJEZD, zbyva() / TEXT_ODJEZD));
 }
 /* černé překrytí mapy při jejím rozsvícení po prologu */
 export function drawMapFade() {

@@ -8,13 +8,13 @@ import { ENDW } from './hra.js';
 import { hud } from './hud.js';
 import { BOSSW, HINT } from './konfig.js';
 import { flameOrigin } from './plamen.js';
-import { PROLOG_TEXT, prologTma } from './prolog.js';
+import { PROLOG_TEXT, prologText } from './prolog.js';
 import { FWM, drawWhip } from './schopnosti.js';
 import { NET } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
 import { di, fimg, img, panel, popDraw, scaled, txt, wrap } from '../zaklad/grafika.js';
 import { eachAll, eachP, pcol, scl } from '../zaklad/hraci.js';
-import { drawLogoFade, drawMenu, drawSplash } from '../zaklad/menu.js';
+import { drawMenu, drawSplash } from '../zaklad/menu.js';
 import { drawHelp } from '../zaklad/napoveda.js';
 import { SET } from '../zaklad/nastaveni.js';
 import { W, ctx, touch, virt } from '../zaklad/platno.js';
@@ -477,21 +477,17 @@ export function draw() {
   }
   if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash, S.vk);
   else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu, S.vk);
-  if (S.logoFadeT) virt(drawLogoFade, S.vk);
   if (S.state === 'title') drawMenuFade();
   // telefon na výšku (čtvercové plátno): nápověda přes celý čtverec s větším písmem, jinak v pásu 16:9
   if (S.state === 'title' && S.helpOpen) S.sqUI ? drawHelp() : virt(drawHelp);
   if (S.state === 'prolog') {
-    ctx.fillStyle = 'rgb(6,3,2)';
+    ctx.fillStyle = '#000';
     ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
+    ctx.globalAlpha = prologText();
     txt('Durinova zhouba', W / 2, 220, 46, '#ff9a2e', 0, 1);
     wrap(PROLOG_TEXT, W / 2, 340, 900, 56, 36);
-    txt(touch ? 'Ťukni – přeskočit' : 'Mezerník / Esc – přeskočit', W / 2, 670, 22, '#bbb');
-    const tma = prologTma();
-    if (tma > 0) {
-      ctx.fillStyle = 'rgba(0,0,0,' + tma.toFixed(3) + ')';
-      ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
-    }
+    ctx.globalAlpha = 1;
+    txt(touch ? 'Ťukni – přeskočit' : 'Mezerník / Esc – přeskočit', W / 2, 670, 22, '#777');
   }
   if (S.state === 'over')
     panel(

@@ -281,28 +281,17 @@ export function drawMenu() {
   txt(touch ? 'Ťukni na volbu' : '↑↓ + Enter, nebo klikni', W / 2, S.H - 40, 20, '#888');
   ctx.restore();
 }
-// ohnivý nápis BALROG (průhledné PNG); vrací false, když obrázek ještě není načtený
+// ohnivý nápis BALROG (průhledné PNG); vrací false, když obrázek ještě není načtený.
+// Poloha i transformace se pamatují, aby ho úvod mohl překreslit nad video (LOGO_POS).
+export const LOGO_POS = { m: null, x: 0, y: 0, w: 0, h: 0 };
 function drawLogo() {
   const logo = img.logoBalrog;
   if (!logo || !logo.naturalWidth) return false;
   const lw = Math.min(820, W * 0.62),
     lh = (lw * logo.naturalHeight) / logo.naturalWidth;
-  ctx.drawImage(logo, (W - lw) / 2, 270 - lh / 2, lw, lh);
+  Object.assign(LOGO_POS, { m: ctx.getTransform(), x: (W - lw) / 2, y: 270 - lh / 2, w: lw, h: lh });
+  ctx.drawImage(logo, LOGO_POS.x, LOGO_POS.y, lw, lh);
   return true;
-}
-S.logoFadeT = 0; // čas kliknutí na úvodní obrazovce – logo pak plynule zmizí
-// po kliknutí: logo během 0,5 s zmizí (pod videem, které se zároveň rozsvěcuje)
-export function drawLogoFade() {
-  if (!S.logoFadeT) return;
-  const a = 1 - (performance.now() - S.logoFadeT) / 500;
-  if (a <= 0) {
-    S.logoFadeT = 0;
-    return;
-  }
-  ctx.save();
-  ctx.globalAlpha = a;
-  drawLogo();
-  ctx.restore();
 }
 export function drawSplash() {
   ctx.save();

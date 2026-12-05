@@ -1,13 +1,15 @@
 /* Úvodní obrazovka „klikni a začni“: tmavý první snímek videa menu_top, Balrog zahalený kouřem a ohněm;
    po kliknutí se přehraje video (zvuk 50 %) a plynule se prolne do statického menu. */
 import { S } from './stav.js';
-import { goTitle } from './menu.js';
-import { W, ctx } from './platno.js';
+import { LOGO_POS, goTitle } from './menu.js';
+import { img } from './grafika.js';
+import { W, ctx, cv } from './platno.js';
 import { playVideo, vid } from './video.js';
 import { ac } from './zvuk.js';
 
 const HLASITOST = 0.5,
   PRECHOD = 0.7, // s před koncem videa, kdy se začne prolínat do menu (poslední snímek videa je černý)
+  LOGO_ZMIZENI = 0.3, // s, za jak dlouho logo BALROG zmizí, když už video hraje
   VYNORENI = 0.6; // s, za jak dlouho se video rozsvítí přes zahalený první snímek
 
 S.uvodBezi = false; // video úvodu se načítá nebo hraje
@@ -113,19 +115,57 @@ export function drawUvodOhen(ox, oy, sw, sh) {
   ctx.restore();
 }
 
+/* ---- logo BALROG nad videem: po kliknutí zůstane vidět a plynule zmizí, až když video hraje ---- */
+let logoVrstva = null;
+function ukazLogoNadVidem() {
+  const logo = img.logoBalrog;
+  if (!logo || !logo.naturalWidth || !LOGO_POS.m) return;
+  if (!logoVrstva) {
+    logoVrstva = document.createElement('canvas');
+    logoVrstva.style.cssText =
+      'position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;border-radius:6px';
+    vid.after(logoVrstva);
+  }
+  logoVrstva.width = cv.width;
+  logoVrstva.height = cv.height;
+  const o = logoVrstva.getContext('2d');
+  o.setTransform(LOGO_POS.m);
+  o.drawImage(logo, LOGO_POS.x, LOGO_POS.y, LOGO_POS.w, LOGO_POS.h);
+  logoVrstva.style.transition = '';
+  logoVrstva.style.opacity = '1';
+  logoVrstva.style.display = 'block';
+}
+function schovejLogo(plynule) {
+  if (!logoVrstva) return;
+  const v = logoVrstva;
+  if (!plynule) {
+    v.style.display = 'none';
+    return;
+  }
+  v.style.transition = 'opacity ' + LOGO_ZMIZENI + 's linear';
+  v.style.opacity = '0';
+  setTimeout(
+    () => {
+      if (v.style.opacity === '0') v.style.display = 'none';
+    },
+    LOGO_ZMIZENI * 1000 + 50
+  );
+}
+
 /* ---- spuštění úvodu (klik / klávesa / ovladač na úvodní obrazovce) ---- */
 export function launchIntro() {
   if (S.launched) return;
   ac();
   S.launched = true;
   S.uvodBezi = true;
-  S.logoFadeT = performance.now(); // logo BALROG plynule zmizí
   let prechod = false;
+  ukazLogoNadVidem(); // před playVideo – kdyby video hned selhalo, done() logo zase schová
   playVideo(
     'menu_top',
     () => {
       S.uvodBezi = false;
       vid.style.transition = vid.style.opacity = '';
+      schovejLogo(false);
       if (!prechod) {
         // přeskočeno nebo video chybí: menu se rozsvítí z černé
         goTitle();
@@ -143,6 +183,8 @@ export function launchIntro() {
       if (prechod) return;
       vid.style.transition = 'opacity ' + VYNORENI + 's ease-in';
       vid.style.opacity = '1';
+      // logo zůstane nad rozsvíceným videem a pak se během LOGO_ZMIZENI plynule ztratí
+      setTimeout(() => schovejLogo(true), VYNORENI * 1000);
     },
     { once: true }
   );
