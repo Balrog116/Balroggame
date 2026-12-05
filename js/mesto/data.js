@@ -11,7 +11,7 @@ export const SUROVINY = {
   drahokamy: 'Drahokamy',
   mithril: 'Mithril',
   temna: 'Temná energie',
-  tokeny: 'Tokeny'
+  tokeny: 'Temná energie (tokeny)'
 };
 
 /* Ikony surovin jako SVG (viewBox 0 0 100 100). Vlastní PNG v obrazky/mesto/ikony/<id>.png má přednost. */
@@ -45,7 +45,8 @@ export const POPIS = {
   lom_hlina: 'Hlína a kámen pro stavby. V Morii jí je málo.',
   dul_drahokamy: 'Drahokamy pro magii a pokročilé stavby. Moria jimi vyniká.',
   dul_mithril: 'Mithril – nejcennější kov Středozemě. Těží se jen v Morii. Odemčeno Durinovým prstenem.',
-  temna_svatyne: 'Produkuje temnou energii – moc Balroga.',
+  temna_svatyne:
+    'Produkuje temnou energii (tokeny) – moc Balroga. Tokeny získáváš i hraním za Balroga a utrácíš je v obchodě.',
   sklad: 'Zvyšuje kapacitu všech surovin. Plný sklad zastaví těžbu.',
   trunni_sin: 'Sídlo Balroga. Brzy: rozvoj moci a schopností.',
   kasarny_skreti: 'Výcvik skřetí pěchoty. Brzy.',

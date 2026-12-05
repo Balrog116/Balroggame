@@ -361,14 +361,22 @@ function aktualizujCisla() {
   box.replaceChildren();
   for (const id of [...stav.def.suroviny, 'tokeny']) {
     const c = el('div', 'm-sur');
-    const v = id === 'tokeny' ? +stav.tokeny || 0 : s[id];
-    if (id !== 'tokeny' && v >= cap) c.classList.add('plny');
-    c.title = SUROVINY[id] + (id === 'tokeny' ? '' : ' – ' + (p[id] || 0) + '/h, sklad ' + cap);
+    /* temná energie = tokeny hráče; svatyně je přičítá průběžně (bez omezení skladem) */
+    const tok = id === 'tokeny',
+      pr = tok ? p.temna || 0 : p[id] || 0,
+      v = tok
+        ? Math.floor(
+            (+stav.tokeny || 0) +
+              (+stav.suroviny.temna || 0) +
+              (p.temna || 0) * Math.max(0, (ted() - Date.parse(stav.cas)) / 3600000)
+          )
+        : s[id];
+    if (!tok && v >= cap) c.classList.add('plny');
+    c.title = SUROVINY[id] + ' – ' + pr + '/h' + (tok ? '' : ', sklad ' + cap);
     c.appendChild(ikona(id));
     const t = el('span', 'm-sur-t');
     t.appendChild(el('b', null, formatCislo(v)));
-    if (id !== 'tokeny')
-      t.appendChild(el('small', null, (p[id] ? '+' + p[id] + '/h' : '—') + (v >= cap ? ' · plný' : '')));
+    t.appendChild(el('small', null, (pr ? '+' + pr + '/h' : '—') + (!tok && v >= cap ? ' · plný' : '')));
     c.appendChild(t);
     box.appendChild(c);
   }
