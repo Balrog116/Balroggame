@@ -1,10 +1,19 @@
-/* Porovnání zvukových efektů: starý (soubor nebo syntetický) × nový návrh ze zvuky/navrhy/.
+/* Porovnání zvukových efektů: starý (soubor nebo syntetický) × verze 1–3 návrhu ze zvuky/navrhy/.
    Otevírá se z Nastavení → Porovnat zvuky. HTML vrstva nad plátnem (jako město). */
 import { S } from './stav.js';
-import { SFX_SOUBORY, ZVOLBA, nactiNavrh, navrh, prehrajPorovnani, ulozZvolbu, ac } from './zvuk.js';
+import {
+  SFX_SOUBORY,
+  ZVOLBA,
+  ac,
+  nactiNavrh,
+  navrh,
+  navrhKlic,
+  prehrajPorovnani,
+  ulozZvolbu
+} from './zvuk.js';
 
 const POPIS = {
-  eat: 'Sežrání skřeta',
+  eat: 'Zabití skřeta',
   troll: 'Zabití trolla',
   hit: 'Balrog přišel o život',
   boom: 'Zásah Gandalfa (výbuch)',
@@ -21,7 +30,8 @@ const POPIS = {
   menu: 'Přejíždění tlačítek v menu'
 };
 // efekty, které se právě porovnávají (mají návrh v zvuky/navrhy/)
-const POROVNAT = ['menu', 'eat'];
+const POROVNAT = ['menu', 'eat'],
+  VERZE = [1, 2, 3];
 let koren = null,
   poZavreni = null;
 
@@ -61,41 +71,46 @@ function vykresli() {
     el(
       'p',
       'pz-nap',
-      '▶ Starý = dnešní zvuk ve hře, ▶ Nový = návrh z ElevenLabs. Přepínačem vybereš, který zvuk se má ve hře ' +
-        'opravdu používat – můžeš si to hned zahrát. Volba platí jen v tomto prohlížeči.'
+      '▶ Starý = dnešní zvuk ve hře, ▶ 1 / 2 / 3 = tři nové návrhy z ElevenLabs. Dole v řádku vybereš, který ' +
+        'zvuk se má ve hře opravdu používat – můžeš si to hned zahrát. Volba platí jen v tomto prohlížeči.'
     )
   );
   POROVNAT.forEach(k => {
-    const n = navrh[k],
-      ma = n && n.buf,
+    const ma = v => {
+        const n = navrh[navrhKlic(k, v)];
+        return !!(n && n.buf);
+      },
+      nacita = VERZE.some(v => {
+        const n = navrh[navrhKlic(k, v)];
+        return !n || n.stav === 'nacitam';
+      }),
+      pocet = VERZE.filter(ma).length,
       r = el('div', 'pz-rad'),
       jm = el('div', 'pz-jm', POPIS[k] || k);
     jm.appendChild(
       el(
         'small',
         '',
-        SFX_SOUBORY[k] +
-          (ma ? '' : n && n.stav === 'nacitam' ? ' · návrh se načítá…' : ' · nový návrh zatím není')
+        SFX_SOUBORY[k] + (nacita ? ' · návrhy se načítají…' : pocet ? '' : ' · nové návrhy zatím nejsou')
       )
     );
     r.appendChild(jm);
     const bs = el('button', '', '▶ Starý');
-    bs.onclick = () => prehrajPorovnani(k, false);
-    const bn = el('button', '', '▶ Nový');
-    bn.disabled = !ma;
-    bn.onclick = () => prehrajPorovnani(k, true);
+    bs.onclick = () => prehrajPorovnani(k, 0);
     r.appendChild(bs);
-    r.appendChild(bn);
+    VERZE.forEach(v => {
+      const b = el('button', '', '▶ ' + v);
+      b.disabled = !ma(v);
+      b.onclick = () => prehrajPorovnani(k, v);
+      r.appendChild(b);
+    });
     const vol = el('div', 'pz-vol'),
-      novy = ZVOLBA[k] === 'novy';
-    [
-      ['Ve hře: starý', false],
-      ['nový', true]
-    ].forEach(([t, v]) => {
-      const b = el('button', novy === v ? 'on' : '', t);
-      if (v) b.disabled = !ma;
+      zvol = ZVOLBA[k] > 0 ? ZVOLBA[k] : 0;
+    [0, ...VERZE].forEach(v => {
+      const b = el('button', zvol === v ? 'on' : '', v ? String(v) : 'Ve hře: starý');
+      if (v) b.disabled = !ma(v);
       b.onclick = () => {
-        if (v) ZVOLBA[k] = 'novy';
+        if (v) ZVOLBA[k] = v;
         else delete ZVOLBA[k];
         ulozZvolbu();
         vykresli();
@@ -109,13 +124,13 @@ function vykresli() {
     z = el('button', '', 'Zavřít (Esc)');
   z.onclick = zvukyClose;
   d.appendChild(z);
-  const nove = POROVNAT.filter(k => ZVOLBA[k] === 'novy');
+  const nove = POROVNAT.filter(k => ZVOLBA[k] > 0);
   d.appendChild(
     el(
       'div',
       'pz-souhrn',
       nove.length
-        ? 'Nové ve hře: ' + nove.map(k => SFX_SOUBORY[k]).join(', ')
+        ? 'Nové ve hře: ' + nove.map(k => (POPIS[k] || k) + ' – verze ' + ZVOLBA[k]).join(', ')
         : 'Ve hře zatím hrají jen staré zvuky.'
     )
   );
@@ -135,9 +150,11 @@ export function zvukyOpen(zpet) {
   vykresli();
   // stáhnout všechny návrhy; po každém načtení překreslit
   POROVNAT.forEach(k =>
-    nactiNavrh(k).then(() => {
-      if (S.zvukyOpen) vykresli();
-    })
+    VERZE.forEach(v =>
+      nactiNavrh(k, v).then(() => {
+        if (S.zvukyOpen) vykresli();
+      })
+    )
   );
 }
 export function zvukyClose() {

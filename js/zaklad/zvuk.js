@@ -273,9 +273,9 @@ function hrajStary(k, vol) {
     }
   } else if (vol > 0) synth[k]();
 }
-/* ---- návrhy nových efektů (zvuky/navrhy/<jméno>.mp3) a volba starý/nový ----
-   Návrh se ve hře použije jen u efektu, kde hráč v Nastavení → Porovnat zvuky zvolil „nový“
-   (volba je v localStorage). Návrhy se stahují jen pro zvolené efekty a při otevření porovnání. */
+/* ---- návrhy nových efektů (zvuky/navrhy/<jméno>_<verze>.mp3, verze 1–3) a volba starý/verze ----
+   ZVOLBA[efekt] = číslo verze návrhu, která se má hrát ve hře; bez záznamu hraje starý zvuk
+   (volba je v localStorage). Návrhy se stahují jen pro zvolené verze a při otevření porovnání. */
 export const ZVOLBA = {};
 try {
   Object.assign(ZVOLBA, JSON.parse(localStorage.getItem('balrog_zvuky') || '{}'));
@@ -290,10 +290,12 @@ export function ulozZvolbu() {
   }
 }
 export const navrh = {};
-export function nactiNavrh(k) {
-  if (navrh[k]) return navrh[k].p;
-  const o = (navrh[k] = { buf: null, stav: 'nacitam' });
-  o.p = fetch('zvuky/navrhy/' + SFX_SOUBORY[k] + '.mp3?v=' + BUILD)
+export const navrhKlic = (k, v) => k + '_' + v;
+export function nactiNavrh(k, v) {
+  const id = navrhKlic(k, v);
+  if (navrh[id]) return navrh[id].p;
+  const o = (navrh[id] = { buf: null, stav: 'nacitam' });
+  o.p = fetch('zvuky/navrhy/' + SFX_SOUBORY[k] + '_' + v + '.mp3?v=' + BUILD)
     .then(r => {
       if (!r.ok) throw new Error('návrh chybí');
       return r.arrayBuffer();
@@ -317,13 +319,14 @@ export function nactiNavrh(k) {
   return o.p;
 }
 // přehrání v porovnání: hraje i při vypnutém zvuku nebo efektech (hráč to výslovně chce slyšet)
-export function prehrajPorovnani(k, novy) {
+// v = 0 starý zvuk, 1–3 verze návrhu
+export function prehrajPorovnani(k, v) {
   const m = S.muted,
     vol = Math.max(SFXV(), 0.8);
   S.muted = false;
   try {
-    if (novy) {
-      const n = navrh[k];
+    if (v) {
+      const n = navrh[navrhKlic(k, v)];
       if (n && n.buf) playBuf(n.buf, vol);
     } else hrajStary(k, vol);
   } finally {
@@ -336,10 +339,10 @@ export function menuTik() {
 }
 Object.keys(SFX_SOUBORY).forEach(k => {
   loadSnd(SFX_SOUBORY[k]);
-  if (ZVOLBA[k] === 'novy') nactiNavrh(k);
+  if (ZVOLBA[k] > 0) nactiNavrh(k, ZVOLBA[k]);
   sfx[k] = () => {
-    const n = navrh[k];
-    if (ZVOLBA[k] === 'novy' && n && n.buf) {
+    const n = ZVOLBA[k] > 0 && navrh[navrhKlic(k, ZVOLBA[k])];
+    if (n && n.buf) {
       if (!S.muted && SFXV() > 0) playBuf(n.buf, SFXV());
     } else hrajStary(k, SFXV());
   };
