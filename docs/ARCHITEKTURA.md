@@ -117,7 +117,7 @@ Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/k
   příchodu `mesto_vyprava_bitva` → zpet → hotovo s hlášením, drží se posledních 15). RPC `mesto_vyslat(nick, pin, kraj,
   {"skret": n, ...})`. Cesta = vzdálenost od Morie / 100 × rychlost nejpomalejší jednotky (min). Kovárna +5 % útoku,
   Zbrojnice −4 % ztrát, Válečná síň +1 výprava za 2 úrovně. Klient: `js/mesto/vypravy.js` (záložka Středozem – mapa
-  `obrazky/spolecne/mapa.jpg` s SVG obrysy), obrysy, popisy a města (zamčená, boss) v `js/mesto/kraje.js`.
+  `obrazky/spolecne/mapa.jpg` s SVG obrysy), obrysy, popisy a hlavní města (zamčená, boss; obrázky `obrazky/mesto/mesta/<id>.webp`) v `js/mesto/kraje.js`.
 * Test: `python3 testy/mesto.py` (odpovědi serveru podstrčené z `testy/data/mesto_stav.json`).
 
 ## Načítání a výkon

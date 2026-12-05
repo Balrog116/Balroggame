@@ -693,3 +693,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Telefon na výšku: obraz města i mapa Středozemě ve čtverci 1:1 s posouváním do stran; čísla a popisky budov o 20 % menší.
 - Oprava iPhonu: rozmazaná kopie obrázku města (CSS `filter: blur`) přetékala přes horní lištu – nahrazena předem
   rozmazaným obrázkem `obrazky/mesto/mesto_pozadi_rozmazane.webp`; hlavička má odsazení pod pruhem s baterkou.
+
+## v18.7 – 8 říší podle mapy uživatele (BUILD 20261205-3410)
+- Kraje sloučeny do 8 říší podle nákresu uživatele: Lindon, Arnor, Eriador, Rhovanion, Rohan, Gondor, Ithilien, Mordor
+  (migrace `mesto_rise_8`; staré zásoby krajů smazány, žádná výprava nebyla rozjetá).
+- Každá říše má jedno hlavní město s bossem: Šedé přístavy, Angmar, Roklinka, Erebor, Železný pas, Minas Tirith,
+  Minas Morgul, Barad-dûr. Obrázky od uživatele v `obrazky/mesto/mesta/<id>.webp` (kulatý náhled na mapě, velký v panelu).
+- Cílové body: Khazad-dûm 33 000 + 8 měst ≈ 33 000 → celá Středozem ≈ 300 000.

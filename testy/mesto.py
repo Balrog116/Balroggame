@@ -98,7 +98,7 @@ def main():
             vysl[jmeno + "_sz_kraje"] = pg.evaluate("()=>[document.querySelectorAll('#mesto .m-kraj').length,document.querySelectorAll('#mesto .m-sz-mesto').length]")
             vysl[jmeno + "_sz_vypravy"] = pg.evaluate("()=>[...document.querySelectorAll('#mesto .m-sz-v b')].map(e=>e.textContent).join('|')+' '+(document.querySelector('#mesto [data-odpocet]')||{}).textContent")
             pg.screenshot(path=f"/tmp/mesto_{jmeno}_7.png")
-            pg.evaluate("()=>document.querySelector('#mesto .m-kraj[data-kraj=kraj]').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
+            pg.evaluate("()=>document.querySelector('#mesto .m-kraj[data-kraj=eriador]').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
             pg.wait_for_timeout(400)
             pg.fill("#mesto .m-sz-jed input >> nth=0", "10")
             pg.wait_for_timeout(200)
@@ -134,8 +134,8 @@ def main():
     ok = (not chyby and vysl["pc_otevreno"][0] and vysl["mobil_otevreno"][0] and vysl["pc_otevreno"][2] == 8
           and vysl.get("pc_detail") and "plná" in (vysl["pc_zprava"] or "") and vysl["pc_zavreno"] == [False, True]
           and vysl["pc_hra_v_klidu"] and vysl["mobil_hra_v_klidu"] and "Sauron" in vysl["pc_zebricek"]
-          and "118" in (vysl["pc_body"][0] or "") and vysl["pc_sz_kraje"] == [19, 10]
-          and "Výprava vyrazila: Kraj" in (vysl["pc_sz_zprava"] or "") and vysl["mobil_sz_mesto"] == "Minas Tirith"
+          and "118" in (vysl["pc_body"][0] or "") and vysl["pc_sz_kraje"] == [8, 8]
+          and "Výprava vyrazila: Eriador" in (vysl["pc_sz_zprava"] or "") and vysl["mobil_sz_mesto"] == "Minas Tirith"
           and any('"p_jednotky":{"skret":10}' in (d or "").replace(" ", "") for f, d in volani if f == "mesto_vyslat"))
     print("VÝSLEDEK:", "OK" if ok else "CHYBA")
     sys.exit(0 if ok else 1)

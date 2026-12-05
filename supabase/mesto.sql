@@ -138,7 +138,7 @@ select jsonb_build_object(
 $$;
 
 -- ---------------------------------------------------------------------
--- KRAJE STŘEDOZEMĚ (rabování). x, y = střed kraje na mapě světa (1920×1080); vzdálenost se měří od Morie.
+-- ŘÍŠE (kraje) STŘEDOZEMĚ (rabování) – 8 říší, každá má jedno hlavní město s bossem (klient: js/mesto/kraje.js). x, y = střed kraje na mapě světa (1920×1080); vzdálenost se měří od Morie.
 -- obrana = síla obránců; zasoba = maximum surovin, které v kraji jde vyrabovat (obnoví se za 'obnova_h' hodin).
 -- Obrysy krajů a popisy má klient (js/mesto/kraje.js).
 -- ---------------------------------------------------------------------
@@ -152,44 +152,22 @@ select jsonb_build_object(
   'kovarna_utok', 0.05,      -- +5 % útoku za úroveň Kovárny
   'zbrojnice_ztraty', 0.04,  -- −4 % ztrát za úroveň Zbrojnice
   'seznam', jsonb_build_array(
-    jsonb_build_object('id','kraj','nazev','Kraj','x',680,'y',290,'obrana',120,
-      'zasoba',jsonb_build_object('drevo',600,'hlina',400,'zlato',200)),
-    jsonb_build_object('id','hnede','nazev','Hnědé pláně','x',1230,'y',505,'obrana',200,
-      'zasoba',jsonb_build_object('hlina',500,'drevo',200,'zelezo',150)),
-    jsonb_build_object('id','dunland','nazev','Dunland','x',830,'y',470,'obrana',250,
-      'zasoba',jsonb_build_object('drevo',600,'hlina',500,'zlato',150)),
-    jsonb_build_object('id','angmar','nazev','Angmar','x',900,'y',130,'obrana',300,
-      'zasoba',jsonb_build_object('zelezo',600,'hlina',300,'temna',40)),
-    jsonb_build_object('id','anduin','nazev','Údolí Anduiny','x',1040,'y',230,'obrana',320,
-      'zasoba',jsonb_build_object('drevo',800,'zlato',250,'hlina',200)),
-    jsonb_build_object('id','eriador','nazev','Eriador','x',860,'y',300,'obrana',380,
-      'zasoba',jsonb_build_object('drevo',700,'zlato',350,'hlina',300)),
-    jsonb_build_object('id','arnor','nazev','Arnor','x',720,'y',160,'obrana',480,
-      'zasoba',jsonb_build_object('hlina',600,'zelezo',500,'zlato',300)),
-    jsonb_build_object('id','hvozd','nazev','Temný hvozd','x',1200,'y',300,'obrana',900,
-      'zasoba',jsonb_build_object('drevo',2000,'zlato',300,'hlina',300)),
-    jsonb_build_object('id','rhun','nazev','Rhûn','x',1600,'y',420,'obrana',1100,
-      'zasoba',jsonb_build_object('zlato',1200,'zelezo',800,'hlina',600)),
-    jsonb_build_object('id','khand','nazev','Khand','x',1690,'y',870,'obrana',1250,
-      'zasoba',jsonb_build_object('zlato',1300,'zelezo',700,'drahokamy',80)),
-    jsonb_build_object('id','rohan','nazev','Rohan','x',1010,'y',555,'obrana',1400,
-      'zasoba',jsonb_build_object('zlato',1200,'drevo',1000,'zelezo',600)),
-    jsonb_build_object('id','ithilien','nazev','Ithilien','x',1228,'y',700,'obrana',1500,
-      'zasoba',jsonb_build_object('drevo',1500,'zlato',600,'hlina',400)),
-    jsonb_build_object('id','harad','nazev','Harad','x',1260,'y',920,'obrana',1700,
-      'zasoba',jsonb_build_object('zlato',2000,'hlina',800,'drahokamy',200)),
-    jsonb_build_object('id','belfalas','nazev','Belfalas','x',860,'y',680,'obrana',1900,
-      'zasoba',jsonb_build_object('zlato',1500,'hlina',1200,'drahokamy',120)),
-    jsonb_build_object('id','zelezne','nazev','Železné hory','x',1570,'y',205,'obrana',2400,
-      'zasoba',jsonb_build_object('zelezo',3000,'zlato',800,'mithril',15)),
-    jsonb_build_object('id','lindon','nazev','Lindon','x',520,'y',330,'obrana',2700,
-      'zasoba',jsonb_build_object('zlato',1500,'drevo',1000,'drahokamy',200,'mithril',15)),
-    jsonb_build_object('id','erebor','nazev','Erebor a Dol','x',1350,'y',200,'obrana',3100,
-      'zasoba',jsonb_build_object('zlato',3000,'zelezo',1200,'drahokamy',400,'mithril',25)),
-    jsonb_build_object('id','lorien','nazev','Lothlórien','x',1055,'y',440,'obrana',3500,
-      'zasoba',jsonb_build_object('drevo',2000,'zlato',1000,'drahokamy',150,'mithril',20)),
-    jsonb_build_object('id','gondor','nazev','Gondor','x',1080,'y',690,'obrana',4200,
-      'zasoba',jsonb_build_object('zlato',3000,'zelezo',1500,'hlina',1500,'drahokamy',250,'mithril',30))
+    jsonb_build_object('id','eriador','nazev','Eriador','x',800,'y',450,'obrana',150,
+      'zasoba',jsonb_build_object('drevo',900,'hlina',700,'zlato',300)),
+    jsonb_build_object('id','arnor','nazev','Arnor','x',800,'y',190,'obrana',450,
+      'zasoba',jsonb_build_object('zelezo',900,'hlina',800,'zlato',400,'temna',40)),
+    jsonb_build_object('id','rhovanion','nazev','Rhovanion','x',1260,'y',320,'obrana',900,
+      'zasoba',jsonb_build_object('drevo',2500,'zlato',800,'zelezo',600,'drahokamy',100)),
+    jsonb_build_object('id','rohan','nazev','Rohan','x',1090,'y',560,'obrana',1300,
+      'zasoba',jsonb_build_object('zlato',1500,'drevo',1200,'zelezo',800)),
+    jsonb_build_object('id','ithilien','nazev','Ithilien','x',1215,'y',700,'obrana',1700,
+      'zasoba',jsonb_build_object('drevo',1800,'zlato',800,'hlina',600)),
+    jsonb_build_object('id','lindon','nazev','Lindon','x',505,'y',300,'obrana',2800,
+      'zasoba',jsonb_build_object('zlato',2000,'drevo',1200,'drahokamy',250,'mithril',20)),
+    jsonb_build_object('id','mordor','nazev','Mordor','x',1460,'y',700,'obrana',3200,
+      'zasoba',jsonb_build_object('zelezo',3000,'hlina',1500,'temna',300,'drahokamy',150)),
+    jsonb_build_object('id','gondor','nazev','Gondor','x',990,'y',700,'obrana',4200,
+      'zasoba',jsonb_build_object('zlato',3500,'zelezo',2000,'hlina',2000,'drahokamy',300,'mithril',30))
   )
 );
 $$;

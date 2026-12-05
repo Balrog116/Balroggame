@@ -162,11 +162,26 @@ function mapa(h) {
       role: 'button'
     });
     g.dataset.mesto = c.id;
-    g.appendChild(svg('rect', { x: c.x - 13, y: c.y - 13, width: 26, height: 26, rx: 5 }));
-    const z = svg('text', { x: c.x, y: c.y + 7, class: 'm-sz-zamek' });
+    const R = 26,
+      clip = svg('clipPath', { id: 'm-mc-' + c.id });
+    clip.appendChild(svg('circle', { cx: c.x, cy: c.y, r: R }));
+    g.appendChild(clip);
+    g.appendChild(svg('circle', { cx: c.x, cy: c.y, r: R + 3, class: 'm-sz-mesto-r' }));
+    g.appendChild(
+      svg('image', {
+        href: 'obrazky/mesto/mesta/' + c.id + '.webp?v=' + BUILD,
+        x: c.x - R,
+        y: c.y - R,
+        width: 2 * R,
+        height: 2 * R,
+        preserveAspectRatio: 'xMidYMid slice',
+        'clip-path': 'url(#m-mc-' + c.id + ')'
+      })
+    );
+    const z = svg('text', { x: c.x + R - 2, y: c.y + R + 2, class: 'm-sz-zamek' });
     z.textContent = '🔒';
     g.appendChild(z);
-    const n = svg('text', { x: c.x, y: c.y + 38, class: 'm-sz-mesto-n' });
+    const n = svg('text', { x: c.x, y: c.y + R + 30, class: 'm-sz-mesto-n' });
     n.textContent = c.nazev;
     g.appendChild(n);
     const vyberMesto = e => {
@@ -194,6 +209,15 @@ function krajPanel(h, id) {
   hl.appendChild(el('span', 'm-uroven-t', '🛡 Obrana ' + formatCislo(k.obrana)));
   p.appendChild(hl);
   if (t.popis) p.appendChild(el('p', 'm-popis', t.popis));
+  const hm = MESTA.find(m => m.kraj === id);
+  if (hm) {
+    const b = el('button', 'm-tl m-sz-hm', '🏰 Hlavní město: ' + hm.nazev + ' 🔒');
+    b.onclick = () => {
+      vybrany = { typ: 'mesto', id: hm.id };
+      h.vykresli();
+    };
+    p.appendChild(b);
+  }
   // zásoba
   const zas = el('div', 'm-cena m-sz-zasoba');
   const z = zasobaTed(h, id);
@@ -301,8 +325,12 @@ function mestoPanel(h, id) {
   hl.appendChild(el('h3', null, c.nazev));
   hl.appendChild(el('span', 'm-uroven-t', '🔒 Zamčené'));
   p.appendChild(hl);
+  const im = el('img', 'm-sz-mesto-obr');
+  im.src = 'obrazky/mesto/mesta/' + c.id + '.webp?v=' + BUILD;
+  im.alt = c.nazev;
+  p.appendChild(im);
   const k = krajDef(h, c.kraj);
-  if (k) p.appendChild(el('p', 'm-ef', 'Kraj: ' + k.nazev));
+  if (k) p.appendChild(el('p', 'm-ef', 'Hlavní město říše ' + k.nazev + '. ' + (c.popis || '')));
   p.appendChild(
     el(
       'p',

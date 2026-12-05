@@ -1,271 +1,221 @@
-/* Kraje a města Středozemě na mapě světa (obrazky/spolecne/mapa.jpg, 1920×1080).
+/* Říše (kraje) a hlavní města Středozemě na mapě světa (obrazky/spolecne/mapa.jpg, 1920×1080).
    Obrysy, popisy a města jsou jen pro zobrazení; síla obrany, zásoby a výsledek bitvy počítá server
    (mesto_kraje v supabase/mesto.sql). Úprava obrysu = změnit body [x, y] v pixelech mapy. */
 
 export const KRAJE = {
   lindon: {
-    popis: 'Poslední elfí říše na západě. Silná obrana, vzácné poklady.',
-    stit: [520, 330],
+    popis: 'Poslední elfí říše na západě za Modrými horami. Silná obrana, vzácné poklady.',
+    stit: [500, 235],
     body: [
-      [430, 210],
-      [600, 190],
-      [615, 300],
-      [600, 440],
-      [560, 470],
-      [500, 430],
-      [440, 340]
+      [615, 72],
+      [560, 78],
+      [495, 120],
+      [452, 190],
+      [438, 270],
+      [450, 350],
+      [490, 415],
+      [550, 452],
+      [620, 465],
+      [668, 458],
+      [650, 420],
+      [605, 385],
+      [575, 330],
+      [565, 255],
+      [578, 180],
+      [605, 120]
     ]
   },
   arnor: {
-    popis: 'Trosky severního království. Železo a kámen ze zbořených pevností.',
-    stit: [720, 160],
+    popis: 'Trosky severního království a temný Angmar. Železo a kámen ze zbořených pevností.',
+    stit: [800, 190],
     body: [
-      [600, 110],
-      [780, 90],
-      [860, 150],
-      [845, 215],
-      [760, 265],
-      [720, 225],
-      [600, 225],
-      [600, 190]
-    ]
-  },
-  kraj: {
-    popis: 'Úrodný kraj hobitů. Skoro žádná obrana, ale ani velké bohatství.',
-    stit: [680, 290],
-    body: [
-      [600, 225],
-      [720, 225],
-      [760, 265],
-      [745, 345],
-      [640, 360],
-      [612, 300]
-    ]
-  },
-  angmar: {
-    popis: 'Sídlo starého zla. Železo z rozvalin a zbytky temné moci.',
-    stit: [900, 130],
-    body: [
-      [780, 90],
-      [880, 55],
-      [985, 85],
-      [990, 175],
-      [905, 190],
-      [860, 150]
+      [600, 150],
+      [680, 150],
+      [690, 60],
+      [760, 40],
+      [830, 70],
+      [900, 110],
+      [960, 160],
+      [995, 230],
+      [990, 310],
+      [965, 390],
+      [900, 370],
+      [830, 335],
+      [750, 300],
+      [680, 265],
+      [600, 262],
+      [592, 200]
     ]
   },
   eriador: {
-    popis: 'Hůrka, Větrov a pusté kraje Eriadoru. Hraničáři jsou ostražití.',
-    stit: [860, 300],
+    popis: 'Kraj hobitů, Hůrka a pusté kraje až po Dunland. Slabá obrana – ideální na první výpravy.',
+    stit: [800, 450],
     body: [
-      [760, 265],
-      [845, 215],
-      [905, 190],
-      [990, 175],
-      [990, 300],
-      [955, 380],
-      [880, 395],
-      [800, 380],
-      [745, 345]
+      [600, 275],
+      [680, 268],
+      [750, 305],
+      [830, 345],
+      [900, 380],
+      [942, 410],
+      [945, 470],
+      [890, 530],
+      [820, 590],
+      [765, 640],
+      [760, 575],
+      [730, 530],
+      [690, 470],
+      [660, 430],
+      [625, 370]
     ]
   },
-  dunland: {
-    popis: 'Kopce Dunlanďanů. Divoké kmeny, dřevo a hlína.',
-    stit: [830, 470],
+  rhovanion: {
+    popis: 'Temný hvozd, Osamělá hora a Hnědé pláně. Nekonečné zásoby dřeva.',
+    stit: [1260, 320],
     body: [
-      [690, 385],
-      [800, 380],
-      [880, 395],
-      [955, 420],
-      [950, 500],
-      [870, 540],
-      [760, 560],
-      [700, 500]
-    ]
-  },
-  lorien: {
-    popis: 'Zlatý les Galadriel. Elfové jsou mocní, ale jejich poklady vzácné.',
-    stit: [1055, 440],
-    body: [
-      [1010, 395],
-      [1100, 385],
-      [1120, 470],
-      [1050, 500],
-      [995, 470]
+      [1000, 140],
+      [1240, 150],
+      [1390, 170],
+      [1425, 250],
+      [1440, 330],
+      [1510, 390],
+      [1555, 470],
+      [1500, 560],
+      [1380, 550],
+      [1280, 535],
+      [1210, 500],
+      [1120, 430],
+      [1045, 355],
+      [1025, 250]
     ]
   },
   rohan: {
     popis: 'Pláně Rohirů. Jezdci jsou rychlí a statečně brání své zlato.',
-    stit: [1010, 555],
+    stit: [1120, 590],
     body: [
-      [880, 540],
-      [950, 500],
-      [995, 470],
-      [1050, 500],
-      [1120, 500],
-      [1140, 580],
-      [1060, 610],
-      [950, 610],
-      [880, 600]
-    ]
-  },
-  belfalas: {
-    popis: 'Pobřeží Belfalasu. Bohaté přístavy a kamenolomy.',
-    stit: [860, 680],
-    body: [
-      [740, 600],
-      [880, 600],
-      [950, 610],
-      [960, 700],
-      [1020, 790],
-      [960, 830],
-      [900, 760],
-      [800, 705],
-      [700, 680]
+      [1040, 350],
+      [1120, 430],
+      [1210, 500],
+      [1262, 535],
+      [1250, 585],
+      [1200, 625],
+      [1100, 635],
+      [1000, 600],
+      [932, 545],
+      [950, 465],
+      [1000, 400]
     ]
   },
   gondor: {
     popis: 'Nejsilnější říše lidí. Obrovské bohatství – jen pro velkou armádu.',
-    stit: [1080, 690],
+    stit: [990, 700],
     body: [
-      [950, 610],
-      [1060, 610],
-      [1140, 580],
-      [1195, 615],
-      [1195, 760],
-      [1120, 800],
-      [1020, 790],
-      [960, 700]
+      [805, 600],
+      [940, 565],
+      [1000, 605],
+      [1100, 637],
+      [1195, 625],
+      [1175, 700],
+      [1135, 750],
+      [1050, 762],
+      [960, 742],
+      [905, 690],
+      [820, 692],
+      [798, 645]
     ]
   },
   ithilien: {
-    popis: 'Lesy Ithilienu. Gondorští hraničáři střeží úrodnou zem.',
-    stit: [1228, 700],
+    popis: 'Lesy Ithilienu na hranici Mordoru. Gondorští hraničáři střeží úrodnou zem.',
+    stit: [1212, 735],
     body: [
-      [1195, 615],
-      [1250, 590],
-      [1265, 800],
-      [1180, 810],
-      [1195, 760]
+      [1205, 605],
+      [1245, 570],
+      [1258, 650],
+      [1250, 745],
+      [1195, 765],
+      [1135, 752],
+      [1178, 690]
     ]
   },
-  hnede: {
-    popis: 'Pusté pláně za Anduinou. Pár tábořišť, hlína a železo z rozvalin.',
-    stit: [1230, 505],
+  mordor: {
+    popis: 'Říše Saurona. Železo z kovářských dílen a temná moc – i pro Balroga nebezpečné.',
+    stit: [1460, 700],
     body: [
-      [1120, 470],
-      [1200, 440],
-      [1300, 420],
-      [1300, 480],
-      [1390, 555],
-      [1250, 580],
-      [1195, 615],
-      [1140, 580],
-      [1120, 500]
-    ]
-  },
-  hvozd: {
-    popis: 'Hvozd plný pavouků a lesních elfů. Nekonečné zásoby dřeva.',
-    stit: [1200, 300],
-    body: [
-      [1100, 150],
-      [1280, 160],
-      [1320, 300],
-      [1300, 420],
-      [1200, 440],
-      [1110, 400],
-      [1080, 250]
-    ]
-  },
-  erebor: {
-    popis: 'Osamělá hora a Dol. Dračí poklad – zlato, drahokamy, mithril.',
-    stit: [1350, 200],
-    body: [
-      [1280, 100],
-      [1410, 110],
-      [1425, 250],
-      [1330, 300],
-      [1280, 160]
-    ]
-  },
-  zelezne: {
-    popis: 'Železné hory trpaslíků. Nejvíc železa ve Středozemi – i trocha mithrilu.',
-    stit: [1570, 205],
-    body: [
-      [1425, 140],
-      [1720, 150],
-      [1700, 255],
-      [1450, 262],
-      [1425, 250]
-    ]
-  },
-  rhun: {
-    popis: 'Východní národy Rhûnu. Zlato a železo z obchodních cest.',
-    stit: [1600, 420],
-    body: [
-      [1330, 300],
-      [1425, 250],
-      [1450, 262],
-      [1700, 255],
-      [1880, 280],
-      [1880, 560],
-      [1700, 565],
-      [1390, 555],
-      [1300, 480],
-      [1300, 420]
-    ]
-  },
-  harad: {
-    popis: 'Žhavý jih. Bohaté zlato a drahokamy, ale dlouhá cesta.',
-    stit: [1260, 920],
-    body: [
-      [1020, 790],
-      [1120, 800],
-      [1265, 800],
-      [1500, 820],
-      [1500, 1000],
-      [1300, 1040],
-      [1100, 1040],
-      [1040, 900]
-    ]
-  },
-  khand: {
-    popis: 'Vozatajové z Khandu. Zlato a drahokamy, daleko na jihovýchodě.',
-    stit: [1690, 870],
-    body: [
-      [1500, 780],
-      [1880, 700],
-      [1880, 1000],
-      [1500, 1000]
-    ]
-  },
-  anduin: {
-    popis: 'Údolí Velké řeky – osady Beorningů a dřevo z lesů.',
-    stit: [1040, 230],
-    body: [
-      [985, 85],
-      [1100, 100],
-      [1100, 150],
-      [1080, 250],
-      [1110, 395],
-      [1010, 395],
-      [990, 300],
-      [990, 175]
+      [1270, 565],
+      [1430, 570],
+      [1645, 580],
+      [1645, 780],
+      [1480, 810],
+      [1300, 812],
+      [1268, 700]
     ]
   }
 };
 
-/* Města – každé hlídá boss; zaútočit může jen hráč s Balrogem (souboje se připravují).
-   Dobyté město půjde stavět a jeho body se přičtou do žebříčku Stíny Středozemě. */
+/* Hlavní města – každá říše má jedno, hlídá ho boss; zaútočit může jen hráč s Balrogem (souboje se připravují).
+   Dobyté město půjde stavět a jeho body se přičtou do žebříčku Stíny Středozemě. Obrázek: obrazky/mesto/mesta/<id>.webp */
 export const MESTA = [
-  { id: 'mithlond', nazev: 'Šedé přístavy', x: 548, y: 300, kraj: 'lindon' },
-  { id: 'annuminas', nazev: 'Annúminas', x: 712, y: 195, kraj: 'arnor' },
-  { id: 'roklinka', nazev: 'Roklinka', x: 905, y: 300, kraj: 'eriador' },
-  { id: 'caras', nazev: 'Caras Galadhon', x: 1065, y: 450, kraj: 'lorien' },
-  { id: 'edoras', nazev: 'Edoras', x: 985, y: 560, kraj: 'rohan' },
-  { id: 'helmuv', nazev: 'Helmův žleb', x: 935, y: 545, kraj: 'rohan' },
-  { id: 'minas_tirith', nazev: 'Minas Tirith', x: 1168, y: 650, kraj: 'gondor' },
-  { id: 'dol_amroth', nazev: 'Dol Amroth', x: 940, y: 760, kraj: 'belfalas' },
-  { id: 'erebor_m', nazev: 'Erebor', x: 1275, y: 225, kraj: 'erebor' },
-  { id: 'umbar', nazev: 'Umbar', x: 1080, y: 1035, kraj: 'harad' }
+  {
+    id: 'mithlond',
+    nazev: 'Šedé přístavy',
+    x: 548,
+    y: 300,
+    kraj: 'lindon',
+    popis: 'Přístav elfů, odkud lodě odplouvají na Západ.'
+  },
+  {
+    id: 'angmar',
+    nazev: 'Angmar',
+    x: 890,
+    y: 125,
+    kraj: 'arnor',
+    popis: 'Pevnost Čarodějného krále v ledových horách severu.'
+  },
+  {
+    id: 'roklinka',
+    nazev: 'Roklinka',
+    x: 905,
+    y: 425,
+    kraj: 'eriador',
+    popis: 'Skryté údolí Elronda mezi vodopády.'
+  },
+  {
+    id: 'erebor',
+    nazev: 'Erebor',
+    x: 1275,
+    y: 225,
+    kraj: 'rhovanion',
+    popis: 'Trpasličí království v Osamělé hoře.'
+  },
+  {
+    id: 'zelezny_pas',
+    nazev: 'Železný pas',
+    x: 975,
+    y: 500,
+    kraj: 'rohan',
+    popis: 'Sarumanova pevnost s věží Orthanc.'
+  },
+  {
+    id: 'minas_tirith',
+    nazev: 'Minas Tirith',
+    x: 1135,
+    y: 660,
+    kraj: 'gondor',
+    popis: 'Bílé město Gondoru, strážce Západu.'
+  },
+  {
+    id: 'minas_morgul',
+    nazev: 'Minas Morgul',
+    x: 1232,
+    y: 612,
+    kraj: 'ithilien',
+    popis: 'Město přízraků v údolí Morgul.'
+  },
+  {
+    id: 'barad_dur',
+    nazev: 'Barad-dûr',
+    x: 1440,
+    y: 615,
+    kraj: 'mordor',
+    popis: 'Temná věž Saurona v srdci Mordoru.'
+  }
 ];
