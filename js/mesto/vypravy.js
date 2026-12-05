@@ -48,12 +48,11 @@ function nosnost(h, jed) {
   return s;
 }
 function cesta(h, id, jed) {
-  const k = krajDef(h, id),
-    [mx, my] = kd(h).moria;
+  const k = krajDef(h, id);
   let r = 0;
   for (const j of h.stav.def.jednotky) if ((jed[j.id] || 0) > 0) r = Math.max(r, j.rychlost);
-  if (k.cesta) return k.cesta; // pevná doba cesty kraje (Eriador)
-  return Math.max(kd(h).min_cesta, Math.round((Math.hypot(k.x - mx, k.y - my) / 100) * (r || 12) * 60));
+  // doba cesty kraje je dána pro nejpomalejší jednotku (rychlost 22, troll); rychlejší jednotky úměrně dřív
+  return Math.max(kd(h).min_cesta, Math.round((k.cesta * (r || 22)) / 22));
 }
 function odhad(r) {
   if (r >= 2) return ['Drtivá převaha', 'dobre'];
