@@ -628,3 +628,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Smazáno, co už není potřeba: `tools/migrace/` (jednorázový převod na moduly – hotovo), `obrazky/zdroje/`
   (4 nepoužívané obrázky; jsou dál v záloze Balroggame_zaloha a v historii gitu), nepoužívané okno „Připojit kódem“
   (#codebox v index.html + CSS – nikde se neotvíralo; připojení jde přes seznam her).
+
+## Plán: Balrog – Stíny Středozemě (BUILD 20261205-3120)
+- Zadání navazující strategické hry (město Khazad-dûm, suroviny, budovy, armáda, mapa, prsteny moci) a můj
+  technický rozbor jsou v **docs/STINY_STREDOZEME.md**. Zatím se neprogramuje – nejdřív probíráme s uživatelem.
