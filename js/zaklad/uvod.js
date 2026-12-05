@@ -9,7 +9,7 @@ import { ac } from './zvuk.js';
 
 const HLASITOST = 0.5,
   PRECHOD = 0.7, // s před koncem videa, kdy se začne prolínat do menu (poslední snímek videa je černý)
-  LOGO_ZMIZENI = 0.3, // s, za jak dlouho logo BALROG zmizí, když už video hraje
+  LOGO_ZMIZENI = 0.3, // s, za jak dlouho logo BALROG po kliknutí zmizí
   VYNORENI = 0.6; // s, za jak dlouho se video rozsvítí přes zahalený první snímek
 
 S.uvodBezi = false; // video úvodu se načítá nebo hraje
@@ -115,7 +115,7 @@ export function drawUvodOhen(ox, oy, sw, sh) {
   ctx.restore();
 }
 
-/* ---- logo BALROG nad videem: po kliknutí zůstane vidět a plynule zmizí, až když video hraje ---- */
+/* ---- logo BALROG nad videem: po kliknutí hned plynule zmizí ---- */
 let logoVrstva = null;
 function ukazLogoNadVidem() {
   const logo = img.logoBalrog;
@@ -142,6 +142,7 @@ function schovejLogo(plynule) {
     v.style.display = 'none';
     return;
   }
+  void v.offsetWidth; // ať prohlížeč přechod opravdu spustí od plné viditelnosti
   v.style.transition = 'opacity ' + LOGO_ZMIZENI + 's linear';
   v.style.opacity = '0';
   setTimeout(
@@ -159,7 +160,10 @@ export function launchIntro() {
   S.launched = true;
   S.uvodBezi = true;
   let prechod = false;
-  ukazLogoNadVidem(); // před playVideo – kdyby video hned selhalo, done() logo zase schová
+  // logo hned po kliknutí plynule zmizí (za LOGO_ZMIZENI); před playVideo – kdyby video hned selhalo,
+  // done() logo schová úplně
+  ukazLogoNadVidem();
+  schovejLogo(true);
   playVideo(
     'menu_top',
     () => {
@@ -183,8 +187,6 @@ export function launchIntro() {
       if (prechod) return;
       vid.style.transition = 'opacity ' + VYNORENI + 's ease-in';
       vid.style.opacity = '1';
-      // logo zůstane nad rozsvíceným videem a pak se během LOGO_ZMIZENI plynule ztratí
-      setTimeout(() => schovejLogo(true), VYNORENI * 1000);
     },
     { once: true }
   );
