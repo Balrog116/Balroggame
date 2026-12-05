@@ -6,6 +6,7 @@ import { img, txt } from './grafika.js';
 import { cpos } from './menu.js';
 import { W, ctx, touch } from './platno.js';
 import { playVideo } from './video.js';
+import { mestoOpen } from '../mesto/mesto.js';
 
 // ---- mapa Středozemě ----
 S.mapOpen = false;
@@ -59,6 +60,26 @@ export const MAPS = [
         }
       },
       {
+        // Město Khazad-dûm (strategická část) – odemyká ho Durinův prsten (poražený Durin) nebo účet test
+        n: 'Město Khazad-dûm',
+        x: 690 / 1365,
+        y: 360 / 768,
+        get wip() {
+          return !mestoOdemceno();
+        },
+        go: () => {
+          if (!mestoOdemceno()) {
+            mapMsg = S.acct
+              ? 'Poraz Durina v Khazad-dûmu – jeho prsten moci ti otevře město'
+              : 'Pro město se nejdřív přihlas a poraz Durina';
+            mapMsgT = 220;
+            return;
+          }
+          S.mapOpen = false;
+          mestoOpen();
+        }
+      },
+      {
         n: 'Moria',
         x: 1000 / 1365,
         y: 390 / 768,
@@ -70,6 +91,8 @@ export const MAPS = [
     ]
   }
 ];
+export const mestoOdemceno = () =>
+  !!(S.acct && S.acct.pin && (S.acct.dokoncilK || String(S.acct.nick).toLowerCase() === 'test'));
 const MAPB = { x: 16, y: 16, w: 200, h: 48 };
 S.mapSelL = [0, 0];
 export function worldOpen() {

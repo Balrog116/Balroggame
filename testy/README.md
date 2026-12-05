@@ -20,6 +20,11 @@ funguje jen pro proměnné ve sdíleném stavu `S` (js/zaklad/stav.js).
 serverem (BroadcastChannel). Ověří připojení kódem, Morii i Khazad-dûm, synchronizaci stavu a vstupy klienta.
 Běží v reálném čase (není deterministický).
 
+## Město
+
+`python3 testy/mesto.py [složka]` – obrazovka města na PC i mobilu (odpovědi serveru z `testy/data/mesto_stav.json`):
+otevření z mapy, oba pohledy, detail budovy, chybová zpráva, Esc, hra pod městem nereaguje. Snímky do /tmp/mesto_*.png.
+
 ## Soubory hry
 
 `node testy/soubory.js` – ověří, že každý obrázek (tabulka OBR) a každé video (`playVideo`) existuje ve správné

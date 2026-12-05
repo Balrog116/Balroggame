@@ -543,6 +543,7 @@ export function draw() {
       44,
       30
     );
+    txt('Získáváš Naryu – elfí Prsten ohně, který nosil Gandalf', W / 2, 560, 26, '#ff9a3a', 0, 1);
     if (S.newSkin)
       txt('★ Odemčen prémiový skin Balroga – zapneš ho v Nastavení ★', W / 2, 600, 26, '#6cf', 0, 1);
     txt(

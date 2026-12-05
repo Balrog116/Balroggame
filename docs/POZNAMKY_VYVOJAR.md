@@ -632,3 +632,16 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## Plán: Balrog – Stíny Středozemě (BUILD 20261205-3120)
 - Zadání navazující strategické hry (město Khazad-dûm, suroviny, budovy, armáda, mapa, prsteny moci) a můj
   technický rozbor jsou v **docs/STINY_STREDOZEME.md**. Zatím se neprogramuje – nejdřív probíráme s uživatelem.
+
+## v18.0 – MĚSTO KHAZAD-DÛM, krok 1 (BUILD 20261205-3200)
+- Server `supabase/mesto.sql` (migrace `mesto_khazad_zaklad`): tabulky `mesto`, `mesto_fronta`; `mesto_def()` (7 surovin,
+  16 budov, 10 úrovní, ceny ×1,6/úroveň, časy 2 min → 40 h, sklad 1 000 → 27 000); líné vyúčtování `mesto_vyuctuj`
+  (chronologicky po úsecích, strop skladu, zámek řádku); RPC `mesto_stav`, `mesto_stavet` (platba hned, fronta max 2,
+  stavby jdou po sobě). Přístup jen s Durinovým prstenem (`dokoncil_khazad`) nebo účet `test`. Ověřeno SQL testy:
+  produkce s dokončením stavby uprostřed intervalu (608 zlata = 30/h·5 min + 55/h·zbytek), 5 dní offline → strop
+  skladu, opakované otevření nic nepřičte, plná fronta odmítnuta.
+- Klient `js/mesto/` (mesto.js, data.js) + `css/mesto.css`: HTML vrstva, suroviny s živým dopočtem, fronta s odpočtem,
+  pohled Obraz města (klikací budovy, detail) a Karty, spodní navigace (Město / Armáda brzy / Mapa světa), Esc.
+- Mapa světa → Mlžné hory: nové místo „Město Khazad-dûm“ (zamčené bez prstenu, šedé).
+- Prsteny: po výhře nad Durinem zpráva o Durinově prstenu a odemčení města; po Gandalfovi text o Naryi (elfí Prsten ohně).
+- Obrázky budov od uživatele v `obrazky/mesto/` (zmenšené WebP), mithrilový důl = náhled mapy Khazad-dûmu.

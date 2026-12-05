@@ -136,7 +136,9 @@ export async function exSubmit(won) {
         '  (celkem ' +
         S.acct.tokeny +
         ')' +
-        (!was && S.acct.dokoncilK ? '   ★ Odemčen nový vzhled Balroga – zapneš ho v Profilu → Vzhled' : '');
+        (!was && S.acct.dokoncilK
+          ? '   ★ Durinův prsten moci je tvůj – odemčeno Město Khazad-dûm (Mapa světa → Mlžné hory) a nový vzhled Balroga'
+          : '');
       S.boardFor = '';
     } else EX.tok = '';
   } catch (e) {

@@ -1,0 +1,394 @@
+/* Město Khazad-dûm – vrstva nad herním plátnem. Mobil první, na PC širší mřížka. */
+#mesto {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: #0d0a08 radial-gradient(ellipse at 50% 0%, #2a1408 0%, #0d0a08 70%);
+  color: #f1e2c6;
+  font-family: Georgia, 'Times New Roman', serif;
+  touch-action: pan-y;
+  user-select: none;
+  text-align: left;
+}
+#mesto[hidden] {
+  display: none;
+}
+#mesto button {
+  font: inherit;
+  cursor: pointer;
+}
+.m-horni {
+  flex: none;
+  padding: max(8px, env(safe-area-inset-top)) 10px 6px;
+  background: linear-gradient(#1b120b, #120c08);
+  border-bottom: 1px solid #5a3a1c;
+}
+.m-titul {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-nazev {
+  flex: 1;
+  font-size: 22px;
+  color: #ffb44a;
+  letter-spacing: 1px;
+}
+.m-tl {
+  background: #3a2414;
+  color: #ffd89a;
+  border: 1px solid #8a5a2a;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+.m-tl:hover:not(:disabled) {
+  background: #4d2f18;
+}
+.m-tl:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.m-zavri {
+  padding: 8px 12px;
+}
+.m-suroviny {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 0 2px;
+  scrollbar-width: none;
+}
+.m-sur {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #1f150e;
+  border: 1px solid #4a3018;
+  border-radius: 10px;
+  padding: 4px 9px 4px 5px;
+}
+.m-sur.plny {
+  border-color: #c23a1a;
+  background: #2d120a;
+}
+.m-ik {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+}
+.m-ik svg,
+.m-ik img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.m-sur-t {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.m-sur-t b {
+  font-size: 15px;
+  color: #fff3d6;
+}
+.m-sur-t small {
+  font-size: 11px;
+  color: #c9a979;
+}
+.m-sur.plny small {
+  color: #ff8a6a;
+}
+.m-obsah {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 10px 90px;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+}
+.m-info {
+  text-align: center;
+  margin-top: 30vh;
+  font-size: 18px;
+  color: #c9a979;
+}
+.m-fronta {
+  background: #1a110b;
+  border: 1px solid #6a4420;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+.m-fronta-t {
+  font-size: 13px;
+  color: #c9a979;
+  margin-bottom: 4px;
+}
+.m-fronta-r {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 4px 0;
+}
+.m-fronta-n {
+  font-size: 15px;
+}
+.m-cas {
+  font-size: 15px;
+  color: #ffd27a;
+  font-variant-numeric: tabular-nums;
+}
+.m-bar {
+  grid-column: 1 / -1;
+  height: 5px;
+  background: #3a2414;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.m-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #c2481a, #ffb13a);
+}
+.m-karty {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 10px;
+}
+.m-karta {
+  background: #18100a;
+  border: 1px solid #4a3018;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.m-karta.trosky .m-karta-obr {
+  filter: grayscale(0.7) brightness(0.6);
+}
+.m-karta-obr {
+  position: relative;
+  aspect-ratio: 16 / 8;
+  background: #000 center / cover no-repeat;
+}
+.m-uroven,
+.m-staví {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid #8a5a2a;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 13px;
+  color: #ffd89a;
+}
+.m-staví {
+  left: auto;
+  right: 8px;
+  border-color: #c2481a;
+  color: #ffb13a;
+}
+.m-karta-t {
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.m-karta h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: normal;
+  color: #ffb44a;
+}
+.m-popis {
+  margin: 0;
+  font-size: 13px;
+  color: #c9a979;
+}
+.m-ef {
+  margin: 0;
+  font-size: 13px;
+  color: #f1e2c6;
+}
+.m-cena {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.m-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #241810;
+  border: 1px solid #4a3018;
+  border-radius: 8px;
+  padding: 2px 7px 2px 3px;
+  font-size: 14px;
+}
+.m-chip .m-ik {
+  width: 20px;
+  height: 20px;
+}
+.m-chip.malo {
+  border-color: #c23a1a;
+  color: #ff8a6a;
+}
+.m-cas-stavby {
+  padding-left: 7px;
+  color: #ffd27a;
+}
+.m-stavet {
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  background: #6a2a0e;
+  border-color: #c2481a;
+  color: #fff0d0;
+}
+.m-stavet:hover:not(:disabled) {
+  background: #833510;
+}
+.m-max {
+  margin: 0;
+  color: #7fd07f;
+}
+.m-obraz {
+  display: flex;
+  justify-content: center;
+}
+.m-obraz-pozadi {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: center / cover no-repeat;
+  filter: blur(22px) brightness(0.32);
+  transform: scale(1.1);
+}
+.m-plocha {
+  position: relative;
+  width: min(100%, calc(100vh - 250px));
+  min-width: min(100%, 340px);
+  aspect-ratio: 1 / 1;
+  background: #000 center / cover no-repeat;
+  border-radius: 12px;
+  border: 1px solid #4a3018;
+}
+.s-frontou .m-plocha {
+  width: min(100%, calc(100vh - 230px - 34px * var(--n, 2)));
+}
+.m-hot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  color: #fff;
+  padding: 0;
+}
+.m-hot b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(60, 20, 6, 0.9);
+  border: 2px solid #ffb13a;
+  font-weight: normal;
+  font-size: 15px;
+  box-shadow: 0 0 10px rgba(255, 140, 40, 0.6);
+}
+.m-hot span {
+  font-size: 12px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 5px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.m-hot.trosky b {
+  border-color: #777;
+  background: rgba(20, 20, 20, 0.9);
+  box-shadow: none;
+}
+.m-hot.stavi b {
+  border-color: #fff;
+  animation: m-puls 1.2s infinite;
+}
+@keyframes m-puls {
+  50% {
+    box-shadow: 0 0 18px rgba(255, 200, 80, 1);
+  }
+}
+.m-hot:hover b {
+  transform: scale(1.15);
+}
+.m-detail {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.m-karta.velka {
+  width: min(460px, 100%);
+  max-height: 90%;
+  overflow-y: auto;
+}
+.m-zprava {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: #2d120a;
+  border: 1px solid #c2481a;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 15px;
+  max-width: 90%;
+  text-align: center;
+}
+.m-nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  background: #120c08;
+  border-top: 1px solid #5a3a1c;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.m-nav-tl {
+  flex: 1;
+  background: none;
+  border: none;
+  color: #c9a979;
+  padding: 14px 4px;
+  font-size: 15px;
+}
+.m-nav-tl.akt {
+  color: #ffb44a;
+  box-shadow: inset 0 3px 0 #ffb44a;
+}
+@media (min-width: 900px) {
+  .m-obsah {
+    padding: 14px 20px 90px;
+  }
+  .m-hot span {
+    font-size: 13px;
+  }
+}

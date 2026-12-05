@@ -16,6 +16,7 @@ js/
   sit/                online multiplayer, seznam her, lokální coop
   moria/              úroveň Moria (vlny skřetů, Gandalf)
   khazad/             úroveň Khazad-dûm (trpaslíci, ložiska, vozíky, věž, Durin, editor mapy)
+  mesto/              strategická část: město Khazad-dûm (HTML vrstva, data a ikony) – viz níže
 obrazky/              spolecne/ balrog/ moria/ khazad/          (viz obrazky/CO_SEM_PATRI.txt)
                       web/ = automaticky vytvořené menší WebP verze (tools/obrazky.js), neupravovat ručně
 zvuky/                hudba/ efekty/                             (viz zvuky/CO_SEM_PATRI.txt)
@@ -85,6 +86,26 @@ Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/k
 * Moria: `moria/schopnosti.js` (vzor bič/zmenšení/skok), klávesa v `zaklad/vstup.js`.
 * Khazad-dûm: `exPStep` v `khazad/balrog.js` (vstup přes `exInputP` v `khazad/hraci.js`), stav hráče
   přidej do `EXPF`, ať se ukládá pro každého hráče zvlášť.
+
+## Město Khazad-dûm (strategická část „Stíny Středozemě“)
+
+* **Server je zdroj pravdy** (`supabase/mesto.sql`): tabulky `mesto` (suroviny, úrovně budov, čas posledního
+  vyúčtování) a `mesto_fronta` (stavby s časem dokončení). Definice ekonomiky (ceny, časy, produkce, kapacita
+  skladu) jsou ve funkci `mesto_def()` – jediné místo pro vyvážení. Veřejné RPC: `mesto_stav(nick, pin)` a
+  `mesto_stavet(nick, pin, budova)`. Každé volání nejdřív „vyúčtuje“ uplynulý čas (`mesto_vyuctuj`): produkce
+  po úsecích mezi dokončenými stavbami, strop = kapacita skladu, zamčený řádek → nic se nezapočítá dvakrát,
+  funguje i po dnech zavřené hry. Přístup: Durinův prsten (`hraci.dokoncil_khazad`) nebo účet `test`.
+* **Klient** (`js/mesto/`): `mesto.js` je HTML vrstva nad plátnem (ne canvas – lepší posouvání a text na mobilu),
+  `data.js` názvy surovin, SVG ikony, popisy a pozice budov v obrázku města (`POZICE`, v %). Klient mezi dotazy
+  jen dopočítává zobrazení a odpočítává časovače; po doběhnutí stavby se zeptá serveru. Pohledy „Obraz města“
+  (výchozí na PC) a „Karty“ (výchozí na mobilu), volba se pamatuje. Vstup: mapa světa → Mlžné hory →
+  „Město Khazad-dûm“. Při otevřeném městě se klávesy do hry nepouštějí.
+* **Obrázky:** `obrazky/mesto/<id budovy>.webp`, pozadí `mesto_pozadi.webp`. Vlastní ikony surovin lze dát do
+  `obrazky/mesto/ikony/<surovina>.png` (zlato, zelezo, drevo, hlina, drahokamy, mithril, temna, tokeny) –
+  mají přednost před SVG.
+* **Nová budova:** přidej ji do `mesto_def()` (SQL, nasadit migrací), obrázek do `obrazky/mesto/`, popis a
+  pozici do `js/mesto/data.js`.
+* Test: `python3 testy/mesto.py` (odpovědi serveru podstrčené z `testy/data/mesto_stav.json`).
 
 ## Načítání a výkon
 

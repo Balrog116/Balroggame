@@ -58,6 +58,12 @@ po malých částech. První krok: **město Khazad-dûm – obrazovka města, su
   může kdykoli nahradit vlastními PNG pod stejným jménem (tabulka jako OBR). Klikací zóny budov v obrázku
   města nastavovat editorem (jako editor mapy Khazad-dûmu, jen pro TEST).
 
+### Stav vývoje
+- **Krok 1 hotový (BUILD 20261205-3200):** prsteny (zprávy po výhře; vlastnictví = `dokoncil_khazad` / `dokoncil`
+  na serveru), server města (`supabase/mesto.sql`: suroviny, produkce, sklad, fronta 2 staveb, 16 budov × 10 úrovní),
+  obrazovka města (obraz + karty, spodní navigace, časovače). Armáda zatím jen tlačítko „brzy“.
+- **Další:** výcvik vojáků (kasárny), přehled armády; editor pozic budov v obrázku (TEST); buffy prstenů.
+
 ### Navržené pořadí (podle bodu 14 promptu), první etapa rozdělená na malé kroky
 1. DB: tabulka `mesto` + RPC „vyúčtuj a vrať stav“ (suroviny, produkce, sklad), prsten Durina jako odemčení.
 2. Obrazovka města: suroviny nahoře, seznam budov s úrovní a produkcí, živé počítadlo.
