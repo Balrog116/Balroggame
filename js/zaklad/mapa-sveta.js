@@ -9,6 +9,7 @@ import { playVideo } from './video.js';
 import { mestoOpen } from '../mesto/mesto.js';
 import { misto } from './mista.js';
 import { MED, medDraw, medPtr } from './mapa-editor.js';
+import { BUILD } from '../config.js';
 
 // ---- mapa Středozemě ----
 S.mapOpen = false;
@@ -38,7 +39,13 @@ export function poloha(id, o) {
 }
 // hlavní město říše na mapě světa (zatím zamčené – boss)
 const mesto = (id, n, rise) =>
-  poloha(id, { n, wip: 1, go: zprava(n + ' – hlavní město ' + rise + '. Souboj se strážcem připravujeme') });
+  poloha(id, {
+    n,
+    wip: 1,
+    kruh: 'mesto/mesta/' + id + '.webp',
+    popisek: 'dole',
+    go: zprava(n + ' – hlavní město ' + rise + '. Souboj se strážcem připravujeme')
+  });
 // doplňkové kolo
 const dopl = (id, n, text, skryte) => poloha(id, { n, wip: 1, skryte, go: zprava(text) });
 const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
@@ -48,6 +55,9 @@ export const MAPS = [
     vse: [
       poloha('mlzne_hory', {
         n: 'Mlžné hory',
+        kruh: 'mesto/mesto_pozadi.webp',
+        kruhR: 30,
+        popisek: 'nahore',
         go: () => {
           S.mapLvl = 1;
           mapMsg = '';
@@ -263,6 +273,69 @@ export function mapClick(e, zTahu) {
   }
   if (x >= MAPB.x && x <= MAPB.x + MAPB.w && y >= MAPB.y && y <= MAPB.y + MAPB.h) mapClose();
 }
+/* Kulatý náhled místa jako na strategické mapě Středozem ve městě (obrázek v kruhu, název kurzívou, zámek). */
+const kruhImg = {};
+function kruhObr(f) {
+  if (!kruhImg[f]) {
+    const i = new Image();
+    i.src = 'obrazky/' + f + '?v=' + BUILD;
+    kruhImg[f] = i;
+  }
+  return kruhImg[f];
+}
+function kruhMisto(m, x, y, k, sel, p) {
+  const r = Math.max(18, (m.kruhR || 26) * k);
+  if (sel) {
+    const R2 = r + 36 + 8 * p,
+      g = ctx.createRadialGradient(x, y, r * 0.6, x, y, R2);
+    g.addColorStop(0, 'rgba(255,230,120,.85)');
+    g.addColorStop(0.6, 'rgba(255,170,40,.4)');
+    g.addColorStop(1, 'rgba(255,90,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, R2, 0, 6.2832);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#1a0e06';
+  ctx.strokeStyle = sel ? '#fff2c0' : '#c9a979';
+  ctx.lineWidth = sel ? 6 : 4;
+  ctx.beginPath();
+  ctx.arc(x, y, r + 3, 0, 6.2832);
+  ctx.fill();
+  ctx.stroke();
+  const o = kruhObr(m.kruh);
+  if (o.naturalWidth) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 6.2832);
+    ctx.clip();
+    const q = Math.max((2 * r) / o.naturalWidth, (2 * r) / o.naturalHeight);
+    ctx.drawImage(
+      o,
+      x - (o.naturalWidth * q) / 2,
+      y - (o.naturalHeight * q) / 2,
+      o.naturalWidth * q,
+      o.naturalHeight * q
+    );
+    ctx.restore();
+  }
+  if (m.wip) {
+    ctx.font = Math.round(18 * Math.max(1, k)) + 'px Georgia,serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText('🔒', x + r - 2, y + r + 2);
+  }
+  const fs = Math.max(16, Math.round(22 * k)),
+    ty = m.popisek === 'nahore' ? y - r - 10 : y + r + 30 * Math.max(0.8, k);
+  ctx.font = (m.popisek === 'nahore' ? 'bold ' : 'italic ') + fs + 'px Georgia,serif';
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = 'rgba(20,10,4,.85)';
+  ctx.strokeText(m.n, x, ty);
+  ctx.fillStyle = m.popisek === 'nahore' ? '#ffd23a' : sel ? '#fff4c0' : '#e8d2a8';
+  ctx.fillText(m.n, x, ty);
+}
 export function drawMap() {
   if (!S.mapOpen) return;
   ctx.save();
@@ -292,6 +365,11 @@ export function drawMap() {
       p = 0.5 + 0.5 * Math.sin(S.animT * 0.12),
       sel = mi === S.mapSelL[S.mapLvl];
     ctx.save();
+    if (m.kruh) {
+      kruhMisto(m, x, y, R.w / 1920, sel, p);
+      ctx.restore();
+      return;
+    }
     if (sel) {
       const R2 = 62 + 10 * p,
         g2 = ctx.createRadialGradient(x, y, 6, x, y, R2);

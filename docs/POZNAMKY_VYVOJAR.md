@@ -753,3 +753,4 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Mapa světa i Mlžných hor: kolečko myši přibližuje 1–4× kolem kurzoru (pro všechny hráče i v editoru), přiblížená
   mapa se posouvá tažením (po tažení se klik na místo nespustí). `mapRozmer()` vrací {x, y, w, h}; editor a hover
   počítají s posunem y. Při změně mapy se zoom vrátí na 1×. V editoru tažení mimo bod posouvá mapu.
+- Mapa světa: místa (hlavní města, Mlžné hory) se kreslí jako kulaté náhledy s názvem kurzívou a zámkem – stejně jako strategická mapa Středozem ve městě, jen bez barevných krajů (BUILD 20261205-3510). Hranice krajů se upravují v DB (mapa_mista.kraje).
