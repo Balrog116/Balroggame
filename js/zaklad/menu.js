@@ -14,7 +14,7 @@ import { LOC } from './hraci.js';
 import { worldOpen } from './mapa-sveta.js';
 import { LVN, SET, saveSet } from './nastaveni.js';
 import { toggleFS } from './obrazovka.js';
-import { W, ctx, cv, touch } from './platno.js';
+import { W, ctx, cv, touch, vOff } from './platno.js';
 import { vid } from './video.js';
 import { rumble } from './vstup.js';
 import { ac, setMute, sfx, stopSrc } from './zvuk.js';
@@ -218,7 +218,7 @@ export function menuAct(i) {
 }
 export function cpos(e) {
   const r = cv.getBoundingClientRect();
-  return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * S.H) / r.height];
+  return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * S.H) / r.height - vOff()];
 }
 export function menuHit(e) {
   const [x, y] = cpos(e);
@@ -231,7 +231,7 @@ export function menuHit(e) {
 export function drawMenu() {
   ctx.save();
   ctx.fillStyle = 'rgba(8,4,2,.6)';
-  ctx.fillRect(0, 0, W, S.H);
+  ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
   txt('Balrog', W / 2, 130, 84, '#ff9a2e', 0, 1);
   txt(
     S.acct
@@ -255,7 +255,7 @@ export function drawMenu() {
 export function drawSplash() {
   ctx.save();
   ctx.fillStyle = 'rgba(8,4,2,.6)';
-  ctx.fillRect(0, 0, W, S.H);
+  ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
   txt('Balrog', W / 2, 300, 110, '#ff9a2e', 0, 1);
   txt('Durinova zhouba', W / 2, 360, 34, '#ffd9a0');
   if (Math.floor(S.animT / 30) % 2 === 0 || true) {

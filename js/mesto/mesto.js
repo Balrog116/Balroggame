@@ -181,9 +181,10 @@ function obnov() {
 function vykresli() {
   if (!koren) return;
   koren.replaceChildren();
+  // horní lišta: název, suroviny, přepínač pohledu, zavřít (na mobilu suroviny pod nimi, na PC v jednom řádku)
   const horni = el('div', 'm-horni');
-  const titul = el('div', 'm-titul');
-  titul.appendChild(el('span', 'm-nazev', 'Khazad-dûm'));
+  horni.appendChild(el('span', 'm-nazev', 'Khazad-dûm'));
+  horni.appendChild(el('div', 'm-suroviny'));
   const prep = el('button', 'm-tl m-prepinac', pohled === 'obraz' ? '▦ Karty' : '▣ Obraz města');
   prep.onclick = () => {
     pohled = pohled === 'obraz' ? 'karty' : 'obraz';
@@ -194,9 +195,7 @@ function vykresli() {
   const zavri = el('button', 'm-tl m-zavri', '✕');
   zavri.title = 'Zavřít město (Esc)';
   zavri.onclick = mestoClose;
-  titul.append(prep, zavri);
-  horni.appendChild(titul);
-  horni.appendChild(el('div', 'm-suroviny'));
+  horni.append(prep, zavri);
   koren.appendChild(horni);
 
   const obsah = el('div', 'm-obsah');

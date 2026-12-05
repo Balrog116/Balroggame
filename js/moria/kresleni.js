@@ -17,7 +17,7 @@ import { eachAll, eachP, pcol, scl } from '../zaklad/hraci.js';
 import { drawMenu, drawSplash } from '../zaklad/menu.js';
 import { drawHelp } from '../zaklad/napoveda.js';
 import { SET } from '../zaklad/nastaveni.js';
-import { W, ctx, touch } from '../zaklad/platno.js';
+import { W, ctx, touch, virt } from '../zaklad/platno.js';
 import { cx, cy, rnd } from '../zaklad/util.js';
 
 // ---- kresleni ----
@@ -471,9 +471,9 @@ export function draw() {
     }
     hud();
   }
-  if (S.state === 'title' && !S.launched && !S.boardOpen) drawSplash();
-  else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) drawMenu();
-  if (S.state === 'title' && S.helpOpen) drawHelp();
+  if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash);
+  else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu);
+  if (S.state === 'title' && S.helpOpen) virt(drawHelp);
   if (S.state === 'prolog') {
     const P = PROLOG[S.proPage],
       d = S.proVoice ? S.proDurCur : proDur(S.proPage),

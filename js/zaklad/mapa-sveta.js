@@ -4,7 +4,7 @@ import { exOpen } from '../khazad/khazad.js';
 import { startGame } from '../moria/hra.js';
 import { img, txt } from './grafika.js';
 import { cpos } from './menu.js';
-import { W, ctx, touch } from './platno.js';
+import { W, ctx, cv, touch } from './platno.js';
 import { playVideo } from './video.js';
 import { mestoOpen } from '../mesto/mesto.js';
 
@@ -91,6 +91,44 @@ export const MAPS = [
     ]
   }
 ];
+/* Souřadnice místa na plátně. Na čtvercovém plátně (telefon na výšku) mapa vyplní celou výšku
+   a přesahuje do stran – posouvá se prstem (mapPan), vybrané místo se samo vycentruje. */
+let mapPan = 0,
+  panCil = null,
+  tah = null,
+  posledniVyber = '';
+function mapRozmer() {
+  const mi = img[MAPS[S.mapLvl].im],
+    a = mi && mi.naturalWidth ? mi.naturalWidth / mi.naturalHeight : 16 / 9;
+  if (!S.sqUI) return { x: 0, w: W, h: S.H };
+  const h = S.H,
+    w = h * a;
+  mapPan = Math.max(W - w, Math.min(0, mapPan));
+  return { x: mapPan, w, h };
+}
+function mapXY(m) {
+  const r = mapRozmer();
+  return [r.x + m.x * r.w, m.y * r.h];
+}
+cv.addEventListener('pointerdown', e => {
+  if (!S.mapOpen || !S.sqUI) return;
+  tah = { x: cpos(e)[0], pan: mapPan, posun: false };
+});
+cv.addEventListener('pointermove', e => {
+  if (!tah) return;
+  const dx = cpos(e)[0] - tah.x;
+  if (Math.abs(dx) > 14) tah.posun = true;
+  if (tah.posun) {
+    mapPan = tah.pan + dx;
+    panCil = null;
+  }
+});
+addEventListener('pointerup', e => {
+  if (!tah) return;
+  const t = tah;
+  tah = null;
+  if (!t.posun && S.mapOpen) mapClick(e, true);
+});
 export const mestoOdemceno = () =>
   !!(S.acct && S.acct.pin && (S.acct.dokoncilK || String(S.acct.nick).toLowerCase() === 'test'));
 const MAPB = { x: 16, y: 16, w: 200, h: 48 };
@@ -108,8 +146,10 @@ export function mapMove(dx, dy) {
     bs = 1e9;
   L.forEach((m, i) => {
     if (m === c) return;
-    const vx = (m.x - c.x) * W,
-      vy = (m.y - c.y) * S.H,
+    const [mx, my] = mapXY(m),
+      [cx0, cy0] = mapXY(c),
+      vx = mx - cx0,
+      vy = my - cy0,
       l = Math.hypot(vx, vy) || 1,
       dot = (vx * dx + vy * dy) / l;
     if (dot < 0.35) return;
@@ -135,12 +175,14 @@ export function mapClose() {
     S.mapSelL[0] = 0;
   } else S.mapOpen = false;
 }
-export function mapClick(e) {
+export function mapClick(e, zTahu) {
+  if (S.sqUI && !zTahu) return; // na telefonu na výšku se klik vyhodnotí až po puštění prstu (kvůli posouvání)
   const [x, y] = cpos(e);
   const L = MAPS[S.mapLvl].locs;
   for (let i = 0; i < L.length; i++) {
     const m = L[i];
-    if (Math.hypot(x - m.x * W, y - m.y * S.H) < 44) {
+    const [mx, my] = mapXY(m);
+    if (Math.hypot(x - mx, y - my) < (S.sqUI ? 60 : 44)) {
       S.mapSelL[S.mapLvl] = i;
       mapGo();
       return;
@@ -154,10 +196,25 @@ export function drawMap() {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, S.H);
   const mi = img[MAPS[S.mapLvl].im];
-  if (mi && mi.naturalWidth) ctx.drawImage(mi, 0, 0, W, S.H);
+  if (S.sqUI) {
+    // vycentrovat vybrané místo, když se výběr změnil (klávesnice / nová mapa)
+    const L = MAPS[S.mapLvl].locs,
+      c = L[S.mapSelL[S.mapLvl]] || L[0],
+      klic = S.mapLvl + ':' + S.mapSelL[S.mapLvl];
+    if (klic !== posledniVyber) {
+      posledniVyber = klic;
+      const r0 = mapRozmer();
+      panCil = W / 2 - c.x * r0.w;
+    }
+    if (panCil != null && !tah) {
+      mapPan += (panCil - mapPan) * 0.2;
+      if (Math.abs(panCil - mapPan) < 0.5) panCil = null;
+    }
+  }
+  const R = mapRozmer();
+  if (mi && mi.naturalWidth) ctx.drawImage(mi, R.x, 0, R.w, R.h);
   MAPS[S.mapLvl].locs.forEach((m, mi) => {
-    const x = m.x * W,
-      y = m.y * S.H,
+    const [x, y] = mapXY(m),
       p = 0.5 + 0.5 * Math.sin(S.animT * 0.12),
       sel = mi === S.mapSelL[S.mapLvl];
     ctx.save();

@@ -20,7 +20,7 @@ import { drawSet } from './menu.js';
 import { SET } from './nastaveni.js';
 import { fitFS } from './obrazovka.js';
 import { drawMenuBtn, drawPause } from './pauza.js';
-import { RS, W, ctx, cv } from './platno.js';
+import { RS, W, ctx, cv, vOff, virt } from './platno.js';
 import { pollPad } from './vstup.js';
 import { sfx } from './zvuk.js';
 
@@ -78,11 +78,12 @@ function perfTick(ms) {
     } else pfLo = 0;
   }
 }
-/* Khazad-dûm na telefonu na výšku: čtvercové plátno 1:1 (větší výřez mapy), jinde 16:9 */
+/* Telefon na výšku: čtvercové plátno 1:1 v Khazad-dûmu (větší výřez mapy), v menu a na mapách; jinde 16:9 */
 let SQAR = false;
 const mqPort = matchMedia('(pointer:coarse) and (orientation:portrait)');
 function syncAR() {
-  const sq = !!(EX.on && mqPort.matches);
+  const sq = !!(mqPort.matches && (EX.on || S.mapOpen || S.state === 'title'));
+  S.sqUI = sq && !EX.on;
   if (sq === SQAR) return;
   SQAR = sq;
   S.H = sq ? W : 800;
@@ -127,19 +128,32 @@ export function loop(now) {
   }
   if (NET.on) netTick(dt);
   draw();
-  drawMenuBtn();
-  drawPause();
-  drawBoard();
-  drawShop();
-  drawSet();
-  drawSkin();
+  // okna nad menu: na čtvercovém plátně ztmavit pás nad a pod oknem, samotné okno kreslit do pásu 16:9
+  if (
+    vOff() &&
+    (S.shopOpen || S.setOpen || S.skinOpen || S.boardOpen || S.helpOpen || NET.stage || LOC.stage || LB.open)
+  ) {
+    ctx.fillStyle = 'rgba(8,4,2,.8)';
+    ctx.fillRect(0, 0, W, vOff());
+    ctx.fillRect(0, S.H - vOff(), W, vOff());
+  }
+  virt(() => {
+    drawMenuBtn();
+    drawPause();
+    drawBoard();
+    drawShop();
+    drawSet();
+    drawSkin();
+  });
   drawMap();
   drawEx();
   if (ED.on) edUI();
   if (EX.on && !ED.on) drawPause();
-  drawNet();
-  drawLoc();
-  drawLb();
+  virt(() => {
+    drawNet();
+    drawLoc();
+    drawLb();
+  });
   if (SET.fps) {
     S.fpsV += (60 / Math.max(0.2, dt) - S.fpsV) * 0.05;
     ctx.save();

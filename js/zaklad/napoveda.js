@@ -84,7 +84,7 @@ export function drawHelp() {
   const P = HELP[S.helpPage];
   ctx.save();
   ctx.fillStyle = 'rgba(8,4,2,.86)';
-  ctx.fillRect(0, 0, W, S.H);
+  ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
   txt('Nápověda – ' + P[0], W / 2, 130, 48, '#ff9a2e', 0, 1);
   P[1].forEach((l, i) =>
     txt(l, W / 2, 215 + i * 44, 25, /^(Klávesnice|Ovladač|Telefon):$|^V obchodě/.test(l) ? '#ffd23a' : '#fff')

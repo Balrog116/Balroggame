@@ -650,3 +650,12 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Nové pozadí města od uživatele (16:9, 1672×941) → `obrazky/mesto/mesto_pozadi.webp`; původní čtvercové uloženo
   jako `mesto_pozadi_stare.webp` (použije se jinde). Pohled Obraz města přepnut na poměr 16:9, pozice všech 16 budov
   (`POZICE` v js/mesto/data.js) nastaveny podle nového obrázku.
+
+## v18.2 (BUILD 20261205-3220)
+- Telefon na výšku: menu, okna (obchod, nastavení…), mapy i Khazad-dûm na čtvercovém plátně 1:1 (`S.sqUI` v smycka.js).
+  Pozadí menu vyplní celý čtverec; prvky navržené pro 16:9 se kreslí do pásu uprostřed přes `virt()` (platno.js),
+  kliknutí opravuje `vOff()` v `cpos`. Mapy vyplní výšku a posouvají se prstem do stran (mapPan, klik až po puštění),
+  vybrané místo se vycentruje. Na PC beze změny (pixelový test menu shodný).
+- Telefon na výšku: ikonky žebříček / celá obrazovka / zvuk / pauza nad obrazem hry (#wrap margin-top, tlačítka top -42px).
+- Město na PC: suroviny v jednom řádku s názvem, roztažené přes šířku. Karty budov: cena, čas a tlačítko zarovnané
+  dolů (stejná výška karet v řadě).

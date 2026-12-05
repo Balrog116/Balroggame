@@ -9,3 +9,26 @@ export const cv = document.getElementById('c'),
 cv.width = 1920;
 cv.height = 1080;
 export const touch = matchMedia('(pointer:coarse)').matches;
+
+/* Telefon na výšku: menu a mapy běží na čtvercovém plátně 1:1 (S.sqUI). Pozadí vyplní celý čtverec,
+   prvky menu a okna navržené pro 16:9 (výška 800) se kreslí do pásu uprostřed – virt() posune kreslení
+   a vOff() opraví souřadnice kliknutí. Mapy si čtverec řeší samy (posouvání do stran). */
+S.sqUI = false;
+S.vo = 0; // posun pásu 16:9 během virt() (aby šlo ztmavit celé plátno: fillRect(0, -S.vo, W, S.H + 2 * S.vo))
+export const vOff = () => (S.sqUI && !S.mapOpen ? (S.H - 800) / 2 : 0);
+export function virt(fn) {
+  const off = vOff();
+  if (!off) return fn();
+  const H0 = S.H;
+  ctx.save();
+  ctx.translate(0, off);
+  S.H = 800;
+  S.vo = off;
+  try {
+    fn();
+  } finally {
+    S.H = H0;
+    S.vo = 0;
+    ctx.restore();
+  }
+}

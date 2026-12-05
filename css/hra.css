@@ -363,3 +363,16 @@ body.paused #btns {
     display: none;
   }
 }
+
+/* Telefon na výšku: ikonky (žebříček, celá obrazovka, zvuk, pauza) nad obrazem hry, ne přes něj */
+@media (pointer: coarse) and (orientation: portrait) {
+  #wrap {
+    margin-top: 46px;
+  }
+  #mute,
+  #fs,
+  #lb,
+  #pause {
+    top: -42px;
+  }
+}
