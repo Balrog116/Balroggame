@@ -52,6 +52,7 @@ function cesta(h, id, jed) {
     [mx, my] = kd(h).moria;
   let r = 0;
   for (const j of h.stav.def.jednotky) if ((jed[j.id] || 0) > 0) r = Math.max(r, j.rychlost);
+  if (k.cesta) return k.cesta; // pevná doba cesty kraje (Eriador)
   return Math.max(kd(h).min_cesta, Math.round((Math.hypot(k.x - mx, k.y - my) / 100) * (r || 12) * 60));
 }
 function odhad(r) {
