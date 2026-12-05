@@ -48,7 +48,9 @@ for (const f of soubory) {
 const zvukJs = fs.readFileSync(path.join(REPO, 'js/zaklad/zvuk.js'), 'utf8');
 const vk = /const VIDEA_KHAZAD = new Set\((\[[^\]]*\])\)/.exec(zvukJs);
 const VIDEA_KHAZAD = new Set(JSON.parse(vk[1].replace(/'/g, '"')));
-const videoCesta = n => 'videa/' + (VIDEA_KHAZAD.has(n) ? 'khazad/' : 'moria/') + n;
+const vs = /VIDEA_SPOLECNE = new Set\((\[[^\]]*\])\)/.exec(zvukJs);
+const VIDEA_SPOLECNE = new Set(vs ? JSON.parse(vs[1].replace(/'/g, '"')) : []);
+const videoCesta = n => 'videa/' + (VIDEA_SPOLECNE.has(n) ? 'spolecne/' : VIDEA_KHAZAD.has(n) ? 'khazad/' : 'moria/') + n;
 const zvukCesta = n => 'zvuky/' + (/^(hudba|prolog$)/.test(n) ? 'hudba/' : 'efekty/') + n;
 const existuje = (zaklad, pripony) => pripony.some(p => fs.existsSync(path.join(REPO, zaklad + '.' + p)));
 

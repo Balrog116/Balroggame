@@ -19,6 +19,7 @@ import { drawHelp } from '../zaklad/napoveda.js';
 import { SET } from '../zaklad/nastaveni.js';
 import { W, ctx, touch, virt } from '../zaklad/platno.js';
 import { cx, cy, rnd } from '../zaklad/util.js';
+import { drawMenuFade, drawUvodOhen } from '../zaklad/uvod.js';
 
 // ---- kresleni ----
 // hořící text: plameny nad písmeny, ohnivý přechod, jiskry (čísla za zabití vždy, combo jen na ×11)
@@ -377,8 +378,10 @@ function drawFx() {
 }
 function drawBg() {
   const bs = S.wave === BOSSW && (S.state === 'play' || S.state === 'clear'),
-    im =
-      S.state === 'title' && img.background && img.background.naturalWidth
+    uvod = ((S.state === 'title' && !S.launched) || S.uvodBezi) && img.menuTop && img.menuTop.naturalWidth,
+    im = uvod
+      ? img.menuTop
+      : S.state === 'title' && img.background && img.background.naturalWidth
         ? img.background
         : bs
           ? img.bgg
@@ -397,6 +400,7 @@ function drawBg() {
     sw = ih * ar;
   }
   ctx.drawImage(im, (iw - sw) / 2, (ih - sh) * (bs ? 0.75 : 0.5), sw, sh, 0, 0, W, S.H);
+  if (uvod) drawUvodOhen((iw - sw) / 2, (ih - sh) * 0.5, sw, sh);
   if (bs) {
     ctx.fillStyle = 'rgba(0,0,0,.25)';
     ctx.fillRect(0, 0, W, S.H);
@@ -473,6 +477,7 @@ export function draw() {
   }
   if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash, S.vk);
   else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu, S.vk);
+  if (S.state === 'title') drawMenuFade();
   // telefon na výšku (čtvercové plátno): nápověda přes celý čtverec s větším písmem, jinak v pásu 16:9
   if (S.state === 'title' && S.helpOpen) S.sqUI ? drawHelp() : virt(drawHelp);
   if (S.state === 'prolog') {

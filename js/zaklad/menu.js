@@ -280,7 +280,7 @@ export function drawMenu() {
 }
 export function drawSplash() {
   ctx.save();
-  ctx.fillStyle = 'rgba(8,4,2,.6)';
+  ctx.fillStyle = 'rgba(8,4,2,.25)'; // pozadí (první snímek úvodního videa) je samo tmavé
   ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
   txt('Balrog', W / 2, 300, 110, '#ff9a2e', 0, 1);
   txt('Durinova zhouba', W / 2, 360, 34, '#ffd9a0');

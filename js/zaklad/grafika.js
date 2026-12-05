@@ -23,6 +23,7 @@ const OBR = {
   troll: 'moria/troll.png',
   goblin: 'moria/skret.png',
   background: 'spolecne/pozadi.png',
+  menuTop: 'spolecne/menu_top.jpg', // první snímek úvodního videa (úvodní obrazovka)
   bg1: 'moria/pozadi_vlny.jpg',
   bgg: 'moria/pozadi_gandalf.jpg',
   boom: 'spolecne/vybuch.png',

@@ -5,7 +5,8 @@ import { EXWC, exClose, exLk, exOpen } from '../khazad/khazad.js';
 import { EX } from '../khazad/svet.js';
 import { twClick } from '../khazad/vez.js';
 import { p2do, reviveKey } from '../moria/coop.js';
-import { endProlog, launchProlog, nextPage } from '../moria/prolog.js';
+import { endProlog, nextPage } from '../moria/prolog.js';
+import { launchIntro } from './uvod.js';
 import { DCDV, SHRCD, doDash, doShrink, doWhip, whipCDV } from '../moria/schopnosti.js';
 import { netClick } from '../sit/lobby.js';
 import { locClick, locKey, locStart, locToggleKb } from '../sit/lokalni.js';
@@ -226,7 +227,7 @@ window.addEventListener('keydown', e => {
   }
   if (S.state === 'title' && !S.launched && !S.nickOpen) {
     e.preventDefault();
-    if (!e.repeat) launchProlog();
+    if (!e.repeat) launchIntro();
     return;
   }
   if (S.state === 'title' && !S.nickOpen && !EX.on) {
@@ -468,7 +469,7 @@ export function pollPad() {
   } else if (S.state === 'video') {
     if (pr('start') || pr('fire') || pr('dash')) skipVideo();
   } else if (S.state === 'title' && !S.launched) {
-    if (pr('start') || pr('fire') || pr('dash')) launchProlog();
+    if (pr('start') || pr('fire') || pr('dash')) launchIntro();
   } else if (S.state === 'title') {
     if (pr('up')) S.msel = (S.msel + MN - 1) % MN;
     if (pr('dn')) S.msel = (S.msel + 1) % MN;
@@ -585,7 +586,7 @@ cv.addEventListener('pointerdown', e => {
   grab();
   ac();
   if (S.state === 'title' && !S.launched) {
-    launchProlog();
+    launchIntro();
     return;
   }
   if (S.state === 'title') {

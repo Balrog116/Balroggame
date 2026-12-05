@@ -28,7 +28,8 @@ export function skipVideo() {
   if (performance.now() - vStart > 600) endVideo();
 }
 let vShown = false;
-export function playVideo(name, done, once) {
+// vol = hlasitost 0–1 (výchozí plná)
+export function playVideo(name, done, once, vol) {
   if (once && seen.has(name)) {
     done();
     return;
@@ -43,6 +44,9 @@ export function playVideo(name, done, once) {
   vShown = false;
   delete vid.dataset.tapped;
   vid.muted = S.muted;
+  vid.volume = vol === undefined ? 1 : vol;
+  vid.ontimeupdate = null;
+  vid.style.transition = vid.style.opacity = '';
   vid.style.display = 'none';
   vh.style.display = 'none';
   const show = () => {

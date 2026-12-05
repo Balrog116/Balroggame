@@ -12,5 +12,11 @@ videa/khazad/
   uvod.mp4 ........... úvod před vstupem do Khazad-dûmu (z mapy světa)
   odletel.mp4 ........ konec Khazad-dûmu
 
-Nové video pro Khazad-dûm: přidej jeho jméno do VIDEA_KHAZAD v js/zaklad/zvuk.js.
+videa/spolecne/
+  menu_top.mp4 ....... úvod hry: po kliknutí na úvodní obrazovce (zvuk 50 %), pak plynule menu.
+                       Jeho první snímek je obrazky/spolecne/menu_top.jpg (pozadí úvodní obrazovky) –
+                       při výměně videa vyměnit i ten (ffmpeg -i menu_top.mp4 -frames:v 1 menu_top.jpg).
+
+Nové video pro Khazad-dûm: přidej jeho jméno do VIDEA_KHAZAD v js/zaklad/zvuk.js
+(společné video do VIDEA_SPOLECNE).
 Přeskočit video jde mezerníkem, Enterem, Esc nebo kliknutím. Chybí-li soubor, přeskočí se.

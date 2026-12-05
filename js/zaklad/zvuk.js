@@ -86,8 +86,10 @@ export const zvukCesta = name => 'zvuky/' + (/^(hudba|prolog$)/.test(name) ? 'hu
    (hudba ne – je velká a měnit se nemá, ať se nestahuje znovu po každém buildu) */
 const zvukUrl = (name, ext) =>
   zvukCesta(name) + '.' + ext + (/^(hudba|prolog$)/.test(name) ? '' : '?v=' + BUILD);
-const VIDEA_KHAZAD = new Set(['uvod', 'odletel']);
-export const videoCesta = name => 'videa/' + (VIDEA_KHAZAD.has(name) ? 'khazad/' : 'moria/') + name;
+const VIDEA_KHAZAD = new Set(['uvod', 'odletel']),
+  VIDEA_SPOLECNE = new Set(['menu_top']);
+export const videoCesta = name =>
+  'videa/' + (VIDEA_SPOLECNE.has(name) ? 'spolecne/' : VIDEA_KHAZAD.has(name) ? 'khazad/' : 'moria/') + name;
 export const EXT = ['mp3', 'ogg', 'wav', 'm4a'],
   VEXT = ['mp4', 'webm'];
 export const snd = {};
