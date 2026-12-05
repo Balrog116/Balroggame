@@ -218,7 +218,13 @@ export function menuAct(i) {
 }
 export function cpos(e) {
   const r = cv.getBoundingClientRect();
-  return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * S.H) / r.height - vOff()];
+  let x = ((e.clientX - r.left) * W) / r.width,
+    y = ((e.clientY - r.top) * S.H) / r.height - vOff();
+  if (S.vk !== 1 && vOff()) {
+    x = (x - W / 2) / S.vk + W / 2;
+    y = (y - 400) / S.vk + 400;
+  }
+  return [x, y];
 }
 export function menuHit(e) {
   const [x, y] = cpos(e);

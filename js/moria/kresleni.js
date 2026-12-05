@@ -471,8 +471,8 @@ export function draw() {
     }
     hud();
   }
-  if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash);
-  else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu);
+  if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash, S.vk);
+  else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu, S.vk);
   if (S.state === 'title' && S.helpOpen) virt(drawHelp);
   if (S.state === 'prolog') {
     const P = PROLOG[S.proPage],

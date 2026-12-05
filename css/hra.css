@@ -9,17 +9,6 @@
 html {
   height: 100%;
 }
-#rot {
-  display: none;
-  font-size: 15px;
-  color: #ffd9a0;
-  margin: 4px;
-}
-@media (pointer: coarse) and (orientation: portrait) {
-  #rot {
-    display: block;
-  }
-}
 canvas,
 #btns button,
 #joy {
@@ -94,8 +83,7 @@ body.fs {
   overflow: hidden;
   background: #000;
 }
-body.fs #title,
-body.fs #rot {
+body.fs #title {
   display: none;
 }
 body.fs {
@@ -272,9 +260,6 @@ body.inplay #lb {
     height: min(16vw, 62px) !important;
     font-size: min(7vw, 28px) !important;
   }
-  body.inplay #rot {
-    display: none;
-  }
 }
 #joyk {
   position: absolute;
@@ -374,5 +359,14 @@ body.paused #btns {
   #lb,
   #pause {
     top: -42px;
+  }
+}
+
+/* Telefon na výšku mimo hru (menu, mapy): plátno svisle uprostřed, mírně nad středem */
+@media (pointer: coarse) and (orientation: portrait) {
+  body:not(.inplay),
+  body.fs:not(.inplay) {
+    justify-content: center;
+    padding-bottom: 12vh;
   }
 }

@@ -84,6 +84,14 @@ const mqPort = matchMedia('(pointer:coarse) and (orientation:portrait)');
 function syncAR() {
   const sq = !!(mqPort.matches && (EX.on || S.mapOpen || S.state === 'title'));
   S.sqUI = sq && !EX.on;
+  // na čtverci zvětšit úvodní obrazovku a menu (okna nad menu zůstávají v původní velikosti)
+  S.vk =
+    S.sqUI &&
+    S.state === 'title' &&
+    !S.mapOpen &&
+    !(S.shopOpen || S.setOpen || S.skinOpen || S.boardOpen || S.helpOpen || NET.stage || LOC.stage || LB.open)
+      ? 1.7
+      : 1;
   if (sq === SQAR) return;
   SQAR = sq;
   S.H = sq ? W : 800;

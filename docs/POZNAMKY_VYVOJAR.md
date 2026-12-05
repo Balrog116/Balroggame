@@ -659,3 +659,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Telefon na výšku: ikonky žebříček / celá obrazovka / zvuk / pauza nad obrazem hry (#wrap margin-top, tlačítka top -42px).
 - Město na PC: suroviny v jednom řádku s názvem, roztažené přes šířku. Karty budov: cena, čas a tlačítko zarovnané
   dolů (stejná výška karet v řadě).
+
+## v18.3 (BUILD 20261205-3230)
+- Telefon na výšku: odstraněna lišta „Pro pohodlnější hraní otoč telefon na šířku“ (#rot) – hra se na výšku hraje normálně.
+- Úvodní obrazovka a menu na čtverci zvětšené 1,7× (`S.vk`, virt(fn, k), cpos přepočítá); okna nad menu beze změny.
+- Mimo hru (menu, mapy) je plátno na telefonu svisle uprostřed (body:not(.inplay) justify-content center), ve hře
+  zůstává nahoře kvůli ovládání pod ním.
