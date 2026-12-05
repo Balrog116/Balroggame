@@ -17,11 +17,14 @@ export function exPickH() {
   }
   return EX.sord[EX.si++];
 }
-let SHF, PS;
+let SHF,
+  PS,
+  EPI_R = 0;
 export function exSpawn(i) {
   const s = EXS[i],
     sc = EXW / IMW;
   const J = EXPH[EX.wave] ? 0.25 : 1;
+  EPI_R = Math.random(); // epilog po Durinovi: 50 % se štítem, 40 % s kuší
   const EW = exEW();
   let x = s[0] * sc + rnd(-30, 30) * J,
     y = s[1] * sc + rnd(-10, 10) * J;
@@ -34,8 +37,8 @@ export function exSpawn(i) {
   }
   EX.dw.push({
     id: ++EX.did,
-    sh: (SHF = EW >= 3 && Math.random() < (PS = Math.min(0.4, 0.1 + 0.04 * EW))),
-    xb: !SHF && EW >= 3 && Math.random() < PS * 0.8,
+    sh: (SHF = EX.epi ? EPI_R < 0.5 : EW >= 3 && Math.random() < (PS = Math.min(0.4, 0.1 + 0.04 * EW))),
+    xb: EX.epi ? !SHF && EPI_R < 0.9 : !SHF && EW >= 3 && Math.random() < PS * 0.8,
     xc: 0,
     xd: 0,
     sd: 0,
@@ -95,6 +98,7 @@ export function exWave(w) {
       .slice(0, 3);
   else EX.spN = EXS.map((_, i) => i);
   if (w === 11) {
+    EX.msg = { s: 'Durin se objevil!', t: 200 };
     for (let i = 0; i < EX.np; i++)
       exAs(i, () => {
         if (!EX.out) {

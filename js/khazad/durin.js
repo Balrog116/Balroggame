@@ -101,7 +101,7 @@ export function exBossHit(a) {
         c: Math.random() < 0.5 ? '255,150,30' : '160,210,255'
       });
     EX.win = true;
-    exSubmitAll(true);
+    exSubmitAll(true, true); // uloží skóre a prsten; hra pokračuje epilogem
     EX.wst = 'won';
   }
 }

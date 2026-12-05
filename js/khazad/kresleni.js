@@ -65,6 +65,10 @@ function exDrawBm() {
     ctx.restore();
   });
 }
+function exCas(t) {
+  const sec = Math.floor(t / 60);
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
 function exDrawPops() {
   EX.pp.forEach(q =>
     popDraw(
@@ -672,7 +676,11 @@ export function drawEx() {
     txt('MITHRIL  ' + Math.ceil(p * 100) + ' %', W / 2, by + 18, 17, '#fff', 0, 1);
     const al = EX.dw.filter(d => !d.dead).length;
     txt(
-      EX.wave < 11 ? exWN(EX.wave) + ' / 10   –   zbývá ' + (EX.left + al) : 'Poslední souboj',
+      EX.epi
+        ? 'Přežij!   ' + exCas(EX.epiT)
+        : EX.wave < 11
+          ? exWN(EX.wave) + ' / 10   –   zbývá ' + (EX.left + al)
+          : 'Poslední souboj',
       W / 2,
       60,
       20,
@@ -720,7 +728,7 @@ export function drawEx() {
                   : EX.wave === 5
                     ? 'Trpaslíci přicházejí ze všech tunelů!'
                     : 'Ubraň mithril!'
-          : 'Král trpaslíků se chce pomstít',
+          : 'Durin se objevil!',
         W / 2,
         S.H * 0.34 + 42,
         26,
@@ -748,6 +756,14 @@ export function drawEx() {
       ctx.save();
       ctx.globalAlpha = Math.min(1, EX.msg.t / 25);
       txt(EX.msg.s, W / 2, S.H * 0.5, 46, '#ff8a4a', 0, 1);
+      ctx.restore();
+    }
+    if (EX.epi && EX.ban > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, EX.ban / 40, (520 - EX.ban) / 30);
+      txt('Získal jsi Durinův prsten moci!', W / 2, S.H * 0.3, 54, '#ffd35a', 0, 1);
+      txt('Můžeš nyní obnovit Moriu.', W / 2, S.H * 0.3 + 44, 30, '#fff', 0, 1);
+      txt('Trpaslíci ale jdou dál – vydrž, jak dlouho to půjde!', W / 2, S.H * 0.3 + 84, 24, '#ffd9a0', 0, 1);
       ctx.restore();
     }
   }
@@ -816,8 +832,14 @@ export function drawEx() {
         EX.np > 1
           ? EX.why === 'mit'
             ? 'Trpaslíci ložisko vyplenili'
-            : 'Dosáhli jste vlny ' + EX.wave
-          : (EX.why === 'mit' ? 'Trpaslíci ložisko vyplenili' : 'Dosáhl jsi vlny ' + EX.wave) +
+            : EX.epi
+              ? 'Po Durinovi jste vydrželi ' + exCas(EX.epiT)
+              : 'Dosáhli jste vlny ' + EX.wave
+          : (EX.why === 'mit'
+              ? 'Trpaslíci ložisko vyplenili'
+              : EX.epi
+                ? 'Po Durinovi jsi vydržel ' + exCas(EX.epiT)
+                : 'Dosáhl jsi vlny ' + EX.wave) +
               '   –   zabito: ' +
               EX.sc +
               '   –   skóre: ' +

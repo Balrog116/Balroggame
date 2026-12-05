@@ -101,7 +101,6 @@ export function exPStep(dt) {
   if (I.whip && !pv.wp && EX.whC <= 0 && EX.wh <= 0 && !exLk('bic')) {
     EX.wh = S.EXWT;
     EX.whK = EXWP;
-    EX.whN = 10;
     EX.whC = EXWC();
     EX.whId++;
     exWhipOne(k);
@@ -382,9 +381,12 @@ function exWhipOne(k) {
   });
   L.sort((a, b) => a[0] - b[0]);
   let n = 0;
-  L.slice(0, Math.max(0, EX.whN == null ? 10 : EX.whN)).forEach(([q, d]) => {
+  // bič nemá limit zabitých; trpaslíkovi se štítem jen shodí štít (zabije ho až další úder biče)
+  L.forEach(([q, d]) => {
+    if (d.wsh === EX.whId) return;
     if (d.sh) {
       d.sh = false;
+      d.wsh = EX.whId;
       d.hit = 6;
       d.stn = 28;
       const kk = exK(d.y);
@@ -404,6 +406,5 @@ function exWhipOne(k) {
       n++;
     }
   });
-  EX.whN = (EX.whN == null ? 10 : EX.whN) - n;
   if (n && EX.flC > 0) EX.flC = Math.max(0, EX.flC - ((n * CFG.khWhipRef) / 100) * (EX.flT || S.FCD));
 }

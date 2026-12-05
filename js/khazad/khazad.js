@@ -82,6 +82,9 @@ export function exOpen() {
   EX.win = false;
   EX.vd = 0;
   EX.wvT = 0;
+  EX.epi = false;
+  EX.epiT = 0;
+  EX.ban = 0;
   EX.why = '';
   EX.fon = 0;
   EX.fh = 0;
@@ -110,11 +113,18 @@ export function exOpen() {
   EX.zi = EXZI;
   if (NET.on && NET.host) exNetGo();
 }
-export async function exSubmit(won) {
-  if (EX.subd) return;
-  EX.subd = true;
-  const s = Math.min(1000000, Math.round(EX.pts || 0));
+// partial = průběžné uložení při pádu Durina (prsten); konečné uložení pak pošle jen přírůstek skóre z epilogu
+export async function exSubmit(won, partial) {
+  if (partial) {
+    if (EX.subW) return;
+    EX.subW = true;
+  } else {
+    if (EX.subd) return;
+    EX.subd = true;
+  }
+  const s = Math.min(1000000, Math.round(EX.pts || 0) - (EX.ptsSub || 0));
   if (!S.acct || !S.acct.pin || !(s > 0)) return;
+  EX.ptsSub = (EX.ptsSub || 0) + s;
   EX.tok = 'Ukládám skóre…';
   try {
     const r = await rpc('ulozit_skore', {
@@ -253,12 +263,30 @@ export const EXGATE = true,
         CDM()
     ),
   exLk = n => EXGATE && S.UP[n] < 1;
+// po ukázce (video) hra pokračuje: Durin je poražen, trpaslíků přibývá, dokud hráč nepadne
+function exEpilog() {
+  EX.win = false;
+  EX.epi = true;
+  EX.epiT = 0;
+  EX.ban = 520;
+  EX.msg = null;
+  EX.wst = 'run';
+  EX.left = 0;
+  EX.pq = [];
+  EX.sp = 60;
+  EX.dw = EX.dw.filter(d => !d.dead);
+  for (let i = 0; i < EX.np; i++)
+    exAs(i, () => {
+      if (!EX.out) EX.inv = Math.max(EX.inv || 0, 150);
+    });
+}
 export function exStep(dt) {
   if (ED.on) {
     edStep(dt);
     return;
   }
   EX.t += dt;
+  if (EX.ban > 0) EX.ban -= dt;
   exSyncBtns();
   const pv = EX.prev;
   if (EX.win && !EX.vd) {
@@ -268,6 +296,7 @@ export function exStep(dt) {
       S.keys.Enter = false;
       playVideo('odletel', () => {
         S.state = 'title';
+        exEpilog();
       });
     }
   }
@@ -326,12 +355,13 @@ export function exStep(dt) {
       if (Math.random() < 0.6) EX.pq.push({ h: exPickH(), t: 20 }, { h: exPickH(), t: 40 });
       EX.sp = rnd(PI[1], PI[2]) * EXSPF;
     }
-    if (EX.left <= 0 && !EX.pq.length && (EXPH[EX.wave][1] < 10 || alive === 0)) {
+    // dovršení limitu: v posledním kole před Durinem se už nemusí dozabíjet – hned se objeví Durin
+    if (EX.left <= 0 && !EX.pq.length) {
       const fin = EXPH[EX.wave][1] >= 10,
         wn = exWN(EX.wave);
-      exMitHeal();
       if (fin) exWave(11);
       else {
+        exMitHeal();
         exRevive();
         exWave(EXPH[EX.wave][1] + 1);
         EX.rush = 1;
@@ -344,6 +374,15 @@ export function exStep(dt) {
     if (EX.sp <= 0 && alive < 55) {
       exSpawn(exPickH());
       EX.sp = rnd(26, 46) * EXSPF * 1.7;
+    }
+  } else if (EX.wst === 'run' && EX.epi) {
+    // epilog po Durinovi: spawn zrychluje a roste strop, ~2 min a nikdo to nepřežije; hodně trpaslíků se štítem a kuší
+    EX.epiT += dt;
+    const t = Math.min(1, EX.epiT / 7200);
+    EX.sp -= dt;
+    if (EX.sp <= 0) {
+      if (alive < 70 + 110 * t) for (let i = 0; i < 1 + Math.floor(t * 3); i++) exSpawn(exPickH());
+      EX.sp = (22 - 18 * t) * rnd(0.8, 1.2);
     }
   } else if (EX.wst === 'run' && EX.wave < 11) {
     EX.sp -= dt;

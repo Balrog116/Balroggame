@@ -33,7 +33,6 @@ const EXPF = [
   'wh',
   'whC',
   'whK',
-  'whN',
   'whId',
   'fid',
   'sh',
@@ -49,6 +48,8 @@ const EXPF = [
   'prev',
   'out',
   'subd',
+  'subW',
+  'ptsSub',
   'tok',
   'rings',
   'slg',
@@ -143,7 +144,6 @@ export function exNewP(i) {
     wh: 0,
     whC: 0,
     whK: 0,
-    whN: 10,
     whId: 0,
     sh: 0,
     shC: 0,
@@ -158,6 +158,8 @@ export function exNewP(i) {
     prev: {},
     out: false,
     subd: false,
+    subW: false,
+    ptsSub: 0,
     tok: '',
     rings: [],
     slg: 1,
@@ -176,8 +178,8 @@ export function exNewP(i) {
     cbt: 0
   };
 }
-export function exSubmitAll(won) {
-  for (let i = 0; i < EX.np; i++) exAs(i, () => exSubmit(won));
+export function exSubmitAll(won, partial) {
+  for (let i = 0; i < EX.np; i++) exAs(i, () => exSubmit(won, partial));
 }
 export function exChkOut() {
   for (let i = 0; i < EX.np; i++) {
@@ -187,7 +189,7 @@ export function exChkOut() {
   if (EX.dead) return;
   EX.dead = true;
   EX.why = 'hp';
-  exSubmitAll(false);
+  exSubmitAll(!!EX.epi);
 }
 // po zvládnutí fáze vln se obnoví 30 % chybějícího mithrilu
 export function exMitHeal() {

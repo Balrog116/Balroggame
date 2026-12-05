@@ -82,6 +82,7 @@ export function exSendSnap() {
     mi: Math.round(EX.mit),
     dd: EX.dead ? 1 : 0,
     wn: EX.win ? 1 : 0,
+    ep: EX.epi ? 1 : 0,
     why: EX.why,
     ms: EX.msg ? [EX.msg.s, Math.round(EX.msg.t)] : 0,
     P,
@@ -164,6 +165,8 @@ export function exApply(m) {
   EX.mit = m.mi;
   EX.dead = !!m.dd;
   EX.win = !!m.wn;
+  if (m.ep && !EX.epi) EX.ban = 520;
+  EX.epi = !!m.ep;
   EX.why = m.why || '';
   EX.msg = m.ms ? { s: m.ms[0], t: m.ms[1] } : null;
   if (m.CT && EX.ct)
@@ -282,11 +285,12 @@ export function exApply(m) {
       }
     }
   }
-  if (!wasEnd && (EX.dead || EX.win)) asP(NET.me, () => exSubmit(EX.win));
+  if (!wasEnd && (EX.dead || EX.win)) asP(NET.me, () => exSubmit(EX.win || EX.epi, EX.win));
   if (EX.out && EX.gone && !EX.subd) asP(NET.me, () => exSubmit(false));
 }
 export function exGuestStep(dt) {
   EX.t += dt;
+  if (EX.ban > 0) EX.ban -= dt;
   exSyncBtns();
   const I = exInput(),
     g = NET.gpv || (NET.gpv = {});
