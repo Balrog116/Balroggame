@@ -48,7 +48,7 @@ export const POPIS = {
   temna_svatyne:
     'Produkuje temnou energii (tokeny) – moc Balroga. Tokeny získáváš i hraním za Balroga a utrácíš je v obchodě.',
   sklad: 'Zvyšuje kapacitu všech surovin. Plný sklad zastaví těžbu.',
-  trunni_sin: 'Sídlo Balroga. Brzy: rozvoj moci a schopností.',
+  trunni_sin: 'Sídlo Balroga. Tady je obchod s vylepšeními a schopnostmi – platí se temnou energií (tokeny).',
   kasarny_skreti: 'Výcvik skřetí pěchoty. Brzy.',
   kasarny_jeskynni: 'Výcvik trollů a silnějších jednotek. Brzy.',
   zbrojnice: 'Vylepšování výzbroje jednotek. Brzy.',

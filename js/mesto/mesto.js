@@ -9,6 +9,7 @@
 import { S } from '../zaklad/stav.js';
 import { BUILD } from '../config.js';
 import { rpc } from '../ucet/supabase.js';
+import { UPG, buyUpg, upCost, upLvl } from '../ucet/obchod.js';
 import { POPIS, POZICE, SUROVINY, formatCas, formatCislo, ikonaSvg, obrJednotky } from './data.js';
 import { worldOpen } from '../zaklad/mapa-sveta.js';
 import { aktualizujVypravy, stredozemPohled, vypravaDobehla, vypravyVen } from './vypravy.js';
@@ -140,6 +141,7 @@ async function nacti(akce, budova, pocet) {
     if (poradi !== pozadavek) return;
     if (r && r.ok) {
       stav = r;
+      if (S.acct && r.tokeny != null) S.acct.tokeny = +r.tokeny || 0; // obchod a město sdílejí tokeny
       sOff = Date.parse(r.cas) - (t0 + Date.now()) / 2;
       if (akce === 'stavet') ukaz('Stavba zařazena: ' + def(budova).nazev);
       if (akce === 'cvicit') ukaz('Výcvik zahájen: ' + pocet + '× ' + jdef(budova).nazev);
@@ -607,6 +609,17 @@ function karta(b, velka) {
     tl.onclick = () => nacti('stavet', b.id);
     t.appendChild(tl);
   } else t.appendChild(el('p', 'm-max', 'Nejvyšší úroveň'));
+  if (b.id === 'trunni_sin') {
+    if (velka) t.appendChild(obchodPanel());
+    else {
+      const ob = el('button', 'm-tl m-na-vycvik', '🛒 Obchod s vylepšeními');
+      ob.onclick = () => {
+        detail = b.id;
+        vykresli();
+      };
+      t.appendChild(ob);
+    }
+  }
   if ((stav.def.jednotky || []).some(j => j.budova === b.id)) {
     const v = el('button', 'm-tl m-na-vycvik', lvl > 0 ? '⚔ Výcvik jednotek' : '⚔ Výcvik (po obnovení)');
     v.disabled = lvl === 0;
@@ -619,6 +632,41 @@ function karta(b, velka) {
   }
   k.appendChild(t);
   return k;
+}
+
+/* Obchod s vylepšeními Balroga (stejný jako v menu) – součást Trůnní síně, platí se temnou energií (tokeny) */
+function obchodPanel() {
+  const box = el('div', 'm-obchod'),
+    tok = +stav.tokeny || 0;
+  box.appendChild(
+    el('div', 'm-fronta-t', 'Obchod – vylepšení Balroga · ' + formatCislo(tok) + ' temné energie')
+  );
+  UPG.forEach((u, i) => {
+    const l = upLvl(u.id),
+      max = l >= u.mx,
+      c = upCost(u, l),
+      r = el('div', 'm-ob-r');
+    const t = el('div', 'm-ob-t');
+    t.appendChild(el('b', null, u.n));
+    t.appendChild(el('small', null, u.d));
+    const tec = el('span', 'm-ob-tec');
+    for (let k = 0; k < u.mx; k++) tec.appendChild(el('i', k < l ? 'ano' : ''));
+    t.appendChild(tec);
+    r.appendChild(t);
+    const b = el('button', 'm-tl m-stavet', max ? 'MAX' : formatCislo(c) + ' ⚡');
+    b.disabled = nacitam || max || tok < c;
+    b.onclick = async () => {
+      nacitam = true;
+      b.disabled = true;
+      await buyUpg(i);
+      nacitam = false;
+      ukaz(S.shopMsg);
+      await nacti('stav');
+    };
+    r.appendChild(b);
+    box.appendChild(r);
+  });
+  return box;
 }
 
 function obraz() {

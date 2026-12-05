@@ -832,3 +832,55 @@
     min-width: 0;
   }
 }
+
+.m-obchod {
+  margin-top: 10px;
+  border-top: 1px solid #5a3a1c;
+  padding-top: 8px;
+}
+.m-ob-r {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #2c1c10;
+}
+.m-ob-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.m-ob-t small {
+  color: #c9a979;
+  font-size: 12px;
+}
+.m-ob-tec {
+  display: flex;
+  gap: 4px;
+}
+.m-ob-tec i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+.m-ob-tec i.ano {
+  background: #ffd23a;
+}
+.m-ob-r .m-tl {
+  flex: none;
+  min-width: 90px;
+}
+
+.m-ob-t {
+  flex: 1 1 0;
+}
+.m-ob-r .m-tl,
+.m-ob-r .m-stavet {
+  width: 96px;
+  flex: none;
+  padding: 8px 4px;
+  margin: 0;
+}

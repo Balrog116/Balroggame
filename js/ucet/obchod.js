@@ -64,7 +64,7 @@ S.shopOpen = false;
 S.ssel = 0;
 S.shopMsg = '';
 let shopBusy = false;
-const upLvl = id => (S.acct && S.acct.vylepseni ? S.acct.vylepseni[id] | 0 : 0),
+export const upLvl = id => (S.acct && S.acct.vylepseni ? S.acct.vylepseni[id] | 0 : 0),
   upCost = (u, l) => u.pr[Math.min(l, u.pr.length - 1)];
 function cfgApply() {
   S.WHIP_T = Math.round(60 * CFG.whipDurM);
