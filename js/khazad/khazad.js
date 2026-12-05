@@ -114,7 +114,17 @@ export function exOpen() {
   exCartInit();
   exWave(1);
   exCam(1, true);
-  EX.zi = EXZI;
+  /* první spuštění: oddálený záběr trvá déle a ukáže krátký návod (zapamatuje se v localStorage) */
+  let tut = false;
+  try {
+    tut = !localStorage.getItem('balrog_khtut');
+    if (tut) localStorage.setItem('balrog_khtut', '1');
+  } catch (e) {
+    tut = false;
+  }
+  EX.zt = EXZI + (tut ? 540 : 0);
+  EX.tut = tut;
+  EX.zi = EX.zt;
   if (NET.on && NET.host) exNetGo();
 }
 // partial = průběžné uložení při pádu Durina (prsten); konečné uložení pak pošle jen přírůstek skóre z epilogu

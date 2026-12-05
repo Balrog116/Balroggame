@@ -19,8 +19,9 @@ export function exCam(dt, snap) {
   /* úvod hry: chvíli celá mapa přes obrazovku, pak ~2 s plynulý přílet k Balrogovi (geometrická interpolace zoomu) */
   if (intro) {
     EX.zi -= dt;
-    const el = EXZI - EX.zi,
-      q = Math.max(0, Math.min(1, (el - 60) / (EXZI - 60))),
+    const ZT = EX.zt || EXZI,
+      el = ZT - EX.zi,
+      q = Math.max(0, Math.min(1, (el - 60 - (ZT - EXZI)) / (EXZI - 60))),
       e = q * q * (3 - 2 * q),
       IW = (3840 * EXW) / 1672,
       IH = (2160 * EXH0) / 941,

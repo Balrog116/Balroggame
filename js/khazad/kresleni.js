@@ -3,6 +3,7 @@ import { S } from '../zaklad/stav.js';
 import { exLayers, exMesh, exMeshWhip, exPose } from './balrog-kresleni.js';
 import { exDrawGh } from './boj.js';
 import { exTel } from './durin.js';
+import { EXZI } from './kamera.js';
 import { ED, edWorld } from './editor.js';
 import { exAs, exName, exPl } from './hraci.js';
 import { exTeamHud } from './hud.js';
@@ -18,7 +19,7 @@ import { fireTxt } from '../moria/kresleni.js';
 import { DCDV, SHRCD } from '../moria/schopnosti.js';
 import { NET } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
-import { di, fimg, img, popDraw, q8, scaled, txt } from '../zaklad/grafika.js';
+import { di, fimg, img, logoTxt, popDraw, q8, scaled, txt } from '../zaklad/grafika.js';
 import { asP, pcol } from '../zaklad/hraci.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
@@ -685,7 +686,7 @@ export function drawEx() {
         if (wd === 10 && EX.wdPrev < 10 && !dur) EX.bn = 170;
         EX.wdPrev = wd;
       }
-      txt(
+      logoTxt(
         EX.epi
           ? 'Přežij!   ' + exCas(EX.epiT)
           : dur
@@ -733,21 +734,21 @@ export function drawEx() {
       EX.bn--;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, EX.bn / 40, (170 - EX.bn) / 30));
-      txt('Vlna 10', W / 2, S.H * 0.34, 76, '#ffcf5a', 0, 1);
+      logoTxt('Vlna 10', W / 2, S.H * 0.34, 76, '#ffcf5a', 0, 1);
       ctx.restore();
     }
     if (EX.wst === 'intro' && EX.wave >= 11) {
       const a = Math.max(0, Math.min(1, EX.wt / 40, (170 - EX.wt) / 30));
       ctx.save();
       ctx.globalAlpha = a;
-      txt('Vlna 11 – Durin', W / 2, S.H * 0.34, 76, '#ffcf5a', 0, 1);
-      txt('Durin se objevil!', W / 2, S.H * 0.34 + 42, 26, '#fff', 0, 1);
+      logoTxt('Vlna 11 – Durin', W / 2, S.H * 0.34, 76, '#ffcf5a', 0, 1);
+      logoTxt('Durin se objevil!', W / 2, S.H * 0.34 + 42, 26, '#fff', 0, 1);
       ctx.restore();
     } else if (EX.wst === 'break') {
       const a = Math.min(1, EX.wt / 30, (230 - EX.wt) / 30);
       ctx.save();
       ctx.globalAlpha = a;
-      txt(
+      logoTxt(
         exWN(EX.wave) + ' zvládnuty   ♥ +1' + (EX.mitH ? '   ·   mithril +' + EX.mitH + ' %' : ''),
         W / 2,
         S.H * 0.34,
@@ -758,18 +759,43 @@ export function drawEx() {
       );
       ctx.restore();
     }
+    if (EX.tut && EX.zi > EXZI) {
+      const TL = [
+          'Uprostřed stojí velký krystal mithrilu – má životy, braň ho!',
+          'Po mapě jsou menší ložiska, i ta musíš bránit před trpaslíky.',
+          'Odolej 10 vlnám trpaslíků.',
+          'Pohyb: šipky / WASD, mezerník = oheň, po 10. vlně přijde král Durin VI.'
+        ],
+        el = EX.zt - EX.zi,
+        al = Math.min(1, el / 30, (EX.zi - EXZI) / 30);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, al);
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillRect(W / 2 - 400, S.H * 0.12, 800, 56 + TL.length * 38);
+      logoTxt('Jak hrát', W / 2, S.H * 0.12 + 44, 38, '#ff8a4a', 0, 1);
+      TL.forEach((t, i) => txt(t, W / 2, S.H * 0.12 + 88 + i * 38, 22, '#fff', 0, 1));
+      ctx.restore();
+    }
     if (EX.msg) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, EX.msg.t / 25);
-      txt(EX.msg.s, W / 2, S.H * 0.5, 46, '#ff8a4a', 0, 1);
+      logoTxt(EX.msg.s, W / 2, S.H * 0.5, 46, '#ff8a4a', 0, 1);
       ctx.restore();
     }
     if (EX.epi && EX.ban > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, EX.ban / 40, (520 - EX.ban) / 30);
-      txt('Získal jsi Durinův prsten moci!', W / 2, S.H * 0.3, 54, '#ffd35a', 0, 1);
-      txt('Můžeš nyní obnovit Moriu.', W / 2, S.H * 0.3 + 44, 30, '#fff', 0, 1);
-      txt('Trpaslíci ale jdou dál – vydrž, jak dlouho to půjde!', W / 2, S.H * 0.3 + 84, 24, '#ffd9a0', 0, 1);
+      logoTxt('Získal jsi Durinův prsten moci!', W / 2, S.H * 0.3, 54, '#ffd35a', 0, 1);
+      logoTxt('Můžeš nyní obnovit Moriu.', W / 2, S.H * 0.3 + 44, 30, '#fff', 0, 1);
+      logoTxt(
+        'Trpaslíci ale jdou dál – vydrž, jak dlouho to půjde!',
+        W / 2,
+        S.H * 0.3 + 84,
+        24,
+        '#ffd9a0',
+        0,
+        1
+      );
       ctx.restore();
     }
   }
@@ -803,7 +829,7 @@ export function drawEx() {
     ctx.fillStyle = 'rgba(0,0,0,.6)';
     ctx.fillRect(0, 0, W, S.H);
     if (EX.win) {
-      txt('Vítězství!', W / 2, S.H / 2 - 30, 70, '#ffd35a', 0, 1);
+      logoTxt('Vítězství!', W / 2, S.H / 2 - 30, 70, '#ffd35a', 0, 1);
       txt(
         'Durin padl a mithril je zachráněn  (zbývá ' + Math.ceil((EX.mit / EXC.max) * 100) + ' %)',
         W / 2,
@@ -825,7 +851,7 @@ export function drawEx() {
       );
       if (EX.tok) txt(EX.tok, W / 2, S.H / 2 + 100, 24, '#ffd23a', 0, 1);
     } else {
-      txt(
+      logoTxt(
         EX.why === 'mit' ? 'Mithril je vytěžen' : EX.np > 1 ? 'Padli jste' : 'Padl jsi',
         W / 2,
         S.H / 2 - 20,

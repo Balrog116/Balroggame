@@ -331,9 +331,30 @@ export function popDraw(s, x, y, z, c, a, tl, t, zv = 0.8) {
     fireTxt(s, x, y, z * 0.6 * pop, a, t, 'center', true);
   } else {
     ctx.globalAlpha = a;
-    txt(s, x, y, z, c, 0, 1);
+    logoTxt(s, x, y, z);
     ctx.globalAlpha = 1;
   }
+}
+/* Ohnivý popisek jako logo BALROG na úvodní obrazovce: uprostřed oranžový ohnivý přechod, okolo černý obrys a jemná záře.
+   Stejné parametry jako txt (barva a tučnost se ignorují) – stačí změnit název funkce. */
+export function logoTxt(s, x, y, size, col, al) {
+  ctx.save();
+  ctx.font = 'bold ' + size + 'px Georgia,serif';
+  ctx.textAlign = al || 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(3, size * 0.17);
+  ctx.strokeStyle = '#120400';
+  ctx.shadowColor = 'rgba(255,90,0,.75)';
+  ctx.shadowBlur = size * 0.3;
+  ctx.strokeText(s, x, y);
+  ctx.shadowBlur = 0;
+  const g = ctx.createLinearGradient(0, y - size * 0.85, 0, y + size * 0.1);
+  g.addColorStop(0, '#ffe98a');
+  g.addColorStop(0.45, '#ff9a1a');
+  g.addColorStop(1, '#e0400a');
+  ctx.fillStyle = g;
+  ctx.fillText(s, x, y);
+  ctx.restore();
 }
 export function txt(s, x, y, size, col, al, bold) {
   ctx.font = (bold ? 'bold ' : '') + size + 'px Georgia,serif';
