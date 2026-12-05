@@ -5,9 +5,6 @@ Soubory tady hra NEPOUŽIJE automaticky. Ve hře: Nastavení → Porovnat zvuky 
 Volba platí jen v daném prohlížeči. Až budeš mít vybráno, schválené soubory se přesunou
 do zvuky/efekty/ (pak je uslyší všichni) a tahle složka se smaže.
 
-STAV 5. 12. 2026: všech 11 zvuků níže je schválených a leží rovnou v zvuky/efekty/ (hrají všem).
-Sem patří až další návrhy.
-
 Vygenerováno v ElevenLabs (Sound Effects v3, free tarif), 5. 12. 2026, jedna verze od každého:
   zabiti_skreta.mp3 .... Quick wet monster chomp and crunch, small goblin eaten in one bite, close-mic, very short
   zabiti_trolla.mp3 .... Huge cave troll burned by fire, deep pained roar cut short by a fiery whoosh
