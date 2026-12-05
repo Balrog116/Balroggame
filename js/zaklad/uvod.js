@@ -119,6 +119,7 @@ export function launchIntro() {
   ac();
   S.launched = true;
   S.uvodBezi = true;
+  S.logoFadeT = performance.now(); // logo BALROG plynule zmizí
   let prechod = false;
   playVideo(
     'menu_top',

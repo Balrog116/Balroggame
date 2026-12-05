@@ -14,7 +14,7 @@ import { NET } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
 import { di, fimg, img, panel, popDraw, scaled, txt, wrap } from '../zaklad/grafika.js';
 import { eachAll, eachP, pcol, scl } from '../zaklad/hraci.js';
-import { drawMenu, drawSplash } from '../zaklad/menu.js';
+import { drawLogoFade, drawMenu, drawSplash } from '../zaklad/menu.js';
 import { drawHelp } from '../zaklad/napoveda.js';
 import { SET } from '../zaklad/nastaveni.js';
 import { W, ctx, touch, virt } from '../zaklad/platno.js';
@@ -477,6 +477,7 @@ export function draw() {
   }
   if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash, S.vk);
   else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu, S.vk);
+  if (S.logoFadeT) virt(drawLogoFade, S.vk);
   if (S.state === 'title') drawMenuFade();
   // telefon na výšku (čtvercové plátno): nápověda přes celý čtverec s větším písmem, jinak v pásu 16:9
   if (S.state === 'title' && S.helpOpen) S.sqUI ? drawHelp() : virt(drawHelp);

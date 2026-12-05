@@ -281,17 +281,34 @@ export function drawMenu() {
   txt(touch ? 'Ťukni na volbu' : '↑↓ + Enter, nebo klikni', W / 2, S.H - 40, 20, '#888');
   ctx.restore();
 }
+// ohnivý nápis BALROG (průhledné PNG); vrací false, když obrázek ještě není načtený
+function drawLogo() {
+  const logo = img.logoBalrog;
+  if (!logo || !logo.naturalWidth) return false;
+  const lw = Math.min(820, W * 0.62),
+    lh = (lw * logo.naturalHeight) / logo.naturalWidth;
+  ctx.drawImage(logo, (W - lw) / 2, 270 - lh / 2, lw, lh);
+  return true;
+}
+S.logoFadeT = 0; // čas kliknutí na úvodní obrazovce – logo pak plynule zmizí
+// po kliknutí: logo během 0,5 s zmizí (pod videem, které se zároveň rozsvěcuje)
+export function drawLogoFade() {
+  if (!S.logoFadeT) return;
+  const a = 1 - (performance.now() - S.logoFadeT) / 500;
+  if (a <= 0) {
+    S.logoFadeT = 0;
+    return;
+  }
+  ctx.save();
+  ctx.globalAlpha = a;
+  drawLogo();
+  ctx.restore();
+}
 export function drawSplash() {
   ctx.save();
   ctx.fillStyle = 'rgba(8,4,2,.25)'; // pozadí (první snímek úvodního videa) je samo tmavé
   ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
-  const logo = img.logoBalrog;
-  if (logo && logo.naturalWidth) {
-    // ohnivý nápis BALROG (průhledné PNG)
-    const lw = Math.min(820, W * 0.62),
-      lh = (lw * logo.naturalHeight) / logo.naturalWidth;
-    ctx.drawImage(logo, (W - lw) / 2, 330 - lh / 2 - 60, lw, lh);
-  } else {
+  if (!drawLogo()) {
     txt('Balrog', W / 2, 300, 110, '#ff9a2e', 0, 1);
     txt('Durinova zhouba', W / 2, 360, 34, '#ffd9a0');
   }

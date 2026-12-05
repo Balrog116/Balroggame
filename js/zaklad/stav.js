@@ -28,7 +28,7 @@
  * zaklad/hraci.js: COL, NP, comboT, coop, curP, deadT, gone, mSkin, out, subd
  * zaklad/hudba.js: curM, fpsV, paused, pc, psel
  * zaklad/mapa-sveta.js: mapLvl, mapOpen, mapSelL
- * zaklad/menu.js: helpPage, setMode, setOpen, setSel
+ * zaklad/menu.js: helpPage, logoFadeT, setMode, setOpen, setSel
  * zaklad/porovnani-zvuku.js: zvukyOpen
  * zaklad/platno.js: H
  * zaklad/smycka.js: KF, LQ
