@@ -8,7 +8,7 @@ import { ENDW } from './hra.js';
 import { hud } from './hud.js';
 import { BOSSW, HINT } from './konfig.js';
 import { flameOrigin } from './plamen.js';
-import { PROLOG, proDur } from './prolog.js';
+import { PROLOG_TEXT, prologTma } from './prolog.js';
 import { FWM, drawWhip } from './schopnosti.js';
 import { NET } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
@@ -481,29 +481,16 @@ export function draw() {
   // telefon na výšku (čtvercové plátno): nápověda přes celý čtverec s větším písmem, jinak v pásu 16:9
   if (S.state === 'title' && S.helpOpen) S.sqUI ? drawHelp() : virt(drawHelp);
   if (S.state === 'prolog') {
-    const P = PROLOG[S.proPage],
-      d = S.proVoice ? S.proDurCur : proDur(S.proPage),
-      al = Math.max(0, Math.min(1, S.proT / 40, (d - S.proT) / 30));
-    ctx.fillStyle = 'rgba(6,3,2,.94)';
-    ctx.fillRect(0, 0, W, S.H);
-    txt('Durinova zhouba', W / 2, 190, 46, '#ff9a2e', 0, 1);
-    ctx.globalAlpha = al;
-    wrap(P, W / 2, 320, 900, 56, 34);
-    ctx.globalAlpha = 1;
-    txt(PROLOG.map((_, k) => (k === S.proPage ? '●' : '○')).join(' '), W / 2, 620, 24, '#ff9a2e');
-    txt(
-      S.proVoice
-        ? touch
-          ? 'Ťukni – přeskočit'
-          : 'Mezerník / Esc – přeskočit prolog'
-        : touch
-          ? 'Ťukni – dál'
-          : 'Mezerník – dál   ·   Esc – přeskočit prolog',
-      W / 2,
-      670,
-      22,
-      '#bbb'
-    );
+    ctx.fillStyle = 'rgb(6,3,2)';
+    ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
+    txt('Durinova zhouba', W / 2, 220, 46, '#ff9a2e', 0, 1);
+    wrap(PROLOG_TEXT, W / 2, 340, 900, 56, 36);
+    txt(touch ? 'Ťukni – přeskočit' : 'Mezerník / Esc – přeskočit', W / 2, 670, 22, '#bbb');
+    const tma = prologTma();
+    if (tma > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,' + tma.toFixed(3) + ')';
+      ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
+    }
   }
   if (S.state === 'over')
     panel(

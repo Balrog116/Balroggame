@@ -1,57 +1,111 @@
-/* Moria: úvodní prolog. */
+/* Prolog: při prvním „Hrát“ po spuštění hry. Obrazovka se pomalu rozední, démonický hlas přečte
+   větu (zvuky/hudba/prolog.mp3), pak se pomalu ztmaví a z černé se plynule rozsvítí mapa Středozemě. */
 import { S } from '../zaklad/stav.js';
 import { goTitle } from '../zaklad/menu.js';
+import { W, ctx } from '../zaklad/platno.js';
 import { ac, snd } from '../zaklad/zvuk.js';
 
-export const PROLOG = [
-  'Pod Mlžnými horami leží Khazad-dûm, zvaný Morie. Trpaslíci tam kopali mithril – a kopali příliš hluboko.',
-  'V hlubinách se probudil prastarý démon ohně a stínu. Říkali mu Durinova zhouba. Král padl, trpaslíci utekli a říše propadla skřetům.',
-  'Roky tu vládla tma. Pak do Morie vstoupilo Společenstvo prstenu a v Síni Mazarbul je skřeti obklíčili. Z hlubin zaduněly bubny… a pak se ozval řev.',
-  'Skřeti couvají a utíkají. To se zpod země probouzí Durinova zhouba. To jsi ty.'
-];
-export const proDur = i => 180 + PROLOG[i].length * 2.8;
-export function endProlog() {
-  if (S.proVoice) {
-    S.proVoice.pause();
-    S.proVoice = null;
-  }
-  const f = S.proDone;
-  S.proDone = null;
-  if (f) f();
+export const PROLOG_TEXT =
+  'Khazad-dûm probudilo při těžbě mithrilu Balroga a jeho stín proměnil slavné trpasličí království v Morii.';
+const SVITANI = 2000, // ms rozednění
+  PRED_HLASEM = 400, // ms po rozednění, než začne hlas
+  BEZ_HLASU = 7000, // ms čtení, když nahrávka nehraje (ztlumeno / nenačteno)
+  PO_HLASU = 900, // ms ticha po dočtení
+  STMIVANI = 1800, // ms ztmavnutí
+  ROZSVICENI_MAPY = 1500; // ms rozsvícení mapy z černé
+
+S.proSeen = false; // prolog už v tomto spuštění hry proběhl
+S.proFaze = ''; // svitani | cteni | stmivani
+S.proT0 = 0; // začátek aktuální fáze (performance.now)
+S.proVoice = null;
+S.proDone = null;
+S.mapFadeT = 0;
+S.proKonecT = 0;
+S.launched = false; // hráč už klikl na úvodní obrazovce
+
+function faze(f) {
+  S.proFaze = f;
+  S.proT0 = performance.now();
 }
-export function nextPage() {
-  if (S.proAge < 25) return;
-  if (S.proVoice) {
-    endProlog();
+/* spustí prolog a po něm otevře mapu přes `pak` (např. worldOpen) */
+export function prologPredMapou(pak) {
+  ac();
+  S.proSeen = true;
+  S.state = 'prolog';
+  S.proDone = pak;
+  S.proVoice = null;
+  faze('svitani');
+}
+function pustHlas() {
+  const o = snd.prolog;
+  if (!o || !o.ok || S.muted) return;
+  S.proVoice = o.a;
+  try {
+    o.a.currentTime = 0;
+  } catch (x) {
+    /* ještě nenačteno */
+  }
+  o.a.volume = 1;
+  o.a.play().catch(() => {
+    S.proVoice = null;
+  });
+}
+function zastavHlas() {
+  if (S.proVoice) S.proVoice.pause();
+  S.proVoice = null;
+}
+/* přeskočení (klik / mezerník / Esc / ovladač): rovnou ztmavnout */
+export function preskocProlog() {
+  if (S.state !== 'prolog' || S.proFaze === 'stmivani') return;
+  zastavHlas();
+  faze('stmivani');
+}
+function konec() {
+  zastavHlas();
+  S.proFaze = '';
+  const pak = S.proDone;
+  S.proDone = null;
+  goTitle();
+  if (pak) pak();
+  S.mapFadeT = performance.now();
+}
+/* časování fází – volá se každý snímek */
+export function updateProlog() {
+  if (S.state !== 'prolog') return;
+  const t = performance.now() - S.proT0;
+  if (S.proFaze === 'svitani' && t >= SVITANI + PRED_HLASEM) {
+    faze('cteni');
+    pustHlas();
+  } else if (S.proFaze === 'cteni') {
+    const v = S.proVoice,
+      hotovo = v ? v.ended || (v.paused && t > 1500) : t > BEZ_HLASU;
+    if (hotovo) {
+      if (!S.proKonecT) S.proKonecT = performance.now();
+      if (performance.now() - S.proKonecT > PO_HLASU) {
+        S.proKonecT = 0;
+        zastavHlas();
+        faze('stmivani');
+      }
+    }
+  } else if (S.proFaze === 'stmivani' && t >= STMIVANI) konec();
+}
+/* tma přes prolog: 1 = černá, 0 = plně vidět */
+export function prologTma() {
+  const t = performance.now() - S.proT0;
+  if (S.proFaze === 'svitani') return Math.max(0, 1 - t / SVITANI);
+  if (S.proFaze === 'stmivani') return Math.min(1, t / STMIVANI);
+  return 0;
+}
+/* černé překrytí mapy při jejím rozsvícení po prologu */
+export function drawMapFade() {
+  if (!S.mapFadeT) return;
+  const a = 1 - (performance.now() - S.mapFadeT) / ROZSVICENI_MAPY;
+  if (a <= 0) {
+    S.mapFadeT = 0;
     return;
   }
-  if (S.proT < 25) return;
-  S.proPage++;
-  S.proT = 0;
-  if (S.proPage >= PROLOG.length) endProlog();
-}
-S.launched = false;
-export function launchProlog() {
-  if (S.launched) return;
-  ac();
-  S.launched = true;
-  S.proSeen = true;
-  S.proPage = 0;
-  S.proT = 0;
-  S.proAge = 0;
-  S.proEndT = 0;
-  S.proDone = () => goTitle();
-  S.state = 'prolog';
-  S.proVoice = null;
-  const o = snd.prolog;
-  if (o && o.ok && !S.muted) {
-    S.proVoice = o.a;
-    try {
-      o.a.currentTime = 0;
-    } catch (x) {}
-    o.a.volume = 1;
-    o.a.play().catch(() => {
-      S.proVoice = null;
-    });
-  }
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,' + a.toFixed(3) + ')';
+  ctx.fillRect(0, 0, W, S.H);
+  ctx.restore();
 }

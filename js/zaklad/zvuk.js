@@ -83,9 +83,8 @@ export const BASS = [110, 110, 130.8, 110, 98, 98, 123.5, 98],
    videa podle úrovně ve videa/moria/ nebo videa/khazad/ */
 export const zvukCesta = name => 'zvuky/' + (/^(hudba|prolog$)/.test(name) ? 'hudba/' : 'efekty/') + name;
 /* adresa souboru; efekty mají ?v=BUILD, aby prohlížeč po změně efektů nehrál starou verzi z cache
-   (hudba ne – je velká a měnit se nemá, ať se nestahuje znovu po každém buildu) */
-const zvukUrl = (name, ext) =>
-  zvukCesta(name) + '.' + ext + (/^(hudba|prolog$)/.test(name) ? '' : '?v=' + BUILD);
+   (hudba ne – je velká; prolog ano, je malý a mění se a měnit se nemá, ať se nestahuje znovu po každém buildu) */
+const zvukUrl = (name, ext) => zvukCesta(name) + '.' + ext + (/^hudba/.test(name) ? '' : '?v=' + BUILD);
 const VIDEA_KHAZAD = new Set(['uvod', 'odletel']),
   VIDEA_SPOLECNE = new Set(['menu_top']);
 export const videoCesta = name =>

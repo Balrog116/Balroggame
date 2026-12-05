@@ -13,11 +13,11 @@
  * moria/coop.js: TF, teamCD, tfT
  * moria/hra.js: ENDL, FCD, animT, balrog, bannerT, bannerW, best, bolts, boom, boomT, bvx, bvy, combo, comboPulse,
  *     dashCD, dashT, dashV, done, doneT, down, dying, endT, enemies, fireCD, fireHeld, fires, flame, g,
- *     gainLife, ghosts, hitStop, hurtFlash, introT, invuln, keys, kills, lastTap, lives, parts, pops, proAge,
- *     proDone, proDurCur, proEndT, proPage, proSeen, proT, proVoice, score, shake, shownScore, spawnClk,
+ *     gainLife, ghosts, hitStop, hurtFlash, introT, invuln, keys, kills, lastTap, lives, parts, pops,
+ *     score, shake, shownScore, spawnClk,
  *     spawnLog, state, stateT, target, trollSeen, wave
  * moria/kresleni.js: exPend
- * moria/prolog.js: launched
+ * moria/prolog.js: launched, mapFadeT, proDone, proFaze, proKonecT, proSeen, proT0, proVoice
  * moria/schopnosti.js: FL, KFD, SHR_T, WHIP_T, kK, kS, kT, shrinkCD, shrinkT, whipCD, whipT
  * ucet/obchod.js: UP, shopMsg, shopOpen, ssel
  * ucet/skiny.js: newSkin, skinOpen, skinSel

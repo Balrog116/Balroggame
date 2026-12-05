@@ -12,6 +12,7 @@ import { openBoard } from '../ucet/zebricek.js';
 import { di, fbtn, fimg, img, txt } from './grafika.js';
 import { LOC } from './hraci.js';
 import { worldOpen } from './mapa-sveta.js';
+import { prologPredMapou } from '../moria/prolog.js';
 import { LVN, SET, saveSet } from './nastaveni.js';
 import { toggleFS } from './obrazovka.js';
 import { W, ctx, cv, touch, vOff } from './platno.js';
@@ -205,8 +206,10 @@ function menuItems() {
 export function menuAct(i) {
   ac();
   if (i === 0) {
-    if (!S.acct) askNick(worldOpen);
-    else worldOpen();
+    // poprvé po spuštění hry: nejdřív prolog, pak mapa
+    const hraj = () => (S.proSeen ? worldOpen() : prologPredMapou(worldOpen));
+    if (!S.acct) askNick(hraj);
+    else hraj();
   } else if (i === 1) {
     S.setOpen = true;
     S.setMode = 1;

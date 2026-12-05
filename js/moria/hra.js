@@ -5,7 +5,7 @@ import { bump, endAll, fireKey, nearB } from './coop.js';
 import { BC, BOSSW, wcfg } from './konfig.js';
 import { shootArrow, shootBolt, spawn, spawnSkurut } from './nepratele.js';
 import { ptsOf, startFlame, updateFlame } from './plamen.js';
-import { PROLOG, endProlog, nextPage, proDur } from './prolog.js';
+import { updateProlog } from './prolog.js';
 import { SHSZ, whipTick } from './schopnosti.js';
 import { NET, netAfterInit } from '../sit/sit.js';
 import { applyUpg } from '../ucet/obchod.js';
@@ -56,14 +56,6 @@ try {
 }
 S.flame = null;
 let skT = 0;
-S.proPage = 0;
-S.proT = 0;
-S.proDone = null;
-S.proSeen = false;
-S.proVoice = null;
-S.proAge = 0;
-S.proEndT = 0;
-S.proDurCur = 0;
 S.animT = 0;
 S.bvx = 0;
 S.bvy = 0;
@@ -436,47 +428,7 @@ export function update(dt) {
   syncAbilBtns();
   S.stateT += dt;
   if (S.shake > 0) S.shake = Math.max(0, S.shake - dt);
-  if (S.state === 'prolog') {
-    S.proAge += dt;
-    if (S.proVoice) {
-      if (S.proVoice.duration > 0) {
-        const d = S.proVoice.duration,
-          f = Math.min(1, S.proVoice.currentTime / d),
-          tot = PROLOG.reduce((s, x) => s + x.length, 0);
-        let c0 = 0,
-          pg = 0,
-          b0 = 0,
-          b1 = 1;
-        for (let i = 0; i < PROLOG.length; i++) {
-          const s = c0 / tot,
-            e = (c0 + PROLOG[i].length) / tot;
-          if (f >= s) {
-            pg = i;
-            b0 = s;
-            b1 = e;
-          }
-          c0 += PROLOG[i].length;
-        }
-        S.proPage = pg;
-        S.proT = (f - b0) * d * 60;
-        S.proDurCur = Math.max(60, (b1 - b0) * d * 60);
-        if (S.proVoice.ended || f >= 0.995) {
-          if ((S.proEndT += dt) > 90) endProlog();
-        }
-      } else {
-        S.proDurCur = proDur(S.proPage);
-        S.proT = Math.min(S.proT + dt, S.proDurCur - 1);
-        if (S.proAge > 240 && S.proVoice.paused) {
-          S.proVoice = null;
-          S.proT = 0;
-        }
-      }
-    } else {
-      S.proDurCur = proDur(S.proPage);
-      S.proT += dt;
-      if (S.proT > S.proDurCur) nextPage();
-    }
-  }
+  updateProlog();
   if (
     S.state === 'title' ||
     S.state === 'over' ||

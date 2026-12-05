@@ -16,6 +16,7 @@ import { drawSkin } from '../ucet/skiny.js';
 import { drawBoard } from '../ucet/zebricek.js';
 import { LOC } from './hraci.js';
 import { drawMap } from './mapa-sveta.js';
+import { drawMapFade } from '../moria/prolog.js';
 import { drawSet } from './menu.js';
 import { SET } from './nastaveni.js';
 import { fitFS } from './obrazovka.js';
@@ -166,6 +167,7 @@ export function loop(now) {
     drawSkin();
   });
   drawMap();
+  drawMapFade();
   drawEx();
   if (ED.on) edUI();
   if (EX.on && !ED.on) drawPause();

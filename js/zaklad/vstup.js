@@ -5,7 +5,7 @@ import { EXWC, exClose, exLk, exOpen } from '../khazad/khazad.js';
 import { EX } from '../khazad/svet.js';
 import { twClick } from '../khazad/vez.js';
 import { p2do, reviveKey } from '../moria/coop.js';
-import { endProlog, nextPage } from '../moria/prolog.js';
+import { preskocProlog } from '../moria/prolog.js';
 import { launchIntro } from './uvod.js';
 import { DCDV, SHRCD, doDash, doShrink, doWhip, whipCDV } from '../moria/schopnosti.js';
 import { netClick } from '../sit/lobby.js';
@@ -282,8 +282,7 @@ window.addEventListener('keydown', e => {
   if (S.state === 'prolog') {
     e.preventDefault();
     if (!e.repeat) {
-      if (e.code === 'Escape') endProlog();
-      else if (e.code === 'Space' || e.code === 'Enter') nextPage();
+      if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') preskocProlog();
     }
     return;
   }
@@ -464,8 +463,7 @@ export function pollPad() {
     return;
   }
   if (S.state === 'prolog') {
-    if (pr('start') || pr('fire')) nextPage();
-    else if (b(8) && !padOld.sel) endProlog();
+    if (pr('start') || pr('fire') || (b(8) && !padOld.sel)) preskocProlog();
   } else if (S.state === 'video') {
     if (pr('start') || pr('fire') || pr('dash')) skipVideo();
   } else if (S.state === 'title' && !S.launched) {
@@ -609,7 +607,7 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   if (S.state === 'prolog') {
-    nextPage();
+    preskocProlog();
     return;
   }
   if (e.pointerType === 'mouse' || touch) {
