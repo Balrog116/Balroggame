@@ -22,7 +22,7 @@ import { fitFS } from './obrazovka.js';
 import { drawMenuBtn, drawPause } from './pauza.js';
 import { RS, W, ctx, cv, vOff, virt } from './platno.js';
 import { pollPad } from './vstup.js';
-import { sfx } from './zvuk.js';
+import { menuTik } from './zvuk.js';
 import { varuj } from './util.js';
 
 let last = performance.now(),
@@ -49,7 +49,7 @@ function menuTick() {
     k = 't' + S.msel;
   if (k && mtk && k !== mtk && k[0] === mtk[0]) {
     try {
-      sfx.eat && sfx.eat();
+      menuTik();
     } catch (e) {
       varuj('zaklad/smycka', e);
     }

@@ -17,7 +17,7 @@ import { toggleFS } from './obrazovka.js';
 import { W, ctx, cv, touch, vOff } from './platno.js';
 import { vid } from './video.js';
 import { rumble } from './vstup.js';
-import { ac, setMute, sfx, stopSrc } from './zvuk.js';
+import { ac, menuTik, setMute, stopSrc } from './zvuk.js';
 import { zvukyOpen } from './porovnani-zvuku.js';
 import { varuj } from './util.js';
 
@@ -135,7 +135,7 @@ export function setAct(i) {
   } else if (i === 2) {
     SET.sfx = (SET.sfx + 1) % 4;
     saveSet();
-    sfx.eat();
+    menuTik();
   } else if (i === 3) {
     SET.rum = SET.rum ? 0 : 1;
     saveSet();

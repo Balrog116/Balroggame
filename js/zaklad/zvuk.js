@@ -82,6 +82,10 @@ export const BASS = [110, 110, 130.8, 110, 98, 98, 123.5, 98],
 /* zvuky: hudba (hudba*, prolog) je v zvuky/hudba/, ostatní efekty v zvuky/efekty/;
    videa podle úrovně ve videa/moria/ nebo videa/khazad/ */
 export const zvukCesta = name => 'zvuky/' + (/^(hudba|prolog$)/.test(name) ? 'hudba/' : 'efekty/') + name;
+/* adresa souboru; efekty mají ?v=BUILD, aby prohlížeč po změně efektů nehrál starou verzi z cache
+   (hudba ne – je velká a měnit se nemá, ať se nestahuje znovu po každém buildu) */
+const zvukUrl = (name, ext) =>
+  zvukCesta(name) + '.' + ext + (/^(hudba|prolog$)/.test(name) ? '' : '?v=' + BUILD);
 const VIDEA_KHAZAD = new Set(['uvod', 'odletel']);
 export const videoCesta = name => 'videa/' + (VIDEA_KHAZAD.has(name) ? 'khazad/' : 'moria/') + name;
 export const EXT = ['mp3', 'ogg', 'wav', 'm4a'],
@@ -118,12 +122,12 @@ function stahni(name, o) {
     o.ok = true;
   });
   a.addEventListener('error', () => {
-    if (!o.ok && ++i < EXT.length) a.src = zvukCesta(name) + '.' + EXT[i];
+    if (!o.ok && ++i < EXT.length) a.src = zvukUrl(name, EXT[i]);
   });
-  a.src = zvukCesta(name) + '.' + EXT[0];
+  a.src = zvukUrl(name, EXT[0]);
   (function tryF(k) {
     if (k >= EXT.length || !window.fetch || location.protocol === 'file:') return;
-    fetch(zvukCesta(name) + '.' + EXT[k])
+    fetch(zvukUrl(name, EXT[k]))
       .then(r => {
         if (!r.ok) throw 0;
         return r.arrayBuffer();
@@ -323,6 +327,10 @@ export function prehrajPorovnani(k, novy) {
   } finally {
     S.muted = m;
   }
+}
+// zvuk při přejíždění tlačítek v menu: vždy původní krátké syntetické pípnutí (nezávisle na souborech efektů)
+export function menuTik() {
+  if (SFXV() > 0) synth.eat();
 }
 Object.keys(SFX_SOUBORY).forEach(k => {
   loadSnd(SFX_SOUBORY[k]);
