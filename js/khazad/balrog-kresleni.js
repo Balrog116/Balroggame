@@ -104,7 +104,7 @@ function exWarpD(u, v, P, A) {
   return [dx, dy];
 }
 /* trasa biče (poměry obrázku) - z ní se počítá „vzdálenost od ruky“ s každého bodu biče */
-const EXTR1 = [
+export const EXTR1 = [
   [235, 432],
   [200, 470],
   [150, 520],
@@ -168,7 +168,7 @@ const EXTR3 = [
   [215, 455]
 ].map(q => [q[0] / 899, q[1] / 889]);
 const EXWS = new Map();
-function exWhipS(n, tr) {
+export function exWhipS(n, tr) {
   const key = n + ':' + tr.length;
   let a = EXWS.get(key);
   if (a) return a;
@@ -208,7 +208,7 @@ function exWhipS(n, tr) {
   return a;
 }
 /* švih biče: konec biče se „rozvíjí“ s zpožděním – otočka a roztažení kolem těla, tlumený doznívající kmit */
-function exSwing(s, P) {
+export function exSwing(s, P) {
   const ph = P.wph;
   let rot, e;
   if (ph < 0) {

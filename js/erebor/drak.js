@@ -48,7 +48,7 @@ export function drakReset(x) {
 }
 drakReset(0.7);
 
-const OTOC = 0.4,
+const OTOC = 0.2,
   KOUS = 0.7,
   OHEN = 2,
   KRIDLA = 1.2,
@@ -109,7 +109,7 @@ export function drakKresli(o) {
   let otres = 0;
   // pohyb a časovače
   D.jde += ((smer ? 1 : 0) - D.jde) * Math.min(1, dt * 5);
-  /* otočení (0,4 s): v první půlce se zúží na třetinu šířky, v půlce se převrátí na druhou stranu
+  /* otočení (0,2 s): v první půlce se zúží na třetinu šířky, v půlce se převrátí na druhou stranu
      a v druhé půlce se zase roztáhne. Během otáčení stojí na místě. */
   if (smer && smer !== D.smer && D.otoc < 0) {
     D.otoc = 0;
