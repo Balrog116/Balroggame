@@ -85,15 +85,6 @@ export function exPStep(dt) {
     EX.shC = SHRCD();
     exSfx('level');
   }
-  let near = null,
-    nd = 1e9;
-  EX.dw.forEach(d => {
-    const q = Math.hypot(d.x - EX.x, (d.y - EX.y) * 1.5);
-    if (q < nd) {
-      nd = q;
-      near = d;
-    }
-  });
   const FR = exFR(k);
   EX.frv = Math.round(FR);
   if (I.fire && !pv.fi && EX.np > 1) exRevTry();
@@ -103,7 +94,7 @@ export function exPStep(dt) {
     EX.fon = 1;
     EX.fid = (EX.fid | 0) + 1;
     EX.fa = EX.face > 0 ? 0 : Math.PI;
-    if (near && nd < FR * 1.35) EX.fa = Math.atan2(near.y - EX.y, near.x - EX.x);
+    EX.fa = exFireBest(FR, k, EX.fa);
     exSfx('fire');
     exDepFort();
   }
@@ -188,37 +179,11 @@ export function exPStep(dt) {
   // plamen
   if (EX.fl > 0) {
     exDepFort(0, true);
-    let tg = null,
-      td = 1e9;
-    EX.dw.forEach(d => {
-      if (d.dead) return;
-      const q = Math.hypot(d.x - EX.x, (d.y - EX.y) * 1.2);
-      if (q < FR * 1.35 && q < td) {
-        td = q;
-        tg = d;
-      }
-    });
     const bb = EX.bs;
-    if (bb && bb.hp > 0) {
-      const q = Math.hypot(bb.x - EX.x, (bb.y - EX.y) * 1.2);
-      if (q < FR * 1.35 && q < td * 1.6) {
-        td = q;
-        tg = bb;
-      }
-    }
-    if (EX.ct)
-      EX.ct.forEach(c => {
-        if (c.cd > 0) return;
-        const yy = c.y - 70 * exK(c.y),
-          q = Math.hypot(c.x - EX.x, (yy - EX.y) * 1.2);
-        if (q < FR * 1.25 && q < td * 1.4) {
-          td = q;
-          tg = { x: c.x, y: yy };
-        }
-      });
-    if (tg) {
-      const ta = Math.atan2(tg.y - EX.y, tg.x - EX.x);
-      let df = ta - EX.fa;
+    // míří na největší shluk nepřátel, který plamen zasáhne najednou
+    {
+      const best = exFireBest(FR, k, EX.fa);
+      let df = best - EX.fa;
       while (df > Math.PI) df -= 6.2832;
       while (df < -Math.PI) df += 6.2832;
       EX.fa += df * Math.min(1, 0.12 * dt);
@@ -248,14 +213,7 @@ export function exPStep(dt) {
         c: Math.random() < 0.5 ? '255,150,30' : '255,220,80'
       });
     }
-    const cone = (x, y, w) => {
-      const rx = x - ox,
-        ry = y - oy,
-        s2 = rx * ax + ry * ay,
-        pp = Math.abs(-rx * ay + ry * ax);
-      if (s2 < -w * 0.3 || s2 > FR + w * 0.4) return false;
-      return pp <= (22 + Math.max(0, s2) * 0.22) * fw * FWM() + w * 0.38;
-    };
+    const cone = (x, y, w) => fireCone(ox, oy, ax, ay, FR, fw, x, y, w);
     EX.dw.forEach(d => {
       if (d.dead) return;
       const kk = exK(d.y);
@@ -315,6 +273,23 @@ export function exPStep(dt) {
       EX.ct.forEach(c => {
         if (c.cd <= 0 && cone(c.x, c.y - 70 * exK(c.y), 240 * exK(c.y))) exBlast(c);
       });
+    // oheň roztaví letící šípy
+    (EX.ar || []).forEach(a => {
+      if (a.l < 999 && cone(a.x, a.y, 70)) {
+        a.l = 999;
+        for (let i = 0; i < 8; i++)
+          EX.pt.push({
+            x: a.x,
+            y: a.y,
+            vx: rnd(-4, 4),
+            vy: rnd(-5, 1),
+            l: rnd(14, 24),
+            m: 24,
+            s: rnd(5, 10),
+            c: Math.random() < 0.5 ? '255,150,30' : '255,220,80'
+          });
+      }
+    });
   }
   if (EX.wh > 0) {
     EX.whK -= dt;
@@ -335,6 +310,65 @@ export function exPStep(dt) {
   EX.rings.forEach(r => (r.t += dt));
   EX.rings = EX.rings.filter(r => r.t < 22);
 }
+/* Kužel plamene: zasáhne bod (x, y) s poloměrem w? (ox, oy = ústa, ax/ay = směr, FR = dosah, fw = šířka) */
+function fireCone(ox, oy, ax, ay, FR, fw, x, y, w) {
+  const rx = x - ox,
+    ry = y - oy,
+    s2 = rx * ax + ry * ay,
+    pp = Math.abs(-rx * ay + ry * ax);
+  if (s2 < -w * 0.3 || s2 > FR + w * 0.4) return false;
+  return pp <= (22 + Math.max(0, s2) * 0.22) * fw * FWM() + w * 0.38;
+}
+/* Nejlepší směr plamene = ten, který zasáhne nejvíc nepřátel najednou (boss se počítá za 3, ostatní za 1).
+   Zkouší pravidelné směry i směry přímo na jednotlivé nepřátele; při shodě vyhrává směr bližší stávajícímu. */
+function exFireBest(FR, k, cur) {
+  const mh = 600 * k * exSc() * exBF(EX.y),
+    mo = skin().mouth || [0.51, 0.475],
+    ox = EX.x + (mo[0] - 0.5) * mh * EX.face,
+    oy = EX.y - mh * 0.92 + mo[1] * mh,
+    fw = 0.55 + 0.45 * k,
+    T = [];
+  EX.dw.forEach(d => {
+    if (d.dead) return;
+    const kk = exK(d.y);
+    T.push([d.x, d.y - 136 * kk, 230 * kk, 1]);
+  });
+  const bb = EX.bs;
+  if (bb && bb.hp > 0) {
+    const kb = exK(bb.y);
+    T.push([bb.x, bb.y - 300 * kb, 360 * kb, 3]);
+  }
+  if (EX.ct)
+    EX.ct.forEach(c => {
+      if (c.cd > 0) return;
+      const kc = exK(c.y);
+      T.push([c.x, c.y - 70 * kc, 240 * kc, 1]);
+    });
+  const R = FR * 1.35,
+    C = [];
+  for (let i = 0; i < 48; i++) C.push((i / 48) * 6.2832 - Math.PI);
+  T.forEach(t => {
+    if (Math.hypot(t[0] - ox, (t[1] - oy) * 1.2) < R) C.push(Math.atan2(t[1] - oy, t[0] - ox));
+  });
+  let best = cur,
+    bs = 0;
+  C.forEach(a => {
+    const ax = Math.cos(a),
+      ay = Math.sin(a);
+    let n = 0;
+    for (const t of T) if (fireCone(ox, oy, ax, ay, FR, fw, t[0], t[1], t[2])) n += t[3];
+    if (!n) return;
+    let df = Math.abs(a - cur);
+    if (df > Math.PI) df = 6.2832 - df;
+    const sc = n - df * 0.05;
+    if (sc > bs) {
+      bs = sc;
+      best = a;
+    }
+  });
+  return best;
+}
+
 function exWhipOne(k) {
   const R = 170 * (0.5 + 0.5 * k) * 2.5 * 1.5,
     L = [];
