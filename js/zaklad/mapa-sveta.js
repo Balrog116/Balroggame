@@ -7,6 +7,8 @@ import { cpos } from './menu.js';
 import { W, ctx, cv, touch } from './platno.js';
 import { playVideo } from './video.js';
 import { mestoOpen } from '../mesto/mesto.js';
+import { misto } from './mista.js';
+import { MED, medDraw, medPtr } from './mapa-editor.js';
 
 // ---- mapa Středozemě ----
 S.mapOpen = false;
@@ -24,51 +26,51 @@ const zprava =
     mapMsg = t;
     mapMsgT = n;
   };
+/* Poloha místa (x, y jako zlomek obrázku mapy, lp = strana popisku) se čte z mista.js podle id –
+   výchozí hodnoty tam, úpravy z editoru (účet TEST, klávesa G) z databáze. */
+export function poloha(id, o) {
+  return Object.defineProperties(o, {
+    id: { value: id },
+    x: { get: () => misto(id)[0] },
+    y: { get: () => misto(id)[1] },
+    lp: { get: () => misto(id)[2] }
+  });
+}
 // hlavní město říše na mapě světa (zatím zamčené – boss)
-const mesto = (n, x, y, rise, lp) => ({
-  n,
-  x: x / 1920,
-  y: y / 1080,
-  lp,
-  wip: 1,
-  go: zprava(n + ' – hlavní město ' + rise + '. Souboj se strážcem připravujeme')
-});
+const mesto = (id, n, rise) =>
+  poloha(id, { n, wip: 1, go: zprava(n + ' – hlavní město ' + rise + '. Souboj se strážcem připravujeme') });
 // doplňkové kolo
-const dopl = (n, x, y, text, lp) => ({ n, x: x / 1920, y: y / 1080, lp, wip: 1, go: zprava(text) });
+const dopl = (id, n, text) => poloha(id, { n, wip: 1, go: zprava(text) });
 export const MAPS = [
   {
     im: 'mapa',
     locs: [
-      {
+      poloha('mlzne_hory', {
         n: 'Mlžné hory',
-        x: 1010 / 1920,
-        y: 270 / 1080,
         go: () => {
           S.mapLvl = 1;
           mapMsg = '';
         }
-      },
-      // hlavní města říší (souboj Balroga se strážcem se připravuje) a doplňková kola; lp = kde je popisek (l/r/u/d)
-      mesto('Šedé přístavy', 548, 300, 'Lindonu', 'l'),
-      mesto('Angmar', 890, 125, 'Arnoru'),
-      mesto('Roklinka', 905, 425, 'Eriadoru', 'l'),
-      mesto('Erebor', 1285, 225, 'Rhovanionu'),
-      mesto('Železný pas', 975, 500, 'Rohanu'),
-      mesto('Minas Tirith', 1110, 690, 'Gondoru', 'l'),
-      mesto('Minas Morgul', 1215, 630, 'Ithilienu'),
-      mesto('Barad-dûr', 1490, 670, 'Mordoru'),
-      dopl('Cirith Ungol', 1300, 575, 'Cirith Ungol: doplňkové kolo u Minas Morgul – připravujeme', 'u'),
-      dopl('Starý hvozd', 720, 315, 'Starý hvozd: tajné doplňkové kolo – připravujeme', 'd'),
-      { n: 'Fangorn', x: 1075 / 1920, y: 398 / 1080, go: wip('Fangorn'), wip: 1 }
+      }),
+      // hlavní města říší (souboj Balroga se strážcem se připravuje) a doplňková kola
+      mesto('mithlond', 'Šedé přístavy', 'Lindonu'),
+      mesto('angmar', 'Angmar', 'Arnoru'),
+      mesto('roklinka', 'Roklinka', 'Eriadoru'),
+      mesto('erebor', 'Erebor', 'Rhovanionu'),
+      mesto('zelezny_pas', 'Železný pas', 'Rohanu'),
+      mesto('minas_tirith', 'Minas Tirith', 'Gondoru'),
+      mesto('minas_morgul', 'Minas Morgul', 'Ithilienu'),
+      mesto('barad_dur', 'Barad-dûr', 'Mordoru'),
+      dopl('cirith_ungol', 'Cirith Ungol', 'Cirith Ungol: doplňkové kolo u Minas Morgul – připravujeme'),
+      dopl('stary_hvozd', 'Starý hvozd', 'Starý hvozd: tajné doplňkové kolo – připravujeme'),
+      poloha('fangorn', { n: 'Fangorn', go: wip('Fangorn'), wip: 1 })
     ]
   },
   {
     im: 'mlz',
     locs: [
-      {
+      poloha('lvl_khazad', {
         n: 'Khazad-dûm',
-        x: 300 / 1365,
-        y: 250 / 768,
         go: () => {
           S.coop = false;
           S.mapOpen = false;
@@ -82,12 +84,10 @@ export const MAPS = [
             true
           );
         }
-      },
-      {
+      }),
+      poloha('mesto_khazad', {
         // Město Khazad-dûm (strategická část) – odemyká ho Durinův prsten (poražený Durin) nebo účet test
         n: 'Město Khazad-dûm',
-        x: 690 / 1365,
-        y: 360 / 768,
         get wip() {
           return !mestoOdemceno();
         },
@@ -102,16 +102,14 @@ export const MAPS = [
           S.mapOpen = false;
           mestoOpen();
         }
-      },
-      {
+      }),
+      poloha('lvl_moria', {
         n: 'Moria',
-        x: 1000 / 1365,
-        y: 390 / 768,
         go: () => {
           S.mapOpen = false;
           startGame(false);
         }
-      }
+      })
     ]
   }
 ];
@@ -121,7 +119,7 @@ let mapPan = 0,
   panCil = null,
   tah = null,
   posledniVyber = '';
-function mapRozmer() {
+export function mapRozmer() {
   const mi = img[MAPS[S.mapLvl].im],
     a = mi && mi.naturalWidth ? mi.naturalWidth / mi.naturalHeight : 16 / 9;
   if (!S.sqUI) return { x: 0, w: W, h: S.H };
@@ -130,15 +128,23 @@ function mapRozmer() {
   mapPan = Math.max(W - w, Math.min(0, mapPan));
   return { x: mapPan, w, h };
 }
-function mapXY(m) {
+export function mapXY(m) {
   const r = mapRozmer();
   return [r.x + m.x * r.w, m.y * r.h];
 }
 cv.addEventListener('pointerdown', e => {
+  if (S.mapOpen && MED.on) {
+    medPtr(e, 'down');
+    return;
+  }
   if (!S.mapOpen || !S.sqUI) return;
   tah = { x: cpos(e)[0], pan: mapPan, posun: false };
 });
 cv.addEventListener('pointermove', e => {
+  if (S.mapOpen && MED.on) {
+    medPtr(e, 'move');
+    return;
+  }
   if (!tah) return;
   const dx = cpos(e)[0] - tah.x;
   if (Math.abs(dx) > 14) tah.posun = true;
@@ -148,6 +154,11 @@ cv.addEventListener('pointermove', e => {
   }
 });
 addEventListener('pointerup', e => {
+  if (S.mapOpen && MED.on) {
+    medPtr(e, 'up');
+    tah = null;
+    return;
+  }
   if (!tah) return;
   const t = tah;
   tah = null;
@@ -200,6 +211,7 @@ export function mapClose() {
   } else S.mapOpen = false;
 }
 export function mapClick(e, zTahu) {
+  if (MED.on) return; // editor míst řeší myš sám
   if (S.sqUI && !zTahu) return; // na telefonu na výšku se klik vyhodnotí až po puštění prstu (kvůli posouvání)
   const [x, y] = cpos(e);
   const L = MAPS[S.mapLvl].locs;
@@ -296,6 +308,11 @@ export function drawMap() {
     txt(m.n, bx + 10, by + 26, 24, sel ? '#fff4c0' : '#ffd9a0', 'left', 1);
     ctx.restore();
   });
+  if (MED.on) {
+    medDraw();
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = 'rgba(30,16,6,.85)';
   ctx.fillRect(MAPB.x, MAPB.y, MAPB.w, MAPB.h);
   ctx.strokeStyle = '#8a5a2a';

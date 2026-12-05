@@ -5,6 +5,13 @@
 import { BUILD } from '../config.js';
 import { KRAJE, MESTA } from './kraje.js';
 import { SUROVINY, formatCas, formatCislo } from './data.js';
+import { misto } from '../zaklad/mista.js';
+
+// poloha místa v pixelech mapy 1920 × 1080 (společný zdroj s mapou světa, upravuje se editorem na klávese G)
+const xy = id => {
+  const [x, y] = misto(id);
+  return [Math.round(x * 1920), Math.round(y * 1080)];
+};
 
 const SVG = 'http://www.w3.org/2000/svg';
 let vybrany = null; // { typ: 'kraj' | 'mesto', id }
@@ -147,10 +154,26 @@ function mapa(h) {
     s.appendChild(g);
   }
   // Khazad-dûm (tvoje město)
-  const [mx, my] = kd(h).moria;
+  // Khazad-dûm (tvoje město): kulatý náhled hlavního obrázku města
+  const [mx, my] = xy('khazad'),
+    RK = 30;
   const mor = svg('g', { class: 'm-sz-moria' });
-  mor.appendChild(svg('circle', { cx: mx, cy: my, r: 16 }));
-  const mt = svg('text', { x: mx, y: my - 24 });
+  const ck = svg('clipPath', { id: 'm-mc-khazad' });
+  ck.appendChild(svg('circle', { cx: mx, cy: my, r: RK }));
+  mor.appendChild(ck);
+  mor.appendChild(svg('circle', { cx: mx, cy: my, r: RK + 4 }));
+  mor.appendChild(
+    svg('image', {
+      href: 'obrazky/mesto/mesto_pozadi.webp?v=' + BUILD,
+      x: mx - RK,
+      y: my - RK,
+      width: 2 * RK,
+      height: 2 * RK,
+      preserveAspectRatio: 'xMidYMid slice',
+      'clip-path': 'url(#m-mc-khazad)'
+    })
+  );
+  const mt = svg('text', { x: mx, y: my - RK - 10 });
   mt.textContent = 'Khazad-dûm';
   mor.appendChild(mt);
   s.appendChild(mor);
@@ -162,26 +185,27 @@ function mapa(h) {
       role: 'button'
     });
     g.dataset.mesto = c.id;
+    const [cx, cy] = xy(c.id);
     const R = 26,
       clip = svg('clipPath', { id: 'm-mc-' + c.id });
-    clip.appendChild(svg('circle', { cx: c.x, cy: c.y, r: R }));
+    clip.appendChild(svg('circle', { cx: cx, cy: cy, r: R }));
     g.appendChild(clip);
-    g.appendChild(svg('circle', { cx: c.x, cy: c.y, r: R + 3, class: 'm-sz-mesto-r' }));
+    g.appendChild(svg('circle', { cx: cx, cy: cy, r: R + 3, class: 'm-sz-mesto-r' }));
     g.appendChild(
       svg('image', {
         href: 'obrazky/mesto/mesta/' + c.id + '.webp?v=' + BUILD,
-        x: c.x - R,
-        y: c.y - R,
+        x: cx - R,
+        y: cy - R,
         width: 2 * R,
         height: 2 * R,
         preserveAspectRatio: 'xMidYMid slice',
         'clip-path': 'url(#m-mc-' + c.id + ')'
       })
     );
-    const z = svg('text', { x: c.x + R - 2, y: c.y + R + 2, class: 'm-sz-zamek' });
+    const z = svg('text', { x: cx + R - 2, y: cy + R + 2, class: 'm-sz-zamek' });
     z.textContent = '🔒';
     g.appendChild(z);
-    const n = svg('text', { x: c.x, y: c.y + R + 30, class: 'm-sz-mesto-n' });
+    const n = svg('text', { x: cx, y: cy + R + 30, class: 'm-sz-mesto-n' });
     n.textContent = c.nazev;
     g.appendChild(n);
     const vyberMesto = e => {

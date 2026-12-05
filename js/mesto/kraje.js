@@ -191,69 +191,54 @@ export const KRAJE = {
 };
 
 /* Hlavní města – každá říše má jedno, hlídá ho boss; zaútočit může jen hráč s Balrogem (souboje se připravují).
-   Dobyté město půjde stavět a jeho body se přičtou do žebříčku Stíny Středozemě. Obrázek: obrazky/mesto/mesta/<id>.webp */
+   Dobyté město půjde stavět a jeho body se přičtou do žebříčku Stíny Středozemě. Obrázek: obrazky/mesto/mesta/<id>.webp.
+   Poloha na mapě je v js/zaklad/mista.js (stejná pro mapu světa i Středozem). */
 export const MESTA = [
   {
     id: 'mithlond',
     nazev: 'Šedé přístavy',
-    x: 548,
-    y: 300,
     kraj: 'lindon',
     popis: 'Přístav elfů, odkud lodě odplouvají na Západ.'
   },
   {
     id: 'angmar',
     nazev: 'Angmar',
-    x: 890,
-    y: 125,
     kraj: 'arnor',
     popis: 'Pevnost Čarodějného krále v ledových horách severu.'
   },
   {
     id: 'roklinka',
     nazev: 'Roklinka',
-    x: 905,
-    y: 425,
     kraj: 'eriador',
     popis: 'Skryté údolí Elronda mezi vodopády.'
   },
   {
     id: 'erebor',
     nazev: 'Erebor',
-    x: 1275,
-    y: 225,
     kraj: 'rhovanion',
     popis: 'Trpasličí království v Osamělé hoře.'
   },
   {
     id: 'zelezny_pas',
     nazev: 'Železný pas',
-    x: 975,
-    y: 500,
     kraj: 'rohan',
     popis: 'Sarumanova pevnost s věží Orthanc.'
   },
   {
     id: 'minas_tirith',
     nazev: 'Minas Tirith',
-    x: 1135,
-    y: 660,
     kraj: 'gondor',
     popis: 'Bílé město Gondoru, strážce Západu.'
   },
   {
     id: 'minas_morgul',
     nazev: 'Minas Morgul',
-    x: 1232,
-    y: 612,
     kraj: 'ithilien',
     popis: 'Město přízraků v údolí Morgul.'
   },
   {
     id: 'barad_dur',
     nazev: 'Barad-dûr',
-    x: 1440,
-    y: 615,
     kraj: 'mordor',
     popis: 'Temná věž Saurona v srdci Mordoru.'
   }

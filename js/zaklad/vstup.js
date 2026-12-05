@@ -17,6 +17,7 @@ import { askNick } from '../ucet/ucet.js';
 import { boardClick, boardKey, openBoard } from '../ucet/zebricek.js';
 import { LOC, asP } from './hraci.js';
 import { MAPS, mapClick, mapClose, mapGo, mapMove } from './mapa-sveta.js';
+import { MED, mapaTest, medKey, medOpen } from './mapa-editor.js';
 import { MN, cpos, goTitle, menuAct, menuHit, sItems, setAct, setHit, tryStart } from './menu.js';
 import { helpNext } from './napoveda.js';
 import { SET } from './nastaveni.js';
@@ -128,6 +129,15 @@ window.addEventListener('keydown', e => {
   if (S.mapOpen) {
     e.preventDefault();
     const c = e.code;
+    // editor poloh míst (jen účet TEST): G zapne, v editoru jdou klávesy jen do něj
+    if (MED.on) {
+      medKey(e);
+      return;
+    }
+    if (c === 'KeyG' && !e.repeat && mapaTest()) {
+      medOpen();
+      return;
+    }
     if (c === 'ArrowLeft' || c === 'KeyA') mapMove(-1, 0);
     else if (c === 'ArrowRight' || c === 'KeyD') mapMove(1, 0);
     else if (c === 'ArrowUp' || c === 'KeyW') mapMove(0, -1);
@@ -363,12 +373,15 @@ export function pollPad() {
     return;
   }
   if (S.mapOpen) {
-    if (pr('lf')) mapMove(-1, 0);
-    else if (pr('rt')) mapMove(1, 0);
-    else if (pr('up')) mapMove(0, -1);
-    else if (pr('dn')) mapMove(0, 1);
-    else if (pr('dash') || pr('pause')) mapClose();
-    else if (pr('fire') || pr('start')) mapGo();
+    if (!MED.on) {
+      // v editoru míst ovladač nic nedělá
+      if (pr('lf')) mapMove(-1, 0);
+      else if (pr('rt')) mapMove(1, 0);
+      else if (pr('up')) mapMove(0, -1);
+      else if (pr('dn')) mapMove(0, 1);
+      else if (pr('dash') || pr('pause')) mapClose();
+      else if (pr('fire') || pr('start')) mapGo();
+    }
     padOld = now;
     S.padHeldFire = false;
     return;

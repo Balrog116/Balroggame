@@ -722,3 +722,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   doplňková kola Cirith Ungol (u Minas Morgul) a Starý hvozd (tajné, Bombadil); místo „Mordor“ je Barad-dûr.
   Popisek místa může být vlevo/vpravo/nad/pod (`lp: 'l'|'r'|'u'|'d'`).
 - Nápověda a pribeh.html upraveny (9 říší, doplňková kola).
+
+## v19.1 – editor míst na mapě (G, účet TEST) a fotka Khazad-dûmu (BUILD 20261205-3450)
+- Polohy všech míst (mapa světa, Mlžné hory, mapa Středozem ve městě) jsou v `js/zaklad/mista.js` (zlomky obrázku);
+  úpravy z editoru v DB `mapa_mista` (`supabase/mapa_mista.sql`, RPC `nacti_mista` / `uloz_mista` jen pro TEST).
+- Editor `js/zaklad/mapa-editor.js`: na otevřené mapě G (účet TEST) – tažení myší, Tab, šipky (Shift ×10),
+  L strana popisku, R výchozí, Z zpět, Enter uložit, G/Esc konec. Na mapě světa je navíc bod Khazad-dûm pro mapu Středozem.
+- Mapa Středozem: Khazad-dûm má kulatý náhled hlavního obrázku města.
