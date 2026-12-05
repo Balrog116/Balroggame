@@ -2,20 +2,14 @@ NÁVRHY NOVÝCH ZVUKOVÝCH EFEKTŮ (k porovnání se starými)
 =======================================================
 Soubory tady hra NEPOUŽIJE automaticky. Ve hře: Nastavení → Porovnat zvuky (nové)
 – u každého efektu přehraješ starý a nový zvuk a přepínačem zvolíš, který se má hrát.
-Volba platí jen v daném prohlížeči. Až budeš mít vybráno, schválené soubory se přesunou
-do zvuky/efekty/ (pak je uslyší všichni) a tahle složka se smaže.
+Volba platí jen v daném prohlížeči. Schválené soubory se přesunou do zvuky/efekty/
+(pak je uslyší všichni). Které efekty panel ukazuje, určuje POROVNAT v js/zaklad/porovnani-zvuku.js.
 
-Vygenerováno v ElevenLabs (Sound Effects v3, free tarif), 5. 12. 2026, jedna verze od každého:
-  zabiti_skreta.mp3 .... Quick wet monster chomp and crunch, small goblin eaten in one bite, close-mic, very short
-  zabiti_trolla.mp3 .... Huge cave troll burned by fire, deep pained roar cut short by a fiery whoosh
-  zraneni.mp3 .......... Giant fire demon wounded, deep guttural pained grunt with a heavy body impact
-  zasah_gandalfa.mp3 ... Magic spell explosion impact, bright crackling blast with a deep boom
-  gandalf_strelba.mp3 .. Wizard firing a bolt of white light, short shimmering magical zap
-  vlna_dokoncena.mp3 ... Short triumphant dark fantasy brass and war drum sting, level complete
-  konec_hry.mp3 ........ Ominous dark fantasy defeat sting, low descending horns and a final drum hit
-  vyhra.mp3 ............ Epic dark fantasy victory fanfare, deep drums and low choir, short
-  skurut_strelba.mp3 ... Bow string twang and arrow whoosh, single short shot
-  combo_vyssi.mp3 ...... Short rising fiery power-up chime with crackling embers
-  combo_ztraceno.mp3 ... Short descending fizzle, small fire extinguished with a hiss, deflating
+Teď k porovnání (ElevenLabs Sound Effects v3, free tarif, 5. 12. 2026):
+  zabiti_skreta.mp3 .. Single quick snapping bite with a short crunch and gulp, small creature swallowed, punchy, half a second
+  menu.mp3 ........... Soft short menu hover tick, dark stone click with a faint ember crackle, subtle UI sound
+
+Už schválené a přesunuté do zvuky/efekty/ (5. 12. 2026): zabiti_trolla (zkrácený na 1,3 s), zraneni,
+zasah_gandalfa, gandalf_strelba, vlna_dokoncena, konec_hry, vyhra, skurut_strelba, combo_vyssi, combo_ztraceno.
 
 Free tarif ElevenLabs: jen nekomerční použití a s uvedením zdroje („zvuky: ElevenLabs“).

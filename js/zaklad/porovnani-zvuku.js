@@ -17,8 +17,11 @@ const POPIS = {
   comboLost: 'Ztráta comba',
   fire: 'Chrlení ohně',
   dash: 'Skok',
-  whip: 'Bič'
+  whip: 'Bič',
+  menu: 'Přejíždění tlačítek v menu'
 };
+// efekty, které se právě porovnávají (mají návrh v zvuky/navrhy/)
+const POROVNAT = ['menu', 'eat'];
 let koren = null,
   poZavreni = null;
 
@@ -62,7 +65,7 @@ function vykresli() {
         'opravdu používat – můžeš si to hned zahrát. Volba platí jen v tomto prohlížeči.'
     )
   );
-  Object.keys(SFX_SOUBORY).forEach(k => {
+  POROVNAT.forEach(k => {
     const n = navrh[k],
       ma = n && n.buf,
       r = el('div', 'pz-rad'),
@@ -106,7 +109,7 @@ function vykresli() {
     z = el('button', '', 'Zavřít (Esc)');
   z.onclick = zvukyClose;
   d.appendChild(z);
-  const nove = Object.keys(SFX_SOUBORY).filter(k => ZVOLBA[k] === 'novy');
+  const nove = POROVNAT.filter(k => ZVOLBA[k] === 'novy');
   d.appendChild(
     el(
       'div',
@@ -131,7 +134,7 @@ export function zvukyOpen(zpet) {
   koren.hidden = false;
   vykresli();
   // stáhnout všechny návrhy; po každém načtení překreslit
-  Object.keys(SFX_SOUBORY).forEach(k =>
+  POROVNAT.forEach(k =>
     nactiNavrh(k).then(() => {
       if (S.zvukyOpen) vykresli();
     })

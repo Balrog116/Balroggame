@@ -238,6 +238,7 @@ synth.comboUp = () => {
   tone(660, 0.1, 'triangle', 0.06);
   tone(880, 0.15, 'triangle', 0.06, 0, 0.08);
 };
+synth.menu = synth.eat; // původní pípnutí v menu (stejné jako dřív u sežrání skřeta)
 synth.comboLost = () => tone(220, 0.35, 'sawtooth', 0.07, -140);
 // názvy souborů ve složce zvuky/ (přípona mp3, ogg, wav nebo m4a)
 export const SFX_SOUBORY = {
@@ -254,7 +255,8 @@ export const SFX_SOUBORY = {
   arrow: 'skurut_strelba',
   comboUp: 'combo_vyssi',
   comboLost: 'combo_ztraceno',
-  whip: 'bic'
+  whip: 'bic',
+  menu: 'menu' // přejíždění tlačítek v menu
 };
 export const sfx = {};
 // původní zvuk efektu: soubor ze zvuky/efekty/, když existuje, jinak syntetický zvuk
@@ -328,9 +330,9 @@ export function prehrajPorovnani(k, novy) {
     S.muted = m;
   }
 }
-// zvuk při přejíždění tlačítek v menu: vždy původní krátké syntetické pípnutí (nezávisle na souborech efektů)
+// zvuk při přejíždění tlačítek v menu: vlastní efekt „menu“ (už ne stejný jako sežrání skřeta)
 export function menuTik() {
-  if (SFXV() > 0) synth.eat();
+  sfx.menu();
 }
 Object.keys(SFX_SOUBORY).forEach(k => {
   loadSnd(SFX_SOUBORY[k]);
@@ -351,7 +353,7 @@ Object.keys(sfx).forEach(k => {
     const n = performance.now();
     if (n - (SFXT[k] || 0) < (SFXGAP[k] || 25)) return;
     SFXT[k] = n;
-    if (NET.host && NET.joined && NET.ev.length < 90) NET.ev.push(['s', k]);
+    if (NET.host && NET.joined && k !== 'menu' && NET.ev.length < 90) NET.ev.push(['s', k]);
     f();
   };
 });
