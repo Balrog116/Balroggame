@@ -28,6 +28,41 @@ export function skipVideo() {
   if (performance.now() - vStart > 600) endVideo();
 }
 let vShown = false;
+
+/* Předběžné načtení úvodního videa hned po otevření stránky: celé se stáhne do paměti (blob), vloží do přehrávače
+   a „zahřeje“ se dekodér (krátké tiché přehrání a návrat na začátek). Po kliknutí se pak nic nenačítá z disku ani
+   ze sítě, takže se video nezasekává. Kdyby se předběžné načtení nepovedlo, přehraje se normálně ze souboru. */
+const predem = {};
+export function predNacti(name) {
+  fetch(videoCesta(name) + '.' + VEXT[0])
+    .then(r => (r.ok ? r.blob() : Promise.reject(new Error('http'))))
+    .then(b => {
+      const url = URL.createObjectURL(b);
+      predem[name] = url;
+      if (S.vDone || vid.getAttribute('src')) return; // přehrávač už něco dělá
+      vid.preload = 'auto';
+      vid.muted = true;
+      vid.src = url;
+      vid.load();
+      vid.addEventListener(
+        'canplaythrough',
+        () => {
+          if (S.vDone || vid.src !== url) return;
+          const p = vid.play();
+          if (p && p.then)
+            p.then(() => {
+              if (!S.vDone && vid.src === url) {
+                vid.pause();
+                vid.currentTime = 0;
+              }
+            }).catch(() => {});
+        },
+        { once: true }
+      );
+    })
+    .catch(e => varuj('zaklad/video', e));
+}
+setTimeout(() => predNacti('menu_top'), 0); // až po načtení všech modulů (kruhové importy)
 // vol = hlasitost 0–1 (výchozí plná)
 export function playVideo(name, done, once, vol) {
   if (once && seen.has(name)) {
@@ -96,7 +131,14 @@ export function playVideo(name, done, once, vol) {
   vTimer = setTimeout(() => {
     if (!vShown) endVideo();
   }, 15000);
-  vid.src = videoCesta(name) + '.' + VEXT[0];
+  if (predem[name] && vid.src === predem[name] && vid.readyState >= 2) {
+    // už načtené a zahřáté předem: jen od začátku
+    vid.currentTime = 0;
+    vid.muted = S.muted;
+    go();
+    return;
+  }
+  vid.src = predem[name] || videoCesta(name) + '.' + VEXT[0];
   vid.load();
   go();
 }
