@@ -149,9 +149,12 @@ function pohyb(ai, dt, oblouk = 0) {
 /* útoky: odstup od Balroga (podíl h), zda se drak dívá k Balrogovi (ocas: zády), výška letu,
    délka animace, poloměr zasažené oblasti, do jaké výšky nohou zasahuje (přeskočit), poškození */
 const UTOKY = {
-  drap: { odstup: 0.3, cela: true, y: 0.01, T: 1.15, r: 0.15, vys: 9, dmg: 12, hod: 0.04 },
-  ocas: { odstup: 0.44, cela: false, y: 0.03, T: 1.2, r: 0.2, vys: 0.1, dmg: 15, hod: 0.07 },
-  kous: { odstup: 0.27, cela: true, y: 0, T: 1, r: 0.13, vys: 0.2, dmg: 14, hod: 0.05 },
+  drap: { odstup: 0.3, cela: true, y: 0.01, T: 1.15, r: 0.28, vys: 9, dmg: 12, hod: 0.04 },
+  ocas: { odstup: 0.44, cela: false, y: 0.03, T: 1.2, r: 0.32, vys: 0.12, dmg: 15, hod: 0.07 },
+  kous: { odstup: 0.27, cela: true, y: 0, T: 1, r: 0.24, vys: 0.25, dmg: 14, hod: 0.05 },
+  // střemhlavý nálet shora: zavisí vysoko nad Balrogem, 0,6 s se napřahuje (celý zrudne), pak se
+  // vrhne dolů a dopadne na místo, kde Balrog stál; po dopadu chvíli zůstane dole (dá se trefit)
+  strmhlav: { odstup: 0, cela: true, y: 0.62, T: 1.35, r: 0.3, vys: 0.14, dmg: 18, hod: 0.08 },
   ohen: { odstup: 0.6, cela: true, y: 0.3, T: 2.05 }
 };
 const KOMBA = [
@@ -160,8 +163,13 @@ const KOMBA = [
   ['ohen', 'drap'],
   ['kous', 'ocas'],
   ['drap', 'ocas', 'kous'],
-  ['ocas', 'drap']
+  ['ocas', 'drap'],
+  ['strmhlav', 'drap'],
+  ['ocas', 'strmhlav'],
+  ['strmhlav', 'ocas', 'kous']
 ];
+const STRM_N = 0.6, // nápřah nad Balrogem
+  STRM_D = 0.85; // dopad
 export function drakNaLet() {
   // začátek souboje: drak krouží vzadu
   Object.assign(D, { vol: true, y: 0.45, z: 0.85, mir: null, ocas: -1, drap: -1 });
@@ -228,13 +236,12 @@ export function drakRizeni(dt, B, w, h, svet) {
         const U = UTOKY[ai.utok];
         ai.t = U.T;
         ai.stav = 'utok';
-        // místo, kam útok dopadne (svět v šířkách obrazovky): ukáže se na zemi
-        if (U.r)
+        // místo, kam útok dopadne (svět v šířkách obrazovky); u náletu se určí až při nápřahu
+        if (U.r && ai.utok !== 'strmhlav')
           ai.zona = {
             x: D.x - ai.strana * U.odstup * (h / w), // před tlamou / drápy, u ocasu za zády
             r: U.r,
             t: 0,
-            T: ai.utok === 'kous' ? 0.4 : 0.55,
             utok: ai.utok
           };
         ai.mirOd = 0.2;
@@ -251,9 +258,36 @@ export function drakRizeni(dt, B, w, h, svet) {
           p = Math.max(0, Math.min(1, (UTOKY.ohen.T - ai.t - 0.45) / 1.2));
         D.mir = Math.max(0.05, Math.min(1.25, cil - 0.35 + p * 0.75));
       }
+      if (ai.utok === 'strmhlav') {
+        const e = UTOKY.strmhlav.T - ai.t, // čas od začátku útoku
+          y0 = UTOKY.strmhlav.y;
+        if (e < STRM_N) {
+          // visí nad Balrogem a sleduje ho; těsně před vrhem si cíl zamkne
+          if (e < STRM_N - 0.12) ai.cx = B.x;
+          D.x += (ai.cx - D.x) * Math.min(1, dt * 4);
+          D.y = y0 + 0.03 * Math.sin(e * 9);
+          ai.smer = Math.sign(kBal) || ai.smer;
+        } else if (e < STRM_D) {
+          if (!ai.zona) {
+            ai.zona = { x: ai.cx, r: UTOKY.strmhlav.r, t: 0, utok: 'strmhlav' };
+            ai.vrhOd = [D.x, D.y];
+          }
+          const p = (e - STRM_N) / (STRM_D - STRM_N);
+          D.x = ai.vrhOd[0] + (ai.cx - ai.vrhOd[0]) * p;
+          D.y = ai.vrhOd[1] * (1 - p * p); // zrychluje k zemi
+        } else {
+          if (!ai.dopadl) {
+            ai.dopadl = true;
+            D.y = 0;
+            D.udalosti.push('strmhlav');
+          }
+          D.y = Math.min(0.1, D.y + dt * 0.15);
+        }
+      }
       if (ai.t <= 0) {
         D.mir = null;
         ai.zona = null;
+        ai.dopadl = false;
         ai.krok++;
         if (ai.krok < ai.kombo.length) {
           // hned další útok – rychlé přemístění
@@ -322,7 +356,24 @@ export function soubojKrok(dt, o_) {
     const u = ud.shift();
     const dxp = (B.x - D.x) * w;
     const z = G.ai.zona;
-    if ((u === 'drap' || u === 'ocas' || u === 'kous') && z && z.utok === u) {
+    if (u === 'strmhlav') {
+      // dopad náletu: otřes a prach
+      for (let i = 0; i < 40 && castice.length < 1500; i++)
+        castice.push({
+          x: D.x * w + (Math.random() - 0.5) * h * 0.5,
+          y: o.zem - h * 0.01,
+          vx: (Math.random() - 0.5) * 600,
+          vy: -Math.random() * 260,
+          r: 2 + Math.random() * 3,
+          t: 0,
+          d: 0.4 + Math.random() * 0.5,
+          b: 0,
+          s: Math.random() * 20,
+          z: ''
+        });
+      B.otres = Math.max(B.otres || 0, 0.8);
+    }
+    if ((u === 'drap' || u === 'ocas' || u === 'kous' || u === 'strmhlav') && z && z.utok === u) {
       // zásah podle značky na zemi: Balrog v ní a nevyskočil dost vysoko
       const U = UTOKY[u];
       if (Math.abs(B.x - z.x) * w < (z.r + 0.05) * h && (B.alt || 0) < U.vys) {
@@ -358,37 +409,6 @@ export function soubojKrok(dt, o_) {
     G.zar = Math.min(100, G.zar + vB * 0.006 * k60);
   }
   if (vD) zranDraka(vD * 0.0006 * k60);
-}
-
-/* ---- kreslení: varovná značka útoku na zemi (ve světě, pod postavami) ---- */
-export function zonaKresli(ctx) {
-  const z = G.ai && G.ai.zona;
-  if (!z || !hra()) return;
-  const { w, h, zem } = o,
-    p = Math.min(1, z.t / z.T), // jak blízko je úder
-    puls = 0.5 + 0.5 * Math.sin(z.t * (14 + p * 20)),
-    rx = (z.r + 0.05) * h,
-    ry = rx * 0.16,
-    x = z.x * w;
-  ctx.save();
-  const g = ctx.createRadialGradient(x, zem, 0, x, zem, rx);
-  g.addColorStop(0, `rgba(255,40,10,${(0.15 + 0.35 * p).toFixed(3)})`);
-  g.addColorStop(1, 'rgba(255,40,10,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(x, zem, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = `rgba(255,${Math.round(90 - 60 * p)},30,${(0.45 + 0.5 * puls).toFixed(3)})`;
-  ctx.lineWidth = 2 + 2 * p;
-  ctx.beginPath();
-  ctx.ellipse(x, zem, rx, ry, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  // vnitřní kruh se stahuje k okraji, jak se blíží úder
-  ctx.globalAlpha = 0.6;
-  ctx.beginPath();
-  ctx.ellipse(x, zem, rx * (1 - p) + 2, ry * (1 - p) + 1, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
 }
 
 /* ---- kreslení: vyskakující čísla ve světě a ukazatele na obrazovce ---- */

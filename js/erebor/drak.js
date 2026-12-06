@@ -59,6 +59,7 @@ export function drakReset(x) {
     z: 0,
     mir: null,
     ocas: -1, // švih ocasem (s)
+    strm: -1, // střemhlavý nálet shora (s) – pohyb řídí souboj, drak jen pózuje a rudne
     drap: -1, // úder drápem přední nohy (s): 0,5 s nápřah, pak úder
     ocasBod: null,
     udalosti: [] // 'kous' (cvaknutí čelistí), 'dopad' (přistání), 'srazen' (dopad po stržení)
@@ -73,6 +74,9 @@ const OCAS = 1.1, // s, švih ocasem
   DRAP = 1.05,
   DRAP_N = 0.5, // nápřah drápů
   KOUS_N = 0.4; // stažení hlavy před cvaknutím
+const STRM = 1.35,
+  STRM_N = 0.6,
+  STRM_D = 0.85;
 const OTOC = 0.2,
   KOUS = 0.95,
   OHEN = 2,
@@ -88,6 +92,10 @@ export function drakAkce(a) {
   if (a === 'drap') {
     if (D.drap >= 0) return false;
     D.drap = 0;
+    return true;
+  }
+  if (a === 'strmhlav') {
+    D.strm = 0;
     return true;
   }
   if (a === 'kous' && D.kous < 0) D.kous = 0;
@@ -125,6 +133,23 @@ function letStav(f) {
   return { drep: Math.sin(p * Math.PI) * 0.8, vyska: 0, vzduch: 0, kr: 0.4 * Math.sin(p * Math.PI) };
 }
 
+/* zrudnutí části těla při nápřahu útoku (noha – drápy, ocas, hlava – kousnutí, celé tělo – nálet):
+   přes díl se nakreslí jeho rudá kopie (předpřipravená jednou na pomocném plátně) */
+const RUDA = {},
+  rudy = {};
+function rudaKopie(n, i) {
+  if (RUDA[n]) return RUDA[n];
+  const c = document.createElement('canvas');
+  c.width = i.naturalWidth;
+  c.height = i.naturalHeight;
+  const x = c.getContext('2d');
+  if (!x) return null;
+  x.drawImage(i, 0, 0);
+  x.globalCompositeOperation = 'source-atop';
+  x.fillStyle = '#ff2208';
+  x.fillRect(0, 0, c.width, c.height);
+  return (RUDA[n] = c);
+}
 function dil(ctx, n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
   const i = obr[n],
     d = DRAK_DILY[n],
@@ -136,6 +161,16 @@ function dil(ctx, n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
   ctx.scale(sx, sy);
   ctx.translate(-kx, -ky);
   ctx.drawImage(i, d[0], d[1], d[2], d[3]);
+  const a = Math.max(rudy[n] || 0, rudy.vse || 0);
+  if (a > 0.01) {
+    const c = rudaKopie(n, i);
+    if (c) {
+      const ga = ctx.globalAlpha;
+      ctx.globalAlpha = ga * Math.min(1, a);
+      ctx.drawImage(c, d[0], d[1], d[2], d[3]);
+      ctx.globalAlpha = ga;
+    }
+  }
   ctx.restore();
 }
 
@@ -151,7 +186,7 @@ export function drakSrazit() {
   }
   D.padV = 0.5;
   D.let = -1;
-  D.ohen = D.kous = D.ocas = D.drap = -1;
+  D.ohen = D.kous = D.ocas = D.drap = D.strm = -1;
   return true;
 }
 export const drakVeVzduchu = () => D.pad >= 0 || (D.vol ? D.y > 0.05 : D.vyska > 0.15);
@@ -189,6 +224,7 @@ export function drakKresli(o) {
   D.krok += dt * 6 * D.jde;
   const predOcas = D.ocas;
   if (D.ocas >= 0 && (D.ocas += dt) > OCAS) D.ocas = -1;
+  if (D.strm >= 0 && (D.strm += dt) > STRM) D.strm = -1;
   const predDrap = D.drap;
   if (D.drap >= 0 && (D.drap += dt) > DRAP) D.drap = -1;
   const predLetem = D.let,
@@ -215,8 +251,16 @@ export function drakKresli(o) {
         D.udalosti.push('srazen');
       }
     }
+    // nálet: při nápřahu křídla vysoko nahoře, při vrhu přitažená
+    const krStrm =
+      D.strm >= 0 && D.strm < STRM_D ? (D.strm < STRM_N ? 0.9 + 0.1 * Math.sin(t * 12) : 0.55) : null;
     L = D.vol
-      ? { drep: 0, vyska: 0, vzduch: 1, kr: D.pad >= 0 ? 0.7 + 0.2 * Math.sin(t * 20) : Math.sin(t * 6.5) }
+      ? {
+          drep: 0,
+          vyska: 0,
+          vzduch: 1,
+          kr: D.pad >= 0 ? 0.7 + 0.2 * Math.sin(t * 20) : (krStrm ?? Math.sin(t * 6.5))
+        }
       : letStav(-1);
   } else if (D.pad >= 0) {
     D.padV += 3.2 * dt;
@@ -332,6 +376,18 @@ export function drakKresli(o) {
       Math.max(0, fd) * 0.08 -
       omrF * (0.22 + 0.05 * Math.sin(t * 3)) - // omráčený: hlava klesne a motá se
       smrtF * 0.45;
+  // jak moc zrudne útočící část: sílí s nápřahem a pulzuje, po úderu rychle zmizí
+  const rud = (f, n) =>
+    f >= 0 && f < n + 0.12
+      ? (0.3 + 0.55 * Math.min(1, f / n)) *
+        (0.85 + 0.15 * Math.sin(t * 30)) *
+        (f > n ? 1 - (f - n) / 0.12 : 1)
+      : 0;
+  rudy.noha_leva_predni = rud(D.drap, DRAP_N);
+  rudy.noha_prava_predni = rudy.noha_leva_predni * 0.6;
+  rudy.ocas = rud(D.ocas, OCAS_N);
+  rudy.hlava = rud(D.kous, KOUS_N);
+  rudy.vse = rud(D.strm, STRM_N) * 0.75;
   const telo = () => {
     dil(ctx, 'kridlo_prave', kridloP, 1, sklKr);
     dil(ctx, 'ocas', ocasU);

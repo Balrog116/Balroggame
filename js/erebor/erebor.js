@@ -19,7 +19,6 @@ import {
   soubojKrok,
   soubojReset,
   soubojUvod,
-  zonaKresli,
   zasahBicem,
   zasahLanem
 } from './souboj.js';
@@ -1115,7 +1114,6 @@ function snimek(now) {
   ctx.translate(-kam, 0); // svět (postavy, částice, světlo) v souřadnicích arény
   mSvet = ctx.getTransform ? ctx.getTransform() : null;
   kresliPlosiny(w, h);
-  zonaKresli(ctx); // rudá značka na zemi, kam dopadne dračí útok
   // drak vepředu (za Balrogem)
   if (!drakNakreslen) kresliDraka();
 
