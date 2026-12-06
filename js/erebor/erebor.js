@@ -1012,19 +1012,23 @@ function kresliLano(hx, hy, cx, cy, k, alfa) {
   ctx.save();
   ctx.translate(hx, hy);
   ctx.rotate(Math.atan2(cy - hy, cx - hx));
+  // úsek u rukojeti je v obrázku tenký a průsvitný – přímka se kreslí z jednolité části biče
+  const s0 = Math.round(im.naturalWidth * 0.16),
+    sw = im.naturalWidth - s0,
+    H0 = im.naturalHeight;
   ctx.globalAlpha = alfa;
-  ctx.drawImage(im, 0, -th / 2, L, th);
+  ctx.drawImage(im, s0, 0, sw, H0, 0, -th / 2, L, th);
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = alfa * (0.35 + 0.15 * Math.sin(t * 23));
-  ctx.drawImage(im, 0, -th / 2, L, th);
+  ctx.drawImage(im, s0, 0, sw, H0, 0, -th / 2, L, th);
   ctx.restore();
 }
 /* konec nataženého biče dvakrát obtočený kolem dračího krku: smyčky kolmo na krk (od těla k hlavě),
    zadní půlky smyček jsou za krkem (tmavší), přední přes něj. Kreslí se pruhem rovného biče po kouscích.
    P = bod, kde bič na krk dosedl (začátek smyček), prog = jak daleko je obtočený (0–1). */
-function kresliOvinuti(P, k, prog, alfa) {
-  const im = obr.bic_rovny;
-  if (!hotovo(im) || !D.telo || alfa <= 0.01 || prog <= 0) return;
+// geometrie smyček kolem dračího krku (ve světě): střed první smyčky (u hlavy), osa krku u, kolmice n
+function smyckyGeo() {
+  if (!D.telo) return null;
   const [o1, o2] = D.krkOsa || [D.telo, D.tlamaBod || D.telo],
     ax = o2[0] - o1[0],
     ay = o2[1] - o1[1],
@@ -1037,22 +1041,33 @@ function kresliOvinuti(P, k, prog, alfa) {
     nx = -nx;
     ny = -ny;
   }
-  const kd = D.k || k,
+  const kd = D.k || 0.5,
     R = 150 * kd, // poloměr smyčky (tloušťka krku i s ostny)
+    rozestup = 70 * kd, // posun smyček podél krku (od hlavy k tělu)
+    [kx, ky] = D.krk || D.telo;
+  return { cx: kx + ux * rozestup * 0.5, cy: ky + uy * rozestup * 0.5, ux, uy, nx, ny, R, rozestup };
+}
+// kam se připne přímka biče: horní okraj první smyčky
+function smyckyZacatek() {
+  const g = smyckyGeo();
+  return g ? [g.cx + g.nx * g.R, g.cy + g.ny * g.R] : null;
+}
+function kresliOvinuti(k, prog, alfa) {
+  const im = obr.bic_rovny,
+    g = smyckyGeo();
+  if (!hotovo(im) || !g || alfa <= 0.01 || prog <= 0) return;
+  const { cx, cy, ux, uy, nx, ny, R, rozestup } = g,
     sirka = 0.38, // smyčka v perspektivě: jak moc se rozevře podél krku
-    rozestup = 70 * kd, // posun smyček podél krku
     otacek = 2,
     N = Math.ceil(56 * otacek * prog),
     th = im.naturalHeight * k * 1.6,
     sw = im.naturalWidth,
-    // střed smyček: na krku draka (P = kam bič dosedl, když krk není znám); druhá smyčka blíž k hlavě
-    cx = (D.krk ? D.krk[0] : P[0]) - ux * rozestup * 0.5,
-    cy = (D.krk ? D.krk[1] : P[1]) - uy * rozestup * 0.5,
+    // od horního okraje přes přední stranu dolů, za krkem (neviditelně) zpět nahoru; každá další smyčka blíž k tělu
     bod = th_ => {
       const d = (th_ / (Math.PI * 2)) * rozestup,
         c = Math.cos(th_),
         sn = Math.sin(th_);
-      return [cx + nx * R * c + ux * (R * sirka * sn + d), cy + ny * R * c + uy * (R * sirka * sn + d), sn];
+      return [cx + nx * R * c - ux * (R * sirka * sn + d), cy + ny * R * c - uy * (R * sirka * sn + d), sn];
     };
   const usek = (a, b, i, vzadu) => {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -1075,12 +1090,8 @@ function kresliOvinuti(P, k, prog, alfa) {
   const tmax = Math.PI * 2 * otacek * prog,
     body = [];
   for (let i = 0; i <= N; i++) body.push(bod((tmax * i) / N));
-  // nejdřív zadní části (za krkem), pak přední
-  for (const vzadu of [true, false])
-    for (let i = 0; i < N; i++) {
-      const z = (body[i][2] + body[i + 1][2]) / 2;
-      if (z < 0 === vzadu) usek(body[i], body[i + 1], i, vzadu);
-    }
+  // jen přední části – co je za krkem, z našeho pohledu vidět není
+  for (let i = 0; i < N; i++) if (body[i][2] + body[i + 1][2] > -0.1) usek(body[i], body[i + 1], i, false);
 }
 function smycka(now) {
   if (!S.ereborOpen) return;
@@ -1290,7 +1301,8 @@ function snimek(now) {
     lanoRuka = ruka;
     const cilD = () => {
       if (!D.telo) return [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5];
-      if (D.krk) return D.krk.slice(); // bič míří na krk – tam se obtočí
+      const z0 = smyckyZacatek(); // bič míří na krk – připne se k horní části první smyčky
+      if (z0) return z0;
       const tb = D.tlamaBod || D.telo;
       return [(D.telo[0] + tb[0]) / 2, (D.telo[1] + tb[1]) / 2];
     };
@@ -1402,7 +1414,7 @@ function snimek(now) {
   if (B.lano >= LANO_HOD && B.lanoChyt && B.lano < LANO_HOD + LANO_ROV + LANO_DRZ && B.lanoCil) {
     const f = B.lano - LANO_HOD,
       konec = LANO_ROV + LANO_DRZ;
-    kresliOvinuti(B.lanoCil, k, hlad(Math.min(1, f / 0.28)), Math.min(1, (konec - f) / 0.12));
+    kresliOvinuti(k, hlad(Math.min(1, f / 0.28)), Math.min(1, (konec - f) / 0.12));
   }
   // ohnivá vlna z plného měřiče
   if (B.vlnaNova) {
