@@ -559,7 +559,7 @@ const mezi = (a, b, x) => a + (b - a) * x;
    Obrázek biče se kreslí jako deformovaná síť; každý bod sítě má „vzdálenost od ruky“ s (0 ruka … 1 špička)
    podle trasy EXTR1 a exSwing(s, P) mu dá natočení a roztažení kolem středu – po biči tak běží vlna
    od ruky ke špičce, na špičce lusknutí a pak doznívání. Dva švihy za sebou (fáze wph 0 → 1, každý 1 s). */
-const BIC_N = 30,
+const BIC_N = DOTYK ? 20 : 30, // síť biče (na telefonu hrubší – méně kreslení, na malém obrazu stejné)
   BIC_C = [0.5, 0.52];
 let bicS = null,
   bicKryti = null;
@@ -705,7 +705,8 @@ function sit(im, n, kryti, V, bunka) {
     H0 = im.naturalHeight,
     sw = W0 / n,
     sh = H0 / n,
-    ex = 1.6;
+    ex = 1.6,
+    [src, q] = male(im);
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       if (!kryti[j * n + i]) continue;
@@ -724,11 +725,11 @@ function sit(im, n, kryti, V, bunka) {
       if (al < 1) ctx.globalAlpha *= al;
       ctx.transform(ax, ay, cx, cy, V[a] - ax * X0 - cx * Y0, V[a + 1] - ay * X0 - cy * Y0);
       ctx.drawImage(
-        im,
-        X0 - ex,
-        Y0 - ex,
-        sw + 2 * ex,
-        sh + 2 * ex,
+        src,
+        (X0 - ex) * q,
+        (Y0 - ex) * q,
+        (sw + 2 * ex) * q,
+        (sh + 2 * ex) * q,
         X0 - ex,
         Y0 - ex,
         sw + 2 * ex,
@@ -742,9 +743,9 @@ function sit(im, n, kryti, V, bunka) {
    Proužky na sebe přesně navazují (celé pixely), takže nevzniká žádná viditelná mřížka. ---- */
 let ohenPl = null;
 function ohenVrstva(fo, faze) {
-  const im = obr.ohen,
-    Wi = im.naturalWidth,
-    Hi = im.naturalHeight,
+  const im = male(obr.ohen)[0],
+    Wi = im.width || im.naturalWidth,
+    Hi = im.height || im.naturalHeight,
     padX = Math.round(Wi * 0.25),
     padY = Math.round(Hi * 0.5);
   if (!ohenPl) ohenPl = document.createElement('canvas');
@@ -789,8 +790,8 @@ function ohenKresli(pl, fo, faze) {
   const [pc, padX, padY] = ohenVrstva(fo, faze),
     [x0, y0, W, H] = DILY.ohen,
     [kx, ky] = KLOUB.ohen,
-    mx = W / im.naturalWidth,
-    my = H / im.naturalHeight;
+    mx = W / (male(im)[0].width || im.naturalWidth),
+    my = H / (male(im)[0].height || im.naturalHeight);
   ctx.save();
   ctx.translate(kx, ky);
   ctx.scale(pl, pl);
@@ -846,7 +847,7 @@ function bicTw(ph) {
 /* ---- částice (jiskry a plameny) ---- */
 /* typ: 0 = jiskra/uhlík, 1 = plamen (z bílé přes žlutou a oranžovou do rudé, pak dým), 2 = dým */
 function castice_(x, y, vx, vy, r, zivot, typ, zdroj = '') {
-  if (castice.length > (DOTYK ? 700 : 1500)) return;
+  if (castice.length > (DOTYK ? 550 : 1500)) return;
   castice.push({ x, y, vx, vy, r, t: 0, d: zivot, b: typ, s: Math.random() * 20, z: zdroj });
 }
 // předkreslené měkké kotouče: barvy plamene podle stáří + tmavý dým
@@ -914,6 +915,26 @@ function naObr(px, py) {
 }
 
 /* ---- kreslení dílu kolem kloubu ---- */
+/* telefon: obrázky Balroga se kreslí z předem zmenšených kopií (na velikost, v jaké jsou na displeji) –
+   kreslení z velkých předloh do malého obrazu je na mobilu pomalé, vzhled zůstává stejný */
+let FJ = 1; // poměr zmenšení předloh (1 = originál), nastavuje snimek()
+const MALE = new Map();
+function male(im, f = FJ) {
+  if (f >= 0.9 || !im || !im.naturalWidth) return [im, 1];
+  f = Math.max(0.15, Math.round(f * 20) / 20);
+  const c = MALE.get(im);
+  if (c && c.f === f) return [c.c, c.q];
+  const cc = document.createElement('canvas');
+  cc.width = Math.max(1, Math.round(im.naturalWidth * f));
+  cc.height = Math.max(1, Math.round(im.naturalHeight * f));
+  const x = cc.getContext('2d');
+  if (!x) return [im, 1];
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(im, 0, 0, cc.width, cc.height);
+  const q = cc.width / im.naturalWidth;
+  MALE.set(im, { c: cc, f, q });
+  return [cc, q];
+}
 function dil(n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
   const i = obr[n],
     d = DILY[n],
@@ -924,7 +945,7 @@ function dil(n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
   ctx.rotate(uhel);
   ctx.scale(sx, sy);
   ctx.translate(-kx, -ky);
-  ctx.drawImage(i, d[0], d[1], d[2], d[3]);
+  ctx.drawImage(male(i)[0], d[0], d[1], d[2], d[3]);
   ctx.restore();
 }
 function vKloubu(n, uhel, fn) {
@@ -1028,6 +1049,8 @@ function snimek(now) {
     cv.height = Math.round(h * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // telefon: předlohy Balroga zmenšit na ~1,6× velikosti na displeji (ostré, ale lehké na kreslení)
+  FJ = DOTYK ? Math.min(1, ((h * TELO_B) / 964) * dpr * 1.6) : 1;
   if (nacitani) {
     nacitaniT += dt;
     if (!pripraveno && nacitaniT < 12) return kresliNacitani(w, h);

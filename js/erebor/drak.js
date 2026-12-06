@@ -157,6 +157,24 @@ function rudaKopie(n, i) {
   x.fillRect(0, 0, c.width, c.height);
   return (RUDA[n] = c);
 }
+// telefon: díly draka z předem zmenšených kopií (podle velikosti na displeji) – plynulejší kreslení
+let FJ = 1;
+const MALE = new Map();
+function male(im) {
+  if (FJ >= 0.9) return im;
+  const f = Math.max(0.2, Math.round(FJ * 20) / 20),
+    c = MALE.get(im);
+  if (c && c.f === f) return c.c;
+  const cc = document.createElement('canvas');
+  cc.width = Math.max(1, Math.round(im.naturalWidth * f));
+  cc.height = Math.max(1, Math.round(im.naturalHeight * f));
+  const x = cc.getContext('2d');
+  if (!x) return im;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(im, 0, 0, cc.width, cc.height);
+  MALE.set(im, { c: cc, f });
+  return cc;
+}
 function dil(ctx, n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
   const i = obr[n],
     d = DRAK_DILY[n],
@@ -167,7 +185,7 @@ function dil(ctx, n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
   ctx.rotate(uhel);
   ctx.scale(sx, sy);
   ctx.translate(-kx, -ky);
-  ctx.drawImage(i, d[0], d[1], d[2], d[3]);
+  ctx.drawImage(male(i), d[0], d[1], d[2], d[3]);
   const a = Math.max(rudy[n] || 0, rudy.vse || 0);
   if (a > 0.01) {
     const c = rudaKopie(n, i);
@@ -288,6 +306,8 @@ export function drakKresli(o) {
   D.zak += (teren(D.x) - D.zak) * Math.min(1, dt * 6);
   const smrtF = D.smrt >= 0 ? hlad(Math.min(1, D.smrt / 1.4)) : 0,
     omrF = Math.min(1, D.omr * 2);
+  // na telefonu kreslit ze zmenšených předloh (podle velikosti draka vepředu)
+  FJ = LEHKE ? Math.min(1, ((h * 0.5) / 720) * Math.min(1.5, devicePixelRatio || 1) * 1.6) : 1;
   const kz = D.vol ? 1 - 0.62 * D.z : 1, // zmenšení v hloubce
     k = ((h * 0.5) / 720) * kz, // tělo draka (hlava–drápy, 720 px vrstev) = polovina výšky obrazovky
     dech = Math.sin(t * 1.4),
