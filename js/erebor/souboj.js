@@ -299,7 +299,7 @@ export function drakRizeni(dt, B, w, h, svet) {
   if (D.omr > 0) ai.zona = null; // omráčený útok nedokončí
   return ai.smer || Math.sign(kBal) || D.smer;
 }
-const o = { zem: 0, w: 1, h: 1 }; // rozměry a výška podlahy (px) – nastavuje soubojKrok
+const o = { zem: 0, w: 1, h: 1, dotyk: matchMedia('(pointer:coarse)').matches }; // rozměry a výška podlahy (px) – nastavuje soubojKrok
 
 /* ---- jeden krok souboje: události draka, oheň, časovače ---- */
 export function soubojKrok(dt, o_) {
@@ -418,7 +418,8 @@ function pruh(ctx, x, y, sirka, vyska, podil, barva, popis, vpravo = false) {
   ctx.fillStyle = '#ffd9a0';
   ctx.fillText(popis, vpravo ? x + sirka : x, y - 6);
 }
-export function hud(ctx, w, h) {
+// bezPruhu: na dotyku jsou ukazatele v pruhu nad hrou (hudPanel), na hře zůstane jen záblesk a konec
+export function hud(ctx, w, h, bezPruhu = false) {
   if (G.rezim !== 'hra') return;
   // rudý záblesk po zásahu
   if (G.bolest > 0) {
@@ -428,6 +429,7 @@ export function hud(ctx, w, h) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   }
+  if (bezPruhu) return konecKresli(ctx, w, h);
   const sw = Math.min(360, w * 0.36),
     y = 118;
   pruh(ctx, 20, y, sw, 16, G.zB / ZIVOT_B, '#e0401a', 'Balrog');
@@ -450,18 +452,59 @@ export function hud(ctx, w, h) {
     20,
     y + 70
   );
+  konecKresli(ctx, w, h);
+}
+// horní pruh nad hrou na telefonu: životy obou, ohnivý měřič a nabíjení lana
+export function hudPanel(ctx, w, h) {
+  ctx.fillStyle = '#120804';
+  ctx.fillRect(0, 0, w, h);
+  const m = 10,
+    sw = (w - 3 * m) / 2,
+    vb = Math.max(9, h * 0.17);
+  pruh(ctx, m, h * 0.36, sw, vb, G.zB / ZIVOT_B, '#e0401a', 'Balrog');
+  pruh(ctx, w - m - sw, h * 0.36, sw, vb, G.zD / ZIVOT_D, '#8a2be2', 'Drak', true);
+  const yy = h * 0.36 + vb + Math.max(8, h * 0.12);
+  pruh(
+    ctx,
+    m,
+    yy,
+    sw,
+    Math.max(5, vb * 0.55),
+    G.zar / 100,
+    G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20',
+    ''
+  );
+  ctx.font = 'bold 13px Georgia,serif';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = G.zar >= 100 ? '#fff0a0' : G.lanoCd > 0 ? '#8a7060' : '#ffd9a0';
+  ctx.fillText(
+    G.zar >= 100
+      ? 'Oheň = ohnivá vlna!'
+      : G.lanoCd > 0
+        ? 'Lano ' + G.lanoCd.toFixed(1) + ' s'
+        : 'Lano připraveno',
+    w - m,
+    yy + Math.max(5, vb * 0.55)
+  );
+}
+function konecKresli(ctx, w, h) {
   if (G.konec) {
-    const a = Math.min(1, G.konecT / 1.5);
+    const a = Math.min(1, G.konecT / 1.5),
+      fk = Math.min(1, w / 800);
     ctx.fillStyle = 'rgba(0,0,0,' + (a * 0.55).toFixed(3) + ')';
     ctx.fillRect(0, 0, w, h);
     ctx.globalAlpha = a;
     ctx.textAlign = 'center';
-    ctx.font = 'bold 64px Georgia,serif';
+    ctx.font = `bold ${Math.round(64 * Math.max(0.55, fk))}px Georgia,serif`;
     ctx.fillStyle = G.konec === 'vyhra' ? '#ffd23a' : '#ff5a3a';
     ctx.fillText(G.konec === 'vyhra' ? 'Drak padl!' : 'Balrog padl…', w / 2, h * 0.42);
-    ctx.font = '22px Georgia,serif';
+    ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';
-    ctx.fillText('R – znovu · Esc – mapa', w / 2, h * 0.42 + 50);
+    ctx.fillText(
+      o.dotyk ? 'Znovu / Mapa – tlačítka dole' : 'R – znovu · Esc – mapa',
+      w / 2,
+      h * 0.42 + 50 * Math.max(0.6, fk)
+    );
     ctx.globalAlpha = 1;
   }
 }
