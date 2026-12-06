@@ -405,6 +405,8 @@ function novaHra() {
     vz: 0,
     padOd: 0,
     lano: -1,
+    uskok: 0,
+    altPred: 0,
     lanoCil: null,
     lanoChyt: false,
     vlnaNova: false,
@@ -461,10 +463,21 @@ function ohen() {
     varuj('erebor/ohen', e);
   }
 }
+/* skok (Shift / 💨): bez směru rovně nahoru (na kámen), se směrem (A/D, joystick) rychlý úskok do strany –
+   skok a výpad zároveň, s máchnutím křídel; i při úskoku se dá doskočit na kámen */
 function skok() {
   if (aktivni === 'drak') return drakAkce('let');
   if (B.skok >= 0 || B.pada || !muze()) return;
   B.skok = 0;
+  const sm =
+    (klavesy.ArrowRight || klavesy.KeyD || S.joyX > 0.3 ? 1 : 0) -
+    (klavesy.ArrowLeft || klavesy.KeyA || S.joyX < -0.3 ? 1 : 0);
+  B.uskok = sm;
+  if (sm) {
+    B.smer = sm; // úskok hned po směru, bez otáčení
+    B.otoc = -1;
+    if (G.rezim === 'hra') G.nezr = Math.max(G.nezr, 0.3); // krátce nezranitelný – dá se proskočit útokem
+  }
 }
 // lano (E): bič natažený do délky, chytí draka – z letu ho strhne k zemi, na zemi ho omráčí
 function lano() {
@@ -1041,10 +1054,22 @@ function snimek(now) {
     B.otoc += dt;
     if (B.otoc >= OTOC / 2) B.smer = B.novy;
     if (B.otoc >= OTOC) B.otoc = -1;
-  } else if (smerB) B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.36)); // 3× rychlejší než dřív
+  } else if (smerB && !(B.uskok && B.skok >= 0))
+    B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.36)); // 3× rychlejší než dřív
+  // úskok: rychlý výpad do strany během skoku (~0,55 výšky obrazovky), nejrychleji při odrazu
+  if (B.uskok && B.skok >= 0.2 && B.skok < DOPAD) {
+    const f = (B.skok - 0.2) / (DOPAD - 0.2),
+      v = (1.5 + 1.2 * Math.cos(f * Math.PI)) * (h / w); // šířky obrazovky za s
+    B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + B.uskok * v * dt));
+    if (Math.random() < dt * 40) {
+      const [bx, by] = mapa ? [mapa[0], mapa[1] - h * 0.12] : [B.x * w, h * 0.7];
+      castice_(bx - B.uskok * h * 0.05, by, -B.uskok * 120, -30, 5 + Math.random() * 5, 0.5, 0, 'b');
+    }
+  }
+  if (B.skok < 0 && !B.pada) B.uskok = 0;
   B.sx = B.smer * (1 - (2 / 3) * (B.otoc >= 0 ? 1 - Math.abs(1 - (2 * B.otoc) / OTOC) : 0));
   // náklon do chůze (B.nakl: −1 doleva … 1 doprava, plynule)
-  B.nakl += (B.smer * B.jde - B.nakl) * Math.min(1, dt * 5);
+  B.nakl += ((B.uskok && B.skok >= 0 ? B.uskok * 2.6 : B.smer * B.jde) - B.nakl) * Math.min(1, dt * 8);
   B.krok += dt * 11 * B.jde; // rychlejší kroky k rychlejší chůzi
   if (B.bic >= 0 && (B.bic += dt) > BIC) B.bic = -1;
   if (B.ohen >= 0 && (B.ohen += dt) > 1.6) B.ohen = -1;
@@ -1055,7 +1080,9 @@ function snimek(now) {
   // svislý pohyb: výskok na plošinu, seskok, pád z hrany (B.zak = výška pod nohama, podíl h)
   const veSkoku = B.skok >= ODRAZ && B.skok < DOPAD,
     altNyni = B.zak + (veSkoku ? skokStav(B.skok).vyska * VYS_SKOK : 0),
-    g = povrch(B.x, altNyni, w, h);
+    // plošina se počítá i když nohy mezi snímky proletěly přes její horní desku (pomalý telefon)
+    g = povrch(B.x, Math.max(altNyni, veSkoku ? B.altPred || 0 : 0), w, h);
+  B.altPred = altNyni;
   B.alt = altNyni; // výška nohou nad podlahou – souboj podle ní pozná přeskočení útoku
   let dopadl = predSkokem >= 0 && predSkokem < DOPAD && B.skok >= DOPAD;
   if (veSkoku) {
@@ -1190,7 +1217,7 @@ function snimek(now) {
       B.lanoCil = [cx, cy];
     }
     if (B.lano >= LANO_HOD && B.lano - dt < LANO_HOD) {
-      B.lanoChyt = zasahLanem(B.lanoCil[0], B.lanoCil[1], h);
+      B.lanoChyt = zasahLanem(B.lanoCil[0], B.lanoCil[1], h, B.zak > 0.01 || G.rezim !== 'hra');
       if (B.lanoChyt) B.otres = Math.max(B.otres, 0.5);
     }
     if (B.lanoChyt) B.lanoCil = cilD(); // drží draka a jede s ním
@@ -1511,7 +1538,15 @@ function snimek(now) {
   const pruhNad = DOTYK && panel.clientHeight > 0; // na výšku: ukazatele v pruhu nad hrou
   hud(ctx, w, h, pruhNad);
   if (DOTYK) {
-    if (!pruhNad) return;
+    if (!pruhNad) {
+      // na šířku: jen tenký pruh se životy přímo v horním okraji hry
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.fillRect(0, 0, w, 34);
+      hudPanel(ctx, w, 34, true);
+      ctx.restore();
+      return;
+    }
     const pw = panel.clientWidth || w,
       ph = panel.clientHeight || 40;
     if (panel.width !== Math.round(pw * dpr) || panel.height !== Math.round(ph * dpr)) {
@@ -1531,7 +1566,7 @@ function snimek(now) {
   ctx.fillStyle = '#c9b090';
   ctx.fillText(
     G.rezim === 'hra'
-      ? 'A/D – chůze · Shift – skok · E – bič · Q – natažený bič · Mezerník – oheň · R – znovu · ' +
+      ? 'A/D – chůze · Shift – skok · E – bič · Q – natažený bič (z kamene) · Mezerník – oheň · R – znovu · ' +
           (jeTest() ? 'P – ukázka · ' : '') +
           'Esc – mapa'
       : 'Tab – přepnout Balrog/drak · A/D – chůze · Shift – skok/vzlet · E – bič/kousnutí · Mezerník – oheň · ' +

@@ -378,3 +378,42 @@ body.paused #btns {
     background: transparent;
   }
 }
+
+/* Erebor na telefonu na šířku: hra uprostřed (3 : 2), joystick a tlačítka v pruzích po stranách, ne přes hru */
+@media (pointer: coarse) and (orientation: landscape) {
+  body.erebor #wrap {
+    width: min(
+      calc(100vw - 2 * max(118px, env(safe-area-inset-left, 0px) + 104px)),
+      calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1.5)
+    ) !important;
+  }
+  .erebor-c {
+    aspect-ratio: 3 / 2;
+  }
+  body.erebor #joy {
+    position: fixed !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important;
+    width: min(104px, 30vh) !important;
+    height: min(104px, 30vh) !important;
+  }
+  body.erebor #btns {
+    position: fixed !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    top: 8px !important;
+    bottom: 8px !important;
+    justify-content: space-evenly !important;
+  }
+  body.erebor #btns button {
+    width: min(54px, 19vh) !important;
+    height: min(54px, 19vh) !important;
+    font-size: min(24px, 8vh) !important;
+  }
+  body.erebor #pause {
+    position: fixed;
+    left: max(8px, env(safe-area-inset-left, 0px));
+    right: auto;
+    top: 8px;
+  }
+}

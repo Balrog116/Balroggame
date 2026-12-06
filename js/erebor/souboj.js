@@ -99,9 +99,14 @@ export function zasahBicem(bTelo, h) {
   return false;
 }
 // lano dolétlo k drakovi: ve vzduchu ho strhne k zemi, na zemi ho krátce omráčí
-export function zasahLanem(x, y, h) {
+// naKameni: letícího draka jde stáhnout jen z kamene (ze země na něj Balrog nedosáhne)
+export function zasahLanem(x, y, h, naKameni = true) {
   if (!hra() && G.rezim === 'hra') return false;
   if ((G.ai.imunita || 0) > 0) return false; // právě se zvedá ze země – vytrhne se
+  if (D.vol && D.pad < 0 && !naKameni) {
+    if (vDrakovi(x, y, h, 1.3) || Math.random() < 0.5) text(x, y - 30, 'Jen z kamene!', '#ffd9a0');
+    return false;
+  }
   if (drakSrazit()) {
     zranDraka(10, x, y);
     text(x, y - 50, 'Stržen!', '#ffe680');
@@ -475,8 +480,8 @@ export function hud(ctx, w, h, bezPruhu = false) {
   konecKresli(ctx, w, h);
 }
 // horní pruh nad hrou na telefonu: životy obou, ohnivý měřič a nabíjení lana
-export function hudPanel(ctx, w, h) {
-  ctx.clearRect(0, 0, w, h);
+export function hudPanel(ctx, w, h, prekryv = false) {
+  if (!prekryv) ctx.clearRect(0, 0, w, h);
   const m = 6,
     sw = (w - 3 * m) / 2,
     yb = h * 0.42,
