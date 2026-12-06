@@ -1,4 +1,5 @@
 /* Mapa světa – výběr úrovně (Moria, Khazad-dûm). */
+import { varuj } from './util.js';
 import { S } from './stav.js';
 import { exOpen } from '../khazad/khazad.js';
 import { startGame } from '../moria/hra.js';
@@ -10,7 +11,7 @@ import { mestoOpen } from '../mesto/mesto.js';
 import { misto } from './mista.js';
 import { MED, medDraw, medPtr } from './mapa-editor.js';
 import { BUILD } from '../config.js';
-import { ereborOpen } from '../erebor/erebor.js';
+import { ereborOpen, ereborPredNacti } from '../erebor/erebor.js';
 
 // ---- mapa Středozemě ----
 S.mapOpen = false;
@@ -412,7 +413,17 @@ function kruhMisto(m, x, y, k, sel, p) {
   ctx.fillStyle = sel ? '#fff4c0' : '#ffd9a0';
   ctx.fillText(m.n, tx, ty);
 }
+let ereborNacten = false;
 export function drawMap() {
+  // Erebor: obrázky kola se začnou stahovat už na mapě, aby se kolo otevřelo hned načtené
+  if (S.mapOpen && !ereborNacten && ereborOdemcen()) {
+    ereborNacten = true;
+    try {
+      ereborPredNacti();
+    } catch (e) {
+      varuj('zaklad/mapa-sveta', e);
+    }
+  }
   if (!S.mapOpen) return;
   ctx.save();
   ctx.fillStyle = '#000';

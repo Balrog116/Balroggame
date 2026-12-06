@@ -7,7 +7,7 @@ import { varuj } from '../zaklad/util.js';
 import { BUILD } from '../config.js';
 import { DILY } from './dily.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
-import { D, drakAkce, drakKresli, drakNacti, drakReset } from './drak.js';
+import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
 import { hlaskyNacti, hlaskyStop } from './hlasky.js';
 import {
   G,
@@ -104,6 +104,49 @@ function nactiVrstvy() {
   }
 }
 const hotovo = i => i && i.complete && i.naturalWidth;
+/* načtení předem: všechny obrázky (díly Balroga i draka, vrstvy pozadí) se stáhnou a dekódují dřív, než
+   kolo začne – jinak by se v první vteřině postupně objevovaly. Začíná už na mapě světa (ereborPredNacti);
+   když hráč otevře Erebor dřív, ukáže se krátká obrazovka načítání. */
+let pripraveno = false,
+  priprava = null,
+  nacitani = false,
+  nacitaniT = 0;
+const vsechnyObr = () => [...Object.values(obr), ...Object.values(vrstvy), ...drakObrazky()];
+function priprav() {
+  nacti();
+  nactiVrstvy();
+  drakNacti();
+  if (priprava) return;
+  priprava = Promise.all(
+    vsechnyObr().map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))
+  ).then(() => {
+    drakPriprav(); // rudé kopie dílů pro nápřah útoků
+    pripraveno = true;
+  });
+}
+export function ereborPredNacti() {
+  priprav();
+  hlaskyNacti();
+}
+function kresliNacitani(w, h) {
+  const im = vsechnyObr(),
+    n = im.filter(i => i.complete).length,
+    p = im.length ? n / im.length : 0;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, h);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffb060';
+  ctx.font = `bold ${Math.round(Math.min(48, w * 0.09))}px Georgia,serif`;
+  ctx.fillText('Erebor', w / 2, h * 0.42);
+  const sw = Math.min(320, w * 0.6);
+  ctx.fillStyle = '#2a0d05';
+  ctx.fillRect(w / 2 - sw / 2, h * 0.5, sw, 8);
+  ctx.fillStyle = '#ff8a20';
+  ctx.fillRect(w / 2 - sw / 2, h * 0.5, sw * p, 8);
+  ctx.font = '16px Georgia,serif';
+  ctx.fillStyle = '#c9b090';
+  ctx.fillText('Drak se probouzí…', w / 2, h * 0.5 + 34);
+}
 /* plošiny, na které se dá vyskočit (stojí kousek v pozadí: Balrog je na nich menší; když spadne,
    vrátí se dopředu na rovinu). x = střed (šířky obrazovky), s = šířka, v = výška horní plochy nad
    podlahou (podíl výšky obrazovky). Všechny tři jsou vytesané kamenné podstavce. */
@@ -322,17 +365,16 @@ function dotykTlacitka() {
 }
 export function ereborOpen() {
   ac();
-  nacti();
-  nactiVrstvy();
-  hlaskyNacti();
-  drakNacti();
+  ereborPredNacti();
   if (!cv) postav();
   cv.style.display = pomoc.style.display = '';
   if (DOTYK) dotykZapni(true);
   for (const b of jenTest) if (b && b.style) b.style.display = jeTest() ? '' : 'none';
   if (!jeTest()) G.rezim = 'hra';
   S.ereborOpen = true;
-  novaHra();
+  nacitani = !pripraveno; // souboj (a úvodní hlášky) začne, až je všechno načtené
+  nacitaniT = 0;
+  if (!nacitani) novaHra();
   posl = 0;
   requestAnimationFrame(smycka);
 }
@@ -791,7 +833,7 @@ function bicTw(ph) {
 /* ---- částice (jiskry a plameny) ---- */
 /* typ: 0 = jiskra/uhlík, 1 = plamen (z bílé přes žlutou a oranžovou do rudé, pak dým), 2 = dým */
 function castice_(x, y, vx, vy, r, zivot, typ, zdroj = '') {
-  if (castice.length > 1500) return;
+  if (castice.length > (DOTYK ? 700 : 1500)) return;
   castice.push({ x, y, vx, vy, r, t: 0, d: zivot, b: typ, s: Math.random() * 20, z: zdroj });
 }
 // předkreslené měkké kotouče: barvy plamene podle stáří + tmavý dým
@@ -956,7 +998,7 @@ function snimek(now) {
   const dt = posl ? Math.min(0.05, (now - posl) / 1000) : 1 / 60;
   posl = now;
   t += dt;
-  const dpr = Math.min(2, devicePixelRatio || 1);
+  const dpr = Math.min(DOTYK ? 1.5 : 2, devicePixelRatio || 1); // na telefonu menší rozlišení – plynulejší
   if (DOTYK) {
     VW = cv.clientWidth || innerWidth;
     VH = cv.clientHeight || VW;
@@ -973,6 +1015,12 @@ function snimek(now) {
     cv.height = Math.round(h * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (nacitani) {
+    nacitaniT += dt;
+    if (!pripraveno && nacitaniT < 12) return kresliNacitani(w, h);
+    nacitani = false;
+    novaHra();
+  }
 
   // pohyb
   const vlevo = klavesy.ArrowLeft || klavesy.KeyA || S.joyX < -0.3, // joystick na dotyku

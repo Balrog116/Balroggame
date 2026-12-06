@@ -12,7 +12,8 @@ S.vDone = null;
 let vTimer = 0,
   vStart = 0,
   vi = 0,
-  vName = '';
+  vName = '',
+  vNeskip = false; // krátké video, které se nepřeskakuje (úvod po otevření hry): bez nápovědy „Přeskočit“
 export function endVideo() {
   if (!S.vDone) return;
   const f = S.vDone;
@@ -25,6 +26,7 @@ export function endVideo() {
   f();
 }
 export function skipVideo() {
+  if (vNeskip) return;
   if (performance.now() - vStart > 600) endVideo();
 }
 let vShown = false;
@@ -63,13 +65,14 @@ export function predNacti(name) {
     .catch(e => varuj('zaklad/video', e));
 }
 setTimeout(() => predNacti('menu_top'), 0); // až po načtení všech modulů (kruhové importy)
-// vol = hlasitost 0–1 (výchozí plná)
-export function playVideo(name, done, once, vol) {
+// vol = hlasitost 0–1 (výchozí plná); neskip = video nejde přeskočit a nezobrazí se nápověda
+export function playVideo(name, done, once, vol, neskip = false) {
   if (once && seen.has(name)) {
     done();
     return;
   }
   seen.add(name);
+  vNeskip = !!neskip;
   S.state = 'video';
   if (NET.host && NET.joined) NET.ev.push(['v', name]);
   S.vDone = done;
@@ -88,7 +91,7 @@ export function playVideo(name, done, once, vol) {
     if (vShown || !S.vDone) return;
     vShown = true;
     vid.style.display = 'block';
-    vh.style.display = 'block';
+    vh.style.display = vNeskip ? 'none' : 'block';
   };
   const go = () => {
     try {

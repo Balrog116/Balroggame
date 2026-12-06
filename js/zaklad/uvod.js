@@ -177,7 +177,8 @@ export function launchIntro() {
       }
     },
     false,
-    HLASITOST
+    HLASITOST,
+    true // úvod trvá ~2 s – nepřeskakuje se
   );
   // Balrog se vynoří ze tmy: video se rozsvítí přes zahalený první snímek
   vid.style.opacity = '0';

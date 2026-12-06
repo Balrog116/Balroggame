@@ -129,6 +129,12 @@ export function loop(now) {
     inPlayCls = ip;
     document.body.classList.toggle('inplay', ip);
   }
+  // Erebor má vlastní smyčku a plátno: hlavní hra pod ním nic nepočítá ani nekreslí (jinak by na telefonu
+  // brzdila a každý snímek by vynulovala joystick)
+  if (S.ereborOpen) {
+    requestAnimationFrame(loop);
+    return;
+  }
   if (NET.on && !NET.host) guestStep(dt);
   else if (S.paused) {
   } else if (EX.on) {

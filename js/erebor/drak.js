@@ -29,6 +29,13 @@ export function drakNacti() {
     obr[n] = i;
   });
 }
+export const drakObrazky = () => Object.values(obr);
+// předem připraví rudé kopie dílů (jinak by se tvořily až při prvním útoku a hra by škubla)
+export function drakPriprav() {
+  for (const [n, i] of Object.entries(obr)) if (i.complete && i.naturalWidth) rudaKopie(n, i);
+}
+// na telefonu bez filtru ztmavení vzdáleného draka (ctx.filter je tam pomalý)
+const LEHKE = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 // stav draka; smer: −1 = doleva (jako na obrázku), 1 = doprava; sx = plynulé zrcadlení
 export const D = {};
 export function drakReset(x) {
@@ -336,7 +343,7 @@ export function drakKresli(o) {
   ctx.translate(ox, oy);
   if (smrtF) ctx.rotate(-Math.sign(zrc) * smrtF * 0.12); // smrt: sesune se a hlavou k zemi
   // v hloubce tmavší a méně syté (vzduch v síni); Safari filtr nezná – pak jen bez ztmavení
-  if (D.vol && D.z > 0.02)
+  if (D.vol && D.z > 0.02 && !LEHKE)
     ctx.filter = `brightness(${(1 - 0.5 * D.z).toFixed(2)}) saturate(${(1 - 0.4 * D.z).toFixed(2)})`;
   ctx.scale(k * zrc, k * sy);
   ctx.translate(-SPR_W / 2 - vypad, -SPR_H); // výpad: dopředu = doleva v obrázku
