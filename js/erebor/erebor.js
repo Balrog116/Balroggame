@@ -1038,12 +1038,12 @@ function kresliOvinuti(P, k, prog, alfa) {
     ny = -ny;
   }
   const kd = D.k || k,
-    R = 82 * kd, // poloměr smyčky (tloušťka krku)
+    R = 150 * kd, // poloměr smyčky (tloušťka krku i s ostny)
     sirka = 0.38, // smyčka v perspektivě: jak moc se rozevře podél krku
-    rozestup = 52 * kd, // posun smyček podél krku
+    rozestup = 70 * kd, // posun smyček podél krku
     otacek = 2,
     N = Math.ceil(56 * otacek * prog),
-    th = im.naturalHeight * k * 0.8,
+    th = im.naturalHeight * k * 1.6,
     sw = im.naturalWidth,
     // střed smyček: na krku draka (P = kam bič dosedl, když krk není znám); druhá smyčka blíž k hlavě
     cx = (D.krk ? D.krk[0] : P[0]) - ux * rozestup * 0.5,
@@ -1060,9 +1060,16 @@ function kresliOvinuti(P, k, prog, alfa) {
     ctx.save();
     ctx.translate(a[0], a[1]);
     ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
-    ctx.globalAlpha = alfa * (vzadu ? 0.5 : 1);
-    const sx = sw * (0.82 + 0.17 * (i / N)); // konec pruhu (špička biče) – užší část
-    ctx.drawImage(im, sx, 0, Math.max(2, sw * 0.006), im.naturalHeight, 0, -th / 2, L + 1, th);
+    ctx.globalAlpha = alfa * (vzadu ? 0.55 : 1);
+    const sx = sw * (0.4 + 0.3 * (i / N)), // prostřední, ještě silná část biče (ke konci tenčí)
+      sl = Math.max(2, sw * 0.006);
+    ctx.drawImage(im, sx, 0, sl, im.naturalHeight, 0, -th / 2, L + 1, th);
+    if (!vzadu) {
+      // rozžhavení jako u napnutého biče
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alfa * (0.35 + 0.15 * Math.sin(t * 23));
+      ctx.drawImage(im, sx, 0, sl, im.naturalHeight, 0, -th / 2, L + 1, th);
+    }
     ctx.restore();
   };
   const tmax = Math.PI * 2 * otacek * prog,
