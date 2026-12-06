@@ -159,6 +159,15 @@ export function askNick(cb, who) {
   document.getElementById('nickx').onclick = () => {
     close();
   };
+  // odhlášení: jen v hlavním přihlašovacím okně, když je někdo přihlášený
+  const od = document.getElementById('nickodhl');
+  if (od) {
+    od.style.display = !w && S.acct ? '' : 'none';
+    od.onclick = () => {
+      odhlasit();
+      close();
+    };
+  }
   ni.onkeydown = e => {
     e.stopPropagation();
     if (e.key === 'Enter') {

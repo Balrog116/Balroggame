@@ -7,10 +7,10 @@ import { locOpen } from '../sit/lokalni.js';
 import { LB, lbOpen, lbShut } from '../sit/seznam-her.js';
 import { NET, netHost, netLeave } from '../sit/sit.js';
 import { SKINS } from '../ucet/skiny.js';
-import { askNick, odhlasit } from '../ucet/ucet.js';
+import { askNick } from '../ucet/ucet.js';
 import { levelyOpen } from './levely.js';
 import { openBoard } from '../ucet/zebricek.js';
-import { di, fbtn, fimg, img, txt } from './grafika.js';
+import { di, fbtn, fimg, img, logoTxt, txt } from './grafika.js';
 import { LOC } from './hraci.js';
 import { worldOpen } from './mapa-sveta.js';
 import { prologPredMapou } from '../moria/prolog.js';
@@ -49,7 +49,7 @@ export function goTitle() {
   S.stateT = 0;
   S.msel = 0;
   S.menuSub = 0;
-  S.boardOpen = S.helpOpen = S.setOpen = S.invOpen = S.lvlOpen = S.ucetMenu = false;
+  S.boardOpen = S.helpOpen = S.setOpen = S.invOpen = S.lvlOpen = false;
 }
 S.menuSub = 0; // 0 = hlavní menu, 1 = podmenu Hra
 S.menuMsg = '';
@@ -355,52 +355,19 @@ export function txtStin(s, x, y, size, col, al, bold) {
   ctx.fillText(s, x, y);
   ctx.restore();
 }
-const UCET_TL = () =>
-  S.acct
-    ? [
-        { k: 'zmena', s: 'Změnit účet', x: 24, w: 132 },
-        { k: 'odhlas', s: 'Odhlásit', x: 166, w: 104 }
-      ]
-    : [{ k: 'prihl', s: 'Přihlásit se', x: 24, w: 132 }];
-const UCET_Y = 58,
-  UCET_H = 30;
 function drawUcet() {
   const jm = S.acct ? 'Hráč: ' + S.acct.nick + (S.acct.offline ? '  (bez ukládání)' : '') : 'Nepřihlášen';
-  ctx.font = 'bold 26px Georgia,serif';
+  ctx.font = 'bold 28px Georgia,serif';
   jmenoW = ctx.measureText(jm).width;
-  txtStin(jm, 24, 42, 26, '#ffd58a', 'left', 1);
-  if (!S.ucetMenu || !S.acct) return; // tlačítka jen po kliknutí na jméno
-  UCET_TL().forEach(b => {
-    ctx.fillStyle = 'rgba(20,8,3,.72)';
-    ctx.fillRect(b.x, UCET_Y, b.w, UCET_H);
-    ctx.strokeStyle = 'rgba(255,150,50,.8)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(b.x, UCET_Y, b.w, UCET_H);
-    txtStin(b.s, b.x + b.w / 2, UCET_Y + 21, 16, '#ffe2b0');
-  });
+  logoTxt(jm, 24, 44, 28, 0, 'left'); // ohnivé písmo s černým obrysem jako nápisy v Khazad-dûmu
 }
-// klik na účet vlevo nahoře; true = klik vyřízen
-S.ucetMenu = false; // rozbalená tlačítka účtu pod jménem
 let jmenoW = 160; // šířka jména vlevo nahoře (pro klik), měří se při kreslení
+// klik na jméno vlevo nahoře otevře okno přihlášení (v něm je i Odhlásit se); true = klik vyřízen
 export function ucetKlik(e) {
   const [x, y] = cpos(e);
-  // klik na jméno: nepřihlášený se rovnou přihlásí, přihlášenému se rozbalí / sbalí tlačítka
-  if (x >= 14 && x <= 34 + jmenoW && y >= 10 && y <= 52) {
-    ac();
-    if (!S.acct) askNick();
-    else S.ucetMenu = !S.ucetMenu;
-    return true;
-  }
-  if (!S.ucetMenu) return false;
-  S.ucetMenu = false; // klik kamkoli jinam tlačítka sbalí
-  if (y < UCET_Y || y > UCET_Y + UCET_H) return false;
-  const b = UCET_TL().find(q => x >= q.x && x <= q.x + q.w);
-  if (!b) return false;
+  if (x < 14 || x > 34 + jmenoW || y < 8 || y > 56) return false;
   ac();
-  if (b.k === 'odhlas') {
-    odhlasit();
-    menuZprava('Odhlášeno');
-  } else askNick();
+  askNick();
   return true;
 }
 // ohnivý nápis BALROG (průhledné PNG); vrací false, když obrázek ještě není načtený.
