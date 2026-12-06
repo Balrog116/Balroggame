@@ -59,7 +59,7 @@ const HELP = [
           'Telefon:',
           'Joystick vlevo dole = pohyb',
           'Tlačítka vpravo: 🔥 oheň · 💨 skok · 🤏 zmenšení · ➰ bič',
-          'Skok, zmenšení a bič se objeví po koupi v obchodě,',
+          'Skok, zmenšení a bič se objeví po koupi v Inventáři,',
           'barevné kolečko na tlačítku ukazuje dobíjení.',
           '⏸ vpravo nahoře = pauza · v Khazad-dûmu ťukni na věž = přehled mapy',
           '',
@@ -78,7 +78,7 @@ const HELP = [
           'Páčka / křížek = pohyb · A/✕ = oheň · B/○ nebo ramena = skok',
           '△ = zmenšení · □ = bič · Start / touchpad = pauza',
           '',
-          'Skok, zmenšení a bič musíš nejdřív koupit v obchodě.'
+          'Skok, zmenšení a bič musíš nejdřív koupit v Inventáři (Hra → Inventář).'
         ]
   ],
   [
@@ -97,12 +97,12 @@ const HELP = [
     ]
   ],
   [
-    'Účet, tokeny a obchod',
+    'Účet, tokeny a vylepšení',
     [
       'Přihlas se nickem a 4místným PINem. Nový nick vytvoří nový účet – PIN si zapamatuj!',
       'Skóre z každé hry se ti přičte jako tokeny (i když hru nedohraješ).',
       '',
-      'V obchodě za tokeny kupuješ:',
+      'V Inventáři (Hra → Inventář) za tokeny kupuješ:',
       'Vylepšení – rychlost, rychlejší oheň, dosah ohně.',
       'Schopnosti – skok, zmenšení (na 3 s) a prasknutí bičem (na 2 s).',
       'Extra životy – platí jen na jednu hru, pak se vynulují.',

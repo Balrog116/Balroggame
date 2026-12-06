@@ -115,7 +115,8 @@ export function askNick(cb, who) {
         tokeny: +res.tokeny || 0,
         vylepseni: res.vylepseni || {},
         dokoncil: !!res.dokoncil,
-        dokoncilK: !!res.dokoncil_khazad
+        dokoncilK: !!res.dokoncil_khazad,
+        prsten: res.prsten || '' // nasazený prsten (Inventář), uložený na serveru
       };
       if (w) PL[w].acct = na;
       else {
@@ -198,6 +199,7 @@ async function refreshAcct() {
       S.acct.vylepseni = r.vylepseni || {};
       S.acct.dokoncil = !!r.dokoncil;
       S.acct.dokoncilK = !!r.dokoncil_khazad;
+      if (typeof r.prsten === 'string') S.acct.prsten = r.prsten;
       saveAcct();
     } else if (r && r.chyba === 'pin_spatny') {
       S.acct = null;

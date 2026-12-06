@@ -214,7 +214,7 @@ export function drawSet() {
   ctx.restore();
 }
 const HLAVNI = ['Hra', 'Více hráčů', 'Příběh', 'Nápověda', 'Nastavení'],
-  HRA = ['Levely', 'Mapa', 'Stíny Středozemě', 'Obchod', 'Inventář', 'Žebříčky', 'Zpět'];
+  HRA = ['Levely', 'Mapa', 'Stíny Středozemě', 'Inventář', 'Žebříčky', 'Zpět'];
 function menuItems() {
   return S.menuSub ? HRA : HLAVNI;
 }
@@ -242,12 +242,9 @@ function hraAct(i) {
     };
     if (!S.acct) askNick(mesto);
     else mesto();
-  } else if (i === 2) {
-    S.shopOpen = true;
-    S.ssel = 0;
-    S.shopMsg = '';
-  } else if (i === 3) invOpen();
-  else if (i === 4) openBoard();
+  } else if (i === 2)
+    invOpen(); // obchod je součástí Inventáře
+  else if (i === 3) openBoard();
   else menuZpet();
 }
 export function menuAct(i) {

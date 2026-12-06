@@ -20,7 +20,16 @@ import { LOC, asP } from './hraci.js';
 import { MAPS, mapClick, mapClose, mapGo, mapMove, mapXY } from './mapa-sveta.js';
 import { MED, mapaTest, medKey, medOpen } from './mapa-editor.js';
 import { levelyClick, levelyClose, levelyHover, levelyKey, levelySpust } from './levely.js';
-import { invClick, invHover, invKey, invPosun, invPouzij, invSkinKrok, invClose } from '../ucet/inventar.js';
+import {
+  invClick,
+  invClose,
+  invHover,
+  invKey,
+  invPosun,
+  invPouzij,
+  invSkinKrok,
+  invSkupina
+} from '../ucet/inventar.js';
 import {
   cpos,
   goTitle,
@@ -461,6 +470,7 @@ export function pollPad() {
     if (pr('fire')) invPouzij(S.invSel);
     if (pr('tri')) invSkinKrok(-1);
     if (pr('sq')) invSkinKrok(1);
+    if (pr('start')) invSkupina();
     if (pr('dash') || pr('pause')) invClose();
     padOld = now;
     S.padHeldFire = false;

@@ -3,10 +3,13 @@
 import { S } from '../zaklad/stav.js';
 import { CFG } from '../config.js';
 import { di, fbtn, fimg, img, txt } from '../zaklad/grafika.js';
+import { ohnivyText } from '../zaklad/pismo.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
-import { UPG, upCost, upLvl } from './obchod.js';
+import { UPG, buyUpg, upCost, upLvl } from './obchod.js';
+import { rpc } from './supabase.js';
+import { saveAcct } from './ucet.js';
 import { SKINS, VZHLEDY, vzhledIdx, vzhledNastav, vzhledOdemcen } from './skiny.js';
 
 const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
@@ -32,24 +35,71 @@ const SL = 6,
 S.invOpen = false;
 S.invSel = 0;
 S.invSkin = 0;
-let nasazeny = '';
+let mistni = ''; // nepřihlášený hráč: prsten jen v tomto prohlížeči
 try {
-  nasazeny = localStorage.getItem('balrog_prsten') || '';
+  mistni = localStorage.getItem('balrog_prsten') || '';
 } catch (e) {
   varuj('ucet/inventar', e);
 }
+// přihlášený hráč má prsten uložený na serveru (S.acct.prsten z přihlášení)
+const naServeru = () => !!(S.acct && S.acct.pin);
+const nasazenyId = () => (naServeru() && typeof S.acct.prsten === 'string' ? S.acct.prsten : mistni);
 const vlastni = () => PRSTENY.filter(p => p.ma());
 export const prstenNasazeny = () => {
-  const p = PRSTENY.find(q => q.id === nasazeny);
+  const p = PRSTENY.find(q => q.id === nasazenyId());
   return p && p.ma() ? p : null;
 };
 function ulozPrsten(id) {
-  nasazeny = id;
+  mistni = id;
   try {
     localStorage.setItem('balrog_prsten', id);
   } catch (e) {
     varuj('ucet/inventar', e);
   }
+  if (!naServeru()) return;
+  const pred = S.acct.prsten;
+  S.acct.prsten = id;
+  saveAcct();
+  rpc('nastav_prsten', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_prsten: id })
+    .then(r => {
+      if (r && r.ok) return;
+      // server prsten nepřijal → vrátit
+      if (S.acct) {
+        S.acct.prsten = pred;
+        saveAcct();
+      }
+      S.shopMsg = 'Prsten se nepodařilo uložit.';
+    })
+    .catch(e => varuj('ucet/inventar', e));
+}
+
+/* ---- vylepšení (dřív Obchod): trvalá v levém sloupci, schopnosti ve spodní řadě ---- */
+const TRVALE = [
+    { id: 'zivot', n: 'Životy', ik: '❤️' },
+    { id: 'rychlost', n: 'Rychlost', ik: '👣' },
+    { id: 'ohen', n: 'Přebíjecí doby', ik: '⏳' }
+  ],
+  SCHOPNOSTI = [
+    { id: 'dosah', n: 'Oheň', ik: '🔥' },
+    { id: 'bic', n: 'Bič', ik: '➰' },
+    { id: 'dash', n: 'Křídla', ik: '🪽' },
+    { id: 'mensi', n: 'Velikost', ik: '🤏' }
+  ],
+  VYL = [...TRVALE, ...SCHOPNOSTI], // výběr: S.invSel 100 + index (0–2 trvalá, 3–6 schopnosti)
+  upg = v => UPG.find(u => u.id === v.id),
+  SLOUPEC_Y = [170, 300, 411, 523, 629],
+  SLOUPEC_H = [118, 100, 100, 100, 100],
+  RADA_X = [129, 288, 441, 594, 744],
+  RADA_W = [151, 138, 137, 137, 140],
+  vylBox = k =>
+    k < TRVALE.length
+      ? R(129 + 6, SLOUPEC_Y[k] + 6, 132 - 12, SLOUPEC_H[k] - 12)
+      : R(RADA_X[k - TRVALE.length] + 6, 752 + 6, RADA_W[k - TRVALE.length] - 12, 104 - 12);
+export function invKup(k) {
+  const v = VYL[k];
+  if (!v) return;
+  const i = UPG.indexOf(upg(v));
+  if (i >= 0) buyUpg(i);
 }
 
 // ---- úroveň a XP: XP = všechny získané tokeny (současné + utracené za vylepšení) ----
@@ -81,6 +131,7 @@ const K = () => W / 1672,
 export function invOpen() {
   S.invOpen = true;
   S.invSel = 0;
+  S.shopMsg = '';
   S.invSkin = vzhledIdx();
 }
 export function invClose() {
@@ -92,16 +143,43 @@ export function invSkinKrok(d) {
   S.invSkin = (S.invSkin + d + VZHLEDY.length) % VZHLEDY.length;
   vzhledNastav(S.invSkin);
 }
-// nasadit / sundat předmět z mřížky
+// nasadit / sundat prsten z mřížky, nebo koupit vybrané vylepšení
 export function invPouzij(i) {
+  if (i >= 100) return invKup(i - 100);
   const p = vlastni()[i];
   if (!p) return;
-  ulozPrsten(nasazeny === p.id ? '' : p.id);
+  ulozPrsten(nasazenyId() === p.id ? '' : p.id);
 }
+function vyber(i) {
+  if (i !== S.invSel) S.shopMsg = '';
+  S.invSel = i;
+}
+// šipky: v mřížce, v levém sloupci (nahoru/dolů) a ve spodní řadě (doleva/doprava); Tab přepíná skupiny
 export function invPosun(dx, dy) {
+  const i = S.invSel;
+  if (i >= 100 + TRVALE.length) {
+    const k = i - 100 - TRVALE.length;
+    if (dx) vyber(100 + TRVALE.length + ((k + dx + SCHOPNOSTI.length) % SCHOPNOSTI.length));
+    if (dy < 0) vyber(100 + TRVALE.length - 1);
+    return;
+  }
+  if (i >= 100) {
+    const k = i - 100;
+    if (dy) {
+      if (dy > 0 && k === TRVALE.length - 1) return vyber(100 + TRVALE.length);
+      vyber(100 + ((k + dy + TRVALE.length) % TRVALE.length));
+    }
+    if (dx > 0) vyber(0);
+    return;
+  }
   const n = SL * RA;
-  if (dx) S.invSel = (S.invSel + dx + n) % n;
-  if (dy) S.invSel = (S.invSel + dy * SL + n) % n;
+  if (dx < 0 && i % SL === 0) return vyber(100);
+  if (dx) vyber((i + dx + n) % n);
+  if (dy) vyber((i + dy * SL + n) % n);
+}
+export function invSkupina() {
+  const i = S.invSel;
+  vyber(i < 100 ? 100 : i < 100 + TRVALE.length ? 100 + TRVALE.length : 0);
 }
 export function invKey(c) {
   if (c === 'Escape' || c === 'KeyB') invClose();
@@ -110,6 +188,7 @@ export function invKey(c) {
   else if (c === 'ArrowUp' || c === 'KeyW') invPosun(0, -1);
   else if (c === 'ArrowDown' || c === 'KeyS') invPosun(0, 1);
   else if (c === 'Enter' || c === 'Space') invPouzij(S.invSel);
+  else if (c === 'Tab') invSkupina();
   else if (c === 'KeyQ' || c === 'Comma') invSkinKrok(-1);
   else if (c === 'KeyE' || c === 'Period') invSkinKrok(1);
 }
@@ -122,13 +201,21 @@ export function invClick(e) {
   for (let i = 0; i < SL * RA; i++)
     if (uvnitr(bunka(i), x, y)) {
       if (S.invSel === i || touch) invPouzij(i);
-      S.invSel = i;
+      vyber(i);
+      return;
+    }
+  // vylepšení: první klik vybere, druhý koupí (ať se tokeny neutratí omylem)
+  for (let k = 0; k < VYL.length; k++)
+    if (uvnitr(vylBox(k), x, y)) {
+      if (S.invSel === 100 + k) invKup(k);
+      else vyber(100 + k);
       return;
     }
 }
 export function invHover(e) {
   const [x, y] = cpos(e);
-  for (let i = 0; i < SL * RA; i++) if (uvnitr(bunka(i), x, y)) S.invSel = i;
+  for (let i = 0; i < SL * RA; i++) if (uvnitr(bunka(i), x, y)) vyber(i);
+  for (let k = 0; k < VYL.length; k++) if (uvnitr(vylBox(k), x, y)) vyber(100 + k);
 }
 
 function kresliPrsten(p, b, zar) {
@@ -153,6 +240,19 @@ function kresliPrsten(p, b, zar) {
   }
   ctx.drawImage(m, b.x + (b.w - s) / 2, b.y + (b.h - h) / 2, s, h);
   ctx.restore();
+}
+// rozdělí text na řádky do n znaků
+function zalom(t, n) {
+  const r = [];
+  let l = '';
+  t.split(' ').forEach(w => {
+    if ((l + ' ' + w).trim().length > n) {
+      r.push(l);
+      l = w;
+    } else l = (l + ' ' + w).trim();
+  });
+  if (l) r.push(l);
+  return r.slice(0, 3);
 }
 function ram(b, sel, barva) {
   ctx.save();
@@ -194,7 +294,13 @@ export function drawInv() {
   // nadpis vpravo nahoře
   const k = K();
   txt('Inventář', 1257 * k, 160 * k, 34, '#ff9a2e', 0, 1);
-  txt('Prsteny za vítězné hry', 1257 * k, 197 * k, 18, '#ffd9a0');
+  txt(
+    S.acct && S.acct.pin ? 'Tokeny: ' + S.acct.tokeny : 'Nepřihlášen – nákup jen s účtem',
+    1257 * k,
+    197 * k,
+    18,
+    '#ffd9a0'
+  );
   if (S.acct) txt('Hráč: ' + S.acct.nick, 130 * k, 160 * k, 18, '#ffd9a0', 'left');
 
   // ---- Balrog a vybraný vzhled ----
@@ -238,39 +344,98 @@ export function drawInv() {
   plaketa(1, 'Maximum životů', '♥ ' + ziv);
   plaketa(2, 'Zkrácení přebíjecích dob', cd ? '−' + cd + ' %' : '0 %');
 
+  // ---- vylepšení: trvalá vlevo nahoře, schopnosti dole ----
+  VYL.forEach((v, j) => {
+    const b = vylBox(j),
+      u = upg(v),
+      l = upLvl(v.id),
+      sel = S.invSel === 100 + j;
+    ctx.fillStyle = sel ? 'rgba(255,120,20,.16)' : 'rgba(10,5,3,.35)';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.save();
+    ctx.globalAlpha = l ? 1 : 0.55;
+    ctx.font =
+      Math.round(b.h * 0.36) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(v.ik, b.x + b.w / 2, b.y + b.h * 0.47);
+    ctx.restore();
+    ohnivyText(ctx, v.n, b.x + b.w / 2, b.y + b.h * 0.72, b.w > 125 ? 15 : 14);
+    // stupně jako tečky
+    const mx = u ? u.mx : 5,
+      d = Math.min(14, (b.w - 16) / mx);
+    for (let q = 0; q < mx; q++) {
+      ctx.beginPath();
+      ctx.arc(b.x + b.w / 2 + (q - (mx - 1) / 2) * d, b.y + b.h - 9, 4, 0, 6.2832);
+      ctx.fillStyle = q < l ? '#ffd23a' : 'rgba(255,255,255,.2)';
+      ctx.fill();
+    }
+    if (sel) ram(b, true);
+  });
+
   // ---- mřížka inventáře ----
   const mam = vlastni();
   for (let i = 0; i < SL * RA; i++) {
     const b = bunka(i),
       q = mam[i];
-    if (q) kresliPrsten(q, b, q.id === nasazeny);
-    if (q && q.id === nasazeny) txt('nasazen', b.x + b.w / 2, b.y + b.h - 4, 12, '#9f9');
+    if (q) kresliPrsten(q, b, q.id === nasazenyId());
+    if (q && q.id === nasazenyId()) txt('nasazen', b.x + b.w / 2, b.y + b.h - 4, 12, '#9f9');
     if (i === S.invSel) ram(b, true);
   }
-  // ---- detail vybraného předmětu ----
-  const q = mam[S.invSel],
-    nb = R(975, 622, 132, 140);
-  if (q) {
-    kresliPrsten(q, nb, true);
-    txt(q.n, 1140 * k, 660 * k, 22, '#ff9a2e', 'left', 1);
-    q.d.forEach((r, j) => txt(r, 1140 * k, 700 * k + j * 22, 16, '#ffd9a0', 'left'));
+  // ---- detail vybraného předmětu / vylepšení ----
+  const nb = R(975, 622, 132, 140),
+    tx = 1140 * k,
+    ty = 660 * k;
+  if (S.invSel >= 100) {
+    const v = VYL[S.invSel - 100],
+      u = upg(v),
+      l = upLvl(v.id),
+      max = u && l >= u.mx,
+      c = u ? upCost(u, l) : 0;
+    ctx.save();
+    ctx.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(v.ik, nb.x + nb.w / 2, nb.y + nb.h / 2 + 22);
+    ctx.restore();
+    txt(v.n + '  ·  ' + l + '/' + (u ? u.mx : 5), tx, ty, 22, 0, 'left', 1);
+    zalom(u ? u.d : '', 34).forEach((r, j) => txt(r, tx, ty + 34 + j * 20, 15, 0, 'left'));
     txt(
-      q.id === nasazeny
-        ? touch
-          ? 'Ťukni znovu – sundat'
-          : 'Enter / klik – sundat'
-        : touch
-          ? 'Ťukni – nasadit'
-          : 'Enter / klik – nasadit',
-      1140 * k,
-      700 * k + q.d.length * 22 + 8,
+      S.shopMsg ||
+        (max
+          ? 'Maximum'
+          : 'Cena ' + c + ' tok.  ·  ' + (touch ? 'ťukni znovu – koupit' : 'Enter / klik znovu – koupit')),
+      tx,
+      ty + 86,
       15,
-      '#9f9',
+      0,
       'left'
     );
-  } else if (!mam.length)
-    txt('Zatím žádné předměty – vyhraj Morii nebo Khazad-dûm', 1257 * k, 700 * k, 16, '#bbb');
-  else txt('Prázdné místo', 1140 * k, 700 * k, 18, '#888', 'left');
+  } else {
+    const q = mam[S.invSel];
+    if (q) {
+      kresliPrsten(q, nb, true);
+      txt(q.n, tx, ty, 22, '#ff9a2e', 'left', 1);
+      q.d.forEach((r, j) => txt(r, tx, 700 * k + j * 22, 16, '#ffd9a0', 'left'));
+      txt(
+        S.shopMsg ||
+          (q.id === nasazenyId()
+            ? touch
+              ? 'Ťukni znovu – sundat'
+              : 'Enter / klik – sundat'
+            : touch
+              ? 'Ťukni – nasadit'
+              : 'Enter / klik – nasadit'),
+        tx,
+        700 * k + q.d.length * 22 + 8,
+        15,
+        '#9f9',
+        'left'
+      );
+    } else if (!mam.length)
+      txt('Zatím žádné prsteny – vyhraj Morii nebo Khazad-dûm', 1257 * k, 700 * k, 16, '#bbb');
+    else txt('Prázdné místo', tx, 700 * k, 18, '#888', 'left');
+  }
 
   const zb = ZPET();
   fbtn(zb, false);
