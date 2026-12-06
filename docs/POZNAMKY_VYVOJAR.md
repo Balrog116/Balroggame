@@ -754,3 +754,4 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   mapa se posouvá tažením (po tažení se klik na místo nespustí). `mapRozmer()` vrací {x, y, w, h}; editor a hover
   počítají s posunem y. Při změně mapy se zoom vrátí na 1×. V editoru tažení mimo bod posouvá mapu.
 - Mapa světa: místa (hlavní města, Mlžné hory) se kreslí jako kulaté náhledy s názvem kurzívou a zámkem – stejně jako strategická mapa Středozem ve městě, jen bez barevných krajů (BUILD 20261205-3510). Hranice krajů se upravují v DB (mapa_mista.kraje).
+- Oprava vzhledu Khazad-dûm: obrazky/balrog/balrog3.webp (2048×2025, stejný poměr jako dřív, ×2,278); tělo a bič (balrog3_tel/_bic.webp) z něj dělá tools/rozdel_bic.py se stejnou trasou TR3 přepočítanou podle REF3. Staré PNG odstraněny.

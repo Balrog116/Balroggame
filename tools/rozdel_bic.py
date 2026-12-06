@@ -36,10 +36,12 @@ def run(src, tel, bic, band=54, TR=TR, REF=REF, EXC=EXC, zone=None):
     body = a.copy()
     body[..., 3] = A * (1 - ww * (1 - inside))
     body[..., :3] *= (1 - ww * inside * .95)[..., None]
-    Image.fromarray(np.clip(wh, 0, 255).astype('uint8')).save(bic)
-    Image.fromarray(np.clip(body, 0, 255).astype('uint8')).save(tel)
+    kw = {'quality': 90, 'method': 6} if bic.endswith('.webp') else {}
+    Image.fromarray(np.clip(wh, 0, 255).astype('uint8')).save(bic, **kw)
+    Image.fromarray(np.clip(body, 0, 255).astype('uint8')).save(tel, **kw)
     print(src, '->', tel, bic)
 if __name__ == '__main__':
     run('obrazky/balrog/balrog.png', 'obrazky/balrog/balrog_tel.png', 'obrazky/balrog/balrog_bic.png')
     run('obrazky/balrog/balrog2.png', 'obrazky/balrog/balrog2_tel.png', 'obrazky/balrog/balrog2_bic.png')
-    run('obrazky/balrog/balrog3.png', 'obrazky/balrog/balrog3_tel.png', 'obrazky/balrog/balrog3_bic.png', band=62, TR=TR3, REF=REF3, EXC=EXC3, zone=(500,470,310,320))
+    # balrog3: opravený obrázek ve vyšším rozlišení (2048 px, WebP); trasa a pásmo se přepočítají podle REF3
+    run('obrazky/balrog/balrog3.webp', 'obrazky/balrog/balrog3_tel.webp', 'obrazky/balrog/balrog3_bic.webp', band=62, TR=TR3, REF=REF3, EXC=EXC3, zone=(500,470,310,320))
