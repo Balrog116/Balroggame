@@ -2,6 +2,7 @@
    Polohy postav: B.x a D.x v šířkách obrazovky, tělo a tlama v pixelech arény (erebor.js kreslí svět
    posunutý o kameru). Drak je ohnivzdorný – Balrogův oheň ho skoro nebolí; dračí oheň Balroga
    jen málo pálí a hlavně mu plní ohnivý měřič. Plný měřič = ohnivá vlna (F). */
+import { ohFill } from '../zaklad/pismo.js';
 import { D, drakAkce, drakSrazit } from './drak.js';
 import { rekni } from './hlasky.js';
 
@@ -436,10 +437,7 @@ export function hudSvet(ctx) {
   ctx.font = 'bold 26px Georgia,serif';
   for (const tx of G.texty) {
     ctx.globalAlpha = Math.max(0, 1 - tx.t / 1.2);
-    ctx.fillStyle = '#000';
-    ctx.fillText(tx.s, tx.x + 2, tx.y + 2);
-    ctx.fillStyle = tx.barva;
-    ctx.fillText(tx.s, tx.x, tx.y);
+    ohFill(ctx, tx.s, tx.x, tx.y);
   }
   ctx.restore();
 }
@@ -454,7 +452,7 @@ function pruh(ctx, x, y, sirka, vyska, podil, barva, popis, vpravo = false) {
   ctx.font = 'bold 15px Georgia,serif';
   ctx.textAlign = vpravo ? 'right' : 'left';
   ctx.fillStyle = '#ffd9a0';
-  ctx.fillText(popis, vpravo ? x + sirka : x, y - 6);
+  ohFill(ctx, popis, vpravo ? x + sirka : x, y - 6);
 }
 // bezPruhu: na dotyku jsou ukazatele v pruhu nad hrou (hudPanel), na hře zůstane jen záblesk a konec
 export function hud(ctx, w, h, bezPruhu = false) {
@@ -485,7 +483,8 @@ export function hud(ctx, w, h, bezPruhu = false) {
   ctx.textAlign = 'left';
   ctx.font = '14px Georgia,serif';
   ctx.fillStyle = G.lanoCd > 0 ? '#8a7060' : '#ffd9a0';
-  ctx.fillText(
+  ohFill(
+    ctx,
     G.lanoCd > 0 ? 'Natažený bič (Q): ' + G.lanoCd.toFixed(1) + ' s' : 'Natažený bič (Q) připraven',
     20,
     y + 70
@@ -513,9 +512,9 @@ export function hudPanel(ctx, w, h, prekryv = false) {
   ctx.font = 'bold 12px Georgia,serif';
   ctx.fillStyle = '#ffd9a0';
   ctx.textAlign = 'left';
-  ctx.fillText('Balrog', m, yb - 4);
+  ohFill(ctx, 'Balrog', m, yb - 4);
   ctx.textAlign = 'right';
-  ctx.fillText('Drak', w - m, yb - 4);
+  ohFill(ctx, 'Drak', w - m, yb - 4);
   // ohnivý měřič pod životy Balroga
   const ym = yb + vb + 4,
     vm = Math.max(4, h * 0.11),
@@ -528,7 +527,7 @@ export function hudPanel(ctx, w, h, prekryv = false) {
     ctx.font = 'bold 11px Georgia,serif';
     ctx.textAlign = 'right';
     ctx.fillStyle = '#fff0a0';
-    ctx.fillText('🔥 = ohnivá vlna!', w - m, ym + vm + 1);
+    ohFill(ctx, '🔥 = ohnivá vlna!', w - m, ym + vm + 1);
   }
 }
 function konecKresli(ctx, w, h) {
@@ -541,10 +540,11 @@ function konecKresli(ctx, w, h) {
     ctx.textAlign = 'center';
     ctx.font = `bold ${Math.round(64 * Math.max(0.55, fk))}px Georgia,serif`;
     ctx.fillStyle = G.konec === 'vyhra' ? '#ffd23a' : '#ff5a3a';
-    ctx.fillText(G.konec === 'vyhra' ? 'Drak padl!' : 'Balrog padl…', w / 2, h * 0.42);
+    ohFill(ctx, G.konec === 'vyhra' ? 'Drak padl!' : 'Balrog padl…', w / 2, h * 0.42);
     ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';
-    ctx.fillText(
+    ohFill(
+      ctx,
       o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'R – znovu · Esc – mapa',
       w / 2,
       h * 0.42 + 50 * Math.max(0.6, fk)

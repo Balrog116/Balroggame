@@ -2,6 +2,7 @@
 import { S } from './stav.js';
 import { fireTxt, fireTxtX } from '../moria/kresleni.js';
 import { OBR_WEB } from './obrazky-web.js';
+import { ohnivyText } from './pismo.js';
 import { RS, W, ctx } from './platno.js';
 import { loop } from './smycka.js';
 import { varuj } from './util.js';
@@ -360,30 +361,17 @@ export function popDraw(s, x, y, z, c, a, tl, t, zv = 0.8) {
 }
 /* Ohnivý popisek jako logo BALROG na úvodní obrazovce: uprostřed oranžový ohnivý přechod, okolo černý obrys a jemná záře.
    Stejné parametry jako txt (barva a tučnost se ignorují) – stačí změnit název funkce. */
+/* Ohnivý popisek jako logo BALROG na úvodní obrazovce: uprostřed oranžový ohnivý přechod, okolo černý obrys a jemná záře.
+   Je to výchozí písmo celé hry (zaklad/pismo.js); barva a tučnost se ignorují. */
 export function logoTxt(s, x, y, size, col, al) {
-  ctx.save();
+  ohnivyText(ctx, s, x, y, size, al);
+}
+export function txt(s, x, y, size, col, al) {
+  ohnivyText(ctx, s, x, y, size, al);
+  // jako dřív: písmo a zarovnání zůstanou nastavené (kvůli measureText po txt)
   ctx.font = 'bold ' + size + 'px Georgia,serif';
   ctx.textAlign = al || 'center';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(3, size * 0.17);
-  ctx.strokeStyle = '#120400';
-  ctx.shadowColor = 'rgba(255,90,0,.75)';
-  ctx.shadowBlur = size * 0.3;
-  ctx.strokeText(s, x, y);
-  ctx.shadowBlur = 0;
-  const g = ctx.createLinearGradient(0, y - size * 0.85, 0, y + size * 0.1);
-  g.addColorStop(0, '#ffe98a');
-  g.addColorStop(0.45, '#ff9a1a');
-  g.addColorStop(1, '#e0400a');
-  ctx.fillStyle = g;
-  ctx.fillText(s, x, y);
-  ctx.restore();
-}
-export function txt(s, x, y, size, col, al, bold) {
-  ctx.font = (bold ? 'bold ' : '') + size + 'px Georgia,serif';
   ctx.fillStyle = col || '#f3e6cf';
-  ctx.textAlign = al || 'center';
-  ctx.fillText(s, x, y);
 }
 export function wrap(s, x, y, mw, lh, size) {
   ctx.font = size + 'px Georgia,serif';

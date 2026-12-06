@@ -1,5 +1,6 @@
 /* Mapa světa – výběr úrovně (Moria, Khazad-dûm). */
 import { varuj } from './util.js';
+import { ohFill } from './pismo.js';
 import { S } from './stav.js';
 import { exOpen } from '../khazad/khazad.js';
 import { startGame } from '../moria/hra.js';
@@ -409,9 +410,7 @@ function kruhMisto(m, x, y, k, sel, p) {
   ctx.lineJoin = 'round';
   ctx.lineWidth = 6;
   ctx.strokeStyle = 'rgba(20,10,4,.85)';
-  ctx.strokeText(m.n, tx, ty);
-  ctx.fillStyle = sel ? '#fff4c0' : '#ffd9a0';
-  ctx.fillText(m.n, tx, ty);
+  ohFill(ctx, m.n, tx, ty);
 }
 let ereborNacten = false;
 export function drawMap() {

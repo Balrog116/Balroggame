@@ -1,4 +1,5 @@
 /* Moria: kreslení scény, nepřátel, Balroga, efektů. */
+import { ohnivyText } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
 import { exLayers, exMeshWhip } from '../khazad/balrog-kresleni.js';
 import { EXWP } from '../khazad/khazad.js';
@@ -583,7 +584,7 @@ export function draw() {
       ctx.shadowBlur = 10;
       ctx.font = '28px Georgia,serif';
       ctx.fillStyle = '#ffd9a0';
-      ctx.fillText(sub, W / 2, 385);
+      ohnivyText(ctx, sub, W / 2, 385, 28);
     }
     ctx.restore();
   }

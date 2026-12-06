@@ -11,6 +11,7 @@ import { askNick } from '../ucet/ucet.js';
 import { levelyOpen } from './levely.js';
 import { openBoard } from '../ucet/zebricek.js';
 import { di, fbtn, fimg, img, logoTxt, txt } from './grafika.js';
+import { ohnivyText } from './pismo.js';
 import { LOC } from './hraci.js';
 import { worldOpen } from './mapa-sveta.js';
 import { prologPredMapou } from '../moria/prolog.js';
@@ -338,22 +339,9 @@ export function drawMenu() {
 }
 /* ---- účet vlevo nahoře: jméno hráče a tlačítka přihlásit / změnit / odhlásit ---- */
 // text se stínem a tmavým obrysem (čitelný na ohnivém pozadí)
-export function txtStin(s, x, y, size, col, al, bold) {
-  ctx.save();
-  ctx.font = (bold ? 'bold ' : '') + size + 'px Georgia,serif';
-  ctx.textAlign = al || 'center';
-  ctx.lineJoin = 'round';
-  ctx.shadowColor = 'rgba(0,0,0,.95)';
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetX = 2;
-  ctx.shadowOffsetY = 3;
-  ctx.strokeStyle = 'rgba(20,6,0,.85)';
-  ctx.lineWidth = Math.max(3, size / 6);
-  ctx.strokeText(s, x, y);
-  ctx.shadowColor = 'transparent';
-  ctx.fillStyle = col;
-  ctx.fillText(s, x, y);
-  ctx.restore();
+// dřívější stínovaný text – teď výchozí ohnivé písmo
+export function txtStin(s, x, y, size, col, al) {
+  ohnivyText(ctx, s, x, y, size, al);
 }
 function drawUcet() {
   const jm = S.acct ? 'Hráč: ' + S.acct.nick + (S.acct.offline ? '  (bez ukládání)' : '') : 'Nepřihlášen';

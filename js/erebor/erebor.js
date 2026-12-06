@@ -1,6 +1,7 @@
 /* Erebor – zatím jen ukázka (účet TEST): Balrog složený z HD vrstev (obrazky/erebor/balrog/, připravuje
    tools/erebor_vrstvy.py) a jeho animace. Vlastní plátno přes celou obrazovku a vlastní smyčka, aby se
    nemíchalo s hrou pod ním. Šipky = chůze, Shift = skok, mezerník = bič, F = oheň, W = mávnutí křídly, Esc = zpět na mapu. */
+import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
 import { ac, sfx } from '../zaklad/zvuk.js';
 import { varuj } from '../zaklad/util.js';
@@ -137,7 +138,7 @@ function kresliNacitani(w, h) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffb060';
   ctx.font = `bold ${Math.round(Math.min(48, w * 0.09))}px Georgia,serif`;
-  ctx.fillText('Erebor', w / 2, h * 0.42);
+  ohFill(ctx, 'Erebor', w / 2, h * 0.42);
   const sw = Math.min(320, w * 0.6);
   ctx.fillStyle = '#2a0d05';
   ctx.fillRect(w / 2 - sw / 2, h * 0.5, sw, 8);
@@ -145,7 +146,7 @@ function kresliNacitani(w, h) {
   ctx.fillRect(w / 2 - sw / 2, h * 0.5, sw * p, 8);
   ctx.font = '16px Georgia,serif';
   ctx.fillStyle = '#c9b090';
-  ctx.fillText('Drak se probouzí…', w / 2, h * 0.5 + 34);
+  ohFill(ctx, 'Drak se probouzí…', w / 2, h * 0.5 + 34);
 }
 /* plošiny, na které se dá vyskočit (stojí kousek v pozadí: Balrog je na nich menší; když spadne,
    vrátí se dopředu na rovinu). x = střed (šířky obrazovky), s = šířka, v = výška horní plochy nad
@@ -1666,10 +1667,11 @@ function snimek(now) {
   ctx.fillStyle = '#ffb060';
   ctx.font = 'bold 28px Georgia,serif';
   ctx.textAlign = 'center';
-  ctx.fillText(G.rezim === 'hra' ? 'Erebor – souboj s drakem' : 'Erebor – ukázka animací', w / 2, 40);
+  ohFill(ctx, G.rezim === 'hra' ? 'Erebor – souboj s drakem' : 'Erebor – ukázka animací', w / 2, 40);
   ctx.font = '15px Georgia,serif';
   ctx.fillStyle = '#c9b090';
-  ctx.fillText(
+  ohFill(
+    ctx,
     G.rezim === 'hra'
       ? 'A/D – chůze · Shift – skok · E – bič · Q – natažený bič (z kamene) · Mezerník – oheň · R – znovu · ' +
           (jeTest() ? 'P – ukázka · ' : '') +
@@ -1681,10 +1683,6 @@ function snimek(now) {
   );
   if (G.rezim !== 'hra') {
     ctx.fillStyle = '#ffd23a';
-    ctx.fillText(
-      'Ovládáš: ' + (aktivni === 'balrog' ? 'BALROGA' : 'DRAKA') + '   (jen účet TEST)',
-      w / 2,
-      88
-    );
+    ohFill(ctx, 'Ovládáš: ' + (aktivni === 'balrog' ? 'BALROGA' : 'DRAKA') + '   (jen účet TEST)', w / 2, 88);
   }
 }
