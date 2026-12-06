@@ -1025,9 +1025,9 @@ function kresliLano(hx, hy, cx, cy, k, alfa) {
 function kresliOvinuti(P, k, prog, alfa) {
   const im = obr.bic_rovny;
   if (!hotovo(im) || !D.telo || alfa <= 0.01 || prog <= 0) return;
-  const tb = D.tlamaBod || D.telo,
-    ax = tb[0] - D.telo[0],
-    ay = tb[1] - D.telo[1],
+  const [o1, o2] = D.krkOsa || [D.telo, D.tlamaBod || D.telo],
+    ax = o2[0] - o1[0],
+    ay = o2[1] - o1[1],
     al = Math.hypot(ax, ay) || 1,
     ux = ax / al, // osa krku (k hlavě)
     uy = ay / al;
@@ -1038,15 +1038,16 @@ function kresliOvinuti(P, k, prog, alfa) {
     ny = -ny;
   }
   const kd = D.k || k,
-    R = 78 * kd * 1.4, // poloměr smyčky (tloušťka krku)
+    R = 82 * kd, // poloměr smyčky (tloušťka krku)
     sirka = 0.38, // smyčka v perspektivě: jak moc se rozevře podél krku
-    rozestup = 46 * kd * 1.4, // posun smyček podél krku
+    rozestup = 52 * kd, // posun smyček podél krku
     otacek = 2,
     N = Math.ceil(56 * otacek * prog),
     th = im.naturalHeight * k * 0.8,
     sw = im.naturalWidth,
-    cx = P[0] - nx * R, // střed smyček (bod P je jejich horní okraj)
-    cy = P[1] - ny * R,
+    // střed smyček: na krku draka (P = kam bič dosedl, když krk není znám); druhá smyčka blíž k hlavě
+    cx = (D.krk ? D.krk[0] : P[0]) - ux * rozestup * 0.5,
+    cy = (D.krk ? D.krk[1] : P[1]) - uy * rozestup * 0.5,
     bod = th_ => {
       const d = (th_ / (Math.PI * 2)) * rozestup,
         c = Math.cos(th_),
@@ -1282,6 +1283,7 @@ function snimek(now) {
     lanoRuka = ruka;
     const cilD = () => {
       if (!D.telo) return [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5];
+      if (D.krk) return D.krk.slice(); // bič míří na krk – tam se obtočí
       const tb = D.tlamaBod || D.telo;
       return [(D.telo[0] + tb[0]) / 2, (D.telo[1] + tb[1]) / 2];
     };

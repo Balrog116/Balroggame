@@ -438,6 +438,9 @@ export function drakKresli(o) {
   ctx.restore();
   // tělo a tlama pro souboj (souřadnice arény v pixelech)
   D.telo = naObr(800, 600);
+  // krk (kolem něj se obtočí natažený bič): střed a osa od těla k hlavě
+  D.krk = naObr(655, 560);
+  D.krkOsa = [naObr(790, 600), naObr(590, 530)];
   D.k = k;
   {
     // špička ocasu (natočená se švihem) – pro zásah
