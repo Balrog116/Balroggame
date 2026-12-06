@@ -152,7 +152,7 @@ const UTOKY = {
   drap: { odstup: 0.3, cela: true, y: 0.01, T: 1.15, r: 0.15, vys: 9, dmg: 12, hod: 0.04 },
   ocas: { odstup: 0.44, cela: false, y: 0.03, T: 1.2, r: 0.2, vys: 0.1, dmg: 15, hod: 0.07 },
   kous: { odstup: 0.27, cela: true, y: 0, T: 1, r: 0.13, vys: 0.2, dmg: 14, hod: 0.05 },
-  ohen: { odstup: 0.75, cela: true, y: 0.3, T: 2.05 }
+  ohen: { odstup: 0.6, cela: true, y: 0.3, T: 2.05 }
 };
 const KOMBA = [
   ['drap', 'ocas'],
@@ -346,7 +346,7 @@ export function soubojKrok(dt, o_) {
   let vB = 0,
     vD = 0;
   for (const c of castice) {
-    if (c.b !== 1 || c.t / c.d > 0.75) continue;
+    if (c.b !== 1 || c.t / c.d > (c.z === 'd' ? 0.85 : 0.75)) continue;
     if (c.z === 'd') {
       const a = (c.x - bTelo[0]) / rx,
         b = (c.y - bTelo[1]) / ry;

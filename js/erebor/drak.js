@@ -382,9 +382,10 @@ export function drakKresli(o) {
     dopr = Math.sign(zrc) || 1; // dopředu na obrazovce: −1 doleva (obrázek), zrcadlený doprava
   if (fo > 0.1) {
     const uhel = D.mir ?? 0.35 - hlavaU * 1.8; // úhel pod vodorovnou (hlava nahoru = plamen výš)
+    const dosah = 1.5 * Math.max(1, h / 900);
     for (let i = 0; i < 16; i++) {
       const u = uhel + (Math.random() - 0.5) * 0.12,
-        v = (600 + Math.random() * 320) * fo * kz,
+        v = (600 + Math.random() * 320) * fo * kz * dosah, // dosah: plamen o 50 % delší (a s větší obrazovkou)
         vx = -dopr * Math.cos(u) * v,
         vy = Math.sin(u) * v,
         q = Math.random() * dt;
