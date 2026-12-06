@@ -6,8 +6,9 @@ import { contEndless, startGame } from '../moria/hra.js';
 import { locOpen } from '../sit/lokalni.js';
 import { LB, lbOpen, lbShut } from '../sit/seznam-her.js';
 import { NET, netHost, netLeave } from '../sit/sit.js';
-import { SKINS, skinIdx } from '../ucet/skiny.js';
-import { askNick } from '../ucet/ucet.js';
+import { SKINS } from '../ucet/skiny.js';
+import { askNick, odhlasit } from '../ucet/ucet.js';
+import { levelyOpen } from './levely.js';
 import { openBoard } from '../ucet/zebricek.js';
 import { di, fbtn, fimg, img, txt } from './grafika.js';
 import { LOC } from './hraci.js';
@@ -48,13 +49,13 @@ export function goTitle() {
   S.stateT = 0;
   S.msel = 0;
   S.menuSub = 0;
-  S.boardOpen = S.helpOpen = S.setOpen = S.invOpen = false;
+  S.boardOpen = S.helpOpen = S.setOpen = S.invOpen = S.lvlOpen = false;
 }
 S.menuSub = 0; // 0 = hlavní menu, 1 = podmenu Hra
 S.menuMsg = '';
 S.menuMsgT = 0;
 export const mn = () => menuItems().length,
-  MBOX = i => ({ x: W / 2 - 170, y: 222 + i * 64, w: 340, h: 52 });
+  MBOX = i => ({ x: W / 2 - 170, y: 338 + i * 58, w: 340, h: 48 }); // pod hlavou Balroga na pozadí
 // Esc / B v menu: z podmenu Hra zpět do hlavního menu
 export function menuZpet() {
   if (!S.menuSub) return false;
@@ -78,14 +79,14 @@ export const OO = v => (v ? 'zapnuto' : 'vypnuto'),
     () => 'Porovnat zvuky (nové)',
     () => 'Zpět'
   ],
-  TWOITEMS = [() => 'Lokálně', () => 'Hostovat online', () => 'Připojit se', () => 'Zpět'],
-  PROFITEMS = [
-    () => (S.acct ? 'Účet: ' + S.acct.nick + ' – změnit' : 'Přihlásit se'),
-    () => 'Vzhled',
+  TWOITEMS = [
+    () => 'Lokálně',
+    () => 'Hostovat online',
+    () => 'Připojit se',
     () => 'Barva: ' + ['zlatá', 'modrá', 'zelená', 'červená'][S.mSkin],
     () => 'Zpět'
   ],
-  sItems = () => (S.setMode === 2 ? PROFITEMS : S.setMode ? TWOITEMS : SITEMS),
+  sItems = () => (S.setMode ? TWOITEMS : SITEMS),
   SBOX = i => {
     const n = sItems().length,
       c = n > 5,
@@ -99,8 +100,18 @@ export const OO = v => (v ? 'zapnuto' : 'vypnuto'),
   };
 function twoAct(i) {
   ac();
+  if (i === 3) {
+    // barva Balroga
+    S.mSkin = (S.mSkin + 1) % 4;
+    try {
+      localStorage.setItem('balrog_mskin', S.mSkin);
+    } catch (e) {
+      varuj('zaklad/menu', e);
+    }
+    return;
+  }
   S.setOpen = false;
-  if (i === 3) return;
+  if (i === 4) return;
   if (i === 0) {
     if (!S.acct) askNick(locOpen);
     else locOpen();
@@ -112,31 +123,9 @@ function twoAct(i) {
     else lbOpen();
   }
 }
-function profAct(i) {
-  ac();
-  if (i === 0) {
-    S.setOpen = false;
-    askNick();
-  } else if (i === 1) {
-    S.setOpen = false;
-    S.skinOpen = true;
-    S.skinSel = skinIdx();
-  } else if (i === 2) {
-    S.mSkin = (S.mSkin + 1) % 4;
-    try {
-      localStorage.setItem('balrog_mskin', S.mSkin);
-    } catch (e) {
-      varuj('zaklad/menu', e);
-    }
-  } else S.setOpen = false;
-}
 export function setAct(i) {
   if (S.setMode === 1) {
     twoAct(i);
-    return;
-  }
-  if (S.setMode === 2) {
-    profAct(i);
     return;
   }
   ac();
@@ -212,7 +201,7 @@ export function drawSet() {
       ctx.restore();
     });
   }
-  txt(S.setMode === 2 ? 'Profil' : S.setMode ? 'Více hráčů' : 'Nastavení', W / 2, 150, 60, '#ff9a2e', 0, 1);
+  txt(S.setMode ? 'Více hráčů' : 'Nastavení', W / 2, 150, 60, '#ff9a2e', 0, 1);
   if (S.setMode === 1) txt('max 4 hráči', W / 2, 198, 26, '#ffd9a0');
   sItems().forEach((f, i) => {
     const b = SBOX(i),
@@ -237,8 +226,8 @@ export function drawSet() {
   txt(touch ? 'Ťukni na volbu' : '↑↓ + Enter  ·  Esc – zpět', W / 2, S.H - 70, 22, '#bbb');
   ctx.restore();
 }
-const HLAVNI = ['Hra', 'Více hráčů', 'Profil', 'Příběh', 'Nápověda', 'Nastavení'],
-  HRA = ['Mapa', 'Stíny Středozemě', 'Obchod', 'Inventář', 'Žebříčky', 'Zpět'];
+const HLAVNI = ['Hra', 'Více hráčů', 'Příběh', 'Nápověda', 'Nastavení'],
+  HRA = ['Levely', 'Mapa', 'Stíny Středozemě', 'Obchod', 'Inventář', 'Žebříčky', 'Zpět'];
 function menuItems() {
   return S.menuSub ? HRA : HLAVNI;
 }
@@ -247,6 +236,12 @@ function menuZprava(s) {
   S.menuMsgT = performance.now();
 }
 function hraAct(i) {
+  if (i === 0) {
+    if (!S.acct) askNick(levelyOpen);
+    else levelyOpen();
+    return;
+  }
+  i--;
   if (i === 0) {
     // poprvé po spuštění hry: nejdřív prolog, pak mapa
     const hraj = () => (S.proSeen ? worldOpen() : prologPredMapou(worldOpen));
@@ -282,17 +277,13 @@ export function menuAct(i) {
     S.setMode = 1;
     S.setSel = 0;
   } else if (i === 2) {
-    S.setOpen = true;
-    S.setMode = 2;
-    S.setSel = 0;
-  } else if (i === 3) {
     try {
       const w = window.open('pribeh.html', '_blank');
       if (!w) location.href = 'pribeh.html';
     } catch (e) {
       location.href = 'pribeh.html';
     }
-  } else if (i === 4) {
+  } else if (i === 3) {
     S.helpOpen = true;
     S.helpPage = 0;
   } else {
@@ -323,22 +314,14 @@ export function drawMenu() {
   ctx.save();
   ctx.fillStyle = 'rgba(8,4,2,.6)';
   ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
-  // logo z úvodní obrazovky
+  // menší logo nad hlavou Balroga na pozadí
   const logo = img.logoBalrog;
   if (logo && logo.naturalWidth) {
-    const lw = 540,
+    const lw = 330,
       lh = (lw * logo.naturalHeight) / logo.naturalWidth;
-    ctx.drawImage(logo, (W - lw) / 2, 112 - lh / 2, lw, lh);
-  } else txt('Balrog', W / 2, 140, 84, '#ff9a2e', 0, 1);
-  // hráč vlevo nahoře
-  txt(
-    S.acct ? 'Hráč: ' + S.acct.nick + (S.acct.offline ? '  (bez ukládání)' : '') : 'Nepřihlášen',
-    24,
-    40,
-    24,
-    '#ffd9a0',
-    'left'
-  );
+    ctx.drawImage(logo, (W - lw) / 2, 56 - lh / 2, lw, lh);
+  } else txt('Balrog', W / 2, 80, 64, '#ff9a2e', 0, 1);
+  drawUcet();
   menuItems().forEach((s, i) => {
     const b = MBOX(i),
       sel = i === S.msel;
@@ -352,6 +335,66 @@ export function drawMenu() {
     ctx.globalAlpha = 1;
   }
   ctx.restore();
+}
+/* ---- účet vlevo nahoře: jméno hráče a tlačítka přihlásit / změnit / odhlásit ---- */
+// text se stínem a tmavým obrysem (čitelný na ohnivém pozadí)
+export function txtStin(s, x, y, size, col, al, bold) {
+  ctx.save();
+  ctx.font = (bold ? 'bold ' : '') + size + 'px Georgia,serif';
+  ctx.textAlign = al || 'center';
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,.95)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 3;
+  ctx.strokeStyle = 'rgba(20,6,0,.85)';
+  ctx.lineWidth = Math.max(3, size / 6);
+  ctx.strokeText(s, x, y);
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = col;
+  ctx.fillText(s, x, y);
+  ctx.restore();
+}
+const UCET_TL = () =>
+  S.acct
+    ? [
+        { k: 'zmena', s: 'Změnit účet', x: 24, w: 132 },
+        { k: 'odhlas', s: 'Odhlásit', x: 166, w: 104 }
+      ]
+    : [{ k: 'prihl', s: 'Přihlásit se', x: 24, w: 132 }];
+const UCET_Y = 58,
+  UCET_H = 30;
+function drawUcet() {
+  txtStin(
+    S.acct ? 'Hráč: ' + S.acct.nick + (S.acct.offline ? '  (bez ukládání)' : '') : 'Nepřihlášen',
+    24,
+    42,
+    26,
+    '#ffd58a',
+    'left',
+    1
+  );
+  UCET_TL().forEach(b => {
+    ctx.fillStyle = 'rgba(20,8,3,.72)';
+    ctx.fillRect(b.x, UCET_Y, b.w, UCET_H);
+    ctx.strokeStyle = 'rgba(255,150,50,.8)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(b.x, UCET_Y, b.w, UCET_H);
+    txtStin(b.s, b.x + b.w / 2, UCET_Y + 21, 16, '#ffe2b0');
+  });
+}
+// klik na účet vlevo nahoře; true = klik vyřízen
+export function ucetKlik(e) {
+  const [x, y] = cpos(e);
+  if (y < UCET_Y || y > UCET_Y + UCET_H) return false;
+  const b = UCET_TL().find(q => x >= q.x && x <= q.x + q.w);
+  if (!b) return false;
+  ac();
+  if (b.k === 'odhlas') {
+    odhlasit();
+    menuZprava('Odhlášeno');
+  } else askNick();
+  return true;
 }
 // ohnivý nápis BALROG (průhledné PNG); vrací false, když obrázek ještě není načtený.
 // Poloha i transformace se pamatují, aby ho úvod mohl překreslit nad video (LOGO_POS).

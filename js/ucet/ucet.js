@@ -199,3 +199,8 @@ async function refreshAcct() {
   }
 }
 refreshAcct();
+// odhlášení (účet vlevo nahoře v menu)
+export function odhlasit() {
+  S.acct = null;
+  saveAcct();
+}

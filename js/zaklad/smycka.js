@@ -1,5 +1,6 @@
 /* Herní smyčka: měření výkonu, úsporný režim, volání update/draw každý snímek. */
 import { drawInv } from '../ucet/inventar.js';
+import { drawLevely } from './levely.js';
 import { S } from './stav.js';
 import { ED, edUI } from '../khazad/editor.js';
 import { exStep } from '../khazad/khazad.js';
@@ -154,6 +155,7 @@ export function loop(now) {
     vOff() &&
     (S.shopOpen ||
       S.invOpen ||
+      S.lvlOpen ||
       S.setOpen ||
       S.skinOpen ||
       S.boardOpen ||
@@ -174,6 +176,7 @@ export function loop(now) {
     drawSet();
     drawSkin();
     drawInv();
+    drawLevely();
   });
   drawMap();
   drawMapFade();

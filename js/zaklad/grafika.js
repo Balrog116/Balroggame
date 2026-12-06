@@ -22,7 +22,7 @@ const OBR = {
   gandalf: 'moria/gandalf.png',
   troll: 'moria/troll.png',
   goblin: 'moria/skret.png',
-  background: 'spolecne/pozadi.png',
+  background: 'spolecne/pozadi_uprostred.webp', // pozadí menu (1920 × 1080)
   menuTop: 'spolecne/menu_top.jpg', // první snímek úvodního videa (úvodní obrazovka)
   logoBalrog: 'spolecne/logo_balrog.png', // ohnivý nápis BALROG na úvodní obrazovce
   bg1: 'moria/pozadi_vlny.jpg',

@@ -19,6 +19,7 @@ import { boardClick, boardKey, openBoard } from '../ucet/zebricek.js';
 import { LOC, asP } from './hraci.js';
 import { MAPS, mapClick, mapClose, mapGo, mapMove, mapXY } from './mapa-sveta.js';
 import { MED, mapaTest, medKey, medOpen } from './mapa-editor.js';
+import { levelyClick, levelyClose, levelyHover, levelyKey, levelySpust } from './levely.js';
 import { invClick, invHover, invKey, invPosun, invPouzij, invSkinKrok, invClose } from '../ucet/inventar.js';
 import {
   cpos,
@@ -27,6 +28,7 @@ import {
   menuHit,
   menuZpet,
   mn,
+  ucetKlik,
   musAt,
   musStep,
   sItems,
@@ -198,6 +200,11 @@ window.addEventListener('keydown', e => {
   if (S.invOpen) {
     e.preventDefault();
     if (!e.repeat || e.code.startsWith('Arrow')) invKey(e.code);
+    return;
+  }
+  if (S.lvlOpen) {
+    e.preventDefault();
+    if (!e.repeat) levelyKey(e.code);
     return;
   }
   if (S.shopOpen) {
@@ -437,6 +444,15 @@ export function pollPad() {
     S.padHeldFire = false;
     return;
   }
+  if (S.lvlOpen) {
+    if (pr('up')) levelyKey('ArrowUp');
+    if (pr('dn')) levelyKey('ArrowDown');
+    if (pr('fire') || pr('start')) levelySpust(S.lvlSel);
+    if (pr('dash') || pr('pause')) levelyClose();
+    padOld = now;
+    S.padHeldFire = false;
+    return;
+  }
   if (S.invOpen) {
     if (pr('lf')) invPosun(-1, 0);
     if (pr('rt')) invPosun(1, 0);
@@ -626,6 +642,11 @@ cv.addEventListener('pointerdown', e => {
     invClick(e);
     return;
   }
+  if (S.lvlOpen) {
+    grab();
+    levelyClick(e);
+    return;
+  }
   if (S.shopOpen) {
     grab();
     shopClick(e);
@@ -643,6 +664,7 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   if (S.state === 'title') {
+    if (ucetKlik(e)) return;
     const i = menuHit(e);
     if (i >= 0) {
       S.msel = i;
@@ -716,12 +738,16 @@ cv.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') invHover(e);
     return;
   }
+  if (S.lvlOpen) {
+    if (e.pointerType === 'mouse') levelyHover(e);
+    return;
+  }
   if (S.shopOpen) {
     const i = shopHit(e);
     if (i >= 0) S.ssel = i;
     return;
   }
-  if (S.state === 'title' && !S.nickOpen && !S.boardOpen && !S.helpOpen && !S.invOpen) {
+  if (S.state === 'title' && !S.nickOpen && !S.boardOpen && !S.helpOpen && !S.invOpen && !S.lvlOpen) {
     const i = menuHit(e);
     if (i >= 0) S.msel = i;
   }

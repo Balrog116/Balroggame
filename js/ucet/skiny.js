@@ -168,9 +168,6 @@ export const skinIdx = () => {
 };
 export function skinClose() {
   S.skinOpen = false;
-  S.setOpen = true;
-  S.setMode = 2;
-  S.setSel = 1;
 }
 export function skinChoose(i) {
   if (!skinUnlocked(i)) return;
