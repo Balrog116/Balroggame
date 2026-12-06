@@ -476,36 +476,42 @@ export function hud(ctx, w, h, bezPruhu = false) {
 }
 // horní pruh nad hrou na telefonu: životy obou, ohnivý měřič a nabíjení lana
 export function hudPanel(ctx, w, h) {
-  ctx.fillStyle = '#120804';
-  ctx.fillRect(0, 0, w, h);
-  const m = 10,
+  ctx.clearRect(0, 0, w, h);
+  const m = 6,
     sw = (w - 3 * m) / 2,
-    vb = Math.max(9, h * 0.17);
-  pruh(ctx, m, h * 0.36, sw, vb, G.zB / ZIVOT_B, '#e0401a', 'Balrog');
-  pruh(ctx, w - m - sw, h * 0.36, sw, vb, G.zD / ZIVOT_D, '#8a2be2', 'Drak', true);
-  const yy = h * 0.36 + vb + Math.max(8, h * 0.12);
-  pruh(
-    ctx,
-    m,
-    yy,
-    sw,
-    Math.max(5, vb * 0.55),
-    G.zar / 100,
-    G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20',
-    ''
-  );
-  ctx.font = 'bold 13px Georgia,serif';
+    yb = h * 0.42,
+    vb = Math.max(7, h * 0.2),
+    lista = (x, podil, barva, vpravo) => {
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.fillRect(x - 1, yb - 1, sw + 2, vb + 2);
+      ctx.fillStyle = '#2a0d05';
+      ctx.fillRect(x, yb, sw, vb);
+      ctx.fillStyle = barva;
+      const d = sw * Math.max(0, Math.min(1, podil));
+      ctx.fillRect(vpravo ? x + sw - d : x, yb, d, vb);
+    };
+  lista(m, G.zB / ZIVOT_B, '#e0401a', false);
+  lista(w - m - sw, G.zD / ZIVOT_D, '#8a2be2', true);
+  ctx.font = 'bold 12px Georgia,serif';
+  ctx.fillStyle = '#ffd9a0';
+  ctx.textAlign = 'left';
+  ctx.fillText('Balrog', m, yb - 4);
   ctx.textAlign = 'right';
-  ctx.fillStyle = G.zar >= 100 ? '#fff0a0' : G.lanoCd > 0 ? '#8a7060' : '#ffd9a0';
-  ctx.fillText(
-    G.zar >= 100
-      ? 'Oheň = ohnivá vlna!'
-      : G.lanoCd > 0
-        ? 'Lano ' + G.lanoCd.toFixed(1) + ' s'
-        : 'Lano připraveno',
-    w - m,
-    yy + Math.max(5, vb * 0.55)
-  );
+  ctx.fillText('Drak', w - m, yb - 4);
+  // ohnivý měřič pod životy Balroga
+  const ym = yb + vb + 4,
+    vm = Math.max(4, h * 0.11),
+    plny = G.zar >= 100;
+  ctx.fillStyle = '#2a0d05';
+  ctx.fillRect(m, ym, sw, vm);
+  ctx.fillStyle = plny ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20';
+  ctx.fillRect(m, ym, (sw * Math.min(100, G.zar)) / 100, vm);
+  if (plny) {
+    ctx.font = 'bold 11px Georgia,serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fff0a0';
+    ctx.fillText('🔥 = ohnivá vlna!', w - m, ym + vm + 1);
+  }
 }
 function konecKresli(ctx, w, h) {
   if (G.konec) {
@@ -521,7 +527,7 @@ function konecKresli(ctx, w, h) {
     ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';
     ctx.fillText(
-      o.dotyk ? 'Znovu / Mapa – tlačítka dole' : 'R – znovu · Esc – mapa',
+      o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'R – znovu · Esc – mapa',
       w / 2,
       h * 0.42 + 50 * Math.max(0.6, fk)
     );

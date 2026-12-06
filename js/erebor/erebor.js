@@ -46,10 +46,8 @@ let lanoRuka = null,
   cv = null,
   ctx = null,
   pomoc = null,
-  panel = null, // horní pruh s životy a měřiči (jen dotyk)
+  panel = null, // pruh se životy a měřiči nad hrou (jen dotyk na výšku)
   pctx = null,
-  sonda = null, // zjišťuje výřezy displeje (safe-area)
-  rozl = '', // poslední rozložení (aby se styly nepřepisovaly každý snímek)
   VW = 1, // šířka a výška herního plátna (CSS px)
   VH = 1,
   posl = 0,
@@ -177,13 +175,13 @@ function el(tag, css, text) {
   return e;
 }
 function postav() {
+  if (DOTYK) return postavDotyk();
   cv = el(
     'canvas',
     'position:fixed;inset:0;width:100vw;height:100vh;z-index:1000;background:#000;touch-action:none'
   );
   ctx = cv.getContext('2d');
   document.body.appendChild(cv);
-  if (DOTYK) return postavDotyk();
   // tlačítka (hlavně pro dotyk)
   pomoc = el(
     'div',
@@ -233,106 +231,90 @@ function tlacitko(text, dolu, nahoru) {
   b.oncontextmenu = e => e.preventDefault();
   return b;
 }
-/* telefon / tablet: hra ve čtverci 1:1 bez rušivých prvků, nad ní pruh se životy a měřiči,
-   pod ní (na šířku po stranách) velká tlačítka */
-const DOTYK = matchMedia('(pointer:coarse)').matches;
+/* telefon / tablet: stejné rozhraní jako v předchozích levelech – hra v rámečku stránky (#wrap,
+   na výšku čtverec 1:1), joystick a kulatá tlačítka schopností (#joy, #btns ze vstup.js), nad hrou
+   pruh se životy. Tlačítka: 🔥 oheň, ➰ bič, 💨 skok, a místo zmenšení postavy natažený bič (lano). */
+const DOTYK = matchMedia('(pointer:coarse)').matches,
+  TLAC = { bF: () => ohen(), bE: () => bic(), bD: () => skok(), bQ: () => lano() };
+let puvodni = null; // vzhled tlačítek mimo Erebor (vrací se při zavření)
 function postavDotyk() {
-  panel = el('canvas', 'position:fixed;z-index:1001;background:#120804;touch-action:none');
+  cv = el('canvas');
+  cv.className = 'erebor-c';
+  ctx = cv.getContext('2d');
+  panel = el('canvas');
+  panel.id = 'ereborPanel';
   pctx = panel.getContext('2d');
-  document.body.appendChild(panel);
-  sonda = el(
-    'div',
-    'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
-      'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
+  pomoc = el('div', 'display:none');
+  // tlačítka schopností: v Ereboru dělají Erebor akce (zachytí se dřív než jejich obvyklá obsluha)
+  addEventListener(
+    'pointerdown',
+    e => {
+      if (!S.ereborOpen) return;
+      const b = e.target && e.target.closest && e.target.closest('#bF,#bE,#bD,#bQ');
+      if (!b) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ac();
+      TLAC[b.id]();
+    },
+    true
   );
-  document.body.appendChild(sonda);
-  pomoc = el(
-    'div',
-    'position:fixed;z-index:1001;display:grid;gap:8px;box-sizing:border-box;padding:8px;background:#120804;' +
-      'font:bold 18px Georgia,serif;user-select:none;-webkit-user-select:none;touch-action:none'
-  );
-  const tl = (oblast, text, dolu, nahoru, maly) => {
-    const b = tlacitko(text, dolu, nahoru);
-    b.style.gridArea = oblast;
-    b.style.padding = '0';
-    if (maly) b.style.font = '14px Georgia,serif';
-    pomoc.appendChild(b);
+  // ⏸ vrací na mapu (místo pauzy), ťuknutí na hru po konci souboje = znovu
+  const zpet = e => {
+    if (!S.ereborOpen || !e.target || !e.target.closest || !e.target.closest('#pause')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.type === 'click') ereborClose();
   };
-  tl(
-    'vl',
-    '◀',
-    () => (klavesy.ArrowLeft = 1),
-    () => (klavesy.ArrowLeft = 0)
-  );
-  tl(
-    'vp',
-    '▶',
-    () => (klavesy.ArrowRight = 1),
-    () => (klavesy.ArrowRight = 0)
-  );
-  tl('sk', 'Skok', skok);
-  tl('bi', 'Bič', bic);
-  tl('la', 'Lano', lano);
-  tl('oh', 'Oheň', ohen);
-  tl('zn', 'Znovu', novaHra, null, true);
-  tl('ma', 'Mapa', ereborClose, null, true);
-  document.body.appendChild(pomoc);
+  addEventListener('pointerdown', zpet, true);
+  addEventListener('click', zpet, true);
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (G.konec && G.konecT > 1) novaHra();
+  });
 }
-// rozmístí panel, čtvercovou hru a tlačítka podle velikosti a natočení displeje
-function rozloz() {
-  const W0 = innerWidth,
-    H0 = innerHeight,
-    q = sonda ? getComputedStyle(sonda) : null,
-    f = k => (q ? parseFloat(q[k]) || 0 : 0),
-    st = f('paddingTop'),
-    sb = f('paddingBottom'),
-    sl = f('paddingLeft'),
-    sr = f('paddingRight'),
-    klic = [W0, H0, st, sb, sl, sr].join();
-  if (klic === rozl) return;
-  rozl = klic;
-  const W = W0 - sl - sr,
-    H = H0 - st - sb,
-    naVysku = H >= W,
-    PH = naVysku ? 64 : 48; // výška horního panelu
-  let s, gx, gy;
-  const ps = pomoc.style;
-  if (naVysku) {
-    s = Math.max(120, Math.min(W, H - PH - 170));
-    gx = sl + (W - s) / 2;
-    gy = st + PH;
-    Object.assign(ps, {
-      left: sl + 'px',
-      top: gy + s + 'px',
-      width: W + 'px',
-      height: H - PH - s + 'px',
-      gridTemplateColumns: '1fr 1fr 1fr',
-      gridTemplateRows: '1.2fr 1.2fr 0.55fr',
-      gridTemplateAreas: '"vl vp sk" "bi la oh" "zn . ma"',
-      pointerEvents: ''
-    });
-  } else {
-    const bok = Math.max(110, Math.min(170, W * 0.18));
-    s = Math.max(120, Math.min(H - PH, W - 2 * bok));
-    gx = sl + (W - s) / 2;
-    gy = st + PH;
-    const b2 = (W - s) / 2; // šířka sloupce s tlačítky
-    Object.assign(ps, {
-      left: sl + 'px',
-      top: gy + 'px',
-      width: W + 'px',
-      height: H - PH + 'px',
-      gridTemplateColumns: `${b2}px 1fr ${b2}px`,
-      gridTemplateRows: '1.3fr 1.3fr 1fr 0.6fr',
-      gridTemplateAreas: '"vl . sk" "vp . bi" "zn . la" "ma . oh"',
-      pointerEvents: 'none'
-    });
-    for (const b of pomoc.children) b.style.pointerEvents = 'auto';
+function dotykZapni(on) {
+  const wrap = document.getElementById('wrap'),
+    c = document.getElementById('c'),
+    tl = Object.keys(TLAC)
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
+  document.body.classList.toggle('erebor', on);
+  if (c) c.style.display = on ? 'none' : '';
+  if (on) {
+    if (wrap) {
+      wrap.insertBefore(cv, wrap.firstChild);
+      wrap.appendChild(panel);
+    }
+    puvodni = tl.map(b => [b, b.style.display, b.style.getPropertyValue('--r'), b.className, b.textContent]);
+    for (const b of tl) {
+      b.style.display = '';
+      b.classList.remove('act');
+    }
+    const q = document.getElementById('bQ');
+    if (q) q.textContent = '🪢';
+  } else if (puvodni) {
+    for (const [b, d, rr, cl, tx] of puvodni) {
+      b.style.display = d;
+      b.style.setProperty('--r', rr);
+      b.className = cl;
+      b.textContent = tx;
+    }
+    puvodni = null;
   }
-  Object.assign(cv.style, { left: gx + 'px', top: gy + 'px', width: s + 'px', height: s + 'px', inset: '' });
-  cv.style.left = gx + 'px';
-  cv.style.top = gy + 'px';
-  Object.assign(panel.style, { left: sl + 'px', top: st + 'px', width: W + 'px', height: PH + 'px' });
+}
+// kroužek kolem tlačítka = nabití (stejně jako v předchozích levelech)
+function dotykTlacitka() {
+  const n = (id, r, act) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.style.setProperty('--r', Math.round(Math.max(0, Math.min(1, r)) * 50) / 50);
+    b.classList.toggle('act', act);
+  };
+  n('bF', G.zar / 100, G.zar >= 100);
+  n('bE', B.bic >= 0 ? 0 : 1, B.bic >= 0);
+  n('bD', B.skok >= 0 ? 0 : 1, B.skok >= 0);
+  n('bQ', 1 - G.lanoCd / 4, B.lano >= 0);
 }
 export function ereborOpen() {
   ac();
@@ -342,7 +324,7 @@ export function ereborOpen() {
   drakNacti();
   if (!cv) postav();
   cv.style.display = pomoc.style.display = '';
-  if (panel) panel.style.display = '';
+  if (DOTYK) dotykZapni(true);
   S.ereborOpen = true;
   novaHra();
   posl = 0;
@@ -386,7 +368,7 @@ export function ereborClose() {
   S.ereborOpen = false;
   hlaskyStop();
   if (cv) cv.style.display = pomoc.style.display = 'none';
-  if (panel) panel.style.display = 'none';
+  if (DOTYK && cv) dotykZapni(false);
   Object.keys(klavesy).forEach(k => (klavesy[k] = 0));
 }
 /* ---- akce ---- */
@@ -967,9 +949,10 @@ function snimek(now) {
   t += dt;
   const dpr = Math.min(2, devicePixelRatio || 1);
   if (DOTYK) {
-    rozloz();
-    VW = VH = parseFloat(cv.style.width) || innerWidth;
+    VW = cv.clientWidth || innerWidth;
+    VH = cv.clientHeight || VW;
     if (G.rezim !== 'hra') G.rezim = 'hra'; // na dotyku jen souboj
+    dotykTlacitka();
   } else {
     VW = innerWidth;
     VH = innerHeight;
@@ -983,8 +966,8 @@ function snimek(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   // pohyb
-  const vlevo = klavesy.ArrowLeft || klavesy.KeyA,
-    vpravo = klavesy.ArrowRight || klavesy.KeyD,
+  const vlevo = klavesy.ArrowLeft || klavesy.KeyA || S.joyX < -0.3, // joystick na dotyku
+    vpravo = klavesy.ArrowRight || klavesy.KeyD || S.joyX > 0.3,
     smer = (vpravo ? 1 : 0) - (vlevo ? 1 : 0);
   const hraje = G.rezim === 'hra';
   if (hraje) aktivni = 'balrog';
@@ -1468,11 +1451,12 @@ function snimek(now) {
   }
   ctx.restore(); // otřes
 
-  hud(ctx, w, h, DOTYK);
+  const pruhNad = DOTYK && panel.clientHeight > 0; // na výšku: ukazatele v pruhu nad hrou
+  hud(ctx, w, h, pruhNad);
   if (DOTYK) {
-    // horní pruh: životy, ohnivý měřič, lano
-    const pw = parseFloat(panel.style.width) || w,
-      ph = parseFloat(panel.style.height) || 60;
+    if (!pruhNad) return;
+    const pw = panel.clientWidth || w,
+      ph = panel.clientHeight || 40;
     if (panel.width !== Math.round(pw * dpr) || panel.height !== Math.round(ph * dpr)) {
       panel.width = Math.round(pw * dpr);
       panel.height = Math.round(ph * dpr);

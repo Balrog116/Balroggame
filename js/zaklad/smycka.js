@@ -86,8 +86,8 @@ function perfTick(ms) {
 let SQAR = false;
 const mqPort = matchMedia('(pointer:coarse) and (orientation:portrait)');
 function syncAR() {
-  const sq = !!(mqPort.matches && (EX.on || S.mapOpen || S.state === 'title'));
-  S.sqUI = sq && !EX.on;
+  const sq = !!(mqPort.matches && (EX.on || S.ereborOpen || S.mapOpen || S.state === 'title'));
+  S.sqUI = sq && !EX.on && !S.ereborOpen;
   // na čtverci zvětšit úvodní obrazovku a menu (okna nad menu zůstávají v původní velikosti)
   S.vk =
     S.sqUI &&
@@ -124,7 +124,7 @@ export function loop(now) {
     S.boardMap = 'moria';
     S.boardDirect = true;
   }
-  const ip = S.state === 'play' || S.paused || EX.on;
+  const ip = S.state === 'play' || S.paused || EX.on || S.ereborOpen; // Erebor: joystick a tlačítka
   if (ip !== inPlayCls) {
     inPlayCls = ip;
     document.body.classList.toggle('inplay', ip);

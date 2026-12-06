@@ -353,3 +353,28 @@ body.paused #btns {
     padding-bottom: 12vh;
   }
 }
+
+/* Erebor na dotyku: hra v rámečku #wrap místo hlavního plátna (na výšku 1:1, na šířku 16:9),
+   ukazatele v pruhu nad hrou (na výšku), joystick a tlačítka jako v ostatních levelech */
+.erebor-c {
+  aspect-ratio: 16 / 9;
+}
+#ereborPanel {
+  display: none;
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .erebor-c {
+    aspect-ratio: 1 / 1;
+  }
+  body.erebor #ereborPanel {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: -44px;
+    width: calc(100% - 56px);
+    height: 40px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}
