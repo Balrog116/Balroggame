@@ -164,7 +164,11 @@ export function setHit(e) {
 export function drawSet() {
   if (!S.setOpen) return;
   ctx.save();
-  ctx.fillStyle = 'rgba(6,3,2,1)';
+  // pozadí hlavního menu, zatmavené na 80 %
+  ctx.fillStyle = '#060302';
+  ctx.fillRect(0, 0, W, S.H);
+  di(img.background, 0, 0, W, S.H);
+  ctx.fillStyle = 'rgba(0,0,0,.8)';
   ctx.fillRect(0, 0, W, S.H);
   if (S.setMode === 1) {
     const z = 230,
