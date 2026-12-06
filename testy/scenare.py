@@ -62,11 +62,11 @@ def khazad_vez(hra, snimku=700):
 
 
 UI_KORENY = ["#obraz", "state", "setOpen", "setMode", "setSel", "shopOpen", "ssel", "helpOpen", "helpPage",
-             "mapOpen", "skinOpen", "msel", "paused", "psel"]
+             "mapOpen", "skinOpen", "msel", "menuSub", "invOpen", "invSel", "paused", "psel"]
 
 
 def ui(hra):
-    """Projde menu: mapa světa, obchod, profil, nápověda, nastavení, více hráčů, editor, pauza."""
+    """Projde menu: podmenu Hra, mapa světa, obchod, inventář, profil, nápověda, nastavení, více hráčů, editor, pauza."""
     hra.js("()=>{T.acct={nick:'T',tokeny:0,vylepseni:{}};window.__seed(3)}")
     vysl = []
 
@@ -85,12 +85,17 @@ def ui(hra):
 
     hra.krok(30)
     bod("titul")
+    # hlavní menu: Hra, Více hráčů, Profil, Příběh, Nápověda, Nastavení; podmenu Hra: Mapa, Stíny Středozemě,
+    # Obchod, Inventář, Žebříčky, Zpět
+    stisk("Enter"); bod("podmenu hra")
     stisk("Enter", 30); bod("mapa sveta"); stisk("ArrowRight"); bod("mapa vpravo"); stisk("Escape", 20); bod("zpet")
     stisk("ArrowDown"); stisk("ArrowDown"); stisk("Enter"); bod("obchod"); stisk("ArrowDown"); stisk("ArrowDown"); bod("obchod dolu"); stisk("Escape")
+    stisk("ArrowDown"); stisk("Enter"); bod("inventar"); stisk("ArrowRight"); stisk("KeyE"); bod("inventar vzhled"); stisk("Escape")
+    stisk("Escape"); bod("hlavni menu")
     stisk("ArrowDown"); stisk("ArrowDown"); stisk("Enter"); bod("profil"); stisk("ArrowDown"); bod("profil dolu"); stisk("Escape")
     stisk("ArrowDown"); stisk("ArrowDown"); stisk("Enter"); bod("napoveda"); stisk("ArrowRight"); bod("napoveda 2"); stisk("ArrowRight"); bod("napoveda 3"); stisk("Escape")
     stisk("ArrowDown"); stisk("Enter"); bod("nastaveni"); stisk("ArrowDown"); stisk("ArrowRight"); bod("nastaveni zmena"); stisk("Escape")
-    stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp")
+    stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp"); stisk("ArrowUp")
     stisk("Enter"); bod("vice hracu"); stisk("ArrowDown"); bod("vice hracu dolu"); stisk("Escape")
     # editor mapy (profil TEST) a pauza v Khazad-dûm
     hra.js("(M)=>{T.exMaskSet(M);T.exFlowReset();T.acct={nick:'test',tokeny:0,vylepseni:{}};T.state='title';T.exOpen()}", maska_khazad())

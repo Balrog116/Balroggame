@@ -9,7 +9,7 @@ const HELP = [
   [
     'Cesta hrou',
     [
-      'Hrát → mapa Středozemě → Moria. Uvnitř hor vybíráš:',
+      'Hra → Mapa → mapa Středozemě → Moria. Uvnitř hor vybíráš:',
       'Khazad-dûm – předehra: probuzený Balrog proti trpaslíkům a králi Durinovi.',
       'Moria – 10 vln skřetů, trollů a skurutů, v 11. vlně Gandalf na mostě.',
       'Město Khazad-dûm – strategická část Stíny Středozemě (odemkne ji prsten).',

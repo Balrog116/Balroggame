@@ -36,7 +36,9 @@ const OBR = {
   trp: 'khazad/trpaslik.png',
   trps: 'khazad/trpaslik_stit.png',
   durin: 'khazad/durin.png',
-  mlz: 'spolecne/mlzne_hory.jpg'
+  mlz: 'spolecne/mlzne_hory.jpg',
+  prsten: 'spolecne/prsten.webp', // prsten za vítězství (Inventář; druhý přebarvený)
+  inventar: 'spolecne/inventar.webp' // pozadí Inventáře
 };
 export const img = {};
 export function fbtn(b, sel, k) {
@@ -65,7 +67,6 @@ export function fbtn(b, sel, k) {
     ctx.restore();
   }
 }
-let loaded = 0;
 const names = Object.keys(OBR);
 const RIM = { goblin: '#ff8a3a', troll: '#ff8a3a', skurut: '#ff8a3a' };
 function rimify(i, col) {
@@ -100,23 +101,45 @@ function rimify(i, col) {
     return i;
   }
 }
-names.forEach(n => {
+/* Pořadí načítání: nejdřív úvodní obrazovka (první snímek videa + logo) – hned se spustí smyčka a ukáže se;
+   pak se stahuje úvodní video (video.js, událost balrog-uvod) a teprve po něm ostatní obrázky,
+   ať si video a obrázky nepřetahují připojení a po kliknutí se úvod přehraje plynule. */
+const PRVNI = ['menuTop', 'logoBalrog'];
+names.forEach(n => (img[n] = new Image())); // zástupci, než se obrázek začne stahovat (naturalWidth 0)
+let prvnich = 0,
+  zbytekBezi = false;
+function nactiObr(n, hotovo) {
   const i = new Image();
   const f = () => {
     if (RIM[n] && i.naturalWidth) img[n] = rimify(i, RIM[n]);
-    if (++loaded === names.length) requestAnimationFrame(loop);
+    hotovo();
   };
   const puvodni = 'obrazky/' + OBR[n];
   i.onload = f;
   i.onerror = () => {
     // WebP se nenačetlo (starý prohlížeč) → zkusit původní soubor
-    if (i.src.endsWith('.webp')) i.src = puvodni;
+    if (i.src.endsWith('.webp') && OBR_WEB[OBR[n]]) i.src = puvodni;
     else f();
   };
   // menší WebP verze z obrazky/web/ (vytváří tools/obrazky.js), jinak původní PNG/JPG
   i.src = OBR_WEB[OBR[n]] ? 'obrazky/web/' + OBR[n].replace(/\.(png|jpe?g)$/i, '.webp') : puvodni;
   img[n] = i;
-});
+}
+function nactiZbytek() {
+  if (zbytekBezi) return;
+  zbytekBezi = true;
+  names.filter(n => !PRVNI.includes(n)).forEach(n => nactiObr(n, () => {}));
+}
+addEventListener('balrog-video', nactiZbytek, { once: true });
+PRVNI.forEach(n =>
+  nactiObr(n, () => {
+    if (++prvnich < PRVNI.length) return;
+    S.uvodObr = true;
+    requestAnimationFrame(loop);
+    window.dispatchEvent(new window.Event('balrog-uvod'));
+    setTimeout(nactiZbytek, 2500); // pojistka, kdyby video nepřišlo
+  })
+);
 const FIC = new Map();
 function fmat(f) {
   let M = [1, 0, 0, 0, 1, 0, 0, 0, 1];

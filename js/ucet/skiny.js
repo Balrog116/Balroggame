@@ -267,3 +267,35 @@ export function drawSkin() {
   txt(touch ? 'Ťukni na vzhled' : '← → + Enter, nebo klikni', W / 2, S.H - 50, 22, '#bbb');
   ctx.restore();
 }
+
+/* ---- vzhledy pro šipky v Inventáři: klasický Balrog ve 4 barvách + odemykací skiny ---- */
+export const VZHLEDY = [
+  { n: 'Výchozí – zlatý', s: 0, m: 0 },
+  { n: 'Výchozí – modrý', s: 2, m: 1 },
+  { n: 'Výchozí – zelený', s: 3, m: 2 },
+  { n: 'Výchozí – rudý', s: 4, m: 3 },
+  { n: 'Prémiový', s: 1, k: 1, zam: 'dohraj Morii' },
+  { n: 'Khazad-dûm', s: 5, k: 2, zam: 'dohraj Khazad-dûm' }
+];
+export const vzhledOdemcen = i => (VZHLEDY[i].k ? skinUnlocked(VZHLEDY[i].k) : true);
+// právě nastavený vzhled (index do VZHLEDY)
+export function vzhledIdx() {
+  const k = skinIdx();
+  return k === 1 ? 4 : k === 2 ? 5 : S.mSkin | 0;
+}
+export function vzhledNastav(i) {
+  const v = VZHLEDY[i];
+  if (!v || !vzhledOdemcen(i)) return false;
+  if (v.k) skinChoose(v.k);
+  else {
+    skinPick = 'klasik';
+    S.mSkin = v.m;
+    try {
+      localStorage.setItem('balrog_skin', skinPick);
+      localStorage.setItem('balrog_mskin', S.mSkin);
+    } catch (e) {
+      varuj('ucet/skiny', e);
+    }
+  }
+  return true;
+}

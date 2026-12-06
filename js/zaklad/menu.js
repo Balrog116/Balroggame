@@ -20,6 +20,9 @@ import { vid } from './video.js';
 import { rumble } from './vstup.js';
 import { ac, menuTik, setMute } from './zvuk.js';
 import { zvukyOpen } from './porovnani-zvuku.js';
+import { mestoOpen } from '../mesto/mesto.js';
+import { mestoOdemceno } from './mapa-sveta.js';
+import { invOpen } from '../ucet/inventar.js';
 import { varuj } from './util.js';
 
 export function tryStart() {
@@ -44,10 +47,21 @@ export function goTitle() {
   S.state = 'title';
   S.stateT = 0;
   S.msel = 0;
-  S.boardOpen = S.helpOpen = S.setOpen = false;
+  S.menuSub = 0;
+  S.boardOpen = S.helpOpen = S.setOpen = S.invOpen = false;
 }
-export const MN = 8,
-  MBOX = i => ({ x: W / 2 - 160, y: 204 + i * 55, w: 320, h: 46 });
+S.menuSub = 0; // 0 = hlavní menu, 1 = podmenu Hra
+S.menuMsg = '';
+S.menuMsgT = 0;
+export const mn = () => menuItems().length,
+  MBOX = i => ({ x: W / 2 - 170, y: 222 + i * 64, w: 340, h: 52 });
+// Esc / B v menu: z podmenu Hra zpět do hlavního menu
+export function menuZpet() {
+  if (!S.menuSub) return false;
+  S.menuSub = 0;
+  S.msel = 0;
+  return true;
+}
 S.setOpen = false;
 S.setSel = 0;
 S.helpPage = 0;
@@ -223,37 +237,62 @@ export function drawSet() {
   txt(touch ? 'Ťukni na volbu' : '↑↓ + Enter  ·  Esc – zpět', W / 2, S.H - 70, 22, '#bbb');
   ctx.restore();
 }
+const HLAVNI = ['Hra', 'Více hráčů', 'Profil', 'Příběh', 'Nápověda', 'Nastavení'],
+  HRA = ['Mapa', 'Stíny Středozemě', 'Obchod', 'Inventář', 'Žebříčky', 'Zpět'];
 function menuItems() {
-  return ['Hrát', 'Více hráčů', 'Obchod', 'Žebříček', 'Profil', 'Příběh', 'Nápověda', 'Nastavení'];
+  return S.menuSub ? HRA : HLAVNI;
 }
-export function menuAct(i) {
-  ac();
+function menuZprava(s) {
+  S.menuMsg = s;
+  S.menuMsgT = performance.now();
+}
+function hraAct(i) {
   if (i === 0) {
     // poprvé po spuštění hry: nejdřív prolog, pak mapa
     const hraj = () => (S.proSeen ? worldOpen() : prologPredMapou(worldOpen));
     if (!S.acct) askNick(hraj);
     else hraj();
   } else if (i === 1) {
-    S.setOpen = true;
-    S.setMode = 1;
-    S.setSel = 0;
+    // Stíny Středozemě (město Khazad-dûm) – odemkne ho Durinův prsten
+    const mesto = () => {
+      if (mestoOdemceno()) mestoOpen();
+      else menuZprava('Stíny Středozemě odemkneš poražením Durina v Khazad-dûmu');
+    };
+    if (!S.acct) askNick(mesto);
+    else mesto();
   } else if (i === 2) {
     S.shopOpen = true;
     S.ssel = 0;
     S.shopMsg = '';
-  } else if (i === 3) openBoard();
-  else if (i === 4) {
+  } else if (i === 3) invOpen();
+  else if (i === 4) openBoard();
+  else menuZpet();
+}
+export function menuAct(i) {
+  ac();
+  if (S.menuSub) {
+    hraAct(i);
+    return;
+  }
+  if (i === 0) {
+    S.menuSub = 1;
+    S.msel = 0;
+  } else if (i === 1) {
+    S.setOpen = true;
+    S.setMode = 1;
+    S.setSel = 0;
+  } else if (i === 2) {
     S.setOpen = true;
     S.setMode = 2;
     S.setSel = 0;
-  } else if (i === 5) {
+  } else if (i === 3) {
     try {
       const w = window.open('pribeh.html', '_blank');
       if (!w) location.href = 'pribeh.html';
     } catch (e) {
       location.href = 'pribeh.html';
     }
-  } else if (i === 6) {
+  } else if (i === 4) {
     S.helpOpen = true;
     S.helpPage = 0;
   } else {
@@ -274,7 +313,7 @@ export function cpos(e) {
 }
 export function menuHit(e) {
   const [x, y] = cpos(e);
-  for (let i = 0; i < MN; i++) {
+  for (let i = 0; i < mn(); i++) {
     const b = MBOX(i);
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return i;
   }
@@ -284,15 +323,21 @@ export function drawMenu() {
   ctx.save();
   ctx.fillStyle = 'rgba(8,4,2,.6)';
   ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
-  txt('Balrog', W / 2, 130, 84, '#ff9a2e', 0, 1);
+  // logo z úvodní obrazovky
+  const logo = img.logoBalrog;
+  if (logo && logo.naturalWidth) {
+    const lw = 540,
+      lh = (lw * logo.naturalHeight) / logo.naturalWidth;
+    ctx.drawImage(logo, (W - lw) / 2, 112 - lh / 2, lw, lh);
+  } else txt('Balrog', W / 2, 140, 84, '#ff9a2e', 0, 1);
+  // hráč vlevo nahoře
   txt(
-    S.acct
-      ? 'Hráč: ' + S.acct.nick + (S.acct.offline ? '  (bez ukládání)' : '   ·   Tokeny: ' + S.acct.tokeny)
-      : 'Nepřihlášen',
-    W / 2,
-    188,
-    26,
-    '#ffd9a0'
+    S.acct ? 'Hráč: ' + S.acct.nick + (S.acct.offline ? '  (bez ukládání)' : '') : 'Nepřihlášen',
+    24,
+    40,
+    24,
+    '#ffd9a0',
+    'left'
   );
   menuItems().forEach((s, i) => {
     const b = MBOX(i),
@@ -300,8 +345,12 @@ export function drawMenu() {
     fbtn(b, sel);
     txt(s, W / 2, b.y + b.h / 2 + 10, 28, sel ? '#fff' : '#ffd9a0');
   });
-  txt('Rekord: ' + S.best, W / 2, S.H - 70, 22, '#bbb');
-  txt(touch ? 'Ťukni na volbu' : '↑↓ + Enter, nebo klikni', W / 2, S.H - 40, 20, '#888');
+  const zt = performance.now() - S.menuMsgT;
+  if (S.menuMsg && zt < 3500) {
+    ctx.globalAlpha = Math.min(1, (3500 - zt) / 500);
+    txt(S.menuMsg, W / 2, MBOX(mn() - 1).y + 100, 22, '#ffd23a');
+    ctx.globalAlpha = 1;
+  }
   ctx.restore();
 }
 // ohnivý nápis BALROG (průhledné PNG); vrací false, když obrázek ještě není načtený.

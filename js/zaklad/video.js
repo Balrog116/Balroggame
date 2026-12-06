@@ -41,6 +41,7 @@ export function predNacti(name) {
     .then(b => {
       const url = URL.createObjectURL(b);
       predem[name] = url;
+      window.dispatchEvent(new window.Event('balrog-video'));
       if (S.vDone || vid.getAttribute('src')) return; // přehrávač už něco dělá
       vid.preload = 'auto';
       vid.muted = true;
@@ -62,9 +63,16 @@ export function predNacti(name) {
         { once: true }
       );
     })
-    .catch(e => varuj('zaklad/video', e));
+    .catch(e => {
+      varuj('zaklad/video', e);
+      window.dispatchEvent(new window.Event('balrog-video'));
+    });
 }
-setTimeout(() => predNacti('menu_top'), 0); // až po načtení všech modulů (kruhové importy)
+// až se načte úvodní obrazovka (grafika.js: S.uvodObr / událost balrog-uvod); po stažení videa se načtou ostatní obrázky
+setTimeout(() => {
+  if (S.uvodObr) predNacti('menu_top');
+  else addEventListener('balrog-uvod', () => predNacti('menu_top'), { once: true });
+}, 0);
 // vol = hlasitost 0–1 (výchozí plná); neskip = video nejde přeskočit a nezobrazí se nápověda
 export function playVideo(name, done, once, vol, neskip = false) {
   if (once && seen.has(name)) {

@@ -19,12 +19,14 @@ import { boardClick, boardKey, openBoard } from '../ucet/zebricek.js';
 import { LOC, asP } from './hraci.js';
 import { MAPS, mapClick, mapClose, mapGo, mapMove, mapXY } from './mapa-sveta.js';
 import { MED, mapaTest, medKey, medOpen } from './mapa-editor.js';
+import { invClick, invHover, invKey, invPosun, invPouzij, invSkinKrok, invClose } from '../ucet/inventar.js';
 import {
-  MN,
   cpos,
   goTitle,
   menuAct,
   menuHit,
+  menuZpet,
+  mn,
   musAt,
   musStep,
   sItems,
@@ -193,6 +195,11 @@ window.addEventListener('keydown', e => {
     else if (c === 'Space' || c === 'Enter' || c === 'ArrowRight' || c === 'KeyD') helpNext();
     return;
   }
+  if (S.invOpen) {
+    e.preventDefault();
+    if (!e.repeat || e.code.startsWith('Arrow')) invKey(e.code);
+    return;
+  }
   if (S.shopOpen) {
     e.preventDefault();
     if (e.repeat && !['ArrowUp', 'ArrowDown'].includes(e.code)) return;
@@ -247,18 +254,22 @@ window.addEventListener('keydown', e => {
   if (S.state === 'title' && !S.nickOpen && !EX.on) {
     const c = e.code;
     if (c === 'ArrowUp' || c === 'KeyW') {
-      S.msel = (S.msel + MN - 1) % MN;
+      S.msel = (S.msel + mn() - 1) % mn();
       e.preventDefault();
       return;
     }
     if (c === 'ArrowDown' || c === 'KeyS') {
-      S.msel = (S.msel + 1) % MN;
+      S.msel = (S.msel + 1) % mn();
       e.preventDefault();
       return;
     }
     if ((c === 'Enter' || c === 'Space') && !e.repeat) {
       e.preventDefault();
       menuAct(S.msel);
+      return;
+    }
+    if ((c === 'Escape' || c === 'Backspace') && !e.repeat && menuZpet()) {
+      e.preventDefault();
       return;
     }
   }
@@ -426,6 +437,19 @@ export function pollPad() {
     S.padHeldFire = false;
     return;
   }
+  if (S.invOpen) {
+    if (pr('lf')) invPosun(-1, 0);
+    if (pr('rt')) invPosun(1, 0);
+    if (pr('up')) invPosun(0, -1);
+    if (pr('dn')) invPosun(0, 1);
+    if (pr('fire')) invPouzij(S.invSel);
+    if (pr('tri')) invSkinKrok(-1);
+    if (pr('sq')) invSkinKrok(1);
+    if (pr('dash') || pr('pause')) invClose();
+    padOld = now;
+    S.padHeldFire = false;
+    return;
+  }
   if (S.shopOpen) {
     if (pr('up')) S.ssel = (S.ssel + UPG.length - 1) % UPG.length;
     if (pr('dn')) S.ssel = (S.ssel + 1) % UPG.length;
@@ -483,9 +507,10 @@ export function pollPad() {
   } else if (S.state === 'title' && !S.launched) {
     if (pr('start') || pr('fire') || pr('dash')) launchIntro();
   } else if (S.state === 'title') {
-    if (pr('up')) S.msel = (S.msel + MN - 1) % MN;
-    if (pr('dn')) S.msel = (S.msel + 1) % MN;
+    if (pr('up')) S.msel = (S.msel + mn() - 1) % mn();
+    if (pr('dn')) S.msel = (S.msel + 1) % mn();
     if (pr('fire') || pr('start')) menuAct(S.msel);
+    if (pr('dash')) menuZpet();
   } else {
     if (S.state === 'play' && !(S.coop && !NET.on)) {
       if (pr('tri')) doShrink();
@@ -596,6 +621,11 @@ cv.addEventListener('pointerdown', e => {
     helpNext();
     return;
   }
+  if (S.invOpen) {
+    grab();
+    invClick(e);
+    return;
+  }
   if (S.shopOpen) {
     grab();
     shopClick(e);
@@ -682,12 +712,16 @@ cv.addEventListener('pointermove', e => {
     if (i >= 0) S.setSel = i;
     return;
   }
+  if (S.invOpen) {
+    if (e.pointerType === 'mouse') invHover(e);
+    return;
+  }
   if (S.shopOpen) {
     const i = shopHit(e);
     if (i >= 0) S.ssel = i;
     return;
   }
-  if (S.state === 'title' && !S.nickOpen && !S.boardOpen && !S.helpOpen) {
+  if (S.state === 'title' && !S.nickOpen && !S.boardOpen && !S.helpOpen && !S.invOpen) {
     const i = menuHit(e);
     if (i >= 0) S.msel = i;
   }

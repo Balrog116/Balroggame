@@ -44,7 +44,7 @@ canvas {
   width: 100%;
   height: auto;
   touch-action: none;
-  border: 2px solid #3a2a1a;
+  border: 0; /* bez rámečku kolem hry (rušil hlavně na tmavé úvodní obrazovce) */
   border-radius: 6px;
   background: #000;
   box-sizing: border-box;
