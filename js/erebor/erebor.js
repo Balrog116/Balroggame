@@ -1536,7 +1536,7 @@ function snimek(now) {
   ctx.restore(); // otřes
 
   const pruhNad = DOTYK && panel.clientHeight > 0; // na výšku: ukazatele v pruhu nad hrou
-  hud(ctx, w, h, pruhNad);
+  hud(ctx, w, h, DOTYK); // na dotyku jen jeden pruh ukazatelů (nad hrou / v horním okraji), ne velké pruhy
   if (DOTYK) {
     if (!pruhNad) {
       // na šířku: jen tenký pruh se životy přímo v horním okraji hry

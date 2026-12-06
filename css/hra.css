@@ -379,41 +379,45 @@ body.paused #btns {
   }
 }
 
-/* Erebor na telefonu na šířku: hra uprostřed (3 : 2), joystick a tlačítka v pruzích po stranách, ne přes hru */
+/* Erebor na telefonu na šířku: hra přes celou obrazovku, joystick a tlačítka menší v rozích */
 @media (pointer: coarse) and (orientation: landscape) {
-  body.erebor #wrap {
-    width: min(
-      calc(100vw - 2 * max(118px, env(safe-area-inset-left, 0px) + 104px)),
-      calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1.5)
-    ) !important;
-  }
-  .erebor-c {
-    aspect-ratio: 3 / 2;
+  body.erebor .erebor-c {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    z-index: 3;
   }
   body.erebor #joy {
     position: fixed !important;
-    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    left: max(10px, env(safe-area-inset-left, 0px)) !important;
     bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
     top: auto !important;
-    width: min(104px, 30vh) !important;
-    height: min(104px, 30vh) !important;
+    width: min(100px, 28vh) !important;
+    height: min(100px, 28vh) !important;
+    opacity: 0.75;
   }
   body.erebor #btns {
     position: fixed !important;
-    right: max(8px, env(safe-area-inset-right, 0px)) !important;
-    top: 8px !important;
-    bottom: 8px !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    top: 80px !important;
+    bottom: 10px !important;
     justify-content: space-evenly !important;
+    opacity: 0.85;
   }
   body.erebor #btns button {
-    width: min(54px, 19vh) !important;
-    height: min(54px, 19vh) !important;
-    font-size: min(24px, 8vh) !important;
+    width: min(50px, 15vh) !important;
+    height: min(50px, 15vh) !important;
+    font-size: min(22px, 7vh) !important;
   }
   body.erebor #pause {
     position: fixed;
-    left: max(8px, env(safe-area-inset-left, 0px));
-    right: auto;
-    top: 8px;
+    right: max(10px, env(safe-area-inset-right, 0px));
+    top: 40px;
+    padding: 0 8px;
+    font-size: 16px;
   }
 }
