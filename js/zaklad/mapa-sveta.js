@@ -50,6 +50,9 @@ const mesto = (id, n, rise) =>
 // doplňkové kolo
 const dopl = (id, n, text, skryte) => poloha(id, { n, wip: 1, skryte, go: zprava(text) });
 const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
+// Erebor (souboj s drakem) je otevřený hráčům, kteří dokončili Morii i Khazad-dûm (a účtu TEST)
+export const ereborOdemcen = () =>
+  jeTest() || !!(S.acct && S.acct.pin && S.acct.dokoncil && S.acct.dokoncilK);
 export const MAPS = [
   {
     im: 'mapa',
@@ -67,15 +70,16 @@ export const MAPS = [
       mesto('mithlond', 'Šedé přístavy', 'Lindonu'),
       mesto('angmar', 'Angmar', 'Arnoru'),
       mesto('roklinka', 'Roklinka', 'Eriadoru'),
-      // Erebor (kolo s drakem) – zatím jen ukázka animací Balroga pro účet TEST
+      // Erebor (souboj s drakem) – po dokončení Morie i Khazad-dûmu
       poloha('erebor', {
         n: 'Erebor',
         kruh: 'mesto/mesta/erebor.webp',
         get wip() {
-          return !jeTest();
+          return !ereborOdemcen();
         },
         go: () => {
-          if (!jeTest()) return zprava('Erebor – hlavní město Rhovanionu. Souboj se strážcem připravujeme')();
+          if (!ereborOdemcen())
+            return zprava('Erebor – souboj s drakem. Odemkneš ho dokončením Morie i Khazad-dûmu')();
           ereborOpen();
         }
       }),

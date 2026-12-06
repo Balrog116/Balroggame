@@ -174,6 +174,7 @@ function el(tag, css, text) {
   if (text) e.textContent = text;
   return e;
 }
+const jenTest = []; // tlačítka ukázky animací – jen pro účet TEST
 function postav() {
   if (DOTYK) return postavDotyk();
   cv = el(
@@ -205,13 +206,16 @@ function postav() {
   );
   tl('Ovládáš: Balrog', prepni);
   prepinac = pomoc.lastChild;
+  jenTest.push(prepinac);
   tl('Bič / Kousnutí', bic);
   tl('Oheň', ohen);
   tl('Lano', lano);
   tl('Křídla', kridla);
+  jenTest.push(pomoc.lastChild);
   tl('Skok / Vzlet', skok);
   tl('Znovu', novaHra);
   tl('Souboj / ukázka', rezim);
+  jenTest.push(pomoc.lastChild);
   tl('Zpět na mapu', ereborClose);
   document.body.appendChild(pomoc);
 }
@@ -325,6 +329,8 @@ export function ereborOpen() {
   if (!cv) postav();
   cv.style.display = pomoc.style.display = '';
   if (DOTYK) dotykZapni(true);
+  for (const b of jenTest) b.style.display = jeTest() ? '' : 'none';
+  if (!jeTest()) G.rezim = 'hra';
   S.ereborOpen = true;
   novaHra();
   posl = 0;
@@ -378,7 +384,10 @@ function prepni() {
   if (prepinac) prepinac.textContent = aktivni === 'balrog' ? 'Ovládáš: Balrog' : 'Ovládáš: Drak';
 }
 // P: přepnutí souboj ↔ volná ukázka animací
+// ukázka animací (volné ovládání obou postav) jen pro účet TEST
+const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
 function rezim() {
+  if (G.rezim === 'hra' && !jeTest()) return;
   G.rezim = G.rezim === 'hra' ? 'ukazka' : 'hra';
   novaHra();
 }
@@ -1474,17 +1483,20 @@ function snimek(now) {
   ctx.fillStyle = '#c9b090';
   ctx.fillText(
     G.rezim === 'hra'
-      ? 'A/D – chůze · Shift – skok · E – bič · Q – natažený bič · Mezerník – oheň · R – znovu · P – ukázka · Esc – mapa'
+      ? 'A/D – chůze · Shift – skok · E – bič · Q – natažený bič · Mezerník – oheň · R – znovu · ' +
+          (jeTest() ? 'P – ukázka · ' : '') +
+          'Esc – mapa'
       : 'Tab – přepnout Balrog/drak · A/D – chůze · Shift – skok/vzlet · E – bič/kousnutí · Mezerník – oheň · ' +
           'Q – natažený bič · F – křídla · P – souboj · Esc – mapa',
     w / 2,
     66
   );
-  ctx.fillStyle = '#ffd23a';
-  ctx.fillText(
-    (G.rezim === 'hra' ? 'Souboj' : 'Ovládáš: ' + (aktivni === 'balrog' ? 'BALROGA' : 'DRAKA')) +
-      '   (vidí jen účet TEST)',
-    w / 2,
-    88
-  );
+  if (G.rezim !== 'hra') {
+    ctx.fillStyle = '#ffd23a';
+    ctx.fillText(
+      'Ovládáš: ' + (aktivni === 'balrog' ? 'BALROGA' : 'DRAKA') + '   (jen účet TEST)',
+      w / 2,
+      88
+    );
+  }
 }
