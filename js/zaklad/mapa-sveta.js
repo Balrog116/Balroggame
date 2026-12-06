@@ -526,7 +526,7 @@ export function drawMap() {
     ctx.fillRect(MAPX.x, MAPX.y, MAPX.w, MAPX.h);
     ctx.strokeStyle = '#8a5a2a';
     ctx.strokeRect(MAPX.x, MAPX.y, MAPX.w, MAPX.h);
-    txt('Mapa Středozemě', MAPX.x + MAPX.w / 2, MAPX.y + 32, 24, '#ffd9a0');
+    txt('INT.', MAPX.x + MAPX.w / 2, MAPX.y + 32, 24, '#ffd9a0');
   }
   if (mapMsgT > 0) {
     mapMsgT--;
