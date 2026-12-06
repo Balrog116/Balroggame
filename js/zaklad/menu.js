@@ -16,12 +16,9 @@ import { LOC } from './hraci.js';
 import { worldOpen } from './mapa-sveta.js';
 import { prologPredMapou } from '../moria/prolog.js';
 import { LVN, SET, saveSet } from './nastaveni.js';
-import { toggleFS } from './obrazovka.js';
 import { W, ctx, cv, touch, vOff } from './platno.js';
-import { vid } from './video.js';
 import { rumble } from './vstup.js';
-import { ac, menuTik, setMute } from './zvuk.js';
-import { zvukyOpen } from './porovnani-zvuku.js';
+import { ac, menuTik } from './zvuk.js';
 import { mestoOpen } from '../mesto/mesto.js';
 import { mestoOdemceno } from './mapa-sveta.js';
 import { invOpen } from '../ucet/inventar.js';
@@ -68,16 +65,13 @@ S.setOpen = false;
 S.setSel = 0;
 S.helpPage = 0;
 S.setMode = 0;
-export const OO = v => (v ? 'zapnuto' : 'vypnuto'),
+export const OO = v => (v ? 'on' : 'off'),
   SITEMS = [
-    () => 'Zvuk celkově: ' + (S.muted ? 'vypnutý' : 'zapnutý'),
     () => 'Hudba: ' + SET.mv + ' %',
     () => 'Efekty: ' + LVN[SET.sfx],
     () => 'Vibrace ovladače: ' + OO(SET.rum),
     () => 'Otřesy obrazovky: ' + OO(SET.shk),
     () => 'Zobrazit FPS: ' + OO(SET.fps),
-    () => 'Celá obrazovka: ' + OO(document.body.classList.contains('fs')),
-    () => 'Porovnat zvuky (nové)',
     () => 'Zpět'
   ],
   TWOITEMS = [
@@ -131,33 +125,21 @@ export function setAct(i) {
   }
   ac();
   if (i === 0) {
-    setMute(!S.muted);
-    if (vid) vid.muted = S.muted;
-  } else if (i === 1) {
     musStep(SET.mv >= 100 ? -100 : 10); // Enter: +10 %, od 100 % zpět na 0
-  } else if (i === 2) {
+  } else if (i === 1) {
     SET.sfx = (SET.sfx + 1) % 4;
     saveSet();
     menuTik();
-  } else if (i === 3) {
+  } else if (i === 2) {
     SET.rum = SET.rum ? 0 : 1;
     saveSet();
     if (SET.rum) rumble(300);
-  } else if (i === 4) {
+  } else if (i === 3) {
     SET.shk = SET.shk ? 0 : 1;
     saveSet();
-  } else if (i === 5) {
+  } else if (i === 4) {
     SET.fps = SET.fps ? 0 : 1;
     saveSet();
-  } else if (i === 6) toggleFS();
-  else if (i === 7) {
-    // porovnání zvuků; po zavření zpět do Nastavení na stejnou položku
-    S.setOpen = false;
-    zvukyOpen(() => {
-      S.setOpen = true;
-      S.setMode = 0;
-      S.setSel = 7;
-    });
   } else S.setOpen = false;
 }
 // posuvník hlasitosti hudby (Nastavení): změna o d procent, nebo nastavení podle polohy ukazatele
@@ -167,7 +149,7 @@ export function musStep(d) {
 }
 export function musAt(e) {
   const [x] = cpos(e),
-    b = SBOX(1);
+    b = SBOX(0);
   SET.mv = Math.max(0, Math.min(100, Math.round(((x - b.x) / b.w) * 10) * 10));
   saveSet();
 }
@@ -208,8 +190,8 @@ export function drawSet() {
     const b = SBOX(i),
       s = i === S.setSel;
     fbtn(b, s);
-    txt(f(), W / 2, b.y + b.h / 2 + (i === 1 && !S.setMode ? 4 : 10), 28, s ? '#fff' : '#ffd9a0');
-    if (i === 1 && !S.setMode) {
+    txt(f(), W / 2, b.y + b.h / 2 + (i === 0 && !S.setMode ? 4 : 10), 28, s ? '#fff' : '#ffd9a0');
+    if (i === 0 && !S.setMode) {
       // posuvník hlasitosti hudby pod popiskem
       const sx = b.x + 30,
         sw = b.w - 60,

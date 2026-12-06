@@ -184,8 +184,8 @@ window.addEventListener('keydown', e => {
     else if (c === 'ArrowUp' || c === 'KeyW') S.setSel = (S.setSel + n - 1) % n;
     else if (c === 'ArrowDown' || c === 'KeyS') S.setSel = (S.setSel + 1) % n;
     else if (c === 'Enter' || c === 'Space') setAct(S.setSel);
-    else if ((c === 'ArrowLeft' || c === 'KeyA') && S.setSel === 1 && !S.setMode) musStep(-10);
-    else if ((c === 'ArrowRight' || c === 'KeyD') && S.setSel === 1 && !S.setMode) musStep(10);
+    else if ((c === 'ArrowLeft' || c === 'KeyA') && S.setSel === 0 && !S.setMode) musStep(-10);
+    else if ((c === 'ArrowRight' || c === 'KeyD') && S.setSel === 0 && !S.setMode) musStep(10);
     return;
   }
   if (S.helpOpen) {
@@ -619,9 +619,9 @@ cv.addEventListener('pointerdown', e => {
   if (S.setOpen) {
     grab();
     const i = setHit(e);
-    if (i === 1 && !S.setMode) {
+    if (i === 0 && !S.setMode) {
       // posuvník hudby: klik/tah nastaví hlasitost podle polohy
-      S.setSel = 1;
+      S.setSel = 0;
       S.musDrag = true;
       musAt(e);
       return;
