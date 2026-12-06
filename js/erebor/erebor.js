@@ -1019,6 +1019,61 @@ function kresliLano(hx, hy, cx, cy, k, alfa) {
   ctx.drawImage(im, 0, -th / 2, L, th);
   ctx.restore();
 }
+/* konec nataženého biče dvakrát obtočený kolem dračího krku: smyčky kolmo na krk (od těla k hlavě),
+   zadní půlky smyček jsou za krkem (tmavší), přední přes něj. Kreslí se pruhem rovného biče po kouscích.
+   P = bod, kde bič na krk dosedl (začátek smyček), prog = jak daleko je obtočený (0–1). */
+function kresliOvinuti(P, k, prog, alfa) {
+  const im = obr.bic_rovny;
+  if (!hotovo(im) || !D.telo || alfa <= 0.01 || prog <= 0) return;
+  const tb = D.tlamaBod || D.telo,
+    ax = tb[0] - D.telo[0],
+    ay = tb[1] - D.telo[1],
+    al = Math.hypot(ax, ay) || 1,
+    ux = ax / al, // osa krku (k hlavě)
+    uy = ay / al;
+  let nx = -uy, // kolmo na krk, nahoru
+    ny = ux;
+  if (ny > 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const kd = D.k || k,
+    R = 78 * kd * 1.4, // poloměr smyčky (tloušťka krku)
+    sirka = 0.38, // smyčka v perspektivě: jak moc se rozevře podél krku
+    rozestup = 46 * kd * 1.4, // posun smyček podél krku
+    otacek = 2,
+    N = Math.ceil(56 * otacek * prog),
+    th = im.naturalHeight * k * 0.8,
+    sw = im.naturalWidth,
+    cx = P[0] - nx * R, // střed smyček (bod P je jejich horní okraj)
+    cy = P[1] - ny * R,
+    bod = th_ => {
+      const d = (th_ / (Math.PI * 2)) * rozestup,
+        c = Math.cos(th_),
+        sn = Math.sin(th_);
+      return [cx + nx * R * c + ux * (R * sirka * sn + d), cy + ny * R * c + uy * (R * sirka * sn + d), sn];
+    };
+  const usek = (a, b, i, vzadu) => {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 0.5) return;
+    ctx.save();
+    ctx.translate(a[0], a[1]);
+    ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
+    ctx.globalAlpha = alfa * (vzadu ? 0.5 : 1);
+    const sx = sw * (0.82 + 0.17 * (i / N)); // konec pruhu (špička biče) – užší část
+    ctx.drawImage(im, sx, 0, Math.max(2, sw * 0.006), im.naturalHeight, 0, -th / 2, L + 1, th);
+    ctx.restore();
+  };
+  const tmax = Math.PI * 2 * otacek * prog,
+    body = [];
+  for (let i = 0; i <= N; i++) body.push(bod((tmax * i) / N));
+  // nejdřív zadní části (za krkem), pak přední
+  for (const vzadu of [true, false])
+    for (let i = 0; i < N; i++) {
+      const z = (body[i][2] + body[i + 1][2]) / 2;
+      if (z < 0 === vzadu) usek(body[i], body[i + 1], i, vzadu);
+    }
+}
 function smycka(now) {
   if (!S.ereborOpen) return;
   requestAnimationFrame(smycka);
@@ -1333,6 +1388,12 @@ function snimek(now) {
   if (B.lano >= LANO_HOD && B.lanoChyt && B.lano < LANO_HOD + LANO_ROV + LANO_DRZ && lanoRuka) {
     const a2 = hlad(Math.min(1, (B.lano - LANO_HOD) / LANO_ROV));
     kresliLano(lanoRuka[0], lanoRuka[1], B.lanoCil[0], B.lanoCil[1], k, Math.max(0, (a2 - 0.7) / 0.3));
+  }
+  // konec biče se dvakrát obtočí kolem dračího krku (hned po zachycení, drží až do konce přitažení)
+  if (B.lano >= LANO_HOD && B.lanoChyt && B.lano < LANO_HOD + LANO_ROV + LANO_DRZ && B.lanoCil) {
+    const f = B.lano - LANO_HOD,
+      konec = LANO_ROV + LANO_DRZ;
+    kresliOvinuti(B.lanoCil, k, hlad(Math.min(1, f / 0.28)), Math.min(1, (konec - f) / 0.12));
   }
   // ohnivá vlna z plného měřiče
   if (B.vlnaNova) {
