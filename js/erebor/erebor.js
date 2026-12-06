@@ -329,7 +329,7 @@ export function ereborOpen() {
   if (!cv) postav();
   cv.style.display = pomoc.style.display = '';
   if (DOTYK) dotykZapni(true);
-  for (const b of jenTest) b.style.display = jeTest() ? '' : 'none';
+  for (const b of jenTest) if (b && b.style) b.style.display = jeTest() ? '' : 'none';
   if (!jeTest()) G.rezim = 'hra';
   S.ereborOpen = true;
   novaHra();
