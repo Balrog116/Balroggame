@@ -70,9 +70,12 @@ const ted = () => Date.now() + sOff;
 const enDef = id => ((stav.enchanty_def && stav.enchanty_def.seznam) || []).find(e => e.id === id);
 const enLvl = id => (stav.enchanty || {})[id] | 0;
 const enNas = id => 1 + ((enDef(id) || {}).za || 0) * enLvl(id);
+// nasazený prsten: Durinův +10 %, Gandalfův (Prsten Morie) +20 % produkce surovin (počítá server: mesto_prsten_bonus)
+const prstenBonus = () => +stav.prsten_bonus || 0;
+const PRSTEN_N = { khazad: 'Durinův prsten', moria: 'Gandalfův prsten' };
 function produkce(budovy) {
   const p = {},
-    k = enNas('tezba');
+    k = enNas('tezba') + prstenBonus();
   for (const b of stav.def.budovy) {
     const l = budovy[b.id] | 0;
     if (b.sur && l > 0) p[b.sur] = (p[b.sur] || 0) + b.prod[l - 1] * k;
@@ -558,7 +561,15 @@ function aktualizujCisla() {
           )
         : s[id];
     if (!tok && v >= cap) c.classList.add('plny');
-    c.title = SUROVINY[id] + ' – ' + pr + '/h' + (tok ? '' : ', sklad ' + cap);
+    c.title =
+      SUROVINY[id] +
+      ' – ' +
+      pr +
+      '/h' +
+      (tok ? '' : ', sklad ' + cap) +
+      (prstenBonus() > 0
+        ? ', ' + (PRSTEN_N[stav.prsten] || 'prsten') + ' +' + Math.round(prstenBonus() * 100) + ' %'
+        : '');
     c.appendChild(ikona(id));
     const t = el('span', 'm-sur-t');
     t.appendChild(el('b', null, formatCislo(v)));

@@ -786,3 +786,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   zruší i vyšší úrovně téže budovy ve frontě a přeplánuje zbytek fronty. Tlačítko ✖ ve frontě (2 kliky).
 - Khazad-dûm: průběžné uložení po pádu Durina si pamatuje id řádku (`EX.sidP`, Promise) a konečné uložení
   ho navýší přes `navysit_skore` (celkové skóre), místo aby zakládalo druhý řádek žebříčku.
+- Prsteny a město (BUILD 20261205-4450, `supabase/mesto_prsteny.sql`): nasazený Durinův prsten +10 %,
+  Gandalfův (Prsten Morie) +20 % produkce surovin (`mesto_prsten_bonus`, přičte se k runě těžby v
+  `mesto_vyuctuj`; klient: `stav.prsten_bonus`). Před změnou prstenu / enchantem prstenu se město vyúčtuje.

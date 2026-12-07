@@ -31,14 +31,18 @@ export const PRSTENY = [
   {
     id: 'moria',
     n: 'Prsten Morie',
-    d: ['Zlatý prsten za vítězství v Morii.', 'Nasaď ho Balrogovi do ruky.'],
+    d: [
+      'Gandalfův prsten za vítězství v Morii.',
+      'Nasaď ho Balrogovi do ruky.',
+      'Nasazený: ve městě +20 % surovin.'
+    ],
     f: '',
     ma: () => jeTest() || !!(S.acct && S.acct.dokoncil)
   },
   {
     id: 'khazad',
     n: 'Prsten Khazad-dûmu',
-    d: ['Durinův prsten moci za vítězství', 'v Khazad-dûmu.'],
+    d: ['Durinův prsten moci za vítězství', 'v Khazad-dûmu.', 'Nasazený: ve městě +10 % surovin.'],
     f: 'hue-rotate(200deg)',
     ma: () => jeTest() || !!(S.acct && S.acct.dokoncilK)
   }
