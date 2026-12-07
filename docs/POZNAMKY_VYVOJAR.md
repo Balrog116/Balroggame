@@ -796,3 +796,5 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   obrazovce / po konci kola, nikdy při `S.state === 'play'`, pauze, Khazad-dûmu, Ereboru ani síťové hře.
 - Runy města (Mithrilové žíly) mají místo obrázku svitku jednoduchou grafiku: `runa(id, stupen)` v
   `js/mesto/mesto.js` (SVG znak v kameni, `.m-runa`, rozsvícená od 1. stupně). Runy se budou předělávat.
+- Vrácený rupnutý prsten (BUILD 20261205-4500): `ulozit_skore` vrací `inventar`; `submitScore` (Moria) a
+  `exSubmit` (Khazad-dûm) ho hned zapíšou do `S.acct.inventar`, prsten je v Inventáři bez obnovení stránky.

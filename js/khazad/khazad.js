@@ -182,6 +182,7 @@ export async function exSubmit(won, partial) {
       const was = !!acct.dokoncilK;
       acct.tokeny = +r.tokeny || 0;
       acct.dokoncilK = !!r.dokoncil_khazad;
+      if (r.inventar && typeof r.inventar === 'object') acct.inventar = r.inventar; // vrácený rupnutý prsten
       if (acct === S.acct) saveAcct();
       tok =
         'Tokeny: +' +

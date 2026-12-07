@@ -95,6 +95,8 @@ export async function submitScore(won) {
     }
     if (r && r.ok) {
       if (r.id) a.lastSid = r.id;
+      // po vítězství server vrátí rupnutý prsten (+0) – inventář hned převzít, ať je vidět bez obnovení stránky
+      if (r.inventar && typeof r.inventar === 'object') a.inventar = r.inventar;
       const was = a.dokoncil;
       a.tokeny = +r.tokeny || 0;
       a.dokoncil = !!r.dokoncil;

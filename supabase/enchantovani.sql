@@ -219,3 +219,8 @@ do $do$ declare s text; s0 text; begin
   if s = s0 then raise exception 'ulozit_skore'; end if;
   execute s;
 end $do$;
+
+-- BUILD 20261205-4500: ulozit_skore vrací i 'inventar' (po vítězství s vráceným rupnutým prstenem), klient ho
+-- hned převezme. Na serveru doplněno úpravou funkce (pg_get_functiondef + replace):
+--   select inventar into r.inventar from public.hraci where nick = r.nick;
+--   return json_build_object('ok', true, 'id', nid, 'inventar', r.inventar, 'tokeny', r.tokeny, …);
