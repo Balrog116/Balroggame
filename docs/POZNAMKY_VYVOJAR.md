@@ -818,3 +818,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Hudba ve městě (Stíny Středozemě): `hudba_mesto` → `zvuky/hudba/LineageII/Lineage 2 - Giran Theme.mp3`
   (mapa `SOUBOR_HUDBY` v zvuk.js, stahuje se až při otevření města, hlasitost 70 %). Ostatní skladby
   v `zvuky/hudba/LineageII/` jsou zatím nevyužité (na později). Pozor: je to komerční soundtrack (NCSOFT).
+
+## v25 – aura enchantu přímo na Balrogovi (náhled v inventáři)
+- Nasazená křídla / bič s enchantem +4 a víc: záře kolem vrstvy (za Balrogem), nádech barvy na vrstvě, plameny
+  z obrysu vrstvy, u +11 světle modré blesky (`auraNaBalrogovi` v inventar.js). Prsten na Balrogovi nesvítí.
+- Vrstvy: bič = `<obrázek>_bic`, křídla = `obrazky/balrog/<obrázek>_kridla.webp` z `tools/kridla_maska.py`
+  (balrog z HD vrstvy kridla.png, balrog2/3 z ručních obrysů + tmavé pixely bez biče). Zatím jen v inventáři,
+  do hry se přidá po doladění.

@@ -756,35 +756,44 @@ function auraEnchant(en, b, vpredu) {
       al =
         Math.min(1, c.a * (vpredu ? 0.35 : c.modra ? 1.05 : 0.8)) *
         Math.sin(Math.PI * Math.min(1, faze * 1.3));
-    if (al <= 0.01) continue;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, hsl(c.l + 20 * (1 - faze), al));
-    g.addColorStop(0.5, hsl(c.l + (c.modra ? 6 : 0), al * (c.modra ? 0.8 : 0.5)));
-    g.addColorStop(1, hsl(c.l - 10, 0));
-    ctx.fillStyle = g;
-    ctx.save();
-    // protáhnout do výšky → jazyk plamene místo kuličky
-    ctx.translate(x, y);
-    ctx.scale(0.75, 1.9);
-    ctx.translate(-x, -y);
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, 6.2832);
-    ctx.fill();
-    ctx.restore();
+    if (al > 0.01) chuchvalec(x, y, r, faze, al, c);
   }
-  if (c.modra) bleskyEnchant(b, t, vpredu);
+  if (c.modra)
+    bleskyEnchant(
+      t,
+      vpredu ? 1 : 4,
+      vpredu,
+      nah => [b.x + b.w * (0.18 + 0.64 * nah(0)), b.y + b.h * (0.55 + 0.35 * nah(1))],
+      b.h,
+      w
+    );
+  ctx.restore();
+}
+// jeden jazyk plamene: měkký kruhový přechod protažený do výšky
+function chuchvalec(x, y, r, faze, al, c) {
+  const hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
+    g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, hsl(c.l + 20 * (1 - faze), al));
+  g.addColorStop(0.5, hsl(c.l + (c.modra ? 6 : 0), al * (c.modra ? 0.8 : 0.5)));
+  g.addColorStop(1, hsl(c.l - 10, 0));
+  ctx.fillStyle = g;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(0.75, 1.9);
+  ctx.translate(-x, -y);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 6.2832);
+  ctx.fill();
   ctx.restore();
 }
 // světle modré blesky v tmavě modré záři (+11): klikaté pramínky stoupají šikmo vzhůru,
 // každý blesk pomalu vzplane a zhasne (cyklus ~5 s, stejně klidně jako plameny); tvar se mění,
 // jen když je zhasnutý, a během svícení se lehce vlní
-function bleskyEnchant(b, t, vpredu) {
-  const n = vpredu ? 1 : 4,
-    w = Math.min(b.w, b.h);
+function bleskyEnchant(t, n, vpredu, start, delka, w, tloustka = 1) {
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = ctx.lineJoin = 'round';
   for (let i = 0; i < n; i++) {
-    const faze = t * 1.2 + i * 1.7 + (vpredu ? 3 : 0),
+    const faze = t * 1.56 + i * 1.7 + (vpredu ? 3 : 0),
       krok = Math.floor(faze / 6.2832),
       nah = k => {
         const s = Math.sin((krok + 1) * 12.9898 + i * 78.233 + k * 37.719) * 43758.5453;
@@ -792,13 +801,12 @@ function bleskyEnchant(b, t, vpredu) {
       },
       al = Math.max(0, Math.sin(faze)) * (vpredu ? 0.5 : 0.9);
     if (al < 0.05) continue;
-    let x = b.x + b.w * (0.18 + 0.64 * nah(0)),
-      y = b.y + b.h * (0.55 + 0.35 * nah(1));
+    let [x, y] = start(nah);
     const sklon = (nah(2) - 0.5) * 0.9,
       body = [[x, y]];
     for (let k = 0; k < 5; k++) {
-      y -= b.h * (0.05 + 0.04 * nah(k + 3));
-      x += w * (sklon * 0.08 + (nah(k + 9) - 0.5) * 0.12 + Math.sin(t * 1.5 + k * 1.9 + i) * 0.012);
+      y -= delka * (0.05 + 0.04 * nah(k + 3));
+      x += w * (sklon * 0.08 + (nah(k + 9) - 0.5) * 0.12 + Math.sin(t * 1.95 + k * 1.9 + i) * 0.012);
       body.push([x, y]);
     }
     for (const [sirka, barva] of [
@@ -807,12 +815,130 @@ function bleskyEnchant(b, t, vpredu) {
       [1.1, 'hsla(200,100%,88%,' + al * 0.9 + ')']
     ]) {
       ctx.strokeStyle = barva;
-      ctx.lineWidth = sirka;
+      ctx.lineWidth = sirka * tloustka;
       ctx.beginPath();
       body.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
       ctx.stroke();
     }
   }
+}
+// ---- záře enchantu přímo z nasazených křídel / biče na náhledu Balroga ----
+// maska = vrstva křídel (<obrázek>_kridla, tools/kridla_maska.py) nebo biče (<obrázek>_bic)
+const MASKY = new Map();
+function maska(m) {
+  if (!m || !m.naturalWidth) return null;
+  let o = MASKY.get(m);
+  if (o !== undefined) return o;
+  const W = 160,
+    H = Math.round((W * m.naturalHeight) / m.naturalWidth),
+    c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const x = c.getContext('2d');
+  x.drawImage(m, 0, 0, W, H);
+  o = null;
+  try {
+    const d = x.getImageData(0, 0, W, H).data,
+      a = (i, y) => (i < 0 || y < 0 || i >= W || y >= H ? 0 : d[(y * W + i) * 4 + 3]),
+      body = [],
+      okraj = []; // plameny šlehají z obrysu, blesky i zevnitř
+    for (let y = 0; y < H; y += 2)
+      for (let i = 0; i < W; i += 2) {
+        if (a(i, y) <= 140) continue;
+        const bd = [(i + 0.5) / W, (y + 0.5) / H];
+        body.push(bd);
+        if (a(i - 3, y) < 60 || a(i + 3, y) < 60 || a(i, y - 3) < 60 || a(i, y + 3) < 60) okraj.push(bd);
+      }
+    if (okraj.length) o = { body, okraj, barvy: new Map() };
+  } catch (e) {
+    varuj('ucet/inventar', e); // např. hra spuštěná ze souboru (file://) – obrázek nejde číst
+  }
+  MASKY.set(m, o);
+  return o;
+}
+// obarvená silueta vrstvy (ostrá) a z ní rozmazaná záře – předkreslí se jednou pro každou barvu
+function siluety(m, o, c) {
+  const k = c.h + '|' + c.l;
+  let s = o.barvy.get(k);
+  if (s) return s;
+  const W = 256,
+    H = Math.round((W * m.naturalHeight) / m.naturalWidth),
+    P = 28,
+    barva = 'hsl(' + c.h + ',' + c.s + '%,' + (c.l + 8) + '%)',
+    ostra = document.createElement('canvas'),
+    zare = document.createElement('canvas');
+  ostra.width = W;
+  ostra.height = H;
+  let x = ostra.getContext('2d');
+  x.drawImage(m, 0, 0, W, H);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = barva;
+  x.fillRect(0, 0, W, H);
+  zare.width = W + 2 * P;
+  zare.height = H + 2 * P;
+  x = zare.getContext('2d');
+  // kreslí se jen stín (obrázek sám je mimo plátno) → měkká záře kolem siluety
+  x.shadowColor = barva;
+  x.shadowBlur = 14;
+  x.shadowOffsetX = 10000;
+  x.drawImage(ostra, P - 10000, P);
+  x.drawImage(ostra, P - 10000, P);
+  s = { ostra, zare, P };
+  o.barvy.set(k, s);
+  return s;
+}
+function auraNaBalrogovi(m, pb, en, vpredu) {
+  const o = maska(m);
+  if (!o) return;
+  const c = barvaEnchantu(en),
+    s = siluety(m, o, c),
+    t = performance.now() / 1000,
+    tp = t * 0.22,
+    sx = pb.w / s.ostra.width,
+    sy = pb.h / s.ostra.height,
+    bod = (i, cyklus) =>
+      o.okraj[Math.floor(Math.abs(Math.sin(i * 91.17 + cyklus * 12.9898) * 43758.5453)) % o.okraj.length];
+  ctx.save();
+  ctx.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
+  if (!vpredu) {
+    ctx.globalAlpha = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin(t * 1.2));
+    ctx.drawImage(s.zare, pb.x - s.P * sx, pb.y - s.P * sy, s.zare.width * sx, s.zare.height * sy);
+    ctx.restore();
+    return;
+  }
+  // nádech barvy přímo na křídlech / biči (normální skládání – i světlý bič se zbarví, nejen zesvětlí)
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = c.modra ? c.a * 0.22 : 0.12 + 0.35 * c.a;
+  ctx.drawImage(s.ostra, pb.x, pb.y, pb.w, pb.h);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
+  // plameny vyrůstají z náhodných míst vrstvy, každý jazyk po dohoření vznikne jinde
+  const n = 40;
+  for (let i = 0; i < n; i++) {
+    const rych = 0.55 + ((i * 37) % 10) / 20,
+      ph = tp * rych * 1.6 + i / n,
+      cyklus = Math.floor(ph),
+      faze = ph - cyklus,
+      [px, py] = bod(i, cyklus),
+      x = pb.x + px * pb.w + Math.sin(t * 0.9 + i * 2.3) * pb.w * 0.006,
+      y = pb.y + py * pb.h - faze * pb.h * 0.08 * c.sila,
+      r = pb.w * 0.024 * (1 - faze * 0.6),
+      al = Math.min(1, c.a * (c.modra ? 1.05 : 1.2)) * Math.sin(Math.PI * Math.min(1, faze * 1.3));
+    if (al > 0.01) chuchvalec(x, y, r, faze, al, c);
+  }
+  if (c.modra)
+    bleskyEnchant(
+      t,
+      6,
+      false,
+      nah => {
+        const [px, py] = o.body[Math.floor(nah(0) * o.body.length)];
+        return [pb.x + px * pb.w, pb.y + py * pb.h];
+      },
+      pb.h * 0.45,
+      pb.w * 0.45
+    );
+  ctx.restore();
 }
 function kresliVec(p, b, zar) {
   const m =
@@ -928,7 +1054,16 @@ export function drawInv() {
     pb = POSTAVA();
   let m = fimg(img[sk.im], sk.flt);
   if (zam) m = fimg(img[sk.im], 'grayscale(1) brightness(.4)');
+  // enchant +4 a víc: záře, plameny (a u +11 blesky) přímo z nasazených křídel a biče
+  const aury = zam
+    ? []
+    : [
+        [nasazenaVec('kridla'), img[sk.im + '_kridla']],
+        [nasazenaVec('bic'), img[sk.im + '_bic']]
+      ].filter(([q]) => q && q.en >= 4);
+  for (const [q, vr] of aury) auraNaBalrogovi(vr, pb, q.en, false);
   di(m, pb.x, pb.y, pb.w, pb.h);
+  for (const [q, vr] of aury) auraNaBalrogovi(vr, pb, q.en, true);
   // místo na prsten u ruky
   const sl = SLOT(),
     p = prstenNasazeny();

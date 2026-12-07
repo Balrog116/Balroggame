@@ -20,6 +20,10 @@ const OBR = {
   balrog: 'balrog/balrog.png',
   balrog2: 'balrog/balrog2.png',
   balrog3: 'balrog/balrog3.webp',
+  // křídla zvlášť (maska pro záři enchantu na náhledu v inventáři; tools/kridla_maska.py)
+  balrog_kridla: 'balrog/balrog_kridla.webp',
+  balrog2_kridla: 'balrog/balrog2_kridla.webp',
+  balrog3_kridla: 'balrog/balrog3_kridla.webp',
   gandalf: 'moria/gandalf.png',
   troll: 'moria/troll.png',
   goblin: 'moria/skret.png',
