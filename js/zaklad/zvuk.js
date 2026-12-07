@@ -245,6 +245,50 @@ synth.krystal = () => {
   tone(1040, 0.18, 'sine', 0.05, 380);
   tone(1560, 0.22, 'sine', 0.035, 300, 0.07);
 };
+// enchantování (dokud chybí soubory enchant_*.mp3, hrají syntetické náhrady)
+// krátký praskot šumu s horní propustí (jiskra), d = délka, za = zpoždění v s
+function praskot(za, d, vol, f) {
+  if (S.muted) return;
+  const a = ac();
+  if (!a) return;
+  const n = Math.max(1, Math.floor(a.sampleRate * d)),
+    b = a.createBuffer(1, n, a.sampleRate),
+    c = b.getChannelData(0);
+  for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = a.createBufferSource(),
+    hp = a.createBiquadFilter(),
+    g = a.createGain();
+  hp.type = 'highpass';
+  hp.frequency.value = f || 3000;
+  s.buffer = b;
+  g.gain.value = vol;
+  s.connect(hp);
+  hp.connect(g);
+  g.connect(a.destination);
+  s.start(a.currentTime + za);
+}
+// čtverečky se přibližují: houstnoucí jiskření a stoupající třpyt (~1,6 s)
+synth.enchJiskry = () => {
+  for (let t = 0; t < 1.6;) {
+    const k = t / 1.6;
+    praskot(t, 0.012 + Math.random() * 0.02, 0.05 + 0.12 * k, 2500 + Math.random() * 3000);
+    t += 0.09 - 0.07 * k + Math.random() * 0.03;
+  }
+  tone(700, 1.6, 'sine', 0.025, 1500);
+  tone(1400, 1.6, 'sine', 0.012, 2600);
+};
+// úspěch: třpytivé zazvonění nahoru a jiskřivý výbuch
+synth.enchOk = () => {
+  praskot(0, 0.25, 0.25, 1500);
+  [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, 0.9 - i * 0.12, 'triangle', 0.05, 0, i * 0.07));
+  for (let i = 0; i < 14; i++) praskot(0.15 + Math.random() * 1.2, 0.02, 0.06, 5000);
+};
+// rupnutí: ostré prasknutí, hluchý tón dolů a dosyčení
+synth.enchRup = () => {
+  praskot(0, 0.07, 0.6, 1200);
+  tone(180, 0.35, 'sawtooth', 0.07, -120);
+  praskot(0.08, 0.5, 0.06, 600);
+};
 synth.menu = synth.eat; // původní pípnutí v menu (stejné jako dřív u sežrání skřeta)
 synth.comboLost = () => tone(220, 0.35, 'sawtooth', 0.07, -140);
 // názvy souborů ve složce zvuky/ (přípona mp3, ogg, wav nebo m4a)
@@ -264,7 +308,10 @@ export const SFX_SOUBORY = {
   comboLost: 'combo_ztraceno',
   whip: 'bic',
   krystal: 'stit_krystalu', // opevnění ložiska mithrilu (Khazad-dûm)
-  menu: 'menu' // přejíždění tlačítek v menu
+  menu: 'menu', // přejíždění tlačítek v menu
+  enchJiskry: 'enchant_jiskreni', // enchant: čtverečky se přibližují
+  enchOk: 'enchant_uspech', // enchant prošel
+  enchRup: 'enchant_prasknuti' // předmět rupnul
 };
 export const sfx = {};
 // původní zvuk efektu: soubor ze zvuky/efekty/, když existuje, jinak syntetický zvuk

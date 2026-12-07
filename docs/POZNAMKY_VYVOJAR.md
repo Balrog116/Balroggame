@@ -798,3 +798,13 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   `js/mesto/mesto.js` (SVG znak v kameni, `.m-runa`, rozsvícená od 1. stupně). Runy se budou předělávat.
 - Vrácený rupnutý prsten (BUILD 20261205-4500): `ulozit_skore` vrací `inventar`; `submitScore` (Moria) a
   `exSubmit` (Khazad-dûm) ho hned zapíšou do `S.acct.inventar`, prsten je v Inventáři bez obnovení stránky.
+
+## v23 – animace enchantu podle videa, záře předmětů, zvuky (BUILD 20261205-4510)
+- Okno enchantu (`js/ucet/inventar.js`): čtverečky se 1,6 s (`PRIBLIZ`) přibližují, mezi nimi roste jiskřící
+  koule (`koule`, `jiskrKoule`) a k rámečkům přeskakují výboje (`vyboj`); po překrytí záblesk a 0,2 s napětí
+  (`NAPETI`), pak úspěch = záblesk, zlaté paprsky a mrak jisker (`vybuch`) + 3 s zlatých salv, nebo rupnutí =
+  zešednutí, praskliny a šedé střepy (`strepy`). Efekty jsou oříznuté oknem.
+- Záře předmětu podle enchantu (`barvaEnchantu`, `auraEnchant` v `kresliVec`): +4 světlý jemný oheň →
+  +10 ostře červený, +11 královsky modrý; plameny = protažené měkké chuchvalce stoupající kolem předmětu.
+- Zvuky (`js/zaklad/zvuk.js`): `enchJiskry` / `enchOk` / `enchRup` → soubory zvuky/efekty/enchant_jiskreni,
+  enchant_uspech, enchant_prasknuti (.mp3); dokud chybí, hrají syntetické náhrady (`praskot`).

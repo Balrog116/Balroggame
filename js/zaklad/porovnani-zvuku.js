@@ -27,7 +27,10 @@ const POPIS = {
   fire: 'Chrlení ohně',
   dash: 'Skok',
   whip: 'Bič',
-  menu: 'Přejíždění tlačítek v menu'
+  menu: 'Přejíždění tlačítek v menu',
+  enchJiskry: 'Enchant – jiskření čtverečků',
+  enchOk: 'Enchant prošel',
+  enchRup: 'Enchant – předmět rupnul'
 };
 // efekty, které se právě porovnávají, a kolik verzí návrhu mají (zvuky/navrhy/<jméno>_1..n.mp3)
 const POROVNAT_POCET = {}, // teď nic – hotovo: zabití skřeta = verze 1, combo zůstalo původní
