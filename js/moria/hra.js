@@ -132,12 +132,18 @@ export function startGame(co) {
   S.endT = 0;
   initRun(co);
   if (NET.host && NET.joined) netAfterInit();
-  // testovací účet TEST: Morie začne rovnou nekonečným bojem (Gandalf už poražen)
+  // testovací účet TEST: po úvodním videu začne Morie rovnou nekonečným bojem (Gandalf už poražen)
   if (!S.coop && !NET.on && S.acct && String(S.acct.nick || '').toLowerCase() === 'test') {
-    S.ENDL = true;
-    S.endT = 0;
-    S.g = null;
-    startWave(ENDW, false);
+    playVideo(
+      'uvod_morie',
+      () => {
+        S.ENDL = true;
+        S.endT = 0;
+        S.g = null;
+        startWave(ENDW, false);
+      },
+      true
+    );
     return;
   }
   playVideo('uvod_morie', () => startWave(1), true);
