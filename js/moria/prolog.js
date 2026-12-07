@@ -1,5 +1,6 @@
-/* Prolog: při prvním „Hrát“ po spuštění hry. Hned se pustí démonický hlas (zvuky/hudba/prolog.mp3)
-   a objeví se text; ke konci nahrávky text zmizí a jakmile hlas dozní, z černé se rozsvítí mapa Středozemě. */
+/* Prolog = úvod Morie: při prvním spuštění Morie (z mapy nebo z Levelů) po spuštění hry. Hned se pustí
+   démonický hlas (zvuky/hudba/prolog.mp3) a objeví se text; ke konci nahrávky text zmizí a jakmile hlas
+   dozní, z černé se rozsvítí Moria. */
 import { S } from '../zaklad/stav.js';
 import { goTitle } from '../zaklad/menu.js';
 import { W, ctx } from '../zaklad/platno.js';

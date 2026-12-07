@@ -36,7 +36,7 @@ const LEVELY = [
     d: 'Vlny skřetů a trollů · Gandalf na mostě',
     obr: () => img.bgg,
     jde: () => true,
-    // poprvé po spuštění hry nejdřív prolog (stejně jako z mapy)
+    // úvod Morie: poprvé po spuštění hry nejdřív prolog (stejně jako z mapy)
     go: () => (S.proSeen ? startGame(false) : prologPredMapou(() => startGame(false)))
   },
   {

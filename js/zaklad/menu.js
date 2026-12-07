@@ -14,7 +14,6 @@ import { di, fbtn, fimg, img, logoTxt, txt } from './grafika.js';
 import { ohnivyText } from './pismo.js';
 import { LOC } from './hraci.js';
 import { worldOpen } from './mapa-sveta.js';
-import { prologPredMapou } from '../moria/prolog.js';
 import { LVN, SET, saveSet } from './nastaveni.js';
 import { W, ctx, cv, touch, vOff } from './platno.js';
 import { rumble } from './vstup.js';
@@ -232,10 +231,9 @@ function hraAct(i) {
   }
   i--;
   if (i === 0) {
-    // poprvé po spuštění hry: nejdřív prolog, pak mapa
-    const hraj = () => (S.proSeen ? worldOpen() : prologPredMapou(worldOpen));
-    if (!S.acct) askNick(hraj);
-    else hraj();
+    // mapa se otevře hned; prolog patří k Morii (pustí se při výběru Morie na mapě nebo v Levelech)
+    if (!S.acct) askNick(worldOpen);
+    else worldOpen();
   } else if (i === 1) {
     // Stíny Středozemě (město Khazad-dûm) – odemkne ho Durinův prsten
     const mesto = () => {
