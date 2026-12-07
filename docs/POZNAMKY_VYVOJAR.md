@@ -779,3 +779,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Klient: okno enchantu v `js/ucet/inventar.js` (`E`, `kresliEnchant`), výsledek se zapíše až po animaci
   (`prevezmi`). Každý enchant věci = přebíjení −3 % navíc (`predmetCD`). Enchant prstenu zatím jen ukazatel.
 - Nákup na Tržišti: `zboziPanel()` v `js/mesto/mesto.js`.
+
+## v22 – sloty na bič a křídla, zrušení stavby, skóre Khazad-dûmu (BUILD 20261205-4440)
+- Inventář: `SLOTY_VECI` (křídla vlevo nad prstenem, bič vpravo u druhé ruky); klik na slot věc sundá.
+- Město: `supabase/mesto_zruseni.sql` – RPC `mesto_zrusit(nick, pin, id)` vrátí celou cenu (mesto_cena),
+  zruší i vyšší úrovně téže budovy ve frontě a přeplánuje zbytek fronty. Tlačítko ✖ ve frontě (2 kliky).
+- Khazad-dûm: průběžné uložení po pádu Durina si pamatuje id řádku (`EX.sidP`, Promise) a konečné uložení
+  ho navýší přes `navysit_skore` (celkové skóre), místo aby zakládalo druhý řádek žebříčku.

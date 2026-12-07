@@ -146,13 +146,15 @@ async function nacti(akce, budova, pocet) {
             ? await rpc('mesto_vyslat', { ...a, p_kraj: budova, p_jednotky: pocet })
             : akce === 'dokoncit'
               ? await rpc('mesto_dokoncit', { ...a, p_id: budova })
-              : akce === 'posun'
-                ? await rpc('mesto_fronta_posun', { ...a, p_id: budova, p_smer: pocet })
-                : akce === 'enchant'
-                  ? await rpc('mesto_enchant', { ...a, p_id: budova })
-                  : akce === 'smena'
-                    ? await rpc('mesto_smena', { ...a, p_z: budova, p_na: pocet.na, p_kolik: pocet.kolik })
-                    : await rpc('mesto_stav', a);
+              : akce === 'zrusit'
+                ? await rpc('mesto_zrusit', { ...a, p_id: budova })
+                : akce === 'posun'
+                  ? await rpc('mesto_fronta_posun', { ...a, p_id: budova, p_smer: pocet })
+                  : akce === 'enchant'
+                    ? await rpc('mesto_enchant', { ...a, p_id: budova })
+                    : akce === 'smena'
+                      ? await rpc('mesto_smena', { ...a, p_z: budova, p_na: pocet.na, p_kolik: pocet.kolik })
+                      : await rpc('mesto_stav', a);
     /* starší odpověď (např. běžná obnova těsně před kliknutím na stavbu) nesmí přepsat novější stav ani lištu surovin */
     if (poradi !== pozadavek) return;
     if (r && r.ok) {
@@ -165,6 +167,7 @@ async function nacti(akce, budova, pocet) {
       if (akce === 'vyslat')
         ukaz('Výprava vyrazila: ' + ((r.kraje.seznam.find(k => k.id === budova) || {}).nazev || budova));
       if (akce === 'dokoncit') ukaz('Stavba dokončena.');
+      if (akce === 'zrusit') ukaz('Stavba zrušena, suroviny se vrátily.');
       if (akce === 'enchant') ukaz('Enchant posílen: ' + (enDef(budova) || {}).nazev);
       if (akce === 'smena') ukaz('Směna hotová.');
       if (akce === 'stav' && r.tutorial === false && !tutorialStrana) tutorialStrana = 1;
@@ -613,6 +616,7 @@ function aktualizujCisla() {
   }
 }
 
+let zrusitId = null; // stavba čekající na potvrzení zrušení
 function fronta() {
   const f = el('div', 'm-fronta');
   f.appendChild(
@@ -645,6 +649,23 @@ function fronta() {
       dol.onclick = () => nacti('posun', q.id, 1);
       prava.append(nah, dol);
     }
+    // zrušit stavbu (vrátí všechny suroviny); první klik se zeptá, druhý zruší
+    const pozdejsi = stav.fronta.filter(x => x.budova === q.budova && x.uroven > q.uroven).length;
+    const zr = el('button', 'm-tl m-zrusit', zrusitId === q.id ? 'Opravdu zrušit?' : '✖');
+    zr.title = pozdejsi
+      ? 'Zrušit stavbu i vyšší úrovně této budovy ve frontě (suroviny se vrátí)'
+      : 'Zrušit stavbu (suroviny se vrátí)';
+    zr.disabled = nacitam;
+    zr.onclick = () => {
+      if (zrusitId === q.id) {
+        zrusitId = null;
+        nacti('zrusit', q.id);
+      } else {
+        zrusitId = q.id;
+        vykresli();
+      }
+    };
+    prava.appendChild(zr);
     r.appendChild(prava);
     const bar = el('span', 'm-bar');
     bar.appendChild(el('i'));

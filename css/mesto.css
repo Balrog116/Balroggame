@@ -902,6 +902,17 @@
 .m-dokoncit:hover:not(:disabled) {
   background: #2a6022;
 }
+.m-zrusit {
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  background: #4a1a1a;
+  border-color: #bf4a4a;
+  color: #ffd0c0;
+}
+.m-zrusit:hover:not(:disabled) {
+  background: #6a2222;
+}
 .m-posun {
   padding: 2px 8px;
   font-size: 12px;

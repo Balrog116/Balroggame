@@ -1,4 +1,4 @@
-/* Inventář: Balrog s místem na prsten, výběr vzhledu šipkami, staty a mřížka předmětů (prsteny za vyhrané hry).
+/* Inventář: Balrog s místy na prsten, bič a křídla, výběr vzhledu šipkami, staty a mřížka předmětů (prsteny za vyhrané hry).
    Souřadnice rozložení jsou v pixelech obrázku pozadí (1672 × 941) a přepočítávají se na plátno. */
 import { S } from '../zaklad/stav.js';
 import { CFG } from '../config.js';
@@ -71,6 +71,7 @@ const vlastni = () => {
 };
 const jeNasazen = q =>
   q.druh === 'vec' ? jeNasazena(q.v) : q.druh === 'prsten' ? q.id === nasazenyId() : false;
+const nasazenaVec = typ => vlastni().find(q => q.druh === 'vec' && q.typ === typ && jeNasazena(q.v));
 export const prstenNasazeny = () => {
   const p = PRSTENY.find(q => q.id === nasazenyId());
   return p && p.ma() && !prstenInfo(p.id).ztracen ? p : null;
@@ -397,6 +398,11 @@ const K = () => W / 1672,
   },
   bunka = i => R(975 + (i % SL) * 94.2 + 4, 210 + Math.floor(i / SL) * 91.3 + 4, 86, 83),
   SLOT = () => R(318, 340, 92, 92), // místo na prsten v úrovni Balrogovy ruky
+  // místa na nasazený bič (druhá ruka) a křídla (u ramen)
+  SLOTY_VECI = [
+    { typ: 'kridla', n: 'křídla', b: () => R(318, 228, 92, 92) },
+    { typ: 'bic', n: 'bič', b: () => R(822, 340, 92, 92) }
+  ],
   POSTAVA = () => R(400, 128, 430, 430),
   SIPKA_L = () => R(318, 556, 70, 56),
   SIPKA_P = () => R(842, 556, 70, 56),
@@ -494,6 +500,13 @@ export function invClick(e) {
   if (uvnitr(SIPKA_L(), x, y)) return invSkinKrok(-1);
   if (uvnitr(SIPKA_P(), x, y)) return invSkinKrok(1);
   if (uvnitr(SLOT(), x, y)) return ulozPrsten('');
+  // klik na nasazený bič / křídla je sundá
+  for (const sv of SLOTY_VECI)
+    if (uvnitr(sv.b(), x, y)) {
+      const q = nasazenaVec(sv.typ);
+      if (q) prepniPredmet(q.v);
+      return;
+    }
   for (let i = 0; i < SL * RA; i++)
     if (uvnitr(bunka(i), x, y)) {
       // svitek otevře okno enchantu hned, ostatní věci se nasadí druhým klikem
@@ -628,6 +641,15 @@ export function drawInv() {
   ram(sl, !!p);
   if (p) kresliVec({ ...p, druh: 'prsten', en: prstenInfo(p.id).en | 0 }, sl, true);
   else txt('prsten', sl.x + sl.w / 2, sl.y + sl.h / 2 + 6, 15, 'rgba(255,217,160,.5)');
+  for (const sv of SLOTY_VECI) {
+    const b = sv.b(),
+      q = nasazenaVec(sv.typ);
+    ctx.fillStyle = 'rgba(10,5,3,.78)';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ram(b, !!q);
+    if (q) kresliVec(q, b, true);
+    else txt(sv.n, b.x + b.w / 2, b.y + b.h / 2 + 6, 15, 'rgba(255,217,160,.5)');
+  }
   // šipky a název vzhledu
   [SIPKA_L(), SIPKA_P()].forEach((b, i) => {
     ctx.fillStyle = 'rgba(10,5,3,.7)';

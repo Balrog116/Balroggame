@@ -129,7 +129,8 @@ export function exOpen() {
   EX.zi = EX.zt;
   if (NET.on && NET.host) exNetGo();
 }
-// partial = průběžné uložení při pádu Durina (prsten); konečné uložení pak pošle jen přírůstek skóre z epilogu
+// partial = průběžné uložení při pádu Durina (prsten); konečné uložení pak stejný řádek žebříčku jen navýší
+// (navysit_skore), ať se skóre z boje s Durinem a z epilogu sečte do jednoho záznamu
 export async function exSubmit(won, partial) {
   if (partial) {
     if (EX.subW) return;
@@ -138,41 +139,65 @@ export async function exSubmit(won, partial) {
     if (EX.subd) return;
     EX.subd = true;
   }
-  const s = Math.min(1000000, Math.round(EX.pts || 0) - (EX.ptsSub || 0));
-  if (!S.acct || !S.acct.pin || !(s > 0)) return;
-  EX.ptsSub = (EX.ptsSub || 0) + s;
+  const acct = S.acct,
+    celk = Math.min(1000000, Math.round(EX.pts || 0)),
+    s = celk - (EX.ptsSub || 0);
+  if (!acct || !acct.pin || !(s > 0)) return;
+  EX.ptsSub = celk;
+  const sidP = EX.sidP, // id řádku z průběžného uložení (Promise), čte se před await – EX patří tomuto hráči
+    vlna = Math.max(1, Math.min(99, EX.wave | 0)),
+    skret = EX.sc | 0;
+  let tok = '';
   EX.tok = 'Ukládám skóre…';
-  try {
-    const r = await rpc('ulozit_skore', {
-      p_nick: S.acct.nick,
-      p_pin: S.acct.pin,
+  const ulozit = async () => {
+    const sid = sidP ? await sidP : null;
+    if (sid)
+      return rpc('navysit_skore', {
+        p_nick: acct.nick,
+        p_pin: acct.pin,
+        p_id: sid,
+        p_skore: celk,
+        p_vlna: vlna,
+        p_skret: skret,
+        p_troll: 0,
+        p_skurut: 0
+      });
+    return rpc('ulozit_skore', {
+      p_nick: acct.nick,
+      p_pin: acct.pin,
       p_skore: s,
       p_dokonceno: !!won,
-      p_vlna: Math.max(1, Math.min(99, EX.wave | 0)),
-      p_skret: EX.sc | 0,
+      p_vlna: vlna,
+      p_skret: skret,
       p_troll: 0,
       p_skurut: 0,
       p_mapa: 'khazad'
     });
+  };
+  const pr = ulozit();
+  if (partial) EX.sidP = pr.then(r => (r && r.ok && r.id) || null).catch(() => null);
+  try {
+    const r = await pr;
     if (r && r.ok) {
-      const was = !!S.acct.dokoncilK;
-      S.acct.tokeny = +r.tokeny || 0;
-      S.acct.dokoncilK = !!r.dokoncil_khazad;
-      saveAcct();
-      EX.tok =
+      const was = !!acct.dokoncilK;
+      acct.tokeny = +r.tokeny || 0;
+      acct.dokoncilK = !!r.dokoncil_khazad;
+      if (acct === S.acct) saveAcct();
+      tok =
         'Tokeny: +' +
         s +
         '  (celkem ' +
-        S.acct.tokeny +
+        acct.tokeny +
         ')' +
-        (!was && S.acct.dokoncilK
+        (!was && acct.dokoncilK
           ? '   ★ Durinův prsten moci je tvůj – odemčeno Město Khazad-dûm (Mapa světa → Moria) a nový vzhled Balroga'
           : '');
       S.boardFor = '';
-    } else EX.tok = '';
+    }
   } catch (e) {
-    EX.tok = 'Skóre se nepodařilo uložit';
+    tok = 'Skóre se nepodařilo uložit';
   }
+  EX.tok = tok;
 }
 export function exClose() {
   S.joyX = S.joyY = 0;
