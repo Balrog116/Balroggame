@@ -45,7 +45,7 @@ const HELP = [
       'Skřeti (1 bod) – neškodní, zabiješ je dotykem nebo ohněm.',
       'Trollové (5 bodů) – zabije je jen oheň nebo bič, dotyk trolla stojí život.',
       'Skuruti (10 bodů, od vlny 5) – střílejí šípy zpoza okraje, dotykem je zabiješ.',
-      'Gandalf (100 bodů) – střílí kouzla, zasáhni ho dotykem nebo ohněm.',
+      'Gandalf (100 bodů) – střílí kouzla, zasáhni ho ohněm nebo bičem. Dotyk tě stojí život!',
       '',
       'Série zabití = combo: násobí skóre (až ×11) a zkracuje dobití ohně.',
       'Skřet, který proběhne, combo zruší!',

@@ -698,9 +698,11 @@ export function update(dt) {
     if (
       S.g.inv <= 0 &&
       eachP(() => {
+        // dotykem Gandalfa zabít nejde (jen plamenem nebo bičem) – naopak on zraní Balroga a ubere život
         if (S.g && S.g.inv <= 0 && hit(hb(S.balrog, 0.7), hb(S.g, 0.9))) {
-          if (S.g.sh > 0) return void gOdraz();
-          hitBoss(true);
+          if (S.invuln > 0 || S.dashT > 0) return;
+          burst(cx(S.balrog), cy(S.balrog), 16, ['#9cd8ff', '#fff'], 6);
+          hurt();
           return S.state !== 'play';
         }
       })

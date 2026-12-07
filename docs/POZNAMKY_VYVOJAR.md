@@ -808,3 +808,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   +10 ostře červený, +11 královsky modrý; plameny = protažené měkké chuchvalce stoupající kolem předmětu.
 - Zvuky (`js/zaklad/zvuk.js`): `enchJiskry` / `enchOk` / `enchRup` → soubory zvuky/efekty/enchant_jiskreni,
   enchant_uspech, enchant_prasknuti (.mp3); dokud chybí, hrají syntetické náhrady (`praskot`).
+- Zvuky enchantu nahrané (ElevenLabs SFX v3): zvuky/efekty/enchant_jiskreni, enchant_uspech, enchant_prasknuti.
+- Moria (BUILD 20261205-4520): dotyk Gandalfa ho nezraní – zraní Balroga (`hurt`, ubere život). Gandalf jde
+  zasáhnout jen plamenem, bičem (a společným výbuchem ve více hráčích). Při skoku (dashT) dotyk nic nedělá.
