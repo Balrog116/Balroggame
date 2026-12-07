@@ -1,32 +1,65 @@
-/* Vzácné předměty: po zabití nepřítele v Morii nebo Khazad-dûmu s mizivou šancí (0,05 %) vypadne
-   na zem bič nebo křídla. Přejitím se seberou do Inventáře, kde jdou nasadit.
-   Přihlášený hráč je má uložené na serveru (hraci.predmety / hraci.nasazene), jinak jen v prohlížeči. */
+/* Předměty Inventáře: vzácné dropy (bič, křídla), věci z Tržiště (Bič Masoštíp, Křídla padlého anděla),
+   svitky enchantu a enchanty prstenů.
+   Po zabití nepřítele v Morii nebo Khazad-dûmu s mizivou šancí (0,05 %) vypadne na zem bič nebo křídla;
+   přejitím se seberou do Inventáře. Přihlášený hráč má vše na serveru (hraci.inventar), jinak jen v prohlížeči.
+   Enchant (náhoda) losuje jen server: +1 až +3 bez rizika, pak roste šance, že věc rupne (zmizí). */
 import { S } from '../zaklad/stav.js';
 import { ctx } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 import { rpc } from './supabase.js';
 import { saveAcct } from './ucet.js';
 
+// typ = slot (nasadit jde jedna věc od každého typu); zk = o kolik se zkrátí přebíjení (+3 % za každý enchant)
 export const PREDMETY = [
   {
     id: 'bic',
+    typ: 'bic',
     n: 'Ohnivý bič',
-    d: ['Vzácná kořist z boje.', 'Nasazený: bič se dobíjí o 20 % rychleji.'],
+    zk: 0.2,
+    d: 'Vzácná kořist z boje. Bič se dobíjí rychleji.',
     src: 'obrazky/predmety/bic.webp'
   },
   {
     id: 'kridla',
+    typ: 'kridla',
     n: 'Křídla stínu',
-    d: ['Vzácná kořist z boje.', 'Nasazená: skok se dobíjí o 20 % rychleji.'],
+    zk: 0.2,
+    d: 'Vzácná kořist z boje. Skok se dobíjí rychleji.',
     src: 'obrazky/predmety/kridla.webp'
+  },
+  {
+    id: 'bic_masostip',
+    typ: 'bic',
+    n: 'Bič Masoštíp',
+    zk: 0.3,
+    cena: 100000,
+    d: 'Legendární bič z Tržiště. Bič se dobíjí mnohem rychleji.',
+    src: 'obrazky/predmety/bic.webp',
+    f: 'hue-rotate(-35deg) saturate(1.8) brightness(.9)'
+  },
+  {
+    id: 'kridla_andela',
+    typ: 'kridla',
+    n: 'Křídla padlého anděla',
+    zk: 0.3,
+    cena: 150000,
+    d: 'Legendární křídla z Tržiště. Skok se dobíjí mnohem rychleji.',
+    src: 'obrazky/predmety/kridla.webp',
+    f: 'grayscale(.6) brightness(1.5) sepia(.3)'
   }
 ];
+export const ENCH_MAX = 11,
+  ENCH_BEZ = 3,
+  // šance (%), že věc rupne při enchantu na +4 … +11 (stejné jako na serveru, inv_def)
+  RIZIKO = [11, 14, 21, 31, 42, 56, 71, 88],
+  rizikoNa = en => (en <= ENCH_BEZ ? 0 : RIZIKO[en - ENCH_BEZ - 1] || 100); // en = cílová úroveň
 export const SANCE = 0.0005; // 0,05 % za zabitého nepřítele
 const SANCE_TEST = 0.03; // účet TEST: 3 %, ať jde drop vyzkoušet
 const obr = {};
+export const predmetDef = id => PREDMETY.find(q => q.id === id);
 export function predmetObr(id) {
   if (!obr[id]) {
-    const p = PREDMETY.find(q => q.id === id);
+    const p = predmetDef(id);
     if (!p) return null;
     obr[id] = new Image();
     obr[id].src = p.src;
@@ -34,73 +67,111 @@ export function predmetObr(id) {
   return obr[id];
 }
 
-// ---- vlastnictví a nasazení ----
-const seznam = s =>
-  String(s || '')
-    .split(',')
-    .filter(id => PREDMETY.some(p => p.id === id));
-let mistniMa = [],
-  mistniNas = [];
+// ---- inventář: { veci: [{u, id, en}], nasazeno: {bic, kridla}, svitky, prsteny: {moria: {en, ztracen}} } ----
+let mistni = { veci: [], nasazeno: {} };
 try {
-  mistniMa = seznam(localStorage.getItem('balrog_predmety'));
-  mistniNas = seznam(localStorage.getItem('balrog_nasazene'));
+  const j = JSON.parse(localStorage.getItem('balrog_inventar') || 'null');
+  if (j && Array.isArray(j.veci)) mistni = j;
+  else {
+    // starší uložení v prohlížeči (seznam id)
+    const ma = String(localStorage.getItem('balrog_predmety') || '')
+        .split(',')
+        .filter(predmetDef),
+      nas = String(localStorage.getItem('balrog_nasazene') || '').split(',');
+    mistni.veci = ma.map((id, i) => ({ u: 'm' + i, id, en: 0 }));
+    for (const v of mistni.veci) if (nas.includes(v.id)) mistni.nasazeno[predmetDef(v.id).typ] = v.u;
+  }
 } catch (e) {
   varuj('ucet/predmety', e);
 }
-const naServeru = () => !!(S.acct && S.acct.pin && typeof S.acct.predmety === 'string');
-export const mamPredmety = () => (naServeru() ? seznam(S.acct.predmety) : mistniMa);
-const nasazeneIds = () =>
-  (naServeru() ? seznam(S.acct.nasazene) : mistniNas).filter(id => mamPredmety().includes(id));
-export const predmetNasazen = id => nasazeneIds().includes(id);
-// násobek přebíjecí doby: nasazený předmět ji zkrátí o 20 %
-export const predmetCD = id => (predmetNasazen(id) ? 0.8 : 1);
-
+const naServeru = () => !!(S.acct && S.acct.pin && S.acct.inventar && typeof S.acct.inventar === 'object');
+export const inv = () => (naServeru() ? S.acct.inventar : mistni);
+export const veci = () => (inv().veci || []).filter(v => predmetDef(v.id));
+export const mamPredmety = () => veci().map(v => v.id);
+export const svitky = () => inv().svitky | 0;
+export const jeNasazena = v => (inv().nasazeno || {})[predmetDef(v.id).typ] === v.u;
+// prsten: enchant a zda rupl (dokud znovu nezabiješ bosse)
+export const prstenInfo = id => (inv().prsteny || {})[id] || { en: 0, ztracen: false };
+// násobek přebíjecí doby podle nasazené věci daného typu ('bic' / 'kridla')
+export function predmetCD(typ) {
+  const u = (inv().nasazeno || {})[typ],
+    v = u && veci().find(x => x.u === u);
+  if (!v) return 1;
+  return Math.max(0.4, 1 - predmetDef(v.id).zk - 0.03 * (v.en | 0));
+}
 function ulozMistne() {
   try {
-    localStorage.setItem('balrog_predmety', mistniMa.join(','));
-    localStorage.setItem('balrog_nasazene', mistniNas.join(','));
+    localStorage.setItem('balrog_inventar', JSON.stringify(mistni));
   } catch (e) {
     varuj('ucet/predmety', e);
   }
 }
-function ziskej(id) {
-  if (!mistniMa.includes(id)) mistniMa.push(id);
-  ulozMistne();
-  if (!naServeru()) return;
-  const a = seznam(S.acct.predmety);
-  if (!a.includes(id)) a.push(id);
-  S.acct.predmety = a.join(',');
+export function prevezmi(r) {
+  if (!r || !r.ok || !S.acct) return false;
+  if (r.inventar) S.acct.inventar = r.inventar;
+  if (r.tokeny != null) S.acct.tokeny = +r.tokeny || 0;
+  if (typeof r.prsten === 'string') S.acct.prsten = r.prsten;
   saveAcct();
+  return true;
+}
+function ziskej(id) {
+  if (!naServeru()) {
+    mistni.veci.push({ u: 'm' + Date.now(), id, en: 0 });
+    ulozMistne();
+    return;
+  }
+  // hned ukázat, server pak pošle platný stav (s jeho uid)
+  S.acct.inventar = { ...S.acct.inventar, veci: [...veci(), { u: 'n' + Date.now(), id, en: 0 }] };
   rpc('pridej_predmet', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_predmet: id })
+    .then(prevezmi)
+    .catch(e => varuj('ucet/predmety', e));
+}
+// nasadit / sundat věc v Inventáři
+export function prepniPredmet(v) {
+  const typ = predmetDef(v.id).typ,
+    uid = jeNasazena(v) ? '' : v.u;
+  if (!naServeru()) {
+    if (uid) mistni.nasazeno[typ] = uid;
+    else delete mistni.nasazeno[typ];
+    ulozMistne();
+    return;
+  }
+  const pred = S.acct.inventar;
+  const nas = { ...(pred.nasazeno || {}) };
+  if (uid) nas[typ] = uid;
+  else delete nas[typ];
+  S.acct.inventar = { ...pred, nasazeno: nas };
+  rpc('inv_nasadit', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_typ: typ, p_uid: uid })
     .then(r => {
-      if (r && r.ok && typeof r.predmety === 'string' && S.acct) {
-        S.acct.predmety = r.predmety;
-        saveAcct();
+      if (!prevezmi(r) && S.acct) {
+        S.acct.inventar = pred;
+        S.shopMsg = 'Předmět se nepodařilo uložit.';
       }
     })
     .catch(e => varuj('ucet/predmety', e));
 }
-// nasadit / sundat předmět v Inventáři
-export function prepniPredmet(id) {
-  if (!mamPredmety().includes(id)) return;
-  const n = nasazeneIds(),
-    nove = n.includes(id) ? n.filter(q => q !== id) : n.concat(id);
-  mistniNas = nove;
-  ulozMistne();
-  if (!naServeru()) return;
-  const pred = S.acct.nasazene;
-  S.acct.nasazene = nove.join(',');
-  saveAcct();
-  rpc('nastav_predmety', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_nasazene: S.acct.nasazene })
-    .then(r => {
-      if (r && r.ok) return;
-      if (S.acct) {
-        S.acct.nasazene = pred;
-        saveAcct();
-      }
-      S.shopMsg = 'Předmět se nepodařilo uložit.';
-    })
-    .catch(e => varuj('ucet/predmety', e));
+// enchant (jen přihlášený): cil = uid věci nebo 'prsten:moria'; vrátí odpověď serveru {vysledek, en} nebo {chyba}
+export async function enchantuj(cil) {
+  if (!S.acct || !S.acct.pin) return { ok: false, chyba: 'prihlaseni' };
+  try {
+    // výsledek se do účtu zapíše až po animaci (prevezmi), ať ho mřížka neprozradí dřív
+    const r = await rpc('inv_enchant', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_cil: cil });
+    return r || { ok: false };
+  } catch (e) {
+    varuj('ucet/predmety', e);
+    return { ok: false, chyba: 'spojeni' };
+  }
+}
+// nákupy na Tržišti (město): věc za tokeny, svitky za mithril
+export async function kupPredmet(id) {
+  const r = await rpc('inv_koupit', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_id: id });
+  prevezmi(r);
+  return r;
+}
+export async function kupSvitky(pocet) {
+  const r = await rpc('inv_svitky', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_pocet: pocet });
+  prevezmi(r);
+  return r;
 }
 
 // ---- dropy na zemi ----
@@ -113,7 +184,9 @@ export function zkusDrop(hra, x, y) {
   const jeTest = S.acct && String(S.acct.nick || '').toLowerCase() === 'test';
   if (Math.random() >= (jeTest ? SANCE_TEST : SANCE)) return;
   // padá jen to, co hráč ještě nemá (a co zrovna neleží na zemi)
-  const moz = PREDMETY.filter(p => !mamPredmety().includes(p.id) && !dropy.some(d => d.id === p.id));
+  const moz = PREDMETY.filter(
+    p => !p.cena && !mamPredmety().includes(p.id) && !dropy.some(d => d.id === p.id)
+  );
   if (!moz.length) return;
   const p = moz[Math.floor(Math.random() * moz.length)];
   predmetObr(p.id);
@@ -125,7 +198,7 @@ export function seberDropy(hra, x, y, r) {
   dropy = dropy.filter(d => {
     if (d.hra !== hra || Math.hypot(d.x - x, d.y - y) > r) return true;
     ziskej(d.id);
-    vzal = PREDMETY.find(p => p.id === d.id);
+    vzal = predmetDef(d.id);
     return false;
   });
   return vzal;

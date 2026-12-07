@@ -10,6 +10,7 @@ import { S } from '../zaklad/stav.js';
 import { BUILD } from '../config.js';
 import { rpc } from '../ucet/supabase.js';
 import { UPG, buyUpg, upCost, upLvl } from '../ucet/obchod.js';
+import { PREDMETY, kupPredmet, kupSvitky, svitky } from '../ucet/predmety.js';
 import { POPIS, POZICE, SUROVINY, formatCas, formatCislo, ikonaSvg, obrJednotky } from './data.js';
 import { worldOpen } from '../zaklad/mapa-sveta.js';
 import { aktualizujVypravy, stredozemPohled, vypravaDobehla, vypravyVen } from './vypravy.js';
@@ -944,6 +945,93 @@ function trhPanel() {
   tl.disabled = nacitam;
   tl.onclick = () => nacti('smena', trhVolba.z, { na: trhVolba.na, kolik: trhVolba.kolik });
   box.appendChild(tl);
+  box.appendChild(zboziPanel());
+  return box;
+}
+
+/* Vzácné zboží na Tržišti: legendární věci za tokeny a svitky enchantu za mithril (vše jde do Inventáře) */
+let svitkuKoupit = 1;
+function zboziPanel() {
+  const box = el('div', 'm-obchod'),
+    tok = +stav.tokeny || 0,
+    mit = Math.floor(suroviny().mithril || 0),
+    CENA_SVITKU = 1000;
+  box.appendChild(
+    el(
+      'div',
+      'm-fronta-t',
+      'Vzácné zboží · ' + formatCislo(tok) + ' tokenů · v inventáři ' + svitky() + ' svitků'
+    )
+  );
+  const koupe = async (f, hlaska) => {
+    nacitam = true;
+    vykresli();
+    let r = null;
+    try {
+      r = await f();
+    } catch (e) {
+      r = null;
+    }
+    nacitam = false;
+    if (r && r.ok) ukaz(hlaska);
+    else
+      ukaz(
+        { malo_tokenu: 'Nemáš dost tokenů.', bez_trhu: 'Nejdřív postav Tržiště.' }[r && r.chyba] ||
+          chyba(r && r.chyba, r && r.surovina)
+      );
+    await nacti('stav');
+  };
+  for (const p of PREDMETY.filter(q => q.cena)) {
+    const r = el('div', 'm-ob-r m-en-r');
+    const i = el('img', 'm-en-obr');
+    i.src = p.src + '?v=' + BUILD;
+    i.alt = '';
+    if (p.f) i.style.filter = p.f;
+    r.appendChild(i);
+    const t = el('div', 'm-ob-t');
+    t.appendChild(el('b', null, p.n));
+    t.appendChild(el('small', null, p.d + ' Přebíjení −' + Math.round(p.zk * 100) + ' %, jde enchantovat.'));
+    r.appendChild(t);
+    const b = el('button', 'm-tl m-stavet', formatCislo(p.cena) + ' ⚡');
+    b.disabled = nacitam || tok < p.cena;
+    b.onclick = () => koupe(() => kupPredmet(p.id), 'Koupeno: ' + p.n + ' – najdeš ho v Inventáři.');
+    r.appendChild(b);
+    box.appendChild(r);
+  }
+  const r = el('div', 'm-ob-r m-en-r');
+  const i = el('img', 'm-en-obr');
+  i.src = 'obrazky/mesto/enchant.webp?v=' + BUILD;
+  i.alt = '';
+  r.appendChild(i);
+  const t = el('div', 'm-ob-t');
+  t.appendChild(el('b', null, 'Svitek enchantu'));
+  t.appendChild(
+    el(
+      'small',
+      null,
+      'Vylepší prsten, bič nebo křídla o +1 (max +11). Do +3 bez rizika, pak může věc rupnout.'
+    )
+  );
+  const p = el('div', 'm-pocet'),
+    inp = el('input');
+  inp.type = 'number';
+  inp.min = '1';
+  inp.max = '100';
+  inp.value = String(svitkuKoupit);
+  inp.oninput = () => {
+    svitkuKoupit = Math.max(1, Math.min(100, Math.floor(+inp.value || 1)));
+    b.textContent = formatCislo(svitkuKoupit * CENA_SVITKU) + ' mithrilu';
+    b.disabled = nacitam || mit < svitkuKoupit * CENA_SVITKU;
+  };
+  p.appendChild(inp);
+  t.appendChild(p);
+  r.appendChild(t);
+  const b = el('button', 'm-tl m-stavet', formatCislo(svitkuKoupit * CENA_SVITKU) + ' mithrilu');
+  b.disabled = nacitam || mit < svitkuKoupit * CENA_SVITKU;
+  b.onclick = () =>
+    koupe(() => kupSvitky(svitkuKoupit), 'Koupeno ' + svitkuKoupit + '× svitek enchantu – je v Inventáři.');
+  r.appendChild(b);
+  box.appendChild(r);
   return box;
 }
 

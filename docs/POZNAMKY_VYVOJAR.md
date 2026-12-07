@@ -766,3 +766,16 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Stíny: `supabase/mesto_rozsireni.sql` (aktuální verze mesto_def / vyuctuj / bitva / odpoved / stavet).
   Pozor: supabase/mesto.sql je v těchto funkcích starší než server.
 - Návrhy achievementů, doplnění Inventáře a staty z úrovně: docs/NAVRHY_ACHIEVEMENTY_INVENTAR.md.
+
+## v21 – Enchantování předmětů (BUILD 20261205-4420)
+- Server: `supabase/enchantovani.sql`. Inventář je v `hraci.inventar` (jsonb):
+  `{veci: [{u, id, en}], nasazeno: {bic, kridla}, svitky, prsteny: {moria|khazad: {en, ztracen}}}`;
+  staré sloupce predmety/nasazene se do něj přenesly. Ceník a rizika v `inv_def()`.
+- RPC: `inv_nasadit`, `inv_koupit` (Bič Masoštíp 100 000 / Křídla padlého anděla 150 000 tokenů),
+  `inv_svitky` (1000 mithrilu za svitek, nutné postavené Tržiště), `inv_enchant` (náhoda jen na serveru).
+- Enchant: +1…+3 bez rizika, +4…+11 šance rupnutí 11/14/21/31/42/56/71/88 %. Svitek se spotřebuje vždy.
+  Rupnutá věc zmizí; rupnutý prsten je `ztracen` (nejde nasadit), dokud hráč znovu nezabije bosse
+  (`ulozit_skore` s dokončením → prsten +0).
+- Klient: okno enchantu v `js/ucet/inventar.js` (`E`, `kresliEnchant`), výsledek se zapíše až po animaci
+  (`prevezmi`). Každý enchant věci = přebíjení −3 % navíc (`predmetCD`). Enchant prstenu zatím jen ukazatel.
+- Nákup na Tržišti: `zboziPanel()` v `js/mesto/mesto.js`.
