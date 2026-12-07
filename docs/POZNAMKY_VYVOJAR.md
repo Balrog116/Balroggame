@@ -790,3 +790,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   Gandalfův (Prsten Morie) +20 % produkce surovin (`mesto_prsten_bonus`, přičte se k runě těžby v
   `mesto_vyuctuj`; klient: `stav.prsten_bonus`). Před změnou prstenu / enchantem prstenu se město vyúčtuje.
   Od BUILD 20261205-4460 přidá každý enchant nasazeného prstenu +3 % (Gandalfův +11 = +53 %).
+- Automatická aktualizace (`js/zaklad/aktualizace.js`, BUILD 20261205-4470): dřív se hra načetla i v pauze
+  (pauza se zapíná sama při přepnutí okna) → hráč přišel o rozehrané kolo. Teď se načte jen na titulní
+  obrazovce / po konci kola, nikdy při `S.state === 'play'`, pauze, Khazad-dûmu, Ereboru ani síťové hře.

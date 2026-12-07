@@ -1,7 +1,10 @@
-/* Kontrola nové verze hry a automatické načtení. */
+/* Kontrola nové verze hry a automatické načtení.
+   Nová verze se načte jen mimo hru: na titulní obrazovce nebo po konci kola. Nikdy uprostřed kola
+   (Moria, Khazad-dûm, Erebor), ani v pauze (pauza se zapíná sama i při přepnutí okna) a ani v síťové hře. */
 import { S } from './stav.js';
 import { BUILD } from '../config.js';
 import { EX } from '../khazad/svet.js';
+import { NET } from '../sit/sit.js';
 import { varuj } from './util.js';
 
 let updPending = '';
@@ -16,9 +19,10 @@ async function checkUpdate() {
     varuj('zaklad/aktualizace', e);
   }
 }
+// rozehrané kolo (nebo pauza v něm, Erebor, síťová hra) – nenačítat
+const veHre = () => S.state === 'play' || S.paused || EX.on || S.ereborOpen || NET.on;
 function applyUpdate() {
-  if (!updPending || !((!EX.on && !S.mapOpen && ['title', 'over', 'win'].includes(S.state)) || S.paused))
-    return;
+  if (!updPending || veHre() || S.mapOpen || !['title', 'over', 'win'].includes(S.state)) return;
   try {
     if (sessionStorage.getItem('updTry') === updPending) return;
     sessionStorage.setItem('updTry', updPending);
