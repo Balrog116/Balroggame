@@ -789,3 +789,4 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Prsteny a město (BUILD 20261205-4450, `supabase/mesto_prsteny.sql`): nasazený Durinův prsten +10 %,
   Gandalfův (Prsten Morie) +20 % produkce surovin (`mesto_prsten_bonus`, přičte se k runě těžby v
   `mesto_vyuctuj`; klient: `stav.prsten_bonus`). Před změnou prstenu / enchantem prstenu se město vyúčtuje.
+  Od BUILD 20261205-4460 přidá každý enchant nasazeného prstenu +3 % (Gandalfův +11 = +53 %).

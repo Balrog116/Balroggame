@@ -1,5 +1,6 @@
 -- Stíny Středozemě: bonus nasazeného prstenu k produkci surovin (BUILD 20261205-4450).
--- Durinův prsten (khazad) +10 %, Gandalfův prsten / Prsten Morie (moria) +20 %; sčítá se s runou těžby.
+-- Durinův prsten (khazad) +10 %, Gandalfův prsten / Prsten Morie (moria) +20 %, každý enchant prstenu +3 %;
+-- sčítá se s runou těžby.
 -- Platí pro všechna hráčova města (zatím má každý hráč jedno). Rupnutý prsten nic nedává.
 create or replace function public.mesto_prsten_bonus(p_nick text)
 returns numeric language sql stable security definer set search_path = public as $$
@@ -8,6 +9,10 @@ returns numeric language sql stable security definer set search_path = public as
                 when h.prsten = 'khazad' then 0.10
                 when h.prsten = 'moria' then 0.20
                 else 0 end
+           -- každý stupeň enchantu nasazeného prstenu +3 % (BUILD 20261205-4460)
+           + case when h.prsten in ('khazad', 'moria')
+                   and not coalesce((h.inventar#>>array['prsteny', h.prsten, 'ztracen'])::boolean, false)
+                  then 0.03 * coalesce((h.inventar#>>array['prsteny', h.prsten, 'en'])::int, 0) else 0 end
     from public.hraci h where h.nick = p_nick), 0)
 $$;
 revoke all on function public.mesto_prsten_bonus(text) from public, anon, authenticated;

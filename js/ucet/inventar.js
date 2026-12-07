@@ -31,18 +31,16 @@ export const PRSTENY = [
   {
     id: 'moria',
     n: 'Prsten Morie',
-    d: [
-      'Gandalfův prsten za vítězství v Morii.',
-      'Nasaď ho Balrogovi do ruky.',
-      'Nasazený: ve městě +20 % surovin.'
-    ],
+    d: ['Gandalfův prsten za vítězství v Morii.', 'Nasaď ho Balrogovi do ruky.'],
+    sur: 20, // nasazený: o kolik % víc surovin ve městě (+3 % za každý enchant, počítá server)
     f: '',
     ma: () => jeTest() || !!(S.acct && S.acct.dokoncil)
   },
   {
     id: 'khazad',
     n: 'Prsten Khazad-dûmu',
-    d: ['Durinův prsten moci za vítězství', 'v Khazad-dûmu.', 'Nasazený: ve městě +10 % surovin.'],
+    d: ['Durinův prsten moci za vítězství', 'v Khazad-dûmu.'],
+    sur: 10,
     f: 'hue-rotate(200deg)',
     ma: () => jeTest() || !!(S.acct && S.acct.dokoncilK)
   }
@@ -771,7 +769,13 @@ export function drawInv() {
                   ' %' +
                   (q.en ? ' (enchant +' + 3 * q.en + ' %)' : '')
               ].slice(0, 3)
-            : q.d;
+            : [
+                ...q.d,
+                'Ve městě +' +
+                  (q.sur + 3 * q.en) +
+                  ' % surovin' +
+                  (q.en ? ' (enchant +' + 3 * q.en + ' %)' : '')
+              ];
       radky.forEach((r, j) => txt(r, tx, 700 * k + j * 22, 16, '#ffd9a0', 'left'));
       txt(
         S.shopMsg ||
