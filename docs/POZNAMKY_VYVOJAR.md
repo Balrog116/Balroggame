@@ -186,15 +186,15 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Zásah proběhne až na konci nápřahu (1 s) a jen pokud je Balrog v dosahu `R=95·k+25+40·k_balroga·exSc()` a neskáče (`EX.dT`). Uhnout = odejít z kruhu nebo skok; nebo trpaslíka zabít dřív (mrtvý neudeří). Po úderu cooldown 70 framů.
 
 ## Pozadí a zvuk biče
-- `obrazky/pozadi_vlny.jpg` = pozadí vln 1–10, `obrazky/pozadi_gandalf.jpg` = pozadí vlny 11 (Gandalf; ztmaveno o 25 %, ořez na 16:9 z 3:2 s posunem dolů). Vybírá `drawBg()` (fallback `pozadi.png`). Podpis autora je ve spodním rohu obrázku s Gandalfem.
+- `obrazky/pozadi_vlny.jpg` = pozadí vln 1–10, `obrazky/pozadi_gandalf.jpg` = pozadí vlny 11 (Gandalf; ztmaveno o 25 %, ořez na 16:9 z 3:2 s posunem dolů). Vybírá `drawBg()` (starý `spolecne/pozadi.png` je smazaný). Podpis autora je ve spodním rohu obrázku s Gandalfem.
 - `zvuky/bic.mp3` = zvuk biče (`SFX_SOUBORY.whip`, `sfx.whip()`); použit v hlavní hře i v Khazad-dûmu, bez souboru se přehraje syntetický zvuk.
 
 ## v8 – Nový tok hry: menu → mapa Středozemě → Mlžné hory → Khazad-dûm / Moria
 - Prolog → menu → **Hrát** → mapa Středozemě (`MAPS[0]`) → klik na **Mlžné hory** → mapa zevnitř (`MAPS[1]`, `obrazky/mlzne_hory.jpg`) → **Khazad-dûm** (trpaslíci, mithril) nebo **Moria** (skřeti 1–10 + Gandalf).
 - Mapy a značky jsou v `MAPS` (souřadnice jako zlomky obrázku). Esc/Zpět: vnitřní mapa → Středozemě → menu.
 - 5 budoucích míst (Fangorn (východní strana Mlžných hor), Erebor, Minas Morgul (plánovaný boj s Černokněžným králem z Angmaru), Cirith Ungol, Mordor) – šedá značka, po kliknutí hláška „Zatím není přístupné – je ve vývoji“. Přidat nové = řádek s `wip:1` v `MAPS[0].locs`.
-- Videa (`videa/`): `uvod.mp4` = první vstup do Khazad-dûmu, `odletel.mp4` = po poražení Duřina, `uvod_morie.mp4` = první vstup do Morie (level s Gandalfem), `boss.mp4` = nové (před Gandalfem). Úvody se přehrají jen jednou za spuštění (`seen`).
-- uvod.mp4 byl přeměněn na 1280 px / CRF 26 (42 MB → 16 MB).
+- Videa (`videa/`): `uvod_khazad.mp4` = první vstup do Khazad-dûmu, `odletel.mp4` = po poražení Duřina, `uvod_morie.mp4` = první vstup do Morie (level s Gandalfem), `boss.mp4` = nové (před Gandalfem). Úvody se přehrají jen jednou za spuštění (`seen`).
+- uvod_khazad.mp4 (nové video od autora, 12/2026) přeměněno na CRF 23 / faststart (15,9 MB → 4,5 MB); starý uvod.mp4 smazán.
 
 ## Inspirace pro mapu a odkazy
 - https://lotromap.com/middle-earth.html – interaktivní mapa, kterou Patrik chválí (otevírání míst, přehledná navigace). Nepodařilo se ji otevřít (blokuje robots.txt, prohlížeč nebyl připojen), **poznámky z ní zatím chybí** – projít ji, až bude připojený Chrome.
@@ -606,7 +606,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 
 ## v17.1 (BUILD 20261205-3010)
 - Oprava: úvodní video Khazad-dûmu (`uvod`, volá ho mapa světa) se nepřehrálo – při třídění bylo omylem
-  přesunuto do videa/zdroje/ jako nepoužívané. Teď je ve videa/khazad/uvod.mp4 a `uvod` je ve `VIDEA_KHAZAD`.
+  přesunuto do videa/zdroje/ jako nepoužívané. Teď je ve videa/khazad/uvod_khazad.mp4 a `uvod_khazad` je ve `VIDEA_KHAZAD`.
 - Nová kontrola `node testy/soubory.js`: přes parser najde všechny `playVideo(...)`, tabulku OBR a zvuky
   a ověří, že soubory existují ve správných podsložkách (na původní chybě hlásí „CHYBÍ video uvod“).
 
@@ -811,3 +811,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Zvuky enchantu nahrané (ElevenLabs SFX v3): zvuky/efekty/enchant_jiskreni, enchant_uspech, enchant_prasknuti.
 - Moria (BUILD 20261205-4520): dotyk Gandalfa ho nezraní – zraní Balroga (`hurt`, ubere život). Gandalf jde
   zasáhnout jen plamenem, bičem (a společným výbuchem ve více hráčích). Při skoku (dashT) dotyk nic nedělá.
+
+## v24 – nové úvodní video Khazad-dûmu, hudba města
+- `videa/khazad/uvod_khazad.mp4` nahradilo `uvod.mp4` (levely.js, mapa-sveta.js, `VIDEA_KHAZAD`).
+- Smazán `obrazky/spolecne/pozadi.png` (+ jeho WebP) – hra ho nepoužívala.
+- Hudba ve městě (Stíny Středozemě): `hudba_mesto` → `zvuky/hudba/LineageII/Lineage 2 - Giran Theme.mp3`
+  (mapa `SOUBOR_HUDBY` v zvuk.js, stahuje se až při otevření města, hlasitost 70 %). Ostatní skladby
+  v `zvuky/hudba/LineageII/` jsou zatím nevyužité (na později). Pozor: je to komerční soundtrack (NCSOFT).

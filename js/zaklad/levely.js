@@ -22,7 +22,7 @@ const LEVELY = [
       S.coop = false;
       S.exPend = true;
       playVideo(
-        'uvod',
+        'uvod_khazad',
         () => {
           S.state = 'title';
           exOpen();

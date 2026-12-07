@@ -51,7 +51,10 @@ const VIDEA_KHAZAD = new Set(JSON.parse(vk[1].replace(/'/g, '"')));
 const vs = /VIDEA_SPOLECNE = new Set\((\[[^\]]*\])\)/.exec(zvukJs);
 const VIDEA_SPOLECNE = new Set(vs ? JSON.parse(vs[1].replace(/'/g, '"')) : []);
 const videoCesta = n => 'videa/' + (VIDEA_SPOLECNE.has(n) ? 'spolecne/' : VIDEA_KHAZAD.has(n) ? 'khazad/' : 'moria/') + n;
-const zvukCesta = n => 'zvuky/' + (/^(hudba|prolog$)/.test(n) ? 'hudba/' : 'efekty/') + n;
+const sh = /const SOUBOR_HUDBY = (\{[^\n]*\});/.exec(zvukJs);
+const SOUBOR_HUDBY = sh ? Function('return ' + sh[1])() : {};
+const zvukCesta = n =>
+  'zvuky/' + (/^(hudba|prolog$)/.test(n) ? 'hudba/' : 'efekty/') + decodeURIComponent(SOUBOR_HUDBY[n] || n);
 const existuje = (zaklad, pripony) => pripony.some(p => fs.existsSync(path.join(REPO, zaklad + '.' + p)));
 
 let chyb = 0;

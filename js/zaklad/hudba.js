@@ -7,10 +7,11 @@ import { ARP, BASS, nactiZvuk, playBuf, snd, stopSrc, tone } from './zvuk.js';
 
 S.curM = null;
 // hudba v menu (Lothlórien) hraje na poloviční hlasitost oproti nastavení hudby
-const trackVol = u => musVol() * (u === 'hudba_menu' ? 0.5 : 1);
+const trackVol = u => musVol() * (u === 'hudba_menu' ? 0.5 : u === 'hudba_mesto' ? 0.7 : 1);
 S.fpsV = 60;
 function wantMusic() {
   if (S.ereborOpen) return 'hudba_erebor'; // Erebor (zatím jen účet TEST)
+  if (S.mestoOpen) return 'hudba_mesto'; // město (Stíny Středozemě): Lineage II – Giran
   return EX.on && S.state !== 'video'
     ? 'hudba_khazad'
     : S.state === 'title' && S.launched
@@ -29,7 +30,7 @@ function pickTrack() {
   const w = wantMusic();
   if (!w) return null;
   nactiZvuk(w);
-  if (w !== 'hudba' && w !== 'hudba_erebor') nactiZvuk('hudba');
+  if (w !== 'hudba' && w !== 'hudba_erebor' && w !== 'hudba_mesto') nactiZvuk('hudba');
   if (snd[w].ok) return w;
   if ((w === 'hudba_boss' || w === 'hudba_khazad') && snd.hudba.ok) return 'hudba';
   return null;

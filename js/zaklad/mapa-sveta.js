@@ -108,7 +108,7 @@ export const MAPS = [
           S.mapOpen = false;
           S.exPend = true;
           playVideo(
-            'uvod',
+            'uvod_khazad',
             () => {
               S.state = 'title';
               exOpen();

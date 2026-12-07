@@ -81,11 +81,14 @@ export const BASS = [110, 110, 130.8, 110, 98, 98, 123.5, 98],
   ARP = [220, 261.6, 329.6, 261.6];
 /* zvuky: hudba (hudba*, prolog) je v zvuky/hudba/, ostatní efekty v zvuky/efekty/;
    videa podle úrovně ve videa/moria/ nebo videa/khazad/ */
-export const zvukCesta = name => 'zvuky/' + (/^(hudba|prolog$)/.test(name) ? 'hudba/' : 'efekty/') + name;
+// skladby, které mají jiný název souboru (podsložka, mezery v názvu)
+const SOUBOR_HUDBY = { hudba_mesto: 'LineageII/' + encodeURIComponent('Lineage 2 - Giran Theme') };
+export const zvukCesta = name =>
+  'zvuky/' + (/^(hudba|prolog$)/.test(name) ? 'hudba/' : 'efekty/') + (SOUBOR_HUDBY[name] || name);
 /* adresa souboru; efekty mají ?v=BUILD, aby prohlížeč po změně efektů nehrál starou verzi z cache
    (hudba ne – je velká; prolog ano, je malý a mění se a měnit se nemá, ať se nestahuje znovu po každém buildu) */
 const zvukUrl = (name, ext) => zvukCesta(name) + '.' + ext + (/^hudba/.test(name) ? '' : '?v=' + BUILD);
-const VIDEA_KHAZAD = new Set(['uvod', 'odletel']),
+const VIDEA_KHAZAD = new Set(['uvod_khazad', 'odletel']),
   VIDEA_SPOLECNE = new Set(['menu_top']);
 export const videoCesta = name =>
   'videa/' + (VIDEA_SPOLECNE.has(name) ? 'spolecne/' : VIDEA_KHAZAD.has(name) ? 'khazad/' : 'moria/') + name;
@@ -94,7 +97,7 @@ export const EXT = ['mp3', 'ogg', 'wav', 'm4a'],
 export const snd = {};
 /* Hudba úrovní se stahuje až když je potřeba (nactiZvuk), ne při startu – šetří data i paměť
    (dekódovaná skladba zabere v paměti desítky MB). */
-export const ODLOZENE = new Set(['hudba', 'hudba_boss', 'hudba_khazad', 'hudba_erebor']);
+export const ODLOZENE = new Set(['hudba', 'hudba_boss', 'hudba_khazad', 'hudba_erebor', 'hudba_mesto']);
 export function nactiZvuk(name) {
   const o = snd[name];
   if (o && o.odlozeno) {
@@ -421,3 +424,4 @@ loadSnd('hudba_erebor');
 loadSnd('prolog');
 loadSnd('hudba_menu');
 loadSnd('hudba_khazad');
+loadSnd('hudba_mesto');

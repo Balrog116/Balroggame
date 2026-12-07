@@ -3,7 +3,6 @@
 export const OBR_WEB = {
  "spolecne/mlzne_hory.jpg": "1ba48d2f4a63",
  "spolecne/nazev.png": "6a0a53dc9027",
- "spolecne/pozadi.png": "58bce77e44d9",
  "spolecne/tlacitko.png": "2289683f855c",
  "spolecne/vybuch.png": "db040729418a",
  "balrog/balrog.png": "cb3239146607",
