@@ -1,8 +1,9 @@
 /* Moria: schopnosti Balroga – bič, zmenšení, skok. */
 import { S } from '../zaklad/stav.js';
+import { predmetCD } from '../ucet/predmety.js';
 import { CF5, CFG, CL, LRP } from '../config.js';
 import { nearB } from './coop.js';
-import { burst, hitBoss, killEnemy } from './hra.js';
+import { burst, gOdraz, hitBoss, killEnemy } from './hra.js';
 import { ptsOf } from './plamen.js';
 import { NET, netKey } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
@@ -86,7 +87,9 @@ function enemyFlip(e) {
   return e.sk ? cx(nearB(cx(e), cy(e))) < cx(e) : e.vx > 0;
 }
 export const whipCDV = () =>
-  Math.round(60 * LRP(CFG.whipM[0], CFG.whipM[1] / CF5(), CL(S.UP.bic - 1, 0, 4) / 4) * CDM());
+  Math.round(
+    60 * LRP(CFG.whipM[0], CFG.whipM[1] / CF5(), CL(S.UP.bic - 1, 0, 4) / 4) * CDM() * predmetCD('bic')
+  );
 export function doShrink() {
   if (NET.on && !NET.host) {
     netKey('q');
@@ -140,7 +143,7 @@ export function whipTick(dt) {
     }
   }
   if (S.g && S.g.inv <= 0 && whipTouch(img.gandalf, S.g.x, S.g.y, S.g.w, S.g.h, false, bx, by, R))
-    hitBoss(false);
+    S.g.sh > 0 ? gOdraz() : hitBoss(false);
 }
 export function drawWhip() {
   if (S.whipT <= 0) return;
@@ -195,7 +198,9 @@ export function drawWhip() {
   ctx.restore();
 }
 export const DCDV = () =>
-  Math.round(60 * LRP(CFG.dashCd[0], CFG.dashCd[1] / CF5(), CL(S.UP.dash - 1, 0, 4) / 4) * CDM());
+  Math.round(
+    60 * LRP(CFG.dashCd[0], CFG.dashCd[1] / CF5(), CL(S.UP.dash - 1, 0, 4) / 4) * CDM() * predmetCD('kridla')
+  );
 export function doDash(dir) {
   if (NET.on && !NET.host) {
     const d0 = dir || (PL[NET.me].balrog ? asP(NET.me, inputDir) : null);

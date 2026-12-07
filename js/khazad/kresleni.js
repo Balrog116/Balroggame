@@ -18,6 +18,7 @@ import { exDrawCart } from './voziky.js';
 import { fireTxt } from '../moria/kresleni.js';
 import { DCDV, SHRCD } from '../moria/schopnosti.js';
 import { NET } from '../sit/sit.js';
+import { kresliDropy } from '../ucet/predmety.js';
 import { skin } from '../ucet/skiny.js';
 import { di, fimg, img, logoTxt, popDraw, q8, scaled, txt } from '../zaklad/grafika.js';
 import { asP, pcol } from '../zaklad/hraci.js';
@@ -601,6 +602,10 @@ export function drawEx() {
   });
   exDrawDy();
   exDrawBm();
+  kresliDropy('khazad', d => {
+    const k = exK(d.y);
+    return [d.x - EX.cx, d.y - EX.cy - 50 * k, 170 * k + 30];
+  });
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   EX.pt.forEach((p, pi) => {

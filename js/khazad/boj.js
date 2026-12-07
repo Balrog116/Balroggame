@@ -5,6 +5,7 @@ import { exShake } from './kamera.js';
 import { exLoseCombo, exMult, exSc } from './khazad.js';
 import { EX, exBV, exBF, exK } from './svet.js';
 import { NET } from '../sit/sit.js';
+import { zkusDrop } from '../ucet/predmety.js';
 import { skin } from '../ucet/skiny.js';
 import { di, fimg, img } from '../zaklad/grafika.js';
 import { ctx } from '../zaklad/platno.js';
@@ -161,6 +162,7 @@ export function exKill(d) {
     exPop(EX.x, EX.y - 640 * exK(EX.y), 'Combo ×' + exMult() + '!', '#ff9a2e', 34);
   }
   exDie(d.x, d.y, d.f, d.sh);
+  if (!(NET.on && !NET.host)) zkusDrop('khazad', d.x, d.y);
   try {
     sfx.eat && sfx.eat();
   } catch (e) {

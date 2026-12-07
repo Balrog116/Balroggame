@@ -32,7 +32,7 @@ function teamBlast(al) {
   const L = S.enemies.slice();
   L.forEach((e, j) => asP(al[j % al.length], () => killEnemy(e, ptsOf(e))));
   S.bolts = [];
-  if (S.g && S.g.hp > 0 && !(S.g.inv > 0)) asP(al[0], () => hitBoss(false));
+  if (S.g && S.g.hp > 0 && !(S.g.inv > 0) && !(S.g.sh > 0)) asP(al[0], () => hitBoss(false));
   if (S.state === 'play')
     al.forEach(k =>
       asP(k, () => {

@@ -2,7 +2,7 @@
 import { S } from '../zaklad/stav.js';
 import { CFG } from '../config.js';
 import { exWaves } from './balrog-kresleni.js';
-import { exGhost, exKill, exStomp, exStompKill } from './boj.js';
+import { exGhost, exKill, exPop, exStomp, exStompKill } from './boj.js';
 import { exNearest, exSlide, exWalkS } from './cesty.js';
 import { exBossHit } from './durin.js';
 import { exInputP, exRevTry, exSfx } from './hraci.js';
@@ -12,7 +12,9 @@ import { EX, exBV, exBF, exK } from './svet.js';
 import { exFallStep, exTwStep } from './vez.js';
 import { exBlast } from './voziky.js';
 import { DCDV, FWM, MISS, SHRCD, exFR } from '../moria/schopnosti.js';
+import { seberDropy } from '../ucet/predmety.js';
 import { skin } from '../ucet/skiny.js';
+import { NET } from '../sit/sit.js';
 import { rnd } from '../zaklad/util.js';
 
 export function exFlameFx() {
@@ -111,6 +113,14 @@ export function exPStep(dt) {
   pv.fi = I.fire;
   pv.wp = I.whip;
   pv.sr = I.shr;
+  // vzácný předmět na zemi: sebere ho jen hráč u tohoto zařízení
+  if (!NET.on || EX.cur === NET.me) {
+    const q = seberDropy('khazad', EX.x, EX.y, 150 * k + 40);
+    if (q) {
+      exPop(EX.x, EX.y - 640 * k, 'Získáno: ' + q.n + '!', '#ffd23a', 36);
+      exSfx('level');
+    }
+  }
   let sp = (3 + 8.5 * k) * 1.25 * 1.2;
   if (EX.dT > 0) {
     EX.dT -= dt;

@@ -1,5 +1,6 @@
 /* Moria: kreslení scény, nepřátel, Balroga, efektů. */
 import { ohnivyText } from '../zaklad/pismo.js';
+import { kresliDropy } from '../ucet/predmety.js';
 import { S } from '../zaklad/stav.js';
 import { exLayers, exMeshWhip } from '../khazad/balrog-kresleni.js';
 import { EXWP } from '../khazad/khazad.js';
@@ -334,6 +335,21 @@ function drawBoss() {
     di(img.gandalf, S.g.x, S.g.y + bob, S.g.w, S.g.h);
   }
   ctx.restore();
+  // štít: modrá bublina jako u Durina, při odraženém zásahu zazáří
+  if (S.g.sh > 0) {
+    const zac = Math.min(1, S.g.sh / 20);
+    ctx.save();
+    ctx.globalAlpha = zac * (0.28 + 0.12 * Math.sin(S.animT * 0.4) + (S.g.shF > 0 ? 0.3 : 0));
+    ctx.fillStyle = '#6cf';
+    ctx.beginPath();
+    ctx.ellipse(cxg, cyg, S.g.w * 0.62, S.g.h * 0.66, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.globalAlpha = zac * 0.9;
+    ctx.strokeStyle = '#cde';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 function drawPops() {
   S.pops.forEach(q =>
@@ -428,6 +444,7 @@ export function draw() {
   if (!(S.state !== 'title' && S.balrog)) drawFx();
   if (S.state !== 'title' && S.balrog) {
     eachAll(drawCorpse);
+    kresliDropy('moria', d => [d.x, d.y, 76]);
     eachP(() => {
       if (!S.balrog) return;
       drawWhip();

@@ -30,6 +30,7 @@ import { exCartInit, exCartStep } from './voziky.js';
 import { CDM, SHSZ } from '../moria/schopnosti.js';
 import { NET, netLeave } from '../sit/sit.js';
 import { applyUpg } from '../ucet/obchod.js';
+import { dropyKrok, dropyReset, predmetCD } from '../ucet/predmety.js';
 import { rpc } from '../ucet/supabase.js';
 import { saveAcct } from '../ucet/ucet.js';
 import { asP, eachAll } from '../zaklad/hraci.js';
@@ -93,6 +94,7 @@ export function exOpen() {
   EX.fon = 0;
   EX.fh = 0;
   EX.dw = [];
+  dropyReset();
   EX.pt = [];
   EX.sl = [];
   EX.dy = [];
@@ -274,7 +276,8 @@ export const EXGATE = true,
     Math.round(
       60 *
         LRP(CFG.whipK[0] - CFG.whipDurK, (CFG.whipK[1] - CFG.whipDurK) / CF5(), CL(S.UP.bic - 1, 0, 4) / 4) *
-        CDM()
+        CDM() *
+        predmetCD('bic')
     ),
   exLk = n => EXGATE && S.UP[n] < 1;
 // po ukázce (video) hra pokračuje: Durin je poražen, trpaslíků přibývá, dokud hráč nepadne
@@ -300,6 +303,7 @@ export function exStep(dt) {
     return;
   }
   EX.t += dt;
+  dropyKrok(dt);
   if (EX.ban > 0) EX.ban -= dt;
   exSyncBtns();
   const pv = EX.prev;

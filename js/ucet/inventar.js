@@ -8,6 +8,7 @@ import { cpos } from '../zaklad/menu.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 import { UPG, buyUpg, upCost, upLvl } from './obchod.js';
+import { PREDMETY, mamPredmety, predmetNasazen, predmetObr, prepniPredmet } from './predmety.js';
 import { rpc } from './supabase.js';
 import { saveAcct } from './ucet.js';
 import { SKINS, VZHLEDY, vzhledIdx, vzhledNastav, vzhledOdemcen } from './skiny.js';
@@ -44,7 +45,12 @@ try {
 // přihlášený hráč má prsten uložený na serveru (S.acct.prsten z přihlášení)
 const naServeru = () => !!(S.acct && S.acct.pin);
 const nasazenyId = () => (naServeru() && typeof S.acct.prsten === 'string' ? S.acct.prsten : mistni);
-const vlastni = () => PRSTENY.filter(p => p.ma());
+// mřížka: nejdřív prsteny, za nimi vzácné předměty z dropů (bič, křídla)
+const vlastni = () => [
+  ...PRSTENY.filter(p => p.ma()),
+  ...PREDMETY.filter(p => mamPredmety().includes(p.id)).map(p => ({ ...p, pr: 1 }))
+];
+const jeNasazen = q => (q.pr ? predmetNasazen(q.id) : q.id === nasazenyId());
 export const prstenNasazeny = () => {
   const p = PRSTENY.find(q => q.id === nasazenyId());
   return p && p.ma() ? p : null;
@@ -148,6 +154,7 @@ export function invPouzij(i) {
   if (i >= 100) return invKup(i - 100);
   const p = vlastni()[i];
   if (!p) return;
+  if (p.pr) return prepniPredmet(p.id);
   ulozPrsten(nasazenyId() === p.id ? '' : p.id);
 }
 function vyber(i) {
@@ -219,7 +226,7 @@ export function invHover(e) {
 }
 
 function kresliPrsten(p, b, zar) {
-  const m = fimg(img.prsten, p.f);
+  const m = p.pr ? predmetObr(p.id) : fimg(img.prsten, p.f);
   if (!m || !m.naturalWidth) return;
   const s = Math.min(b.w, b.h) * 0.8,
     h = (s * m.naturalHeight) / m.naturalWidth;
@@ -233,7 +240,7 @@ function kresliPrsten(p, b, zar) {
       b.y + b.h / 2,
       b.w * 0.6
     );
-    g.addColorStop(0, p.f ? 'rgba(90,170,255,.45)' : 'rgba(255,190,60,.45)');
+    g.addColorStop(0, p.f ? 'rgba(90,170,255,.45)' : p.pr ? 'rgba(255,110,30,.45)' : 'rgba(255,190,60,.45)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -378,8 +385,8 @@ export function drawInv() {
   for (let i = 0; i < SL * RA; i++) {
     const b = bunka(i),
       q = mam[i];
-    if (q) kresliPrsten(q, b, q.id === nasazenyId());
-    if (q && q.id === nasazenyId()) txt('nasazen', b.x + b.w / 2, b.y + b.h - 4, 12, '#9f9');
+    if (q) kresliPrsten(q, b, jeNasazen(q));
+    if (q && jeNasazen(q)) txt(q.pr ? 'nasazeno' : 'nasazen', b.x + b.w / 2, b.y + b.h - 4, 12, '#9f9');
     if (i === S.invSel) ram(b, true);
   }
   // ---- detail vybraného předmětu / vylepšení ----
@@ -419,7 +426,7 @@ export function drawInv() {
       q.d.forEach((r, j) => txt(r, tx, 700 * k + j * 22, 16, '#ffd9a0', 'left'));
       txt(
         S.shopMsg ||
-          (q.id === nasazenyId()
+          (jeNasazen(q)
             ? touch
               ? 'Ťukni znovu – sundat'
               : 'Enter / klik – sundat'
@@ -433,7 +440,7 @@ export function drawInv() {
         'left'
       );
     } else if (!mam.length)
-      txt('Zatím žádné prsteny – vyhraj Morii nebo Khazad-dûm', 1257 * k, 700 * k, 16, '#bbb');
+      txt('Zatím žádné předměty – vyhraj Morii nebo Khazad-dûm', 1257 * k, 700 * k, 16, '#bbb');
     else txt('Prázdné místo', tx, 700 * k, 18, '#888', 'left');
   }
 

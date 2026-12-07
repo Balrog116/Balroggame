@@ -166,7 +166,19 @@ function netSendSnap() {
       b.r,
       b.k === 'a' ? 1 : 0
     ]),
-    G: S.g ? [Math.round(S.g.x), Math.round(S.g.y), S.g.w, S.g.h, S.g.hp, S.g.max, Math.round(S.g.inv)] : 0,
+    G: S.g
+      ? [
+          Math.round(S.g.x),
+          Math.round(S.g.y),
+          S.g.w,
+          S.g.h,
+          S.g.hp,
+          S.g.max,
+          Math.round(S.g.inv),
+          Math.round(S.g.sh || 0),
+          Math.round(S.g.shF || 0)
+        ]
+      : 0,
     Q: S.pops.map(q => [Math.round(q.x), Math.round(q.y), Math.round(q.t), q.s, q.c, q.z || 0]),
     ev: NET.ev.splice(0, 90)
   });
@@ -281,7 +293,18 @@ export function netApply(m) {
   }));
   S.bolts = m.B.map(a => ({ x: a[0], y: a[1], vx: a[2], vy: a[3], r: a[4], k: a[5] ? 'a' : undefined }));
   S.g = m.G
-    ? { x: m.G[0], y: m.G[1], w: m.G[2], h: m.G[3], hp: m.G[4], max: m.G[5], inv: m.G[6], shootT: 0 }
+    ? {
+        x: m.G[0],
+        y: m.G[1],
+        w: m.G[2],
+        h: m.G[3],
+        hp: m.G[4],
+        max: m.G[5],
+        inv: m.G[6],
+        sh: m.G[7] || 0,
+        shF: m.G[8] || 0,
+        shootT: 0
+      }
     : null;
   S.pops = m.Q.map(a => ({ x: a[0], y: a[1], t: a[2], s: a[3], c: a[4], z: a[5] || undefined }));
   m.P.forEach((p, i) => {

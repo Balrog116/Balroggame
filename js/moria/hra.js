@@ -9,6 +9,7 @@ import { updateProlog } from './prolog.js';
 import { SHSZ, whipTick } from './schopnosti.js';
 import { NET, netAfterInit } from '../sit/sit.js';
 import { applyUpg } from '../ucet/obchod.js';
+import { dropyKrok, dropyReset, seberDropy, zkusDrop } from '../ucet/predmety.js';
 import { trailCol } from '../ucet/skiny.js';
 import { rpc } from '../ucet/supabase.js';
 import { saveAcct } from '../ucet/ucet.js';
@@ -143,6 +144,7 @@ export function startGame(co) {
 }
 export function initRun(co) {
   ac();
+  dropyReset();
   S.teamCD = 0;
   S.tfT = 0;
   S.TF = [0, 0, 0, 0];
@@ -230,6 +232,9 @@ export function startWave(w, keep) {
           hp: 8,
           max: 8,
           inv: 0,
+          sh: 0, // štít (snímky): blokuje zásahy, jako Durinův štít v Khazad-dûm
+          shc: 420, // odpočet do dalšího vyvolání štítu
+          shF: 0, // záblesk štítu po odraženém zásahu
           shootT: 2000
         }
       : null;
@@ -358,6 +363,7 @@ export function killEnemy(e, pts) {
     S.pops.push({ x: cx(S.balrog), y: S.balrog.y, t: 90, s: 'Combo ×' + mult() + '!', c: '#ff9a2e', z: 34 });
   }
   if (!S.flame && S.fireCD > 0) S.fireCD = Math.max(0, S.fireCD - refundFire(e, m));
+  if (!(NET.on && !NET.host)) zkusDrop('moria', cx(e), cy(e));
   S.dying.push({
     im: e.sk ? img.skurut : e.troll ? img.troll : img.goblin,
     x: e.x,
@@ -505,6 +511,23 @@ export function update(dt) {
         s: rnd(4, 9)
       });
   });
+  // vzácný předmět na zemi: přejitím se sebere (v síťové hře jen vlastním Balrogem)
+  dropyKrok(dt);
+  eachP(() => {
+    if (!S.balrog || S.out || (NET.on && S.curP !== NET.me)) return;
+    const q = seberDropy('moria', cx(S.balrog), cy(S.balrog), S.balrog.w * 0.42);
+    if (q) {
+      S.pops.push({
+        x: cx(S.balrog),
+        y: Math.max(110, S.balrog.y),
+        t: 120,
+        s: 'Získáno: ' + q.n + '!',
+        c: '#ffd23a',
+        z: 34
+      });
+      sfx.level();
+    }
+  });
   if (S.teamCD > 0) S.teamCD -= dt;
   bump(dt);
   eachAll(() => {
@@ -651,6 +674,14 @@ export function update(dt) {
   }
   if (S.g) {
     if (S.g.inv > 0) S.g.inv -= dt;
+    if (S.g.sh > 0) S.g.sh -= dt;
+    if (S.g.shF > 0) S.g.shF -= dt;
+    // občas si Gandalf vyvolá štít (~3 s), pak zase 7–11 s bez něj
+    if (S.g.inv <= 0 && S.g.sh <= 0 && (S.g.shc -= dt) <= 0) {
+      S.g.sh = 180;
+      S.g.shc = 420 + Math.random() * 240;
+      S.pops.push({ x: cx(S.g), y: S.g.y - 10, t: 60, s: 'Štít!', c: '#9cd8ff' });
+    }
     const tb = nearB(cx(S.g), cy(S.g)),
       ax = cx(S.g) - cx(tb),
       ay = cy(S.g) - cy(tb),
@@ -668,6 +699,7 @@ export function update(dt) {
       S.g.inv <= 0 &&
       eachP(() => {
         if (S.g && S.g.inv <= 0 && hit(hb(S.balrog, 0.7), hb(S.g, 0.9))) {
+          if (S.g.sh > 0) return void gOdraz();
           hitBoss(true);
           return S.state !== 'play';
         }
@@ -685,9 +717,18 @@ export function update(dt) {
     }
   }
 }
+// zásah do štítu: jen jiskry a záblesk, žádné poškození
+export function gOdraz() {
+  if (!S.g || S.g.shF > 0) return;
+  S.g.shF = 14;
+  burst(cx(S.g), cy(S.g), 10, ['#9cd8ff', '#fff'], 5);
+}
 export function hitBoss(touch) {
+  if (S.g.sh > 0) return gOdraz();
   S.g.hp--;
   S.g.inv = 90;
+  S.g.sh = 90 + 60; // po přemístění má ještě chvíli štít (1 s navíc po bliknutí)
+  S.g.shc = Math.max(S.g.shc, 360);
   S.shake = 18;
   S.hitStop = Math.max(S.hitStop, 8);
   sfx.boom();
