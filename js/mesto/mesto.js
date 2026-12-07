@@ -1052,8 +1052,10 @@ function zboziPanel() {
     b.disabled = nacitam || tok < svitkuKoupit * CENA_SVITKU;
   };
   p.appendChild(inp);
-  t.appendChild(p);
   r.appendChild(t);
+  // počet kusů hned před cenou
+  p.classList.add('m-pocet-cena');
+  r.appendChild(p);
   const b = el('button', 'm-tl m-stavet', formatCislo(svitkuKoupit * CENA_SVITKU) + ' ⚡');
   b.disabled = nacitam || tok < svitkuKoupit * CENA_SVITKU;
   b.onclick = () =>

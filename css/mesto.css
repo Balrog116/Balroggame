@@ -1028,3 +1028,11 @@
   font-size: 16px;
   line-height: 1.45;
 }
+
+/* počet svitků hned před cenou (Temná svatyně) */
+.m-pocet-cena {
+  flex: none;
+}
+.m-pocet-cena input {
+  width: 58px;
+}
