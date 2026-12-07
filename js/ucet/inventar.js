@@ -726,7 +726,7 @@ export function barvaEnchantu(en) {
 function auraEnchant(en, b, vpredu) {
   const c = barvaEnchantu(en),
     t = performance.now() / 1000,
-    tp = t * 0.45, // plameny stoupají pomalu
+    tp = t * 0.22, // plameny stoupají pomalu
     cx = b.x + b.w / 2,
     cy = b.y + b.h / 2,
     w = Math.min(b.w, b.h),
@@ -736,8 +736,8 @@ function auraEnchant(en, b, vpredu) {
   ctx.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
   if (!vpredu) {
     const g = ctx.createRadialGradient(cx, cy, w * 0.05, cx, cy, w * 0.55);
-    g.addColorStop(0, hsl(c.l + 10, c.a * 0.7 * (0.85 + 0.15 * Math.sin(t * 2.5))));
-    g.addColorStop(0.55, hsl(c.l, c.a * 0.25));
+    g.addColorStop(0, hsl(c.l + 10, c.a * (c.modra ? 0.9 : 0.7) * (0.85 + 0.15 * Math.sin(t * 1.2))));
+    g.addColorStop(0.55, hsl(c.l, c.a * (c.modra ? 0.45 : 0.25)));
     g.addColorStop(1, hsl(c.l, 0));
     ctx.fillStyle = g;
     ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -750,14 +750,16 @@ function auraEnchant(en, b, vpredu) {
       faze = (tp * rych + i / n + (vpredu ? 0.5 : 0)) % 1,
       strana = Math.sin(i * 7.31), // -1 … 1: kde kolem předmětu chuchvalec vzniká
       x0 = cx + strana * w * 0.38,
-      x = x0 + Math.sin(t * 1.8 + i * 2.3) * w * 0.05 - strana * w * 0.12 * faze,
+      x = x0 + Math.sin(t * 0.9 + i * 2.3) * w * 0.05 - strana * w * 0.12 * faze,
       y = b.y + b.h * (0.92 - 0.22 * Math.abs(strana)) - faze * vys,
       r = w * (vpredu ? 0.08 : 0.15) * (1 - faze * 0.65),
-      al = c.a * (vpredu ? 0.35 : 0.8) * Math.sin(Math.PI * Math.min(1, faze * 1.3));
+      al =
+        Math.min(1, c.a * (vpredu ? 0.35 : c.modra ? 1.05 : 0.8)) *
+        Math.sin(Math.PI * Math.min(1, faze * 1.3));
     if (al <= 0.01) continue;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, hsl(c.l + 20 * (1 - faze), al));
-    g.addColorStop(0.5, hsl(c.l, al * 0.5));
+    g.addColorStop(0.5, hsl(c.l + (c.modra ? 6 : 0), al * (c.modra ? 0.8 : 0.5)));
     g.addColorStop(1, hsl(c.l - 10, 0));
     ctx.fillStyle = g;
     ctx.save();
@@ -774,19 +776,21 @@ function auraEnchant(en, b, vpredu) {
   ctx.restore();
 }
 // světle modré blesky v tmavě modré záři (+11): klikaté pramínky stoupají šikmo vzhůru,
-// tvar se mění zhruba 4× za vteřinu a každý chvíli bliká
+// každý blesk pomalu vzplane a zhasne (cyklus ~5 s, stejně klidně jako plameny); tvar se mění,
+// jen když je zhasnutý, a během svícení se lehce vlní
 function bleskyEnchant(b, t, vpredu) {
   const n = vpredu ? 1 : 4,
-    w = Math.min(b.w, b.h),
-    krok = Math.floor(t * 4);
+    w = Math.min(b.w, b.h);
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = ctx.lineJoin = 'round';
   for (let i = 0; i < n; i++) {
-    const nah = k => {
+    const faze = t * 1.2 + i * 1.7 + (vpredu ? 3 : 0),
+      krok = Math.floor(faze / 6.2832),
+      nah = k => {
         const s = Math.sin((krok + 1) * 12.9898 + i * 78.233 + k * 37.719) * 43758.5453;
         return s - Math.floor(s);
       },
-      al = Math.max(0, Math.sin(t * 3.1 + i * 1.7)) * (vpredu ? 0.5 : 0.9);
+      al = Math.max(0, Math.sin(faze)) * (vpredu ? 0.5 : 0.9);
     if (al < 0.05) continue;
     let x = b.x + b.w * (0.18 + 0.64 * nah(0)),
       y = b.y + b.h * (0.55 + 0.35 * nah(1));
@@ -794,7 +798,7 @@ function bleskyEnchant(b, t, vpredu) {
       body = [[x, y]];
     for (let k = 0; k < 5; k++) {
       y -= b.h * (0.05 + 0.04 * nah(k + 3));
-      x += w * (sklon * 0.08 + (nah(k + 9) - 0.5) * 0.12);
+      x += w * (sklon * 0.08 + (nah(k + 9) - 0.5) * 0.12 + Math.sin(t * 1.5 + k * 1.9 + i) * 0.012);
       body.push([x, y]);
     }
     for (const [sirka, barva] of [
