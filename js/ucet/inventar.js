@@ -79,7 +79,7 @@ let svitekObr = null;
 const svitek = () => {
   if (!svitekObr) {
     svitekObr = new Image();
-    svitekObr.src = 'obrazky/mesto/enchant.webp';
+    svitekObr.src = 'obrazky/spolecne/Enchant.webp';
   }
   return svitekObr;
 };

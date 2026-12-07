@@ -1000,7 +1000,7 @@ function zboziPanel() {
   }
   const r = el('div', 'm-ob-r m-en-r');
   const i = el('img', 'm-en-obr');
-  i.src = 'obrazky/mesto/enchant.webp?v=' + BUILD;
+  i.src = 'obrazky/spolecne/Enchant.webp?v=' + BUILD;
   i.alt = '';
   r.appendChild(i);
   const t = el('div', 'm-ob-t');
@@ -1048,7 +1048,7 @@ function enchantPanel() {
       c = d.cena[l],
       r = el('div', 'm-ob-r m-en-r');
     const i = el('img', 'm-en-obr');
-    i.src = 'obrazky/mesto/enchant.webp?v=' + BUILD;
+    i.src = 'obrazky/spolecne/Enchant.webp?v=' + BUILD;
     i.alt = '';
     r.appendChild(i);
     const t = el('div', 'm-ob-t');
