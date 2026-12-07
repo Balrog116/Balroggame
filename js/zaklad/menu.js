@@ -318,6 +318,7 @@ export function drawMenu() {
     txt(S.menuMsg, W / 2, MBOX(mn() - 1).y + 100, 22, '#ffd23a');
     ctx.globalAlpha = 1;
   }
+  txt('verze ' + BUILD, W - 14, S.H - 12, 18, '#a89070', 'right'); // ať je poznat, jestli je hra aktuální
   ctx.restore();
 }
 /* ---- účet vlevo nahoře: jméno hráče a tlačítka přihlásit / změnit / odhlásit ---- */

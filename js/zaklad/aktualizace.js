@@ -32,7 +32,7 @@ function applyUpdate() {
   location.replace(location.pathname + '?v=' + updPending);
 }
 setTimeout(checkUpdate, 1500);
-setInterval(checkUpdate, 300000);
+setInterval(checkUpdate, 60000); // každou minutu (index.html je malý)
 setInterval(applyUpdate, 2000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkUpdate();
