@@ -1036,3 +1036,20 @@
 .m-pocet-cena input {
   width: 58px;
 }
+
+/* počet nepřečtených oznámení v liště */
+.m-nav-pocet {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  vertical-align: 1px;
+}
+.m-oznameni .m-sz-v {
+  margin-bottom: 8px;
+}

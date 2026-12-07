@@ -12,7 +12,7 @@ import { rpc } from '../ucet/supabase.js';
 import { invOpen } from '../ucet/inventar.js';
 import { PREDMETY, kupPredmet, kupSvitky, svitky } from '../ucet/predmety.js';
 import { POPIS, POZICE, SUROVINY, formatCas, formatCislo, ikonaSvg, obrJednotky } from './data.js';
-import { worldOpen } from '../zaklad/mapa-sveta.js';
+import { goTitle } from '../zaklad/menu.js';
 import { aktualizujVypravy, stredozemPohled, vypravaDobehla, vypravyVen } from './vypravy.js';
 
 // pomocníci pro záložku Středozem (vypravy.js)
@@ -26,7 +26,7 @@ let koren = null, // kořenový prvek vrstvy
   zprava = '',
   zpravaT = 0,
   detail = null, // id budovy otevřené v detailu (pohled obraz)
-  zalozka = 'mesto', // 'mesto' | 'armada' (spodní navigace)
+  zalozka = 'mesto', // 'mesto' | 'armada' | 'stredozem' | 'oznameni' | 'zebricek' (spodní navigace)
   tutorialStrana = 0; // 0 = tutoriál zavřený, 1… = strana tutoriálu (jen poprvé vůbec)
 const pocty = {}; // zvolený počet jednotek k výcviku
 let posunObrazu = null; // vodorovný posun obrazu města na telefonu na výšku
@@ -279,16 +279,101 @@ function oznameniVrstva() {
   const box = el('div', 'm-utoky');
   for (const o of oznameni) {
     const b = el('button', 'm-utok ' + (o.vyhra ? 'vyhra' : 'prohra'), o.text);
-    b.title = 'Zobrazit hlášení (Středozem)';
+    b.title = 'Zobrazit oznámení';
     b.onclick = () => {
       oznameni = oznameni.filter(x => x !== o);
-      zalozka = 'stredozem';
+      zalozka = 'oznameni';
+      oznamCteno();
       detail = null;
       vykresli();
     };
     box.appendChild(b);
   }
   return box;
+}
+
+/* ---------- záložka Oznámení: výsledky útoků výprav (padlí, kořist), nejnovější nahoře ---------- */
+const klicCteno = () => 'balrog_oznameni_cteno_' + ((S.acct && S.acct.nick) || '').toLowerCase();
+const hlaseni = () =>
+  ((stav && stav.vypravy) || [])
+    .filter(v => v.vysledek && v.stav !== 'tam')
+    .sort((a, b) => Date.parse(b.prichod) - Date.parse(a.prichod));
+function cteno() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(klicCteno()) || '[]'));
+  } catch (e) {
+    return new Set();
+  }
+}
+const neprectena = () => {
+  const c = cteno();
+  return hlaseni().filter(v => !c.has(v.id)).length;
+};
+function oznamCteno() {
+  try {
+    const c = cteno();
+    for (const v of hlaseni()) c.add(v.id);
+    localStorage.setItem(klicCteno(), JSON.stringify([...c].slice(-100)));
+  } catch (e) {
+    /* soukromý režim */
+  }
+}
+function oznameniPohled() {
+  const p = el('div', 'm-panel m-oznameni');
+  p.appendChild(el('h3', null, 'Oznámení'));
+  const L = hlaseni(),
+    J = stav.def.jednotky || [],
+    soucet = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0),
+    vycet = o =>
+      J.filter(j => (o || {})[j.id] > 0)
+        .map(j => o[j.id] + '× ' + j.nazev)
+        .join(', ');
+  if (!L.length)
+    p.appendChild(el('p', 'm-ef', 'Zatím žádná oznámení. Pošli armádu na výpravu v záložce Středozem.'));
+  for (const v of L) {
+    const x = v.vysledek,
+      r = el('div', 'm-sz-v hlaseni ' + (x.vyhra ? 'vyhra' : 'prohra')),
+      kdy = new Date(v.prichod);
+    r.appendChild(
+      el(
+        'b',
+        null,
+        (x.vyhra ? '⚔ Vítězství' : '✖ Porážka') + ' – útok tvých skřetů na ' + krajNazev(stav, v.kraj)
+      )
+    );
+    if (!isNaN(kdy))
+      r.appendChild(
+        el(
+          'span',
+          'm-popis',
+          kdy.toLocaleString('cs-CZ', {
+            day: 'numeric',
+            month: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          })
+        )
+      );
+    const zt = soucet(x.ztraty),
+      kdo = vycet(x.ztraty);
+    r.appendChild(el('span', 'm-popis', '💀 Padlo: ' + (zt ? zt + (kdo ? ' (' + kdo + ')' : '') : 'nikdo')));
+    if (x.vyhra) {
+      const c = el('div', 'm-cena');
+      c.appendChild(el('span', 'm-popis', v.stav === 'zpet' ? 'Nesou domů:' : 'Přinesli:'));
+      const e = Object.entries(x.korist || {}).filter(([, n]) => n > 0);
+      if (!e.length) c.appendChild(el('span', 'm-popis', 'nic'));
+      for (const [s, n] of e) {
+        const ch = el('span', 'm-chip');
+        ch.title = SUROVINY[s];
+        ch.appendChild(ikona(s));
+        ch.appendChild(el('span', null, '+' + formatCislo(n)));
+        c.appendChild(ch);
+      }
+      r.appendChild(c);
+    }
+    p.appendChild(r);
+  }
+  return p;
 }
 
 /* ---------- tutoriál: jen při úplně prvním otevření města (uloženo na serveru) ---------- */
@@ -461,6 +546,7 @@ function vykresli() {
   } else if (zalozka === 'armada') obsah.appendChild(armadaPohled());
   else if (zalozka === 'zebricek') obsah.appendChild(zebricekPohled());
   else if (zalozka === 'stredozem') obsah.appendChild(stredozemPohled(pom()));
+  else if (zalozka === 'oznameni') obsah.appendChild(oznameniPohled());
   else {
     const siroky =
       pohled === 'obraz' && matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
@@ -513,6 +599,17 @@ function navigace() {
     ['Armáda', prepni('armada'), zalozka === 'armada'],
     ['Středozem', prepni('stredozem'), zalozka === 'stredozem'],
     [
+      'Oznámení',
+      () => {
+        zalozka = 'oznameni';
+        detail = null;
+        oznamCteno();
+        vykresli();
+      },
+      zalozka === 'oznameni',
+      neprectena()
+    ],
+    [
       'Žebříček',
       () => {
         zalozka = 'zebricek';
@@ -523,17 +620,19 @@ function navigace() {
       zalozka === 'zebricek'
     ],
     [
-      'Mapa světa',
+      'Menu',
       () => {
+        // zpět do menu Hra (Levely, Mapa, Stíny Středozemě, …)
         mestoClose();
-        worldOpen();
-        S.mapLvl = 1;
+        goTitle();
+        S.menuSub = 1;
       },
       false
     ]
   ];
-  for (const [t, f, akt] of polozky) {
+  for (const [t, f, akt, pocet] of polozky) {
     const b = el('button', 'm-nav-tl' + (akt ? ' akt' : ''), t);
+    if (pocet) b.appendChild(el('span', 'm-nav-pocet', String(pocet)));
     b.onclick = f;
     n.appendChild(b);
   }
