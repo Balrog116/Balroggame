@@ -112,7 +112,7 @@ export async function submitScore(won) {
 }
 S.boardPending = false;
 export function openBoard(m) {
-  if (S.state === 'play') return;
+  if (S.state === 'play' && !S.paused) return; // z pauzy kola jde žebříček otevřít
   S.boardOpen = true;
   S.boardDirect = !!m;
   S.boardMap = m || null;
@@ -162,7 +162,7 @@ export function boardClick(e) {
 export function drawBoard() {
   if (!S.boardOpen) return;
   ctx.save();
-  ctx.fillStyle = EX.on ? '#060302' : 'rgba(6,3,2,.97)'; // z pauzy Khazad-dûmu zakryje pauzu úplně
+  ctx.fillStyle = EX.on || S.paused ? '#060302' : 'rgba(6,3,2,.97)'; // z pauzy kola zakryje pauzu úplně
   ctx.fillRect(0, 0, W, S.H);
   if (!S.boardMap) {
     txt('Žebříček', W / 2, 110, 56, '#ff9a2e', 0, 1);

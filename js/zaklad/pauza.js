@@ -18,16 +18,16 @@ const PZPET = () =>
   EX.on
     ? S.pc
       ? 'Opravdu? Potvrď'
-      : 'Zpět na mapu'
+      : 'Zpět do menu'
     : S.pc
       ? 'Opravdu? Potvrď (skóre se uloží)'
       : 'Zpět do menu';
-// v Khazad-dûmu je v pauze navíc přímo žebříček tohoto kola (před „Zpět na mapu“)
+// v pauze je navíc přímo žebříček tohoto kola – Moria nebo Khazad-dûm (před „Zpět…“)
 export const pItems = () => [
   () => 'Pokračovat',
   () => 'Zvuk: ' + (S.muted ? 'vypnutý' : 'zapnutý'),
   () => 'Celá obrazovka: ' + (document.body.classList.contains('fs') ? 'zapnutá' : 'vypnutá'),
-  ...(EX.on ? [() => 'Žebříček Khazad-dûm'] : []),
+  () => 'Žebříček ' + (EX.on ? 'Khazad-dûm' : 'Moria'),
   PZPET
 ];
 export function setPause(on) {
@@ -52,8 +52,8 @@ export function setPause(on) {
 export function pauseAct(i) {
   const zpet = pItems().length - 1;
   if (i !== zpet) S.pc = false;
-  if (EX.on && i === 3) {
-    openBoard('khazad');
+  if (i === 3) {
+    openBoard(EX.on ? 'khazad' : 'moria');
     return;
   }
   if (i === 0) setPause(false);
@@ -66,6 +66,9 @@ export function pauseAct(i) {
     S.pc = false;
     setPause(false);
     exClose();
+    // ukončení kola z pauzy → menu Hra (Levely, Mapa, …), ne mapa světa
+    goTitle();
+    S.menuSub = 1;
   } else {
     S.pc = false;
     setPause(false);

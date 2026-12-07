@@ -48,6 +48,8 @@ export function goTitle() {
   S.msel = 0;
   S.menuSub = 0;
   S.boardOpen = S.helpOpen = S.setOpen = S.invOpen = S.lvlOpen = false;
+  S.mestoInv = false; // Inventář otevřený z města
+  S.invZpet = null;
 }
 S.menuSub = 0; // 0 = hlavní menu, 1 = podmenu Hra
 S.menuMsg = '';

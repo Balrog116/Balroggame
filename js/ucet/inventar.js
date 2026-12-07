@@ -146,7 +146,7 @@ function enchantStart() {
     return;
   }
   if (svitky() < 1) {
-    S.shopMsg = 'Došly svitky – kup další na Tržišti ve městě.';
+    S.shopMsg = 'Došly svitky – kup další v Temné svatyni ve městě.';
     return;
   }
   E.faze = 'anim';
@@ -607,6 +607,10 @@ export function invClose() {
   E = null;
   // zůstal vybraný zamčený vzhled → zpět na ten nastavený
   S.invSkin = vzhledIdx();
+  // otevřeno z města (Trůnní síň) → zpět do města
+  const z = S.invZpet;
+  S.invZpet = null;
+  if (z) z();
 }
 export function invSkinKrok(d) {
   S.invSkin = (S.invSkin + d + VZHLEDY.length) % VZHLEDY.length;

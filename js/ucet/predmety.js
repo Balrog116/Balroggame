@@ -1,4 +1,4 @@
-/* Předměty Inventáře: vzácné dropy (bič, křídla), věci z Tržiště (Bič Masoštíp, Křídla padlého anděla),
+/* Předměty Inventáře: vzácné dropy (bič, křídla), věci z Temné svatyně (Bič Masoštíp, Křídla padlého anděla),
    svitky enchantu a enchanty prstenů.
    Po zabití nepřítele v Morii nebo Khazad-dûmu s mizivou šancí (0,05 %) vypadne na zem bič nebo křídla;
    přejitím se seberou do Inventáře. Přihlášený hráč má vše na serveru (hraci.inventar), jinak jen v prohlížeči.
@@ -33,7 +33,7 @@ export const PREDMETY = [
     n: 'Bič Masoštíp',
     zk: 0.3,
     cena: 100000,
-    d: 'Legendární bič z Tržiště. Bič se dobíjí mnohem rychleji.',
+    d: 'Legendární bič z Temné svatyně. Bič se dobíjí mnohem rychleji.',
     src: 'obrazky/predmety/bic.webp',
     f: 'hue-rotate(-35deg) saturate(1.8) brightness(.9)'
   },
@@ -43,7 +43,7 @@ export const PREDMETY = [
     n: 'Křídla padlého anděla',
     zk: 0.3,
     cena: 150000,
-    d: 'Legendární křídla z Tržiště. Skok se dobíjí mnohem rychleji.',
+    d: 'Legendární křídla z Temné svatyně. Skok se dobíjí mnohem rychleji.',
     src: 'obrazky/predmety/kridla.webp',
     f: 'grayscale(.6) brightness(1.5) sepia(.3)'
   }
@@ -162,7 +162,7 @@ export async function enchantuj(cil) {
     return { ok: false, chyba: 'spojeni' };
   }
 }
-// nákupy na Tržišti (město): věci i svitky za tokeny (temnou energii)
+// nákupy v Temné svatyni (město): věci i svitky za tokeny (temnou energii)
 export async function kupPredmet(id) {
   const r = await rpc('inv_koupit', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_id: id });
   prevezmi(r);

@@ -9,7 +9,7 @@
 import { S } from '../zaklad/stav.js';
 import { BUILD } from '../config.js';
 import { rpc } from '../ucet/supabase.js';
-import { UPG, buyUpg, upCost, upLvl } from '../ucet/obchod.js';
+import { invOpen } from '../ucet/inventar.js';
 import { PREDMETY, kupPredmet, kupSvitky, svitky } from '../ucet/predmety.js';
 import { POPIS, POZICE, SUROVINY, formatCas, formatCislo, ikonaSvg, obrJednotky } from './data.js';
 import { worldOpen } from '../zaklad/mapa-sveta.js';
@@ -206,6 +206,7 @@ function chyba(c, s) {
       stejna_budova: 'Úrovně stejné budovy musí jít po sobě.',
       neznamy_enchant: 'Neznámý enchant.',
       bez_trhu: 'Nejdřív postav Tržiště.',
+      bez_svatyne: 'Nejdřív obnov Temnou svatyni.',
       spatna_smena: 'Vyber dvě různé suroviny.',
       malo_na_smenu: 'Za tolik nic nedostaneš – dej víc.',
       sklad_plny: 'Sklad na ' + (SUROVINY[s] || s) + ' je plný.'
@@ -314,7 +315,7 @@ const TUTORIAL = [
   ],
   [
     'Tržiště a enchanty',
-    'Na Tržišti vyměníš suroviny (zpočátku 2 : 1, dostavěné 1 : 1). V Mithrilových žilách kupuješ za mithril enchanty – trvalé runy pro těžbu, útok a rychlost staveb.'
+    'Na Tržišti vyměníš suroviny (zpočátku 2 : 1, dostavěné 1 : 1). V Mithrilových žilách kupuješ za mithril enchanty – trvalé runy pro těžbu, útok a rychlost staveb. V Temné svatyni kupuješ za tokeny bič, křídla a svitky enchantu; vylepšení Balroga najdeš v Inventáři (odkaz v Trůnní síni).'
   ]
 ];
 function tutorialVrstva() {
@@ -855,19 +856,16 @@ function karta(b, velka) {
     t.appendChild(tl);
   } else t.appendChild(el('p', 'm-max', 'Nejvyšší úroveň'));
   if (b.id === 'trunni_sin') {
-    if (velka) t.appendChild(obchodPanel());
-    else {
-      const ob = el('button', 'm-tl m-na-vycvik', '🛒 Obchod s vylepšeními');
-      ob.onclick = () => {
-        detail = b.id;
-        vykresli();
-      };
-      t.appendChild(ob);
-    }
+    // vylepšení Balroga se kupují v Inventáři – odkaz tam (hudba města hraje dál)
+    const ob = el('button', 'm-tl m-na-vycvik', '🎒 Inventář – vylepšení a vybavení Balroga');
+    ob.onclick = doInventare;
+    t.appendChild(ob);
   }
-  // Tržiště (směna surovin) a enchanty za mithril (Mithrilové žíly): v detailu panel, na kartě tlačítko
+  // Tržiště (směna surovin), vzácné zboží (Temná svatyně) a enchanty za mithril (Mithrilové žíly):
+  // v detailu panel, na kartě tlačítko
   for (const [id, popisek, panel] of [
     ['sin_podmanenych', '⚖ Směna surovin', trhPanel],
+    ['temna_svatyne', '✦ Vzácné zboží – bič, křídla, svitky', zboziPanel],
     ['dul_mithril', '✦ Enchanty za mithril', enchantPanel]
   ]) {
     if (b.id !== id) continue;
@@ -977,11 +975,10 @@ function trhPanel() {
   tl.disabled = nacitam;
   tl.onclick = () => nacti('smena', trhVolba.z, { na: trhVolba.na, kolik: trhVolba.kolik });
   box.appendChild(tl);
-  box.appendChild(zboziPanel());
   return box;
 }
 
-/* Vzácné zboží na Tržišti: legendární věci a svitky enchantu za temnou energii / tokeny (vše jde do Inventáře) */
+/* Vzácné zboží v Temné svatyni: legendární věci a svitky enchantu za temnou energii / tokeny (vše jde do Inventáře) */
 let svitkuKoupit = 1;
 function zboziPanel() {
   const box = el('div', 'm-obchod'),
@@ -1007,7 +1004,7 @@ function zboziPanel() {
     if (r && r.ok) ukaz(hlaska);
     else
       ukaz(
-        { malo_tokenu: 'Nemáš dost tokenů.', bez_trhu: 'Nejdřív postav Tržiště.' }[r && r.chyba] ||
+        { malo_tokenu: 'Nemáš dost tokenů.', bez_svatyne: 'Nejdřív obnov Temnou svatyni.' }[r && r.chyba] ||
           chyba(r && r.chyba, r && r.surovina)
       );
     await nacti('stav');
@@ -1109,39 +1106,15 @@ function enchantPanel() {
   return box;
 }
 
-/* Obchod s vylepšeními Balroga (stejný jako v menu) – součást Trůnní síně, platí se temnou energií (tokeny) */
-function obchodPanel() {
-  const box = el('div', 'm-obchod'),
-    tok = +stav.tokeny || 0;
-  box.appendChild(
-    el('div', 'm-fronta-t', 'Obchod – vylepšení Balroga · ' + formatCislo(tok) + ' temné energie')
-  );
-  UPG.forEach((u, i) => {
-    const l = upLvl(u.id),
-      max = l >= u.mx,
-      c = upCost(u, l),
-      r = el('div', 'm-ob-r');
-    const t = el('div', 'm-ob-t');
-    t.appendChild(el('b', null, u.n));
-    t.appendChild(el('small', null, u.d));
-    const tec = el('span', 'm-ob-tec');
-    for (let k = 0; k < u.mx; k++) tec.appendChild(el('i', k < l ? 'ano' : ''));
-    t.appendChild(tec);
-    r.appendChild(t);
-    const b = el('button', 'm-tl m-stavet', max ? 'MAX' : formatCislo(c) + ' ⚡');
-    b.disabled = nacitam || max || tok < c;
-    b.onclick = async () => {
-      nacitam = true;
-      b.disabled = true;
-      await buyUpg(i);
-      nacitam = false;
-      ukaz(S.shopMsg);
-      await nacti('stav');
-    };
-    r.appendChild(b);
-    box.appendChild(r);
-  });
-  return box;
+/* Trůnní síň → Inventář: město se skryje, po zavření Inventáře se vrátí (hudba města mezitím hraje dál) */
+function doInventare() {
+  mestoClose();
+  S.mestoInv = true;
+  S.invZpet = () => {
+    S.mestoInv = false;
+    mestoOpen();
+  };
+  invOpen();
 }
 
 function obraz() {

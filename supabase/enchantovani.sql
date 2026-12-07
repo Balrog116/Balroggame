@@ -99,7 +99,7 @@ begin
   return json_build_object('ok', true, 'inventar', inv);
 end $$;
 
--- koupit vzácnou věc za tokeny (Tržiště)
+-- koupit vzácnou věc za tokeny (Temná svatyně)
 create or replace function public.inv_koupit(p_nick text, p_pin text, p_id text)
 returns json language plpgsql security definer set search_path = public, extensions as $$
 declare r public.hraci; inv jsonb; c bigint;
@@ -118,7 +118,7 @@ begin
   return json_build_object('ok', true, 'inventar', inv, 'tokeny', r.tokeny);
 end $$;
 
--- koupit svitky enchantu za temnou energii (tokeny) na Tržišti ve městě: 1000 tokenů za kus (od BUILD 20261205-4490)
+-- koupit svitky enchantu za temnou energii (tokeny) v Temné svatyni ve městě: 1000 tokenů za kus (od BUILD 20261205-4490)
 create or replace function public.inv_svitky(p_nick text, p_pin text, p_pocet int)
 returns json language plpgsql security definer set search_path = public, extensions as $$
 declare r public.hraci; m public.mesto; inv jsonb; c bigint;
@@ -131,7 +131,8 @@ begin
   if p_pocet is null or p_pocet < 1 or p_pocet > 100 then return json_build_object('ok', false, 'chyba', 'spatny_pocet'); end if;
   perform public.mesto_vyuctuj(r.nick); -- temná energie ze svatyně se připíše k tokenům
   select * into m from public.mesto where nick = r.nick for update;
-  if coalesce((m.budovy->>'sin_podmanenych')::int, 0) < 1 then return json_build_object('ok', false, 'chyba', 'bez_trhu'); end if;
+  -- od BUILD 20261205-4580 se kupuje v Temné svatyni (dříve Tržiště)
+  if coalesce((m.budovy->>'temna_svatyne')::int, 0) < 1 then return json_build_object('ok', false, 'chyba', 'bez_svatyne'); end if;
   c := (public.inv_def()->>'svitek_tokeny')::bigint * p_pocet;
   select * into r from public.hraci where nick = r.nick for update;
   if r.tokeny < c then return json_build_object('ok', false, 'chyba', 'malo_tokenu'); end if;

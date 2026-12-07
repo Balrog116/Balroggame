@@ -47,9 +47,10 @@ export const POPIS = {
   dul_mithril:
     'Mithril – nejcennější kov Středozemě. Těží se jen v Morii. Odemčeno Durinovým prstenem. Za mithril se tu kupují enchanty (runy).',
   temna_svatyne:
-    'Produkuje temnou energii (tokeny) – moc Balroga. Tokeny získáváš i hraním za Balroga a utrácíš je v obchodě.',
+    'Produkuje temnou energii (tokeny) – moc Balroga. Tokeny získáváš i hraním za Balroga. Tady se za ně kupuje vzácné zboží: bič, křídla a svitky enchantu.',
   sklad: 'Zvyšuje kapacitu všech surovin. Plný sklad zastaví těžbu.',
-  trunni_sin: 'Sídlo Balroga. Tady je obchod s vylepšeními a schopnostmi – platí se temnou energií (tokeny).',
+  trunni_sin:
+    'Sídlo Balroga. Odtud se dostaneš do Inventáře – vybavení, vzhled a vylepšení Balroga za temnou energii (tokeny).',
   kasarny_skreti: 'Výcvik skřetí pěchoty. Brzy.',
   kasarny_jeskynni: 'Výcvik trollů a silnějších jednotek. Brzy.',
   zbrojnice: 'Vylepšování výzbroje jednotek. Brzy.',

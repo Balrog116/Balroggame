@@ -825,3 +825,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Vrstvy: bič = `<obrázek>_bic`, křídla = `obrazky/balrog/<obrázek>_kridla.webp` z `tools/kridla_maska.py`
   (balrog z HD vrstvy kridla.png, balrog2/3 z ručních obrysů + tmavé pixely bez biče). Zatím jen v inventáři,
   do hry se přidá po doladění.
+
+## v26 – pauza, Trůnní síň, Temná svatyně
+- Pauza Morie má položku „Žebříček Moria“ (openBoard jde otevřít z pauzy). Ukončení Khazad-dûmu z pauzy vede do menu Hra (`S.menuSub = 1`), ne na mapu.
+- Trůnní síň: obchod s vylepšeními odebrán, místo něj tlačítko do Inventáře (`doInventare`: město se skryje, `S.mestoInv` drží hudbu města, `S.invZpet` vrátí do města po zavření Inventáře).
+- Vzácné zboží (bič, křídla, svitky enchantu) se přesunulo z Tržiště do Temné svatyně; server `inv_svitky` vyžaduje temna_svatyne ≥ 1 (chyba `bez_svatyne`).

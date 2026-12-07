@@ -11,7 +11,7 @@ const trackVol = u => musVol() * (u === 'hudba_menu' ? 0.5 : u === 'hudba_mesto'
 S.fpsV = 60;
 function wantMusic() {
   if (S.ereborOpen) return 'hudba_erebor'; // Erebor (zatím jen účet TEST)
-  if (S.mestoOpen) return 'hudba_mesto'; // město (Stíny Středozemě): Lineage II – Giran
+  if (S.mestoOpen || S.mestoInv) return 'hudba_mesto'; // město (Stíny Středozemě): Lineage II – Giran; i v Inventáři otevřeném z města
   return EX.on && S.state !== 'video'
     ? 'hudba_khazad'
     : S.state === 'title' && S.launched
