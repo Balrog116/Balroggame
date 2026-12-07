@@ -981,13 +981,12 @@ function trhPanel() {
   return box;
 }
 
-/* Vzácné zboží na Tržišti: legendární věci za tokeny a svitky enchantu za mithril (vše jde do Inventáře) */
+/* Vzácné zboží na Tržišti: legendární věci a svitky enchantu za temnou energii / tokeny (vše jde do Inventáře) */
 let svitkuKoupit = 1;
 function zboziPanel() {
   const box = el('div', 'm-obchod'),
     tok = +stav.tokeny || 0,
-    mit = Math.floor(suroviny().mithril || 0),
-    CENA_SVITKU = 1000;
+    CENA_SVITKU = 10000; // tokenů za svitek (stejně jako server, inv_def)
   box.appendChild(
     el(
       'div',
@@ -1052,14 +1051,14 @@ function zboziPanel() {
   inp.value = String(svitkuKoupit);
   inp.oninput = () => {
     svitkuKoupit = Math.max(1, Math.min(100, Math.floor(+inp.value || 1)));
-    b.textContent = formatCislo(svitkuKoupit * CENA_SVITKU) + ' mithrilu';
-    b.disabled = nacitam || mit < svitkuKoupit * CENA_SVITKU;
+    b.textContent = formatCislo(svitkuKoupit * CENA_SVITKU) + ' ⚡';
+    b.disabled = nacitam || tok < svitkuKoupit * CENA_SVITKU;
   };
   p.appendChild(inp);
   t.appendChild(p);
   r.appendChild(t);
-  const b = el('button', 'm-tl m-stavet', formatCislo(svitkuKoupit * CENA_SVITKU) + ' mithrilu');
-  b.disabled = nacitam || mit < svitkuKoupit * CENA_SVITKU;
+  const b = el('button', 'm-tl m-stavet', formatCislo(svitkuKoupit * CENA_SVITKU) + ' ⚡');
+  b.disabled = nacitam || tok < svitkuKoupit * CENA_SVITKU;
   b.onclick = () =>
     koupe(() => kupSvitky(svitkuKoupit), 'Koupeno ' + svitkuKoupit + '× svitek enchantu – je v Inventáři.');
   r.appendChild(b);
@@ -1068,6 +1067,20 @@ function zboziPanel() {
 }
 
 /* Enchanty (runy) za mithril – trvalé bonusy města */
+// jednoduchá grafika runy: kámen s vyrytým znakem (zatím bez vlastního obrázku)
+const RUNY_ZNAK = {
+  tezba: 'M12 3 L19 12 L12 21 L5 12 Z M12 7 L12 17', // krystal – hojnost
+  utok: 'M12 3 L12 21 M7 8 L12 3 L17 8 M8 16 L16 16', // čepel – zkáza
+  stavba: 'M6 4 L18 4 L6 20 L18 20 Z' // přesýpací hodiny – spěch
+};
+function runa(id, stupen) {
+  const d = el('div', 'm-runa' + (stupen ? ' aktivni' : ''));
+  d.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+    (RUNY_ZNAK[id] || RUNY_ZNAK.tezba) +
+    '" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  return d;
+}
 function enchantPanel() {
   const box = el('div', 'm-obchod'),
     d = stav.enchanty_def;
@@ -1079,10 +1092,7 @@ function enchantPanel() {
       max = l >= d.max,
       c = d.cena[l],
       r = el('div', 'm-ob-r m-en-r');
-    const i = el('img', 'm-en-obr');
-    i.src = 'obrazky/spolecne/Enchant.webp?v=' + BUILD;
-    i.alt = '';
-    r.appendChild(i);
+    r.appendChild(runa(e.id, l));
     const t = el('div', 'm-ob-t');
     t.appendChild(el('b', null, e.nazev + '  ·  +' + Math.round(e.za * 100 * l) + ' %'));
     t.appendChild(el('small', null, e.popis));

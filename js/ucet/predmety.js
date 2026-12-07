@@ -162,7 +162,7 @@ export async function enchantuj(cil) {
     return { ok: false, chyba: 'spojeni' };
   }
 }
-// nákupy na Tržišti (město): věc za tokeny, svitky za mithril
+// nákupy na Tržišti (město): věci i svitky za tokeny (temnou energii)
 export async function kupPredmet(id) {
   const r = await rpc('inv_koupit', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_id: id });
   prevezmi(r);

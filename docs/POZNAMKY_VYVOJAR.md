@@ -772,7 +772,8 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   `{veci: [{u, id, en}], nasazeno: {bic, kridla}, svitky, prsteny: {moria|khazad: {en, ztracen}}}`;
   staré sloupce predmety/nasazene se do něj přenesly. Ceník a rizika v `inv_def()`.
 - RPC: `inv_nasadit`, `inv_koupit` (Bič Masoštíp 100 000 / Křídla padlého anděla 150 000 tokenů),
-  `inv_svitky` (1000 mithrilu za svitek, nutné postavené Tržiště), `inv_enchant` (náhoda jen na serveru).
+  `inv_svitky` (svitek 10 000 tokenů = temná energie, od BUILD 4480; dřív 1000 mithrilu; nutné Tržiště),
+  `inv_enchant` (náhoda jen na serveru).
 - Enchant: +1…+3 bez rizika, +4…+11 šance rupnutí 11/14/21/31/42/56/71/88 %. Svitek se spotřebuje vždy.
   Rupnutá věc zmizí; rupnutý prsten je `ztracen` (nejde nasadit), dokud hráč znovu nezabije bosse
   (`ulozit_skore` s dokončením → prsten +0).
@@ -793,3 +794,5 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Automatická aktualizace (`js/zaklad/aktualizace.js`, BUILD 20261205-4470): dřív se hra načetla i v pauze
   (pauza se zapíná sama při přepnutí okna) → hráč přišel o rozehrané kolo. Teď se načte jen na titulní
   obrazovce / po konci kola, nikdy při `S.state === 'play'`, pauze, Khazad-dûmu, Ereboru ani síťové hře.
+- Runy města (Mithrilové žíly) mají místo obrázku svitku jednoduchou grafiku: `runa(id, stupen)` v
+  `js/mesto/mesto.js` (SVG znak v kameni, `.m-runa`, rozsvícená od 1. stupně). Runy se budou předělávat.

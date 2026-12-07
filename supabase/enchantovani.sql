@@ -20,7 +20,7 @@ select jsonb_build_object(
     'kridla',        jsonb_build_object('typ','kridla'),
     'bic_masostip',  jsonb_build_object('typ','bic', 'cena', 100000),
     'kridla_andela', jsonb_build_object('typ','kridla', 'cena', 150000)),
-  'svitek_mithril', 1000,
+  'svitek_tokeny', 10000,
   'max', 11,
   'bez_rizika', 3,
   -- šance (%), že věc rupne při enchantu na +4, +5, … +11 (stoupá čím dál rychleji)
@@ -118,10 +118,10 @@ begin
   return json_build_object('ok', true, 'inventar', inv, 'tokeny', r.tokeny);
 end $$;
 
--- koupit svitky enchantu za mithril (Tržiště ve městě)
+-- koupit svitky enchantu za temnou energii (tokeny) na Tržišti ve městě (od BUILD 20261205-4480; dřív za mithril)
 create or replace function public.inv_svitky(p_nick text, p_pin text, p_pocet int)
 returns json language plpgsql security definer set search_path = public, extensions as $$
-declare r public.hraci; m public.mesto; inv jsonb; c numeric;
+declare r public.hraci; m public.mesto; inv jsonb; c bigint;
 begin
   begin
     r := public.mesto_overeni(p_nick, p_pin);
@@ -129,17 +129,14 @@ begin
     return json_build_object('ok', false, 'chyba', sqlerrm);
   end;
   if p_pocet is null or p_pocet < 1 or p_pocet > 100 then return json_build_object('ok', false, 'chyba', 'spatny_pocet'); end if;
-  perform public.mesto_vyuctuj(r.nick);
+  perform public.mesto_vyuctuj(r.nick); -- temná energie ze svatyně se připíše k tokenům
   select * into m from public.mesto where nick = r.nick for update;
   if coalesce((m.budovy->>'sin_podmanenych')::int, 0) < 1 then return json_build_object('ok', false, 'chyba', 'bez_trhu'); end if;
-  c := (public.inv_def()->>'svitek_mithril')::numeric * p_pocet;
-  if coalesce((m.suroviny->>'mithril')::numeric, 0) < c then
-    return json_build_object('ok', false, 'chyba', 'malo_surovin', 'surovina', 'mithril');
-  end if;
-  update public.mesto set suroviny = jsonb_set(suroviny, '{mithril}', to_jsonb((suroviny->>'mithril')::numeric - c)) where nick = r.nick;
+  c := (public.inv_def()->>'svitek_tokeny')::bigint * p_pocet;
   select * into r from public.hraci where nick = r.nick for update;
+  if r.tokeny < c then return json_build_object('ok', false, 'chyba', 'malo_tokenu'); end if;
   inv := jsonb_set(r.inventar, '{svitky}', to_jsonb(coalesce((r.inventar->>'svitky')::int, 0) + p_pocet));
-  update public.hraci set inventar = inv where nick = r.nick;
+  update public.hraci set inventar = inv, tokeny = tokeny - c where nick = r.nick;
   return (public.mesto_odpoved(r.nick)::jsonb || jsonb_build_object('inventar', inv))::json;
 end $$;
 
