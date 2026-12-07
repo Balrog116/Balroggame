@@ -916,17 +916,18 @@ function auraNaBalrogovi(m, pb, en, vpredu) {
   ctx.drawImage(s.ostra, pb.x, pb.y, pb.w, pb.h);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
-  // plameny vyrůstají z náhodných míst vrstvy, každý jazyk po dohoření vznikne jinde
-  const n = 40;
+  // plameny vyrůstají z náhodných míst obrysu, každý jazyk po dohoření vznikne jinde; různě velké
+  const n = 52;
   for (let i = 0; i < n; i++) {
     const rych = 0.55 + ((i * 37) % 10) / 20,
-      ph = tp * rych * 1.6 + i / n,
+      ph = tp * rych * 2.1 + i / n,
       cyklus = Math.floor(ph),
       faze = ph - cyklus,
       [px, py] = bod(i, cyklus),
+      vel = 0.75 + 1.5 * Math.pow(((i * 53) % 17) / 16, 2.5), // většina malých, pár velkých jazyků
       x = pb.x + px * pb.w + Math.sin(t * 0.9 + i * 2.3) * pb.w * 0.006,
-      y = pb.y + py * pb.h - faze * pb.h * 0.08 * c.sila,
-      r = pb.w * 0.024 * (1 - faze * 0.6),
+      y = pb.y + py * pb.h - faze * pb.h * 0.08 * c.sila * (0.7 + 0.3 * vel),
+      r = pb.w * 0.024 * vel * (1 - faze * 0.6),
       al = Math.min(1, c.a * (c.modra ? 1.05 : 1.2)) * Math.sin(Math.PI * Math.min(1, faze * 1.3));
     if (al > 0.01) chuchvalec(x, y, r, faze, al, c);
   }
