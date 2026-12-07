@@ -20,7 +20,7 @@ select jsonb_build_object(
     'kridla',        jsonb_build_object('typ','kridla'),
     'bic_masostip',  jsonb_build_object('typ','bic', 'cena', 100000),
     'kridla_andela', jsonb_build_object('typ','kridla', 'cena', 150000)),
-  'svitek_tokeny', 10000,
+  'svitek_tokeny', 1000,
   'max', 11,
   'bez_rizika', 3,
   -- šance (%), že věc rupne při enchantu na +4, +5, … +11 (stoupá čím dál rychleji)
@@ -118,7 +118,7 @@ begin
   return json_build_object('ok', true, 'inventar', inv, 'tokeny', r.tokeny);
 end $$;
 
--- koupit svitky enchantu za temnou energii (tokeny) na Tržišti ve městě (od BUILD 20261205-4480; dřív za mithril)
+-- koupit svitky enchantu za temnou energii (tokeny) na Tržišti ve městě: 1000 tokenů za kus (od BUILD 20261205-4490)
 create or replace function public.inv_svitky(p_nick text, p_pin text, p_pocet int)
 returns json language plpgsql security definer set search_path = public, extensions as $$
 declare r public.hraci; m public.mesto; inv jsonb; c bigint;
