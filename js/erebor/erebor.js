@@ -7,6 +7,8 @@ import { ac, sfx } from '../zaklad/zvuk.js';
 import { varuj } from '../zaklad/util.js';
 import { BUILD } from '../config.js';
 import { DILY } from './dily.js';
+import { auraNaBalrogovi } from '../zaklad/aura.js';
+import { nasazenyEnchant } from '../ucet/predmety.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
 import { hlaskyNacti, hlaskyStop } from './hlasky.js';
@@ -949,6 +951,37 @@ function dil(n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
   ctx.drawImage(male(i)[0], d[0], d[1], d[2], d[3]);
   ctx.restore();
 }
+/* svítící enchant nasazených křídel (vrstva dílu = maska) – stejná poloha jako dil(n, uhel) */
+function auraDil(n, uhel, vpredu) {
+  const en = nasazenyEnchant('kridla'),
+    i = obr[n],
+    d = DILY[n],
+    [kx, ky] = KLOUB[n];
+  if (en < 4 || !i || !i.complete || !i.naturalWidth) return;
+  ctx.save();
+  ctx.translate(kx, ky);
+  ctx.rotate(uhel);
+  ctx.translate(-kx, -ky);
+  auraNaBalrogovi(ctx, i, { x: d[0], y: d[1], w: d[2], h: d[3] }, en, vpredu, {
+    n: Math.round((22 * d[2]) / 520),
+    tl: SPR_W / 430,
+    mer: SPR_W / d[2]
+  });
+  ctx.restore();
+}
+/* plameny (a u +11 blesky) ze švihajícího biče – body přes stejnou síť jako bicSit */
+function auraBic(P) {
+  const en = nasazenyEnchant('bic'),
+    im = obr.bic;
+  if (en < 4 || !bicS || !im || !im.complete || !im.naturalWidth) return;
+  const n = BIC_N;
+  auraNaBalrogovi(ctx, im, { x: 0, y: 0, w: SPR_W, h: SPR_H }, en, true, {
+    pt: (u, v) => bicBod(u, v, bicS[Math.round(v * n) * (n + 1) + Math.round(u * n)], P),
+    sil: () => {},
+    n: 26,
+    tl: SPR_W / 430
+  });
+}
 function vKloubu(n, uhel, fn) {
   const [kx, ky] = KLOUB[n];
   ctx.save();
@@ -1377,16 +1410,22 @@ function snimek(now) {
   ctx.restore();
 
   dil('ocas', ocasU);
+  auraDil('kridlo_prave', kridloP, false);
   dil('kridlo_prave', kridloP);
+  auraDil('kridlo_prave', kridloP, true);
   dil('trup', 0, 1, 1 + 0.008 * dech);
   dil('noha_leva', nohaL);
   dil('noha_prava', nohaP);
   // levé křídlo s rukou a bičem
   kridloLposl = kridloL + rukaU;
   vKloubu('kridlo_leve', kridloL + rukaU, () => {
+    auraDil('kridlo_leve', 0, false);
     dil('kridlo_leve', 0);
-    if (B.lano < 0) bicSit(bicP);
-    else lanoSit(t);
+    auraDil('kridlo_leve', 0, true);
+    if (B.lano < 0) {
+      bicSit(bicP);
+      auraBic(bicP);
+    } else lanoSit(t);
     if (B.lano < 0 && wph >= 0 && wph < 0.3) {
       // rozzáření biče na začátku švihu (jako ve hře)
       ctx.save();

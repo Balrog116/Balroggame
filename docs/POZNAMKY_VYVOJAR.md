@@ -830,3 +830,10 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Pauza Morie má položku „Žebříček Moria“ (openBoard jde otevřít z pauzy). Ukončení Khazad-dûmu z pauzy vede do menu Hra (`S.menuSub = 1`), ne na mapu.
 - Trůnní síň: obchod s vylepšeními odebrán, místo něj tlačítko do Inventáře (`doInventare`: město se skryje, `S.mestoInv` drží hudbu města, `S.invZpet` vrátí do města po zavření Inventáře).
 - Vzácné zboží (bič, křídla, svitky enchantu) se přesunulo z Tržiště do Temné svatyně; server `inv_svitky` vyžaduje temna_svatyne ≥ 1 (chyba `bez_svatyne`).
+
+## v27 – svítící enchanty ve hrách
+- Kreslení aury je v `js/zaklad/aura.js` (barvaEnchantu, auraEnchant pro čtverečky, auraNaBalrogovi pro vrstvu
+  křídel / biče, auryVybaveni(sk) = nasazené věci s enchantem ≥ 4). Funkce kreslí do předaného kontextu.
+- Moria (`moria/kresleni.js drawBalrog`), Khazad-dûm (`khazad/kresleni.js`, body přes síť `MP.pt` / `WM.ptT`)
+  a Erebor (`auraDil`, `auraBic` – maskou jsou přímo díly kridlo_leve / kridlo_prave / bic).
+- Jen vlastní Balrog hráče (ne síťová hra, v místní kooperaci jen hráč 1); vypnuto při nízké kvalitě (S.LQ).

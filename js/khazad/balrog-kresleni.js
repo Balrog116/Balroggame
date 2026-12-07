@@ -291,7 +291,15 @@ function exMeshBuild(bim, w, h, P, sk, n, tf) {
         ctx.restore();
       }
   };
-  return { pt, draw };
+  // bod obrázku (u, v) → poloha i s přetvořením (u biče švih podle nejbližšího bodu sítě); pro auru enchantu
+  const ptT = (u, v) => {
+    if (!tf) return pt(u, v);
+    const i = Math.round(u * n),
+      j = Math.round(v * n),
+      q = tf(u, v, j * (n + 1) + i);
+    return pt(q[0], q[1]);
+  };
+  return { pt, draw, ptT };
 }
 export const exMesh = (bim, w, h, P, sk) => exMeshBuild(bim, w, h, P, sk, EXMN, null);
 export function exMeshWhip(bic, w, h, P, sk) {

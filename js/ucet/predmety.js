@@ -92,6 +92,12 @@ export const svitky = () => inv().svitky | 0;
 export const jeNasazena = v => (inv().nasazeno || {})[predmetDef(v.id).typ] === v.u;
 // prsten: enchant a zda rupl (dokud znovu nezabiješ bosse)
 export const prstenInfo = id => (inv().prsteny || {})[id] || { en: 0, ztracen: false };
+// enchant nasazené věci daného typu ('bic' / 'kridla'), 0 když není nasazená
+export function nasazenyEnchant(typ) {
+  const u = (inv().nasazeno || {})[typ],
+    v = u && veci().find(x => x.u === u);
+  return v ? v.en | 0 : 0;
+}
 // násobek přebíjecí doby podle nasazené věci daného typu ('bic' / 'kridla')
 export function predmetCD(typ) {
   const u = (inv().nasazeno || {})[typ],

@@ -14,6 +14,7 @@ import { PROLOG_TEXT, prologText } from './prolog.js';
 import { FWM, drawWhip } from './schopnosti.js';
 import { NET } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
+import { auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
 import { di, fimg, img, panel, popDraw, scaled, txt, wrap } from '../zaklad/grafika.js';
 import { eachAll, eachP, pcol, scl } from '../zaklad/hraci.js';
 import { drawMenu, drawSplash } from '../zaklad/menu.js';
@@ -247,7 +248,12 @@ function drawBalrog() {
   ctx.rotate(tilt);
   ctx.scale(sx, sy);
   const bim = scaled(fimg(img[sk.im], sk.flt), b.w, b.h),
-    LY = !S.LQ && S.whipT > 0 && exLayers(sk);
+    LY = !S.LQ && S.whipT > 0 && exLayers(sk),
+    // svítící enchanty nasazených křídel / biče (jen vlastní Balrog hráče s účtem)
+    aury = S.LQ || NET.on || (S.coop && S.curP) ? [] : auryVybaveni(sk),
+    R = { x: -b.w / 2, y: -b.h / 2, w: b.w, h: b.h },
+    tl = b.w / 430;
+  for (const [en, vr, typ] of aury) if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, false);
   if (LY) {
     const PO = {
       t: S.animT,
@@ -274,12 +280,25 @@ function drawBalrog() {
     const WM = exMeshWhip(scaled(LY[1], b.w, b.h), b.w, b.h, PO, sk);
     WM.draw();
     if (PO.wph < 0.3) {
+      ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.55 * (1 - PO.wph / 0.3);
       WM.draw();
+      ctx.restore();
     }
+    // plameny enchantu ze švihajícího biče (body přes stejnou síť)
+    for (const [en, vr, typ] of aury)
+      if (typ === 'bic')
+        auraNaBalrogovi(ctx, vr, { x: -b.w / 2, y: -b.h * 0.92, w: b.w, h: b.h }, en, true, {
+          pt: WM.ptT,
+          sil: () => {},
+          n: 26,
+          tl
+        });
     ctx.restore();
   } else di(bim, -b.w / 2, -b.h / 2, b.w, b.h);
+  for (const [en, vr, typ] of aury)
+    if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, true, { n: 30, tl });
   ctx.filter = 'none';
   if (S.LQ) {
     ctx.restore();

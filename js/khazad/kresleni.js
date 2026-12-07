@@ -20,6 +20,7 @@ import { DCDV, SHRCD } from '../moria/schopnosti.js';
 import { NET } from '../sit/sit.js';
 import { kresliDropy } from '../ucet/predmety.js';
 import { skin } from '../ucet/skiny.js';
+import { auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
 import { di, fimg, img, logoTxt, popDraw, q8, scaled, txt } from '../zaklad/grafika.js';
 import { asP, pcol } from '../zaklad/hraci.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
@@ -513,10 +514,17 @@ export function drawEx() {
         ctx.scale(PO.sx, PO.sy);
         const LY = exLayers(sk),
           bim = scaled(LY ? LY[0] : fimg(img[sk.im], sk.flt), q8(w * S.EXZ), q8(h * S.EXZ)),
-          MP = exMesh(bim, w, h, PO, sk);
+          MP = exMesh(bim, w, h, PO, sk),
+          // svítící enchanty nasazených křídel / biče (jen vlastní Balrog hráče s účtem)
+          aury = S.LQ || NET.on || S.coop ? [] : auryVybaveni(sk),
+          R = { x: -w / 2, y: -h * 0.92, w, h },
+          tl = w / 430;
+        // záře za Balrogem (bič se ve vrstvách švihá → jen plameny přes síť)
+        for (const [en, vr, typ] of aury) if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, false);
         MP.draw();
+        let WM = null;
         if (LY) {
-          const WM = exMeshWhip(scaled(LY[1], q8(w * S.EXZ), q8(h * S.EXZ)), w, h, PO, sk);
+          WM = exMeshWhip(scaled(LY[1], q8(w * S.EXZ), q8(h * S.EXZ)), w, h, PO, sk);
           WM.draw();
           if (PO.wph >= 0 && PO.wph < 0.3 && !S.LQ) {
             ctx.save();
@@ -525,6 +533,15 @@ export function drawEx() {
             WM.draw();
             ctx.restore();
           }
+        }
+        for (const [en, vr, typ] of aury) {
+          const bic = WM && typ === 'bic';
+          auraNaBalrogovi(ctx, vr, R, en, true, {
+            pt: bic ? WM.ptT : MP.pt, // body vrstvy i s máváním křídel / švihem biče
+            sil: bic ? () => {} : undefined, // nádech křídel celým obrázkem (síť by s průhledností dělala mřížku)
+            n: bic ? 26 : 30,
+            tl
+          });
         }
         if (sk.halo && sk.eyes && sk.mouth) {
           ctx.globalCompositeOperation = 'lighter';
