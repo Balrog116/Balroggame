@@ -884,3 +884,113 @@
   padding: 8px 4px;
   margin: 0;
 }
+
+/* ---- fronta: dokončení poslední minuty a přeřazení ---- */
+.m-fronta-akce {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: end;
+}
+.m-dokoncit {
+  padding: 3px 10px;
+  font-size: 13px;
+  background: #1f4a1a;
+  border-color: #6fbf4a;
+  color: #d8ffc0;
+}
+.m-dokoncit:hover:not(:disabled) {
+  background: #2a6022;
+}
+.m-posun {
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* ---- tržiště ---- */
+.m-trh-r {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0;
+}
+.m-trh-p {
+  width: 70px;
+  font-size: 14px;
+  color: #c9a979;
+}
+.m-trh-s {
+  cursor: pointer;
+  border: 1px solid #5a3a1c;
+}
+.m-trh-s.vyb {
+  border-color: #ffb44a;
+  box-shadow: 0 0 8px rgba(255, 160, 50, 0.6);
+  background: #3a2414;
+}
+
+/* ---- enchanty ---- */
+.m-en-r {
+  align-items: center;
+}
+.m-en-obr {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 0 6px rgba(255, 120, 30, 0.6));
+}
+
+/* ---- oznámení o útoku ---- */
+.m-utoky {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(560px, 94%);
+}
+#mesto .m-utok {
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 16px;
+  text-align: left;
+  color: #fff;
+  border: 1px solid;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  animation: m-utok-in 0.35s ease-out;
+}
+.m-utok.vyhra {
+  background: linear-gradient(90deg, #2a4a12, #1a2a0c);
+  border-color: #8fd14a;
+}
+.m-utok.prohra {
+  background: linear-gradient(90deg, #5a1408, #2a0c06);
+  border-color: #ff5a3a;
+}
+@keyframes m-utok-in {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+
+/* ---- tutoriál ---- */
+.m-tut {
+  z-index: 6;
+}
+.m-tut-k {
+  width: min(480px, 100%);
+  gap: 10px;
+  border-color: #c2481a;
+  box-shadow: 0 0 30px rgba(255, 100, 20, 0.35);
+}
+.m-tut-k .m-popis {
+  font-size: 16px;
+  line-height: 1.45;
+}

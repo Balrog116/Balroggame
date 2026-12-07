@@ -25,7 +25,8 @@ let koren = null, // kořenový prvek vrstvy
   zprava = '',
   zpravaT = 0,
   detail = null, // id budovy otevřené v detailu (pohled obraz)
-  zalozka = 'mesto'; // 'mesto' | 'armada' (spodní navigace)
+  zalozka = 'mesto', // 'mesto' | 'armada' (spodní navigace)
+  tutorialStrana = 0; // 0 = tutoriál zavřený, 1… = strana tutoriálu (jen poprvé vůbec)
 const pocty = {}; // zvolený počet jednotek k výcviku
 let posunObrazu = null; // vodorovný posun obrazu města na telefonu na výšku
 
@@ -64,12 +65,18 @@ function zkusPng() {
 
 /* ---------- výpočty (stejné vzorce jako server) ---------- */
 const ted = () => Date.now() + sOff;
+// enchanty (runy za mithril): stupeň a násobek (1 + za × stupeň)
+const enDef = id => ((stav.enchanty_def && stav.enchanty_def.seznam) || []).find(e => e.id === id);
+const enLvl = id => (stav.enchanty || {})[id] | 0;
+const enNas = id => 1 + ((enDef(id) || {}).za || 0) * enLvl(id);
 function produkce(budovy) {
-  const p = {};
+  const p = {},
+    k = enNas('tezba');
   for (const b of stav.def.budovy) {
     const l = budovy[b.id] | 0;
-    if (b.sur && l > 0) p[b.sur] = (p[b.sur] || 0) + b.prod[l - 1];
+    if (b.sur && l > 0) p[b.sur] = (p[b.sur] || 0) + b.prod[l - 1] * k;
   }
+  for (const s in p) p[s] = Math.round(p[s] * 10) / 10;
   return p;
 }
 function suroviny() {
@@ -136,10 +143,19 @@ async function nacti(akce, budova, pocet) {
           ? await rpc('mesto_cvicit', { ...a, p_jednotka: budova, p_pocet: pocet })
           : akce === 'vyslat'
             ? await rpc('mesto_vyslat', { ...a, p_kraj: budova, p_jednotky: pocet })
-            : await rpc('mesto_stav', a);
+            : akce === 'dokoncit'
+              ? await rpc('mesto_dokoncit', { ...a, p_id: budova })
+              : akce === 'posun'
+                ? await rpc('mesto_fronta_posun', { ...a, p_id: budova, p_smer: pocet })
+                : akce === 'enchant'
+                  ? await rpc('mesto_enchant', { ...a, p_id: budova })
+                  : akce === 'smena'
+                    ? await rpc('mesto_smena', { ...a, p_z: budova, p_na: pocet.na, p_kolik: pocet.kolik })
+                    : await rpc('mesto_stav', a);
     /* starší odpověď (např. běžná obnova těsně před kliknutím na stavbu) nesmí přepsat novější stav ani lištu surovin */
     if (poradi !== pozadavek) return;
     if (r && r.ok) {
+      hlidejUtoky(stav, r);
       stav = r;
       if (S.acct && r.tokeny != null) S.acct.tokeny = +r.tokeny || 0; // obchod a město sdílejí tokeny
       sOff = Date.parse(r.cas) - (t0 + Date.now()) / 2;
@@ -147,6 +163,10 @@ async function nacti(akce, budova, pocet) {
       if (akce === 'cvicit') ukaz('Výcvik zahájen: ' + pocet + '× ' + jdef(budova).nazev);
       if (akce === 'vyslat')
         ukaz('Výprava vyrazila: ' + ((r.kraje.seznam.find(k => k.id === budova) || {}).nazev || budova));
+      if (akce === 'dokoncit') ukaz('Stavba dokončena.');
+      if (akce === 'enchant') ukaz('Enchant posílen: ' + (enDef(budova) || {}).nazev);
+      if (akce === 'smena') ukaz('Směna hotová.');
+      if (akce === 'stav' && r.tutorial === false && !tutorialStrana) tutorialStrana = 1;
     } else ukaz(chyba(r && r.chyba, r && r.surovina));
   } catch (e) {
     if (poradi !== pozadavek) return;
@@ -171,13 +191,165 @@ function chyba(c, s) {
       neznama_jednotka: 'Neznámá jednotka.',
       malo_jednotek: 'Tolik jednotek doma nemáš.',
       vypravy_plne: 'Všechny výpravy jsou venku (max ' + ((stav && stav.vypravy_max) || 2) + ').',
-      neznamy_kraj: 'Neznámý kraj.'
+      neznamy_kraj: 'Neznámý kraj.',
+      moc_casu: 'Dokončit jde stavba, které zbývá nejvýš minuta.',
+      jeste_neza: 'Stavba ještě nezačala.',
+      neni_ve_fronte: 'Stavba už ve frontě není.',
+      nelze_presunout: 'Tuhle stavbu nejde posunout (probíhající zůstává první).',
+      stejna_budova: 'Úrovně stejné budovy musí jít po sobě.',
+      neznamy_enchant: 'Neznámý enchant.',
+      bez_trhu: 'Nejdřív postav Tržiště.',
+      spatna_smena: 'Vyber dvě různé suroviny.',
+      malo_na_smenu: 'Za tolik nic nedostaneš – dej víc.',
+      sklad_plny: 'Sklad na ' + (SUROVINY[s] || s) + ' je plný.'
     }[c] || 'Něco se nepovedlo.'
   );
 }
 function ukaz(t) {
   zprava = t;
   zpravaT = Date.now() + 4000;
+}
+
+/* ---------- oznámení o útoku: výsledek bitvy výpravy (i když se stala, když byla hra zavřená) ---------- */
+let oznameni = []; // { id, text, vyhra, do }
+const klicVidel = () => 'balrog_hlaseni_' + ((S.acct && S.acct.nick) || '').toLowerCase();
+function hlidejUtoky(stary, novy) {
+  let videl = null;
+  try {
+    videl = JSON.parse(localStorage.getItem(klicVidel()) || 'null');
+  } catch (e) {
+    videl = null;
+  }
+  const prvni = !Array.isArray(videl),
+    v = new Set(prvni ? [] : videl),
+    nove = [];
+  for (const x of novy.vypravy || []) {
+    if (x.stav === 'tam' || !x.vysledek || v.has(x.id)) continue;
+    v.add(x.id);
+    nove.push(x);
+  }
+  // návrat domů (kořist je ve skladu)
+  if (stary)
+    for (const x of novy.vypravy || []) {
+      const p = (stary.vypravy || []).find(y => y.id === x.id);
+      if (p && p.stav === 'zpet' && x.stav === 'hotovo' && x.vysledek && x.vysledek.vyhra)
+        oznameni.push({
+          id: 'n' + x.id,
+          text: '🏠 Výprava z ' + krajNazev(novy, x.kraj) + ' je doma i s kořistí.',
+          vyhra: true,
+          do: Date.now() + 8000
+        });
+    }
+  try {
+    localStorage.setItem(klicVidel(), JSON.stringify([...v].slice(-60)));
+  } catch (e) {
+    /* soukromý režim */
+  }
+  // nejnovější tři (u úplně prvního otevření jen ty, které se staly za posledních 24 h)
+  for (const x of nove.slice(0, 3)) {
+    if (prvni && Date.now() - Date.parse(x.prichod) > 86400000) continue;
+    const r = x.vysledek,
+      zt = Object.values(r.ztraty || {}).reduce((a, b) => a + b, 0),
+      ko = Object.values(r.korist || {}).reduce((a, b) => a + b, 0);
+    oznameni.push({
+      id: x.id,
+      text:
+        '⚔ Útok na ' +
+        krajNazev(novy, x.kraj) +
+        ': ' +
+        (r.vyhra ? 'VÍTĚZSTVÍ' : 'PORÁŽKA') +
+        ' · padlo ' +
+        zt +
+        (r.vyhra ? ' · kořist ' + formatCislo(ko) : ''),
+      vyhra: !!r.vyhra,
+      do: Date.now() + 10000
+    });
+  }
+}
+const krajNazev = (st, id) => ((st.kraje && st.kraje.seznam.find(k => k.id === id)) || {}).nazev || id;
+function oznameniVrstva() {
+  const box = el('div', 'm-utoky');
+  for (const o of oznameni) {
+    const b = el('button', 'm-utok ' + (o.vyhra ? 'vyhra' : 'prohra'), o.text);
+    b.title = 'Zobrazit hlášení (Středozem)';
+    b.onclick = () => {
+      oznameni = oznameni.filter(x => x !== o);
+      zalozka = 'stredozem';
+      detail = null;
+      vykresli();
+    };
+    box.appendChild(b);
+  }
+  return box;
+}
+
+/* ---------- tutoriál: jen při úplně prvním otevření města (uloženo na serveru) ---------- */
+const TUTORIAL = [
+  [
+    'Vítej v Khazad-dûmu',
+    'Balrog se probudil a Morie je jeho. Tohle je tvoje město – obnov ho, vybuduj armádu a podmaň si Středozem.'
+  ],
+  [
+    'Suroviny',
+    'Nahoře vidíš suroviny a kolik jich těžíš za hodinu. Doly těží, i když máš hru zavřenou. Plný sklad těžbu zastaví – vylepšuj Sklad surovin.'
+  ],
+  [
+    'Stavby',
+    'Klikni na budovu a dej Obnovit / Vylepšit. Stavby jdou do fronty a staví se jedna po druhé. Čekající stavby přeřadíš šipkami ▲▼; když zbývá poslední minuta, stavbu rovnou dokončíš.'
+  ],
+  [
+    'Armáda',
+    'V kasárnách cvičíš skřety a trolly (záložka Armáda). Kovárna zvyšuje útok, Zbrojnice snižuje ztráty.'
+  ],
+  [
+    'Středozem',
+    'V záložce Středozem posíláš armádu rabovat kraje. Po bitvě ti přijde oznámení o útoku – výhra přinese kořist, prohra jen ztráty.'
+  ],
+  [
+    'Tržiště a enchanty',
+    'Na Tržišti vyměníš suroviny (zpočátku 2 : 1, dostavěné 1 : 1). V Mithrilových žilách kupuješ za mithril enchanty – trvalé runy pro těžbu, útok a rychlost staveb.'
+  ]
+];
+function tutorialVrstva() {
+  const n = tutorialStrana,
+    [nadpis, text] = TUTORIAL[n - 1],
+    poz = el('div', 'm-detail m-tut');
+  const k = el('div', 'm-panel m-tut-k');
+  k.appendChild(el('div', 'm-fronta-t', 'Jak hrát · ' + n + ' / ' + TUTORIAL.length));
+  k.appendChild(el('h3', null, nadpis));
+  k.appendChild(el('p', 'm-popis', text));
+  const tl = el('div', 'm-pocet');
+  const konec = () => {
+    tutorialStrana = 0;
+    if (stav) stav.tutorial = true;
+    vykresli();
+    if (S.acct && S.acct.pin)
+      rpc('mesto_tutorial_videl', { p_nick: S.acct.nick, p_pin: S.acct.pin }).catch(() => {});
+  };
+  if (n > 1) {
+    const z = el('button', 'm-tl', '◀ Zpět');
+    z.onclick = () => {
+      tutorialStrana--;
+      vykresli();
+    };
+    tl.appendChild(z);
+  }
+  const d = el('button', 'm-tl m-stavet', n < TUTORIAL.length ? 'Další ▶' : 'Hrát!');
+  d.onclick = () => {
+    if (n < TUTORIAL.length) {
+      tutorialStrana++;
+      vykresli();
+    } else konec();
+  };
+  tl.appendChild(d);
+  if (n < TUTORIAL.length) {
+    const p = el('button', 'm-tl', 'Přeskočit');
+    p.onclick = konec;
+    tl.appendChild(p);
+  }
+  k.appendChild(tl);
+  poz.appendChild(k);
+  return poz;
 }
 
 /* ---------- otevření / zavření ---------- */
@@ -213,6 +385,7 @@ addEventListener(
     if (!S.mestoOpen) return;
     e.stopImmediatePropagation();
     if (e.code !== 'Escape' || e.repeat) return;
+    if (tutorialStrana) return; // tutoriál se zavírá tlačítkem
     if (detail) {
       detail = null;
       vykresli();
@@ -230,6 +403,11 @@ function obnov() {
       vypravaDobehla(pom()))
   ) {
     nacti('stav');
+    return;
+  }
+  if (oznameni.some(o => Date.now() > o.do)) {
+    oznameni = oznameni.filter(o => Date.now() <= o.do);
+    vykresli();
     return;
   }
   if (zprava && zpravaT && Date.now() > zpravaT) {
@@ -310,6 +488,8 @@ function vykresli() {
     koren.appendChild(pozadi);
   }
   koren.appendChild(navigace());
+  if (oznameni.length) koren.appendChild(oznameniVrstva());
+  if (tutorialStrana && stav) koren.appendChild(tutorialVrstva());
   aktualizujCisla();
 }
 
@@ -391,6 +571,8 @@ function aktualizujCisla() {
     if (tx)
       tx.textContent =
         ted() < z ? 'čeká · ' + formatCas((k - z) / 1000) : zbyva > 0 ? formatCas(zbyva) : 'hotovo…';
+    const dok = e.querySelector('.m-dokoncit');
+    if (dok) dok.hidden = !(ted() >= z && zbyva > 0 && zbyva <= 60);
     const bar = e.querySelector('.m-bar i');
     if (bar) bar.style.width = Math.max(0, Math.min(100, ((ted() - z) / (k - z)) * 100)) + '%';
   }
@@ -435,12 +617,34 @@ function fronta() {
   f.appendChild(
     el('div', 'm-fronta-t', 'Probíhající stavby (' + stav.fronta.length + '/' + stav.def.fronta + ')')
   );
+  const cekaji = stav.fronta.filter(q => Date.parse(q.zacatek) > ted());
   for (const q of stav.fronta) {
     const r = el('div', 'm-fronta-r');
     r.dataset.konec = q.konec;
     r.dataset.zacatek = q.zacatek;
     r.appendChild(el('span', 'm-fronta-n', def(q.budova).nazev + ' → ' + q.uroven));
-    r.appendChild(el('span', 'm-cas'));
+    const prava = el('span', 'm-fronta-akce');
+    prava.appendChild(el('span', 'm-cas'));
+    // poslední minuta: stavbu jde rovnou dokončit (tlačítko ukazuje aktualizujCisla)
+    const dok = el('button', 'm-tl m-dokoncit', '✔ Dokončit');
+    dok.hidden = true;
+    dok.disabled = nacitam;
+    dok.onclick = () => nacti('dokoncit', q.id);
+    prava.appendChild(dok);
+    // čekající stavby jde přeřadit (probíhající zůstává první)
+    const i = cekaji.indexOf(q);
+    if (i >= 0 && cekaji.length > 1) {
+      const nah = el('button', 'm-tl m-posun', '▲'),
+        dol = el('button', 'm-tl m-posun', '▼');
+      nah.title = 'Posunout dopředu';
+      dol.title = 'Posunout dozadu';
+      nah.disabled = nacitam || i === 0;
+      dol.disabled = nacitam || i === cekaji.length - 1;
+      nah.onclick = () => nacti('posun', q.id, -1);
+      dol.onclick = () => nacti('posun', q.id, 1);
+      prava.append(nah, dol);
+    }
+    r.appendChild(prava);
     const bar = el('span', 'm-bar');
     bar.appendChild(el('i'));
     r.appendChild(bar);
@@ -539,6 +743,14 @@ function info(b, lvl) {
       (kr.vypravy_zaklad + Math.floor(lvl / 2)) +
       (lvl < stav.def.max ? '  →  ' + (kr.vypravy_zaklad + Math.floor((lvl + 1) / 2)) : '')
     );
+  if (b.id === 'sin_podmanenych') {
+    const pop = l => (2 - (Math.min(10, Math.max(1, l)) - 1) / 9).toFixed(2).replace('.', ',');
+    return (
+      'Směna: ' +
+      (lvl ? 'poplatek ' + pop(lvl) + ' : 1' : 'po postavení 2,00 : 1') +
+      (lvl < stav.def.max ? '  →  ' + pop(lvl + 1) + ' : 1' : '')
+    );
+  }
   if (b.id === 'sklad') {
     const ted = stav.def.sklad[Math.max(1, lvl) - 1],
       dal = lvl < stav.def.max ? stav.def.sklad[lvl] : null;
@@ -620,6 +832,22 @@ function karta(b, velka) {
       t.appendChild(ob);
     }
   }
+  // Tržiště (směna surovin) a enchanty za mithril (Mithrilové žíly): v detailu panel, na kartě tlačítko
+  for (const [id, popisek, panel] of [
+    ['sin_podmanenych', '⚖ Směna surovin', trhPanel],
+    ['dul_mithril', '✦ Enchanty za mithril', enchantPanel]
+  ]) {
+    if (b.id !== id) continue;
+    if (velka) t.appendChild(panel());
+    else {
+      const ob = el('button', 'm-tl m-na-vycvik', popisek);
+      ob.onclick = () => {
+        detail = b.id;
+        vykresli();
+      };
+      t.appendChild(ob);
+    }
+  }
   if ((stav.def.jednotky || []).some(j => j.budova === b.id)) {
     const v = el('button', 'm-tl m-na-vycvik', lvl > 0 ? '⚔ Výcvik jednotek' : '⚔ Výcvik (po obnovení)');
     v.disabled = lvl === 0;
@@ -632,6 +860,123 @@ function karta(b, velka) {
   }
   k.appendChild(t);
   return k;
+}
+
+/* Tržiště: směna surovin; kurz = hodnota(z) / hodnota(na) / poplatek (úroveň 1 → 2:1, úroveň 10 → 1:1) */
+const trhVolba = { z: 'zlato', na: 'drevo', kolik: 100 };
+function trhPanel() {
+  const box = el('div', 'm-obchod'),
+    tr = stav.trh,
+    lvl = stav.budovy[(tr && tr.budova) || 'sin_podmanenych'] | 0;
+  if (!tr) return box;
+  const pop = +tr.poplatek || 2;
+  box.appendChild(
+    el(
+      'div',
+      'm-fronta-t',
+      'Tržiště – směna surovin · poplatek ' +
+        pop.toFixed(2).replace('.', ',') +
+        ' : 1' +
+        (lvl < 10 ? ' (na úrovni 10 bez poplatku)' : '')
+    )
+  );
+  if (lvl < 1) {
+    box.appendChild(el('p', 'm-popis', 'Nejdřív Tržiště postav – pak tu půjdou měnit suroviny.'));
+    return box;
+  }
+  const sur = Object.keys(tr.hodnota),
+    dostanu = () => Math.floor((trhVolba.kolik * tr.hodnota[trhVolba.z]) / tr.hodnota[trhVolba.na] / pop);
+  const vyber = (klic, popis) => {
+    const r = el('div', 'm-trh-r');
+    r.appendChild(el('span', 'm-trh-p', popis));
+    for (const s of sur) {
+      const b = el('button', 'm-chip m-trh-s' + (trhVolba[klic] === s ? ' vyb' : ''));
+      b.title = SUROVINY[s] + ' (hodnota ' + tr.hodnota[s] + ')';
+      b.appendChild(ikona(s));
+      b.onclick = () => {
+        trhVolba[klic] = s;
+        if (trhVolba.z === trhVolba.na) trhVolba[klic === 'z' ? 'na' : 'z'] = sur.find(x => x !== s);
+        vykresli();
+      };
+      r.appendChild(b);
+    }
+    return r;
+  };
+  box.appendChild(vyber('z', 'Dám:'));
+  box.appendChild(vyber('na', 'Dostanu:'));
+  const p = el('div', 'm-pocet'),
+    inp = el('input');
+  inp.type = 'number';
+  inp.min = '1';
+  inp.value = String(trhVolba.kolik);
+  const nahled = el('span', 'm-popis');
+  const prepocet = () => {
+    trhVolba.kolik = Math.max(1, Math.floor(+inp.value || 0));
+    nahled.textContent =
+      formatCislo(trhVolba.kolik) +
+      ' ' +
+      SUROVINY[trhVolba.z].toLowerCase() +
+      ' → ' +
+      formatCislo(dostanu()) +
+      ' ' +
+      SUROVINY[trhVolba.na].toLowerCase();
+  };
+  inp.oninput = prepocet;
+  for (const d of [100, 1000]) {
+    const b = el('button', 'm-tl', '+' + d);
+    b.onclick = () => {
+      inp.value = String((+inp.value || 0) + d);
+      prepocet();
+    };
+    p.appendChild(b);
+  }
+  const vse = el('button', 'm-tl', 'vše');
+  vse.onclick = () => {
+    inp.value = String(Math.floor(suroviny()[trhVolba.z] || 0));
+    prepocet();
+  };
+  p.prepend(inp);
+  p.appendChild(vse);
+  box.appendChild(p);
+  prepocet();
+  box.appendChild(nahled);
+  const tl = el('button', 'm-tl m-stavet', '⚖ Směnit');
+  tl.disabled = nacitam;
+  tl.onclick = () => nacti('smena', trhVolba.z, { na: trhVolba.na, kolik: trhVolba.kolik });
+  box.appendChild(tl);
+  return box;
+}
+
+/* Enchanty (runy) za mithril – trvalé bonusy města */
+function enchantPanel() {
+  const box = el('div', 'm-obchod'),
+    d = stav.enchanty_def;
+  if (!d) return box;
+  const mit = Math.floor(suroviny().mithril || 0);
+  box.appendChild(el('div', 'm-fronta-t', 'Enchanty za mithril · máš ' + formatCislo(mit) + ' mithrilu'));
+  for (const e of d.seznam) {
+    const l = enLvl(e.id),
+      max = l >= d.max,
+      c = d.cena[l],
+      r = el('div', 'm-ob-r m-en-r');
+    const i = el('img', 'm-en-obr');
+    i.src = 'obrazky/mesto/enchant.webp?v=' + BUILD;
+    i.alt = '';
+    r.appendChild(i);
+    const t = el('div', 'm-ob-t');
+    t.appendChild(el('b', null, e.nazev + '  ·  +' + Math.round(e.za * 100 * l) + ' %'));
+    t.appendChild(el('small', null, e.popis));
+    const tec = el('span', 'm-ob-tec');
+    for (let k = 0; k < d.max; k++) tec.appendChild(el('i', k < l ? 'ano' : ''));
+    t.appendChild(tec);
+    r.appendChild(t);
+    const b = el('button', 'm-tl m-stavet', max ? 'MAX' : formatCislo(c) + ' mithrilu');
+    b.disabled = nacitam || max || mit < c;
+    b.onclick = () => nacti('enchant', e.id);
+    r.appendChild(b);
+    box.appendChild(r);
+  }
+  return box;
 }
 
 /* Obchod s vylepšeními Balroga (stejný jako v menu) – součást Trůnní síně, platí se temnou energií (tokeny) */

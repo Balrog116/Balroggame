@@ -755,3 +755,14 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   počítají s posunem y. Při změně mapy se zoom vrátí na 1×. V editoru tažení mimo bod posouvá mapu.
 - Mapa světa: místa (hlavní města, Mlžné hory) se kreslí jako kulaté náhledy s názvem kurzívou a zámkem – stejně jako strategická mapa Středozem ve městě, jen bez barevných krajů (BUILD 20261205-3510). Hranice krajů se upravují v DB (mapa_mista.kraje).
 - Oprava vzhledu Khazad-dûm: obrazky/balrog/balrog3.webp (2048×2025, stejný poměr jako dřív, ×2,278); tělo a bič (balrog3_tel/_bic.webp) z něj dělá tools/rozdel_bic.py se stejnou trasou TR3 přepočítanou podle REF3. Staré PNG odstraněny.
+
+## v20 – Gandalfův štít, dropy předmětů, Stíny: tržiště, enchanty, fronta (BUILD 20261205-4400 a 4410)
+- Moria: Gandalf má `S.g.sh` (štít, snímky) a `S.g.shc` (odpočet). Každých 7–11 s štít na 3 s; po zásahu
+  `inv` 90 + `sh` 150. Zásah do štítu → `gOdraz()` (jiskry, žádné poškození). Síť posílá sh/shF v poli G.
+- Dropy: `js/ucet/predmety.js` – šance 0,05 % za zabitého nepřítele (účet TEST 3 %), padá jen nevlastněný
+  předmět, sebere se přejitím (v síťové hře jen vlastním Balrogem, dropy dělá jen hostitel/sólo). Nasazený
+  Ohnivý bič = bič se dobíjí o 20 % rychleji, Křídla stínu = skok o 20 % rychleji (`predmetCD`).
+  Server: `hraci.predmety`, `hraci.nasazene`, RPC `pridej_predmet`, `nastav_predmety` (supabase/predmety.sql).
+- Stíny: `supabase/mesto_rozsireni.sql` (aktuální verze mesto_def / vyuctuj / bitva / odpoved / stavet).
+  Pozor: supabase/mesto.sql je v těchto funkcích starší než server.
+- Návrhy achievementů, doplnění Inventáře a staty z úrovně: docs/NAVRHY_ACHIEVEMENTY_INVENTAR.md.

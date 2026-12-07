@@ -44,7 +44,8 @@ export const POPIS = {
   drevorubci: 'Dřevo z podzemních hub a kmenů – v Morii vzácné.',
   lom_hlina: 'Hlína a kámen pro stavby. V Morii jí je málo.',
   dul_drahokamy: 'Drahokamy pro magii a pokročilé stavby. Moria jimi vyniká.',
-  dul_mithril: 'Mithril – nejcennější kov Středozemě. Těží se jen v Morii. Odemčeno Durinovým prstenem.',
+  dul_mithril:
+    'Mithril – nejcennější kov Středozemě. Těží se jen v Morii. Odemčeno Durinovým prstenem. Za mithril se tu kupují enchanty (runy).',
   temna_svatyne:
     'Produkuje temnou energii (tokeny) – moc Balroga. Tokeny získáváš i hraním za Balroga a utrácíš je v obchodě.',
   sklad: 'Zvyšuje kapacitu všech surovin. Plný sklad zastaví těžbu.',
@@ -55,7 +56,8 @@ export const POPIS = {
   kovarna: 'Výroba zbraní a vybavení. Brzy.',
   valecna_sin: 'Správa armády a velitelů. Brzy.',
   mucirna: 'Výslechy a podmaňování zajatců. Brzy.',
-  sin_podmanenych: 'Správa podmaněných ras a jejich práce. Brzy.'
+  sin_podmanenych:
+    'Tržiště – směna surovin mezi sebou. Vzácnější suroviny mají větší hodnotu. Na 1. úrovni platíš poplatek 2 : 1, plně dostavěné tržiště mění 1 : 1.'
 };
 
 /* Pozice budov v obrázku města (obrazky/mesto/mesto_pozadi.webp, poměr 16:9), v procentech šířky/výšky. */
