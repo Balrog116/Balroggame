@@ -65,8 +65,17 @@ export const MAPS = [
         kruh: 'mesto/mesto_pozadi.webp',
         kruhR: 30,
         go: () => {
-          S.mapLvl = 1;
-          mapMsg = '';
+          const dovnitr = () => {
+            S.mapOpen = true;
+            S.mapLvl = 1;
+            mapMsg = '';
+          };
+          // prolog jen tady – při prvním vstupu do Morie na mapě světa (pak se z černé rozsvítí mapa Morie)
+          if (S.proSeen) dovnitr();
+          else {
+            S.mapOpen = false;
+            prologPredMapou(dovnitr);
+          }
         }
       }),
       // hlavní města říší (souboj Balroga se strážcem se připravuje) a doplňková kola
@@ -140,9 +149,7 @@ export const MAPS = [
         n: 'Moria',
         go: () => {
           S.mapOpen = false;
-          // úvod Morie: poprvé po spuštění hry prolog, pak hra (stejně jako z Levelů)
-          if (S.proSeen) startGame(false);
-          else prologPredMapou(() => startGame(false));
+          startGame(false); // level Moria má vlastní úvod (krátké video uvod_morie)
         }
       })
     ]

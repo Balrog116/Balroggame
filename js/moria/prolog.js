@@ -1,6 +1,6 @@
-/* Prolog = úvod Morie: při prvním spuštění Morie (z mapy nebo z Levelů) po spuštění hry. Hned se pustí
-   démonický hlas (zvuky/hudba/prolog.mp3) a objeví se text; ke konci nahrávky text zmizí a jakmile hlas
-   dozní, z černé se rozsvítí Moria. */
+/* Prolog: jen při prvním kliknutí na Morii na mapě světa po spuštění hry. Hned se pustí démonický hlas
+   (zvuky/hudba/prolog.mp3) a objeví se text; ke konci nahrávky text zmizí a jakmile hlas dozní, z černé
+   se rozsvítí mapa Morie. Samotný level Moria má vlastní úvod (video uvod_morie). */
 import { S } from '../zaklad/stav.js';
 import { goTitle } from '../zaklad/menu.js';
 import { W, ctx } from '../zaklad/platno.js';

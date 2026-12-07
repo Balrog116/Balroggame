@@ -2,7 +2,6 @@
 import { S } from './stav.js';
 import { exOpen } from '../khazad/khazad.js';
 import { startGame } from '../moria/hra.js';
-import { prologPredMapou } from '../moria/prolog.js';
 import { ereborOpen } from '../erebor/erebor.js';
 import { fbtn, img } from './grafika.js';
 import { cpos, txtStin } from './menu.js';
@@ -36,8 +35,7 @@ const LEVELY = [
     d: 'Vlny skřetů a trollů · Gandalf na mostě',
     obr: () => img.bgg,
     jde: () => true,
-    // úvod Morie: poprvé po spuštění hry nejdřív prolog (stejně jako z mapy)
-    go: () => (S.proSeen ? startGame(false) : prologPredMapou(() => startGame(false)))
+    go: () => startGame(false) // vlastní úvod: krátké video uvod_morie
   },
   {
     n: 'Erebor',
