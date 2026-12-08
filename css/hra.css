@@ -190,11 +190,22 @@ body.fsios #wrap {
   z-index: 5;
   border-radius: 6px;
 }
-/* úvodní video: ořez 5 % zprava a zespodu (obraz se posune doprava dolů, aby hlava seděla na obrázek v menu) */
+/* obal videa: zvětšené úvodní video nesmí přetéct a vytvořit posuvník stránky */
+#vidbox {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 6px;
+}
+#vidbox > * {
+  pointer-events: auto;
+}
+/* úvodní video: ořez 10 % zprava, výška beze změny (obraz se roztáhne doprava, aby hlava seděla na obrázek v menu) */
 #vid.uvod {
-  transform: scale(1.05263);
+  transform: scaleX(1.11111);
   transform-origin: 0 0;
-  clip-path: inset(0 5% 5% 0);
+  clip-path: inset(0 10% 0 0);
 }
 #vidhint {
   display: none;
