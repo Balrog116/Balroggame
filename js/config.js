@@ -1,6 +1,6 @@
 /* Konfigurace: číslo verze (BUILD) a výchozí herní hodnoty (CFG), které může přepsat hodnoty.json. */
 
-export const BUILD = '20261208-0060';
+export const BUILD = '20261208-0070';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 export const CFG = {
   fr: [222, 444],
@@ -24,13 +24,12 @@ export const CFG = {
   cdm: 8,
   speed: 5,
   prices: {
-    zivot: [1000, 2500, 5000],
-    rychlost: [1000, 1500, 2500, 3500, 5000],
-    ohen: [1000, 1500, 2500, 3500, 5000],
-    dosah: [1000, 1500, 2500, 3500, 5000],
-    bic: [1000, 1500, 2500, 3500, 5000],
-    dash: [1000, 1500, 2500, 3500, 5000],
-    mensi: [2000, 3000, 5000, 7000, 10000]
+    zivot: [2000, 5000, 10000, 20000],
+    poskozeni: [2000, 3000, 5000, 12000, 20000],
+    kriticky: [3000, 5000, 8000, 15000, 25000],
+    obrana: [3000, 5000, 8000, 15000, 25000],
+    rychlost: [2000, 3000, 5000, 12000, 20000],
+    ohen: [2000, 3000, 5000, 10000, 15000]
   }
 };
 export const LRP = (a, b, t) => a + (b - a) * t,

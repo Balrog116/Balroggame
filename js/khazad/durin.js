@@ -6,6 +6,7 @@ import { exSc } from './khazad.js';
 import { EXS, exWalk } from './mapa.js';
 import { EX, EXW, IMW, exK } from './svet.js';
 import { exSum } from './vlny.js';
+import { S } from '../zaklad/stav.js';
 import { ctx } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
 
@@ -66,7 +67,7 @@ export function exBossHit(a) {
     return;
   }
   if (b.stun > 0) a *= 2;
-  b.hp -= a;
+  b.hp -= a * (1 + S.UP.poskozeni * 0.04); // vylepšení Poškození: bossové dostávají až o 20 % víc
   b.hit = 6;
   b.dm += a;
   if (b.dm >= 1.6 && b.shc <= 0) {

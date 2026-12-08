@@ -1,0 +1,6 @@
+-- Přeměna Inventáře (BUILD 20261208-0070): schopnosti za dovednostní body, nová trvalá vylepšení.
+-- Už aplikováno na server. Vrácení tokenů za utracené schopnosti (a extra život) proběhlo jednorázově.
+-- Ceník ceny_obchodu: zivot (4 stupně), poskozeni, kriticky, obrana (5), rychlost, ohen; schopnosti
+-- (dosah, bic, dash, mensi) z ceníku odebrány. RPC schopnost(nick, pin, id): stupeň za 1 bod
+-- (body = hrac_uroven − 1 − součet stupňů schopností). zacit_hru už extra život nespotřebovává.
+-- Úroveň: floor((1 + sqrt(1 + 4·xp/500)) / 2), xp = tokeny + utracené za trvalá vylepšení.

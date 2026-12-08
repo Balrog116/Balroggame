@@ -843,3 +843,11 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   CRF 20, HEVC Firefox nepřehraje); `obrazky/spolecne/menu_top.jpg` = jeho první snímek.
 - `videa/spolecne/dupkaj.mp4` (H.264 1280 px, z HEVC 21 MB → 3,4 MB): pustí se ve městě při kliknutí na
   „Vyslat výpravu“ (`videoUtoku` ve vypravy.js), zvuk 100 %, hudba města se ztiší (`S.mestoVideo`), klik / Esc přeskočí.
+
+## v28 – nový Inventář: dovednostní body a trvalá vylepšení (BUILD 20261208-0070)
+- Schopnosti (Oheň `dosah`, Bič `bic`, Křídla `dash`, Velikost `mensi`) se vylepšují 1 dovednostním bodem
+  (úroveň − 1 − vložené stupně), RPC `schopnost`; `UPG[].bod` v `js/ucet/obchod.js`, `bodyVolne()`, `xpInfo()`.
+- Trvalá (tokeny): Životy (základ 1, max 5), Poškození bossům (+4 %/stupeň), Kritický zásah (+2 %/stupeň),
+  Obrana (+1 %/stupeň vykrytí zásahu), Rychlost, Přebíjecí doby. Pořadí v levém sloupci (6 míst), schopnosti ve
+  spodní řadě od 2. místa. Poškození/Obrana platí v Morii a Khazad-dûmu (Erebor zatím ne), Životy jen v Morii.
+- Server: viz `supabase/inventar_schopnosti.sql` (jednorázové vrácení tokenů, nový ceník).

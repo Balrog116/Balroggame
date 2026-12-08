@@ -9,64 +9,106 @@ import { cpos } from '../zaklad/menu.js';
 import { W, ctx } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 
+// pr = cena stupně v tokenech (trvalá vylepšení); bod = schopnost, stupeň stojí 1 dovednostní bod (bod za každou úroveň)
 export const UPG = [
   {
     id: 'zivot',
-    n: 'Extra život (jen 1 hra)',
-    d: 'Příští hru začneš s +1 životem (max 3). Po hře se vynuluje!',
-    mx: 3,
-    pr: [1000, 2500, 5000]
+    n: 'Životy',
+    d: 'Začínáš s 1 životem, každý stupeň přidá další (max 5)',
+    mx: 4,
+    pr: [2000, 5000, 10000, 20000]
+  },
+  {
+    id: 'poskozeni',
+    n: 'Poškození',
+    d: 'Bossové (Gandalf, Durin, drak) dostávají o 4 % víc poškození za stupeň (max +20 %)',
+    mx: 5,
+    pr: [2000, 3000, 5000, 12000, 20000]
+  },
+  {
+    id: 'kriticky',
+    n: 'Kritický zásah',
+    d: 'Šance na kritický zásah +2 % za stupeň (max 10 %). Zabije i nepřátele okolo.',
+    mx: 5,
+    pr: [3000, 5000, 8000, 15000, 25000]
+  },
+  {
+    id: 'obrana',
+    n: 'Obrana',
+    d: 'Šance, že zásah vykryješ a o život nepřijdeš, +1 % za stupeň (max 5 %)',
+    mx: 5,
+    pr: [3000, 5000, 8000, 15000, 25000]
   },
   {
     id: 'rychlost',
     n: 'Rychlost',
     d: 'Balrog je o 5 % rychlejší za stupeň',
     mx: 5,
-    pr: [1000, 1500, 2500, 3500, 5000]
+    pr: [2000, 3000, 5000, 12000, 20000]
   },
   {
     id: 'ohen',
     n: 'Zkrácení přebíjecích dob',
     d: 'Oheň, skok, zmenšení i bič se dobíjí o 8 % rychleji za stupeň',
     mx: 5,
-    pr: [1000, 1500, 2500, 3500, 5000]
+    pr: [2000, 3000, 5000, 10000, 15000]
   },
   {
     id: 'dosah',
     n: 'Oheň',
     d: 'Plamen je za stupeň o 20 % delší a o 12 % širší',
     mx: 5,
-    pr: [1000, 1500, 2500, 3500, 5000]
+    bod: true
   },
   {
     id: 'bic',
     n: 'Prasknutí bičem  (E / □)',
-    d: 'Na chvíli skolí každého, koho se bičem dotkneš, i Gandalfa. Další stupně zkracují pauzu.',
+    d: '1. stupeň odemkne bič, který na chvíli skolí každého, koho se dotkneš, i Gandalfa. Další stupně zkracují pauzu.',
     mx: 5,
-    pr: [1000, 1500, 2500, 3500, 5000]
+    bod: true
   },
   {
     id: 'dash',
     n: 'Skok  (Shift)',
     d: '1. stupeň odemkne skok, každý další ho dobíjí o 10 % rychleji',
     mx: 5,
-    pr: [1000, 1500, 2500, 3500, 5000]
+    bod: true
   },
   {
     id: 'mensi',
     n: 'Zmenšení  (Q / △)',
     d: 'Na 3 s se Balrog zmenší o 10 % za stupeň (pak 10 s pauza)',
     mx: 5,
-    pr: [2000, 3000, 5000, 7000, 10000]
+    bod: true
   }
 ];
-S.UP = { rychlost: 0, ohen: 0, zivot: 0, dosah: 0, mensi: 0, bic: 0, dash: 0 };
+S.UP = { rychlost: 0, ohen: 0, zivot: 0, dosah: 0, mensi: 0, bic: 0, dash: 0, poskozeni: 0, kriticky: 0, obrana: 0 };
 S.shopOpen = false;
 S.ssel = 0;
 S.shopMsg = '';
 let shopBusy = false;
 export const upLvl = id => (S.acct && S.acct.vylepseni ? S.acct.vylepseni[id] | 0 : 0),
-  upCost = (u, l) => u.pr[Math.min(l, u.pr.length - 1)];
+  upCost = (u, l) => (u.pr ? u.pr[Math.min(l, u.pr.length - 1)] : 0);
+// XP = všechny získané tokeny (současné + utracené za trvalá vylepšení); každá úroveň nad první dá 1 dovednostní bod
+const prah = l => 500 * l * (l - 1); // úroveň 2 od 1000 XP, 3 od 3000, 4 od 6000, 5 od 10 000…
+export function xpInfo() {
+  let xp = S.acct ? S.acct.tokeny | 0 : 0;
+  UPG.forEach(u => {
+    if (u.bod) return;
+    for (let l = 0; l < upLvl(u.id); l++) xp += upCost(u, l);
+  });
+  let lvl = 1;
+  while (xp >= prah(lvl + 1)) lvl++;
+  return { xp, lvl, od: prah(lvl), do: prah(lvl + 1) };
+}
+// volné dovednostní body: úroveň − 1 − už vložené do schopností
+export function bodyVolne() {
+  let v = 0;
+  UPG.forEach(u => {
+    if (u.bod) v += upLvl(u.id);
+  });
+  return Math.max(0, xpInfo().lvl - 1 - v);
+}
 function cfgApply() {
   S.WHIP_T = Math.round(60 * CFG.whipDurM);
   S.SHR_T = Math.round(60 * CFG.shrDur);
@@ -115,7 +157,10 @@ export function applyUpg() {
     dosah: upLvl('dosah'),
     mensi: upLvl('mensi'),
     bic: upLvl('bic'),
-    dash: upLvl('dash')
+    dash: upLvl('dash'),
+    poskozeni: upLvl('poskozeni'),
+    kriticky: upLvl('kriticky'),
+    obrana: upLvl('obrana')
   };
   S.FCD = Math.round(60 * LRP(CFG.fireCd[0], CFG.fireCd[1], S.UP.ohen / 5) * prstenOhenCD());
   S.FL = Math.round(LRP(CFG.fr[0], CFG.fr[1], S.UP.dosah / 5) * (S.coop ? CFG.coop / 100 : 1));
@@ -132,15 +177,15 @@ export async function buyUpg(i) {
     S.shopMsg = 'Už máš maximum.';
     return;
   }
-  if (S.acct.tokeny < upCost(u, l)) {
-    S.shopMsg = 'Nedostatek tokenů.';
+  if (u.bod ? bodyVolne() < 1 : S.acct.tokeny < upCost(u, l)) {
+    S.shopMsg = u.bod ? 'Nemáš volný dovednostní bod (každá úroveň dává jeden).' : 'Nedostatek tokenů.';
     return;
   }
   shopBusy = true;
   S.shopMsg = 'Nakupuji…';
   let r = null;
   try {
-    r = await rpc('koupit', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_id: u.id });
+    r = await rpc(u.bod ? 'schopnost' : 'koupit', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_id: u.id });
   } catch (e) {
     r = null;
   }
@@ -149,8 +194,10 @@ export async function buyUpg(i) {
     S.acct.tokeny = +r.tokeny || 0;
     S.acct.vylepseni = r.vylepseni || {};
     saveAcct();
-    S.shopMsg = 'Koupeno: ' + u.n + ' (stupeň ' + upLvl(u.id) + ')';
+    applyUpg();
+    S.shopMsg = (u.bod ? 'Vylepšeno: ' : 'Koupeno: ') + u.n + ' (stupeň ' + upLvl(u.id) + ')';
   } else if (r && r.chyba === 'tokeny') S.shopMsg = 'Nedostatek tokenů.';
+  else if (r && r.chyba === 'body') S.shopMsg = 'Nemáš volný dovednostní bod.';
   else if (r && r.chyba === 'max') S.shopMsg = 'Už máš maximum.';
   else if (r && r.chyba === 'pin_spatny') S.shopMsg = 'PIN nesedí, přihlas se znovu.';
   else S.shopMsg = 'Nepodařilo se připojit (je v Supabase spuštěný SQL pro obchod?).';

@@ -60,7 +60,7 @@ const HELP = [
           'Telefon:',
           'Joystick vlevo dole = pohyb',
           'Tlačítka vpravo: 🔥 oheň · 💨 skok · 🤏 zmenšení · ➰ bič',
-          'Skok, zmenšení a bič se objeví po koupi v Inventáři,',
+          'Skok, zmenšení a bič se objeví po odemčení v Inventáři,',
           'barevné kolečko na tlačítku ukazuje dobíjení.',
           '⏸ vpravo nahoře = pauza · v Khazad-dûmu ťukni na věž = přehled mapy',
           '',
@@ -79,7 +79,7 @@ const HELP = [
           'Páčka / křížek = pohyb · A/✕ = oheň · B/○ nebo ramena = skok',
           '△ = zmenšení · □ = bič · Start / touchpad = pauza',
           '',
-          'Skok, zmenšení a bič musíš nejdřív koupit v Inventáři (Hra → Inventář).'
+          'Skok, zmenšení a bič musíš nejdřív odemknout dovednostním bodem v Inventáři (Hra → Inventář).'
         ]
   ],
   [
@@ -103,10 +103,11 @@ const HELP = [
       'Přihlas se nickem a 4místným PINem. Nový nick vytvoří nový účet – PIN si zapamatuj!',
       'Skóre z každé hry se ti přičte jako tokeny (i když hru nedohraješ).',
       '',
-      'V Inventáři (Hra → Inventář) za tokeny kupuješ:',
-      'Vylepšení – rychlost, rychlejší oheň, dosah ohně.',
-      'Schopnosti – skok, zmenšení (na 3 s) a prasknutí bičem (na 2 s).',
-      'Extra životy – platí jen na jednu hru, pak se vynulují.',
+      'V Inventáři (Hra → Inventář) za tokeny kupuješ trvalá vylepšení:',
+      'Životy (začínáš s 1, max 5), Poškození bossům (až +20 %),',
+      'Kritický zásah (až 10 %), Obrana (až 5 % vykrytí zásahu), Rychlost, Přebíjecí doby.',
+      'Schopnosti (Oheň, Bič, Křídla, Velikost) vylepšuješ dovednostními body:',
+      'každá úroveň postavy dá 1 bod, stupeň schopnosti stojí 1 bod.',
       '',
       'Žebříčky: Khazad-dûm, Moria (skóre, vlna, zabití, dokončení)',
       'a Stíny Středozemě – body za postavené budovy ve městech.'

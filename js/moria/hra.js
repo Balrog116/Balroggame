@@ -176,20 +176,7 @@ export function initRun(co) {
     S.flame = null;
     if (S.curP) S.balrog = null;
     applyUpg();
-    S.lives = 3 + S.UP.zivot;
-    if (S.acct && S.acct.pin && S.UP.zivot > 0) {
-      const a = S.acct;
-      if (a.vylepseni) delete a.vylepseni.zivot;
-      if (S.curP === 0) saveAcct();
-      rpc('zacit_hru', { p_nick: a.nick, p_pin: a.pin })
-        .then(r => {
-          if (r && r.ok) {
-            a.vylepseni = r.vylepseni || {};
-            if (a === S.acct) saveAcct();
-          }
-        })
-        .catch(() => {});
-    }
+    S.lives = 1 + S.UP.zivot; // základ 1 život, trvalé vylepšení Životy přidá až 4 další
   });
 }
 export function startWave(w, keep) {
@@ -299,6 +286,14 @@ export function burst(x, y, n, cols, sp) {
 }
 export function hurt() {
   if (S.invuln > 0 || S.dashT > 0) return false;
+  // Obrana: šance vykrýt zásah a o život nepřijít
+  if (Math.random() < S.UP.obrana * 0.01) {
+    S.invuln = 60;
+    S.shake = 10;
+    S.pops.push({ x: cx(S.balrog), y: Math.max(110, S.balrog.y), t: 70, s: 'Vykryto!', c: '#6cf', z: 28 });
+    burst(cx(S.balrog), cy(S.balrog), 18, ['#9cd8ff', '#fff'], 6);
+    return true;
+  }
   S.lives--;
   S.hurtFlash = 14;
   loseCombo(cx(S.balrog), S.balrog.y);
@@ -347,10 +342,10 @@ function refundFire(e, m) {
   const pct = (e.troll ? CFG.rf[1] : e.sk ? CFG.rf[2] : CFG.rf[0]) / 100;
   return S.FCD * pct * (1 + (Math.min(m, 4) - 1) * 0.25) * (1 - 0.1 * S.UP.ohen);
 }
-// critical hit: základní šance 5 %, kolem zabitého vybuchne oblast o poloměru biče a zabije další nepřátele v ní (bez řetězení)
+// critical hit: šance 2 % za stupeň vylepšení (max 10 %), kolem zabitého vybuchne oblast o poloměru biče a zabije další nepřátele v ní (bez řetězení)
 let critBusy = false;
 function critRoll(e) {
-  if (critBusy || (NET.on && !NET.host) || Math.random() >= (CFG.critChance || 0.05)) return;
+  if (critBusy || (NET.on && !NET.host) || Math.random() >= S.UP.kriticky * 0.02) return;
   critBusy = true;
   const R = 150 * (S.balrog.w / 300),
     x = cx(e),
@@ -762,7 +757,7 @@ export function gOdraz() {
 }
 export function hitBoss(touch) {
   if (S.g.sh > 0) return gOdraz();
-  S.g.hp--;
+  S.g.hp -= 1 + S.UP.poskozeni * 0.04; // vylepšení Poškození: bossové dostávají až o 20 % víc
   S.g.inv = 90;
   S.g.sh = 90 + 60; // po přemístění má ještě chvíli štít (1 s navíc po bliknutí)
   S.g.shc = Math.max(S.g.shc, 360);

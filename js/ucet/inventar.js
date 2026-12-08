@@ -9,7 +9,7 @@ import { W, ctx, touch } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 import { auraEnchant, auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
 import { sfx } from '../zaklad/zvuk.js';
-import { UPG, buyUpg, upCost, upLvl } from './obchod.js';
+import { UPG, bodyVolne, buyUpg, upCost, upLvl, xpInfo } from './obchod.js';
 import {
   ENCH_MAX,
   enchantuj,
@@ -541,6 +541,9 @@ function ulozPrsten(id) {
 /* ---- vylepšení (dřív Obchod): trvalá v levém sloupci, schopnosti ve spodní řadě ---- */
 const TRVALE = [
     { id: 'zivot', n: 'Životy', ik: '❤️' },
+    { id: 'poskozeni', n: 'Poškození', ik: '⚔️' },
+    { id: 'kriticky', n: 'Kritický zásah', ik: '💥' },
+    { id: 'obrana', n: 'Obrana', ik: '🛡️' },
     { id: 'rychlost', n: 'Rychlost', ik: '👣' },
     { id: 'ohen', n: 'Přebíjecí doby', ik: '⏳' }
   ],
@@ -550,16 +553,17 @@ const TRVALE = [
     { id: 'dash', n: 'Křídla', ik: '🪽' },
     { id: 'mensi', n: 'Velikost', ik: '🤏' }
   ],
-  VYL = [...TRVALE, ...SCHOPNOSTI], // výběr: S.invSel 100 + index (0–2 trvalá, 3–6 schopnosti)
+  VYL = [...TRVALE, ...SCHOPNOSTI], // výběr: S.invSel 100 + index (0–5 trvalá, 6–9 schopnosti)
   upg = v => UPG.find(u => u.id === v.id),
-  SLOUPEC_Y = [170, 300, 411, 523, 629],
-  SLOUPEC_H = [118, 100, 100, 100, 100],
+  // levý sloupec má 6 míst: 5 nad spodní řadou + první (levé) místo spodní řady
+  SLOUPEC_Y = [170, 300, 411, 523, 629, 752],
+  SLOUPEC_H = [118, 100, 100, 100, 100, 104],
   RADA_X = [129, 288, 441, 594, 744],
   RADA_W = [151, 138, 137, 137, 140],
   vylBox = k =>
     k < TRVALE.length
-      ? R(129 + 6, SLOUPEC_Y[k] + 6, 132 - 12, SLOUPEC_H[k] - 12)
-      : R(RADA_X[k - TRVALE.length] + 6, 752 + 6, RADA_W[k - TRVALE.length] - 12, 104 - 12);
+      ? R(129 + 6, SLOUPEC_Y[k] + 6, (k === 5 ? RADA_W[0] : 132) - 12, SLOUPEC_H[k] - 12)
+      : R(RADA_X[k - TRVALE.length + 1] + 6, 752 + 6, RADA_W[k - TRVALE.length + 1] - 12, 104 - 12);
 export function invKup(k) {
   const v = VYL[k];
   if (!v) return;
@@ -567,17 +571,7 @@ export function invKup(k) {
   if (i >= 0) buyUpg(i);
 }
 
-// ---- úroveň a XP: XP = všechny získané tokeny (současné + utracené za vylepšení) ----
-const prah = l => 500 * l * (l - 1); // úroveň 2 od 1000 XP, 3 od 3000, 4 od 6000, 5 od 10 000…
-export function xpInfo() {
-  let xp = S.acct ? S.acct.tokeny | 0 : 0;
-  UPG.forEach(u => {
-    for (let l = 0; l < upLvl(u.id); l++) xp += upCost(u, l);
-  });
-  let lvl = 1;
-  while (xp >= prah(lvl + 1)) lvl++;
-  return { xp, lvl, od: prah(lvl), do: prah(lvl + 1) };
-}
+export { xpInfo };
 
 // ---- rozložení ----
 const K = () => W / 1672,
@@ -637,6 +631,7 @@ export function invPosun(dx, dy) {
   const i = S.invSel;
   if (i >= 100 + TRVALE.length) {
     const k = i - 100 - TRVALE.length;
+    if (dx < 0 && k === 0) return vyber(100 + TRVALE.length - 1);
     if (dx) vyber(100 + TRVALE.length + ((k + dx + SCHOPNOSTI.length) % SCHOPNOSTI.length));
     if (dy < 0) vyber(100 + TRVALE.length - 1);
     return;
@@ -644,10 +639,9 @@ export function invPosun(dx, dy) {
   if (i >= 100) {
     const k = i - 100;
     if (dy) {
-      if (dy > 0 && k === TRVALE.length - 1) return vyber(100 + TRVALE.length);
       vyber(100 + ((k + dy + TRVALE.length) % TRVALE.length));
     }
-    if (dx > 0) vyber(0);
+    if (dx > 0) vyber(k === TRVALE.length - 1 ? 100 + TRVALE.length : 0);
     return;
   }
   const n = SL * RA;
@@ -882,11 +876,16 @@ export function drawInv() {
 
   // ---- staty ----
   const xp = xpInfo(),
-    ziv = 3 + upLvl('zivot'),
+    ziv = 1 + upLvl('zivot'),
     cd = upLvl('ohen') * CFG.cdm;
   plaketa(0, 'Úroveň ' + xp.lvl, '', xp);
-  plaketa(1, 'Maximum životů', '♥ ' + ziv);
-  plaketa(2, 'Zkrácení přebíjecích dob', cd ? '−' + cd + ' %' : '0 %');
+  plaketa(1, 'Dovednostní body', String(bodyVolne()));
+  plaketa(
+    2,
+    'Boj',
+    'Životy ♥ ' + ziv + ' · Pošk. +' + upLvl('poskozeni') * 4 + ' % · Krit ' + upLvl('kriticky') * 2 + ' % · Obr. ' + upLvl('obrana') + ' %'
+  );
+
 
   // ---- vylepšení: trvalá vlevo nahoře, schopnosti dole ----
   VYL.forEach((v, j) => {
@@ -949,7 +948,12 @@ export function drawInv() {
       S.shopMsg ||
         (max
           ? 'Maximum'
-          : 'Cena ' + c + ' tok.  ·  ' + (touch ? 'ťukni znovu – koupit' : 'Enter / klik znovu – koupit')),
+          : (u && u.bod
+              ? '1 dovednostní bod (máš ' + bodyVolne() + ')'
+              : 'Cena ' + c + ' tok.') +
+            '  ·  ' +
+            (touch ? 'ťukni znovu – ' : 'Enter / klik znovu – ') +
+            (u && u.bod ? 'vylepšit' : 'koupit')),
       tx,
       ty + 86,
       15,

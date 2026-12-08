@@ -14,6 +14,12 @@ import { sfx } from '../zaklad/zvuk.js';
 
 export function exHurt() {
   if (EX.inv > 0 || EX.dead || EX.out || EX.dT > 0) return;
+  // Obrana: šance vykrýt zásah a o život nepřijít
+  if (Math.random() < S.UP.obrana * 0.01) {
+    EX.inv = 60;
+    exPop(EX.x, EX.y - 560 * exK(EX.y), 'Vykryto!', '#6cf', 26);
+    return;
+  }
   exLoseCombo();
   EX.hp--;
   EX.inv = 80;
