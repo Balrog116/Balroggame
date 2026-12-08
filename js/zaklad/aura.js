@@ -11,8 +11,9 @@ export function barvaEnchantu(en) {
   return { h: 42 - 42 * k, s: 100, l: 70 - 18 * k, a: 0.22 + 0.33 * k, sila: 0.5 + 0.5 * k };
 }
 // záře a šlehající plameny kolem předmětu (vpredu = slabší vrstva přes obrázek)
-export function auraEnchant(g, en, b, vpredu) {
-  const c = barvaEnchantu(en),
+// barva: vlastní barva plamenů místo barvy podle enchantu (např. světle modrý svitek)
+export function auraEnchant(g, en, b, vpredu, barva) {
+  const c = barva || barvaEnchantu(en),
     t = performance.now() / 1000,
     tp = t * 0.22, // plameny stoupají pomalu
     cx = b.x + b.w / 2,

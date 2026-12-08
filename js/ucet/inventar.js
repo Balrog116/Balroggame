@@ -721,6 +721,8 @@ export function invHover(e) {
   for (let k = 0; k < VYL.length; k++) if (uvnitr(vylBox(k), x, y)) vyber(100 + k);
 }
 
+// svitek enchantu hoří ve čtverečku světle modrými plameny
+const SVITEK_BARVA = { h: 200, s: 100, l: 62, a: 0.5, sila: 0.85 };
 // barva záře enchantu: +4 světlý jemný oheň → +10 ostře červená; +11 královsky modrá
 function kresliVec(p, b, zar) {
   const m =
@@ -740,7 +742,7 @@ function kresliVec(p, b, zar) {
     );
     g.addColorStop(
       0,
-      p.druh === 'prsten' && p.f
+      (p.druh === 'prsten' && p.f) || p.druh === 'svitek'
         ? 'rgba(90,170,255,.45)'
         : p.druh === 'prsten'
           ? 'rgba(255,190,60,.45)'
@@ -750,9 +752,11 @@ function kresliVec(p, b, zar) {
     ctx.fillStyle = g;
     ctx.fillRect(b.x, b.y, b.w, b.h);
   }
-  if (p.druh !== 'svitek' && p.en >= 4) auraEnchant(ctx, p.en, b, false);
+  if (p.druh === 'svitek') auraEnchant(ctx, 0, b, false, SVITEK_BARVA);
+  else if (p.en >= 4) auraEnchant(ctx, p.en, b, false);
   ctx.drawImage(m, b.x + (b.w - s) / 2, b.y + (b.h - h) / 2, s, h);
-  if (p.druh !== 'svitek' && p.en >= 4) auraEnchant(ctx, p.en, b, true);
+  if (p.druh === 'svitek') auraEnchant(ctx, 0, b, true, SVITEK_BARVA);
+  else if (p.en >= 4) auraEnchant(ctx, p.en, b, true);
   // úroveň enchantu / počet svitků v rohu
   if (p.en > 0)
     txt(
