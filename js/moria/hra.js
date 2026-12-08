@@ -258,7 +258,7 @@ function finishWave() {
   });
   S.gainLife = false;
   eachP(() => {
-    if ([3, 6, 9].includes(S.wave) && S.lives < 5) {
+    if ([3, 6, 9].includes(S.wave) && S.lives < 1 + S.UP.zivot + 2) {
       S.lives++;
       S.gainLife = true;
     }

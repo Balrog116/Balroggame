@@ -109,7 +109,7 @@ export function exWave(w) {
     for (let i = 0; i < EX.np; i++)
       exAs(i, () => {
         if (!EX.out) {
-          EX.hp = Math.max(1, Math.min(5, 1 + ((S.UP && S.UP.zivot) | 0)));
+          EX.hp = Math.max(EX.hp, 1, Math.min(5, 1 + ((S.UP && S.UP.zivot) | 0)));
           EX.inv = 0;
         }
       });

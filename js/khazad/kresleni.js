@@ -660,7 +660,7 @@ export function drawEx() {
         ? EX.gone
           ? 'Jsi mimo hru'
           : 'Padl jsi – kamarád tě může oživit (' + (EX.deadT / 60).toFixed(1) + ' s)'
-        : '♥'.repeat(Math.max(0, Math.min(5, EX.hp))),
+        : '♥'.repeat(Math.max(0, Math.min(7, EX.hp))),
       16,
       36,
       EX.out ? 22 : 28,

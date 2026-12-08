@@ -214,7 +214,7 @@ export function exMitHeal() {
 export function exRevive() {
   for (let i = 0; i < EX.np; i++)
     exAs(i, () => {
-      if (!EX.out) EX.hp = Math.min(5, 1 + EX.hp);
+      if (!EX.out) EX.hp = Math.min(7, 1 + EX.hp); // bonusové životy až 2 nad maximem z vylepšení
     });
 }
 export function exSfx(n) {
