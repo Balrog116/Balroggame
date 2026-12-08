@@ -382,8 +382,11 @@ export function ereborOpen() {
   nacitaniT = 0;
   if (!nacitani) novaHra();
   posl = 0;
-  requestAnimationFrame(smycka);
+  // rychlé zavření a znovuotevření: stará smyčka ještě čeká na snímek – zrušit ji, ať neběží dvě najednou
+  cancelAnimationFrame(rafE);
+  rafE = requestAnimationFrame(smycka);
 }
+let rafE = 0;
 function novaHra() {
   aktivni = 'balrog';
   drakReset(1.55);
@@ -1142,7 +1145,7 @@ function kresliOvinuti(k, prog, alfa) {
 }
 function smycka(now) {
   if (!S.ereborOpen) return;
-  requestAnimationFrame(smycka);
+  rafE = requestAnimationFrame(smycka);
   try {
     snimek(now);
   } catch (e) {

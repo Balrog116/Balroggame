@@ -25,6 +25,23 @@ CONFIG = os.path.join(REPO, "js", "config.js")
 INDEX = os.path.join(REPO, "index.html")
 
 
+def dosazitelne(moduly):
+    """Moduly, které se načtou se hrou: main.js a vše, co (i nepřímo) staticky importuje."""
+    vzor = re.compile(r"^\s*(?:import|export)\s[^'\";]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'", re.M)
+    videno = set()
+    fronta = ["./js/main.js"]
+    while fronta:
+        m = fronta.pop()
+        if m in videno or m not in moduly:
+            continue
+        videno.add(m)
+        with open(os.path.join(REPO, m), encoding="utf-8") as f:
+            for a, b in vzor.findall(f.read()):
+                cil = os.path.normpath(os.path.join(os.path.dirname(m[2:]), a or b)).replace(os.sep, "/")
+                fronta.append("./" + cil)
+    return [m for m in moduly if m in videno]
+
+
 def main():
     with open(CONFIG, encoding="utf-8") as f:
         cfg = f.read()
@@ -59,10 +76,16 @@ def main():
     moduly.sort()
     mapa = {"imports": {m: m + "?v=" + build for m in moduly}}
     blok = '<script type="importmap">\n' + json.dumps(mapa, ensure_ascii=False, indent=1) + "\n</script>"
+    # modulepreload: prohlížeč stáhne všechny moduly, které main.js (i nepřímo) importuje, najednou,
+    # místo aby je objevoval postupně import po importu (několik kol čekání na síť navíc)
+    blok += "\n" + "\n".join(
+        '<link rel="modulepreload" href="' + m + "?v=" + build + '">' for m in dosazitelne(moduly)
+    )
 
     with open(INDEX, encoding="utf-8") as f:
         h = f.read()
     h = h.replace("@BUILD@", build)
+    h = re.sub(r'\n<link rel="modulepreload"[^>]*>', "", h)
     if "<!--IMPORTMAP-->" in h:
         h = h.replace("<!--IMPORTMAP-->", blok)
     else:
