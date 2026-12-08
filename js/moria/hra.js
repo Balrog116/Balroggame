@@ -641,7 +641,11 @@ export function update(dt) {
         if (S.enemies.indexOf(e) < 0) return;
         if (hit(hb(S.balrog, 0.58), hb(e, 0.8))) {
           if (!e.troll) killEnemy(e, ptsOf(e));
-          else if (S.invuln <= 0 && S.dashT <= 0) {
+          else if (S.whipT > 0) {
+            // aktivní bič trolla zabije, i když se dotkl hitboxu dřív, než ho zasáhla maska biče (typicky zespodu / ve stejném snímku)
+            burst(cx(e), cy(e), 20, ['#ffd23a', '#fff'], 5);
+            killEnemy(e, ptsOf(e));
+          } else if (S.invuln <= 0 && S.dashT <= 0) {
             hurt();
             S.kills++;
             const k = S.enemies.indexOf(e);
