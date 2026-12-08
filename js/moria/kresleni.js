@@ -15,7 +15,7 @@ import { FWM, drawWhip } from './schopnosti.js';
 import { NET } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
 import { auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
-import { di, fimg, img, panel, popDraw, scaled, txt, wrap } from '../zaklad/grafika.js';
+import { di, fimg, img, panel, popDraw, q8, scaled, txt, wrap } from '../zaklad/grafika.js';
 import { eachAll, eachP, pcol, scl } from '../zaklad/hraci.js';
 import { drawMenu, drawSplash } from '../zaklad/menu.js';
 import { drawHelp } from '../zaklad/napoveda.js';
@@ -223,7 +223,7 @@ function drawBalrog() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = (q.t / 16) * 0.35;
-    di(scaled(img[sk.im], b.w, b.h), q.x, q.y, b.w, b.h);
+    di(scaled(img[sk.im], q8(b.w), q8(b.h)), q.x, q.y, b.w, b.h);
     ctx.restore();
   });
   if (S.invuln > 0 && Math.floor(S.invuln / 6) % 2) return;
@@ -247,7 +247,8 @@ function drawBalrog() {
   ctx.translate(b.x + b.w / 2 + ox, b.y + b.h / 2 + oy);
   ctx.rotate(tilt);
   ctx.scale(sx, sy);
-  const bim = scaled(fimg(img[sk.im], sk.flt), b.w, b.h),
+  // velikost zaokrouhlená na 8 px: při zmenšování / zvětšování se zmenšená kopie nepřepočítává každý snímek
+  const bim = scaled(fimg(img[sk.im], sk.flt), q8(b.w), q8(b.h)),
     LY = !S.LQ && S.whipT > 0 && exLayers(sk),
     // svítící enchanty nasazených křídel / biče (jen vlastní Balrog hráče s účtem)
     aury = S.LQ || NET.on || (S.coop && S.curP) ? [] : auryVybaveni(sk),
@@ -275,10 +276,10 @@ function drawBalrog() {
       rot: 0,
       by: 0
     };
-    di(scaled(LY[0], b.w, b.h), -b.w / 2, -b.h / 2, b.w, b.h);
+    di(scaled(LY[0], q8(b.w), q8(b.h)), -b.w / 2, -b.h / 2, b.w, b.h);
     ctx.save();
     ctx.translate(0, b.h * 0.42);
-    const WM = exMeshWhip(scaled(LY[1], b.w, b.h), b.w, b.h, PO, sk);
+    const WM = exMeshWhip(scaled(LY[1], q8(b.w), q8(b.h)), b.w, b.h, PO, sk);
     WM.draw();
     if (PO.wph < 0.3) {
       ctx.save();
