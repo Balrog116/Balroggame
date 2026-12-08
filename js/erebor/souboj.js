@@ -3,14 +3,20 @@
    posunutý o kameru). Drak je ohnivzdorný – Balrogův oheň ho skoro nebolí; dračí oheň Balroga
    jen málo pálí a hlavně mu plní ohnivý měřič. Plný měřič = ohnivá vlna (F). */
 import { ohFill } from '../zaklad/pismo.js';
+import { S } from '../zaklad/stav.js';
 import { D, drakAkce, drakSrazit } from './drak.js';
 import { rekni } from './hlasky.js';
 
-export const ZIVOT_B = 100,
-  ZIVOT_D = 400;
+export const ZIVOT_B = 100, // základ (staré jednotky); skutečné životy Balroga: srdíčko = 1000 (viz zBmax)
+  ZIVOT_D = 400,
+  SRDCE = 1000,
+  ZMENA = SRDCE / ZIVOT_B; // zranění Balroga se přepočítává ze starých jednotek
+// maximum životů Balroga: 1 srdíčko ze začátku + srdíčka z vylepšení Životy (max 5 = 5000)
+export const zBmax = () => (1 + (((S.UP && S.UP.zivot) | 0) || 0)) * SRDCE;
 export const G = {
   rezim: 'hra', // 'hra' = souboj s AI drakem, 'ukazka' = volné ovládání obou postav
-  zB: ZIVOT_B,
+  zB: SRDCE,
+  zBmax: SRDCE,
   zD: ZIVOT_D,
   zar: 0, // ohnivý měřič Balroga 0–100
   nezr: 0, // krátká nezranitelnost Balroga po zásahu (s)
@@ -24,7 +30,8 @@ export const G = {
 };
 export function soubojReset() {
   Object.assign(G, {
-    zB: ZIVOT_B,
+    zB: zBmax(),
+    zBmax: zBmax(),
     zD: ZIVOT_D,
     zar: 0,
     nezr: 0,
@@ -55,6 +62,12 @@ function text(x, y, s, barva = '#ffd23a') {
 function zranDraka(n, x, y) {
   if (!hra() || D.smrt >= 0) return;
   if (D.omr > 0) n *= 2; // omráčený drak dostane dvojnásob
+  n *= 1 + ((S.UP && S.UP.poskozeni) | 0) * 0.05; // vylepšení Poškození platí i na draka
+  // kritický zásah (jen na jednotlivé zásahy, ne na plynulé pálení): dvojnásobné zranění
+  if (n >= 1 && Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.02) {
+    n *= 2;
+    if (x !== undefined) text(x, y - 34, 'KRITICKÝ ZÁSAH!', '#ff3a1a');
+  }
   G.zD = Math.max(0, G.zD - n);
   D.zasah = 0.2;
   if (x !== undefined) text(x, y, '−' + Math.round(n), D.omr > 0 ? '#ffe680' : '#ffb060');
@@ -68,6 +81,13 @@ function zranDraka(n, x, y) {
 function zranBalroga(n, bTelo, nezr = 0.7) {
   if (!hra()) return;
   if (nezr && G.nezr > 0) return;
+  // vylepšení Obrana: šance vykrýt jednotlivý zásah
+  if (nezr && Math.random() < ((S.UP && S.UP.obrana) | 0) * 0.01) {
+    G.nezr = nezr;
+    text(bTelo[0], bTelo[1] - 40, 'Vykryto!', '#6cf');
+    return;
+  }
+  n *= ZMENA;
   G.zB = Math.max(0, G.zB - n);
   if (nezr) G.nezr = nezr;
   G.bolest = Math.max(G.bolest, Math.min(0.6, n / 25));
@@ -468,7 +488,7 @@ export function hud(ctx, w, h, bezPruhu = false) {
   if (bezPruhu) return konecKresli(ctx, w, h);
   const sw = Math.min(360, w * 0.36),
     y = 118;
-  pruh(ctx, 20, y, sw, 16, G.zB / ZIVOT_B, '#e0401a', 'Balrog');
+  pruh(ctx, 20, y, sw, 16, G.zB / (G.zBmax || SRDCE), '#e0401a', 'Balrog ' + Math.ceil(G.zB));
   pruh(
     ctx,
     20,
@@ -507,7 +527,7 @@ export function hudPanel(ctx, w, h, prekryv = false) {
       const d = sw * Math.max(0, Math.min(1, podil));
       ctx.fillRect(vpravo ? x + sw - d : x, yb, d, vb);
     };
-  lista(m, G.zB / ZIVOT_B, '#e0401a', false);
+  lista(m, G.zB / (G.zBmax || SRDCE), '#e0401a', false);
   lista(w - m - sw, G.zD / ZIVOT_D, '#8a2be2', true);
   ctx.font = 'bold 12px Georgia,serif';
   ctx.fillStyle = '#ffd9a0';

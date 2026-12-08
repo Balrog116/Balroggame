@@ -14,6 +14,18 @@ export async function loadBoard(m) {
   S.boardFor = m;
   S.board = null;
   S.boardMsg = 'Načítám…';
+  if (m === 'urovne') {
+    // úroveň z celkového počtu zabitých nepřátel ze všech kol (server, RPC zebricek_urovne)
+    try {
+      const r = await rpc('zebricek_urovne', {});
+      S.board = (r || []).slice(0, 13);
+      S.boardMsg = S.board.length ? '' : 'Zatím tu nikdo není.';
+    } catch (e) {
+      S.board = null;
+      S.boardMsg = 'Žebříček se nepodařilo načíst.';
+    }
+    return;
+  }
   if (m === 'stiny') {
     // strategická hra: body všech měst hráče (server, RPC mesto_zebricek)
     try {
@@ -89,6 +101,7 @@ export async function submitScore(won) {
         });
     if (r && r.ok && upd) {
       a.tokeny = +r.tokeny || 0;
+      a.zabito = Math.max(a.zabito | 0, +r.zabito || 0);
       if (me === 0) saveAcct();
       setTok(me, 'Tokeny: +' + (r.pridano | 0) + '  (celkem ' + a.tokeny + ')');
       return true;
@@ -99,6 +112,7 @@ export async function submitScore(won) {
       if (r.inventar && typeof r.inventar === 'object') a.inventar = r.inventar;
       const was = a.dokoncil;
       a.tokeny = +r.tokeny || 0;
+      a.zabito = Math.max(a.zabito | 0, +r.zabito || 0);
       a.dokoncil = !!r.dokoncil;
       if (!was && a.dokoncil && won) S.newSkin = true;
       if (me === 0) saveAcct();
@@ -188,6 +202,11 @@ export function drawBoard() {
     ctx.restore();
     return;
   }
+  if (S.boardMap === 'urovne') {
+    drawBoardUrovne();
+    ctx.restore();
+    return;
+  }
   if (S.boardMap === 'stiny') {
     drawBoardStiny();
     ctx.restore();
@@ -235,6 +254,42 @@ export function drawBoard() {
     '#ffd23a'
   );
   ctx.restore();
+}
+
+function drawBoardUrovne() {
+  txt('Žebříček – Úrovně hráčů', W / 2, 110, 50, '#ff9a2e', 0, 1);
+  txt('úroveň se počítá z celkového počtu zabitých nepřátel ze všech kol', W / 2, 145, 20, '#c9a979');
+  const x0 = W / 2 - 300;
+  txt('#', x0 + 30, 185, 22, '#bbb', 'center');
+  txt('Nick', x0 + 70, 185, 22, '#bbb', 'left');
+  txt('Úroveň', x0 + 400, 185, 22, '#bbb', 'right');
+  txt('Zabito nepřátel', x0 + 600, 185, 22, '#bbb', 'right');
+  if (S.board)
+    S.board.forEach((r, i) => {
+      const y = 225 + i * 42,
+        me = S.nick && String(r.nick).toLowerCase() === S.nick.toLowerCase();
+      ctx.fillStyle = me ? 'rgba(255,138,32,.25)' : i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.08)';
+      ctx.fillRect(x0 - 10, y - 28, 620, 37);
+      const c = me ? '#ffd23a' : '#fff';
+      txt(String(i + 1), x0 + 30, y, 26, c, 'center');
+      txt(String(r.nick), x0 + 70, y, 26, c, 'left');
+      txt(String(r.uroven), x0 + 400, y, 26, c, 'right');
+      txt(String(r.zabito), x0 + 600, y, 26, c, 'right');
+    });
+  if (S.boardMsg) txt(S.boardMsg, W / 2, 380, 30, '#ffd9a0');
+  txt(
+    S.boardDirect
+      ? touch
+        ? 'Ťukni – zavřít'
+        : 'Mezerník / Esc – zavřít'
+      : touch
+        ? 'Ťukni – zpět na lokace'
+        : 'Esc – zpět na lokace',
+    W / 2,
+    S.H - 50,
+    24,
+    '#ffd23a'
+  );
 }
 
 function drawBoardStiny() {

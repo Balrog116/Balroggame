@@ -8,6 +8,7 @@ import { varuj } from '../zaklad/util.js';
 import { BUILD } from '../config.js';
 import { DILY } from './dily.js';
 import { auraNaBalrogovi } from '../zaklad/aura.js';
+import { applyUpg } from '../ucet/obchod.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
@@ -384,6 +385,11 @@ export function ereborOpen() {
 function novaHra() {
   aktivni = 'balrog';
   drakReset(1.55);
+  try {
+    applyUpg(); // vylepšení účtu (Životy, Poškození, Obrana…) platí i tady
+  } catch (e) {
+    varuj('erebor/erebor', e);
+  }
   soubojReset();
   hlaskyStop();
   soubojUvod();
@@ -489,7 +495,7 @@ function lano() {
   B.lano = 0;
   B.lanoCil = null;
   B.lanoChyt = false;
-  G.lanoCd = 4;
+  G.lanoCd = 4 * Math.max(0.4, 1 - 0.08 * ((S.UP && S.UP.ohen) | 0)); // Přebíjecí doby
   zvuk('whip');
 }
 function kridla() {
@@ -1187,7 +1193,7 @@ function snimek(now) {
     if (B.otoc >= OTOC / 2) B.smer = B.novy;
     if (B.otoc >= OTOC) B.otoc = -1;
   } else if (smerB && !(B.uskok && B.skok >= 0))
-    B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.36)); // 3× rychlejší než dřív
+    B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.36 * (1 + 0.05 * ((S.UP && S.UP.rychlost) | 0)))); // 3× rychlejší než dřív; vylepšení Rychlost
   // úskok: rychlý výpad do strany během skoku (~0,55 výšky obrazovky), nejrychleji při odrazu
   if (B.uskok && B.skok >= 0.2 && B.skok < DOPAD) {
     const f = (B.skok - 0.2) / (DOPAD - 0.2),

@@ -121,7 +121,7 @@ export function exPStep(dt) {
       exSfx('level');
     }
   }
-  let sp = (3 + 8.5 * k) * 1.25 * 1.2;
+  let sp = (3 + 8.5 * k) * 1.25 * 1.2 * (1 + 0.05 * ((S.UP && S.UP.rychlost) | 0)); // vylepšení Rychlost
   if (EX.dT > 0) {
     EX.dT -= dt;
     sp *= 1.9 * 1.2; // skok o 20 % delší

@@ -89,10 +89,11 @@ S.shopMsg = '';
 let shopBusy = false;
 export const upLvl = id => (S.acct && S.acct.vylepseni ? S.acct.vylepseni[id] | 0 : 0),
   upCost = (u, l) => (u.pr ? u.pr[Math.min(l, u.pr.length - 1)] : 0);
-// XP = tokeny; každá úroveň nad první dá 1 dovednostní bod
-const prah = l => 500 * l * (l - 1); // úroveň 2 od 1000 XP, 3 od 3000, 4 od 6000, 5 od 10 000…
+// úroveň z celkového počtu zabitých nepřátel ze všech kol (server ho sčítá ze záznamů skóre); l-tá úroveň od 20·l·(l−1) zabití,
+// takže úroveň nikdy neklesá. Každá úroveň nad první dá 1 dovednostní bod.
+const prah = l => 20 * l * (l - 1);
 export function xpInfo() {
-  let xp = S.acct ? S.acct.tokeny | 0 : 0;
+  const xp = S.acct ? S.acct.zabito | 0 : 0;
   let lvl = 1;
   while (xp >= prah(lvl + 1)) lvl++;
   return { xp, lvl, od: prah(lvl), do: prah(lvl + 1) };
@@ -184,6 +185,7 @@ export async function buyUpg(i) {
   shopBusy = false;
   if (r && r.ok) {
     S.acct.tokeny = +r.tokeny || 0;
+    S.acct.zabito = Math.max(S.acct.zabito | 0, +r.zabito || 0);
     S.acct.vylepseni = r.vylepseni || {};
     saveAcct();
     applyUpg();

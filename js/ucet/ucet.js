@@ -16,6 +16,7 @@ S.bsel = 0;
 S.boardFor = '';
 // první je strategie Stíny Středozemě (body za všechna města), pak úrovně a hlavní města z mapy světa
 export const BLOCS = [
+  { id: 'urovne', n: 'Úrovně hráčů' },
   { id: 'stiny', n: 'Stíny Středozemě' },
   { id: 'khazad', n: 'Khazad-dûm' },
   { id: 'moria', n: 'Moria' },
@@ -113,6 +114,7 @@ export function askNick(cb, who) {
         nick: res.nick,
         pin: p,
         tokeny: +res.tokeny || 0,
+        zabito: +res.zabito || 0, // zabití nepřátelé ze všech kol (z nich je úroveň)
         vylepseni: res.vylepseni || {},
         dokoncil: !!res.dokoncil,
         dokoncilK: !!res.dokoncil_khazad,
@@ -199,6 +201,7 @@ async function refreshAcct() {
     const r = await rpc('prihlas', { p_nick: S.acct.nick, p_pin: S.acct.pin });
     if (r && r.ok) {
       S.acct.tokeny = +r.tokeny || 0;
+      S.acct.zabito = Math.max(S.acct.zabito | 0, +r.zabito || 0);
       S.acct.vylepseni = r.vylepseni || {};
       S.acct.dokoncil = !!r.dokoncil;
       S.acct.dokoncilK = !!r.dokoncil_khazad;

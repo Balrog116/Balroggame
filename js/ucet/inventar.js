@@ -821,7 +821,7 @@ function plaketa(i, vlevo, vpravo, xp) {
     g.addColorStop(1, '#ffd23a');
     ctx.fillStyle = g;
     ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, (xp.xp - xp.od) / (xp.do - xp.od))), bh);
-    txt(xp.xp + ' / ' + xp.do + ' XP', bx + bw / 2, by + bh - 1, 13, '#fff');
+    txt(xp.xp + ' / ' + xp.do + ' zabití', bx + bw / 2, by + bh - 1, 13, '#fff');
   } else txt(vpravo, b.x + b.w - 14, y, 19, '#fff', 'right');
 }
 export function drawInv() {

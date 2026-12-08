@@ -148,6 +148,16 @@ export function exDrawGh() {
     ctx.restore();
   });
 }
+// kritický zásah (vylepšení Kritický zásah, 2 % za stupeň): kolem zabitého trpaslíka vybuchne oblast a zabije další (bez řetězení)
+let critBusy = false;
+function exCrit(d, kk) {
+  if (critBusy || (NET.on && !NET.host) || Math.random() >= ((S.UP && S.UP.kriticky) | 0) * 0.02) return;
+  critBusy = true;
+  exPop(d.x, d.y - 460 * kk, 'KRITICKÝ ZÁSAH!', '#ff3a1a', 30);
+  for (const o of EX.dw)
+    if (!o.dead && o !== d && Math.hypot(o.x - d.x, (o.y - d.y) * 1.8) < 280 * kk) exKill(o);
+  critBusy = false;
+}
 export function exKill(d) {
   d.dead = true;
   EX.sc++;
@@ -168,6 +178,7 @@ export function exKill(d) {
     exPop(EX.x, EX.y - 640 * exK(EX.y), 'Combo ×' + exMult() + '!', '#ff9a2e', 34);
   }
   exDie(d.x, d.y, d.f, d.sh);
+  exCrit(d, kk);
   if (!(NET.on && !NET.host)) zkusDrop('khazad', d.x, d.y);
   try {
     sfx.eat && sfx.eat();

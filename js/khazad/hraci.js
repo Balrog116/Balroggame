@@ -119,6 +119,11 @@ export function exName(i) {
   const a = i === S.curP ? S.acct : PL[i] && PL[i].acct;
   return (a && a.nick) || (NET.on && NET.names && NET.names[i]) || 'Hráč ' + (i + 1);
 }
+// počet srdíček na začátku: 1 + vylepšení Životy daného hráče (max 5)
+function zivotyHrace(i) {
+  const u = (S.coop && i !== S.curP && PL[i] && PL[i].UP) || S.UP;
+  return Math.max(1, Math.min(5, 1 + ((u && u.zivot) | 0)));
+}
 export function exNewP(i) {
   const n = EX.np,
     ox = (i - (n - 1) / 2) * 240;
@@ -148,7 +153,7 @@ export function exNewP(i) {
     whId: 0,
     sh: 0,
     shC: 0,
-    hp: 5,
+    hp: zivotyHrace(i),
     inv: 0,
     sc: 0,
     cb: 0,

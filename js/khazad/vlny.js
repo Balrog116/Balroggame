@@ -5,6 +5,7 @@ import { exAs } from './hraci.js';
 import { exPickDep } from './loziska.js';
 import { EXS, exWalk } from './mapa.js';
 import { EX, EXW, IMW } from './svet.js';
+import { S } from '../zaklad/stav.js';
 import { rnd } from '../zaklad/util.js';
 
 export const EXSPF = 0.55,
@@ -108,7 +109,7 @@ export function exWave(w) {
     for (let i = 0; i < EX.np; i++)
       exAs(i, () => {
         if (!EX.out) {
-          EX.hp = 5;
+          EX.hp = Math.max(1, Math.min(5, 1 + ((S.UP && S.UP.zivot) | 0)));
           EX.inv = 0;
         }
       });
