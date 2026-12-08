@@ -437,8 +437,10 @@ function drawBg() {
     sh = ih;
     sw = ih * ar;
   }
-  ctx.drawImage(im, (iw - sw) / 2, (ih - sh) * (bs ? 0.75 : 0.5), sw, sh, 0, 0, W, S.H);
-  if (uvod) drawUvodOhen((iw - sw) / 2, (ih - sh) * 0.5, sw, sh);
+  // úvodní snímek se ořezává stejně jako video (5 % zprava a zespodu, viz #vid.uvod v hra.css), ať se při přechodu na video nezvětší
+  const oz = uvod ? 0.95 : 1;
+  ctx.drawImage(im, (iw - sw) / 2, (ih - sh) * (bs ? 0.75 : 0.5), sw * oz, sh * oz, 0, 0, W, S.H);
+  if (uvod) drawUvodOhen((iw - sw) / 2, (ih - sh) * 0.5, sw * oz, sh * oz);
   if (bs) {
     ctx.fillStyle = 'rgba(0,0,0,.25)';
     ctx.fillRect(0, 0, W, S.H);
