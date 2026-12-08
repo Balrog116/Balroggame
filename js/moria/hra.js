@@ -11,8 +11,6 @@ import { NET, netAfterInit } from '../sit/sit.js';
 import { applyUpg } from '../ucet/obchod.js';
 import { dropyKrok, dropyReset, seberDropy, zkusDrop } from '../ucet/predmety.js';
 import { trailCol } from '../ucet/skiny.js';
-import { rpc } from '../ucet/supabase.js';
-import { saveAcct } from '../ucet/ucet.js';
 import { submitScore } from '../ucet/zebricek.js';
 import { img } from '../zaklad/grafika.js';
 import { PL, anyOther, eachAll, eachP, scl } from '../zaklad/hraci.js';

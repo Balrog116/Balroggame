@@ -5,6 +5,7 @@ import { S } from './stav.js';
 import { BUILD } from '../config.js';
 import { EX } from '../khazad/svet.js';
 import { NET } from '../sit/sit.js';
+import { LOC } from './hraci.js';
 import { varuj } from './util.js';
 
 let updPending = '';
@@ -21,8 +22,27 @@ async function checkUpdate() {
 }
 // rozehrané kolo (nebo pauza v něm, Erebor, síťová hra) – nenačítat
 const veHre = () => S.state === 'play' || S.paused || EX.on || S.ereborOpen || NET.on;
+// otevřené okno nad menu (město, inventář, obchod, zadávání jména a PINu …) – nenačítat, hráč by přišel o rozdělanou věc
+const otevreneOkno = () =>
+  S.mapOpen ||
+  S.mestoOpen ||
+  S.mestoInv ||
+  S.mestoVideo ||
+  S.invOpen ||
+  S.navrhOpen ||
+  S.shopOpen ||
+  S.skinOpen ||
+  S.setOpen ||
+  S.zvukyOpen ||
+  S.lvlOpen ||
+  S.nickOpen ||
+  S.boardOpen ||
+  S.helpOpen ||
+  S.uvodBezi ||
+  LOC.stage ||
+  NET.stage;
 function applyUpdate() {
-  if (!updPending || veHre() || S.mapOpen || !['title', 'over'].includes(S.state)) return;
+  if (!updPending || veHre() || otevreneOkno() || !['title', 'over'].includes(S.state)) return;
   try {
     if (sessionStorage.getItem('updTry') === updPending) return;
     sessionStorage.setItem('updTry', updPending);

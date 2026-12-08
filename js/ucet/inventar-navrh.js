@@ -6,14 +6,13 @@ import { CFG, CL, LRP } from '../config.js';
 import { di, fimg, img, txt } from '../zaklad/grafika.js';
 import { ohnivyText } from '../zaklad/pismo.js';
 import { cpos } from '../zaklad/menu.js';
-import { W, ctx, touch } from '../zaklad/platno.js';
+import { W, ctx } from '../zaklad/platno.js';
 import { UPG, bodyVolne, buyUpg, resetBody, upLvl, xpInfo } from './obchod.js';
-import { jeNasazena, prepniPredmet } from './predmety.js';
+import { prepniPredmet } from './predmety.js';
 import { SKINS, VZHLEDY, vzhledIdx, vzhledNastav, vzhledOdemcen } from './skiny.js';
 import { invOpen, jeNasazen, kresliVec, nasazenaVec, nasazenyId, prstenNasazeny, ulozPrsten, vlastni } from './inventar.js';
 
 // ---- dovednosti: pořadí, ikona, popis efektu pro daný stupeň ----
-const pct = v => Math.round(v * 10) / 10;
 const DOV = [
   { sk: 'Schopnosti (aktivní)', id: 'dosah', ik: '🔥', ef: l => (l ? '+' + 20 * l + ' % délka, +' + 12 * l + ' % šířka plamene' : 'základní plamen') },
   {

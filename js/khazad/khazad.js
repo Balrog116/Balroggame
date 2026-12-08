@@ -1,6 +1,6 @@
 /* Khazad-dûm: otevření/zavření úrovně a hlavní krok simulace. */
 import { S } from '../zaklad/stav.js';
-import { CF5, CFG, CL, LRP } from '../config.js';
+import { CFG, LRP } from '../config.js';
 import { exPStep } from './balrog.js';
 import { exFxStep, exHurt, exPop } from './boj.js';
 import { exDes, exFlow, exFlowM, exNearest } from './cesty.js';

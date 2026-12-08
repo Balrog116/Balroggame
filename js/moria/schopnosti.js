@@ -1,7 +1,7 @@
 /* Moria: schopnosti Balroga – bič, zmenšení, skok. */
 import { S } from '../zaklad/stav.js';
 import { predmetCD } from '../ucet/predmety.js';
-import { CF5, CFG, CL, LRP } from '../config.js';
+import { CFG, CL, LRP } from '../config.js';
 import { nearB } from './coop.js';
 import { burst, gOdraz, hitBoss, killEnemy } from './hra.js';
 import { ptsOf } from './plamen.js';
