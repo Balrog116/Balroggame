@@ -190,6 +190,12 @@ body.fsios #wrap {
   z-index: 5;
   border-radius: 6px;
 }
+/* úvodní video: ořez 5 % zprava a zespodu (obraz se posune doprava dolů, aby hlava seděla na obrázek v menu) */
+#vid.uvod {
+  transform: scale(1.05263);
+  transform-origin: 0 0;
+  clip-path: inset(0 5% 5% 0);
+}
 #vidhint {
   display: none;
   position: absolute;

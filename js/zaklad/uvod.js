@@ -190,9 +190,11 @@ export function launchIntro() {
   // done() logo schová úplně
   ukazLogoNadVidem();
   schovejLogo(true);
+  vid.classList.add('uvod');
   playVideo(
     'menu_top',
     () => {
+      vid.classList.remove('uvod');
       S.uvodBezi = false;
       vid.style.transition = vid.style.opacity = '';
       schovejLogo(false);

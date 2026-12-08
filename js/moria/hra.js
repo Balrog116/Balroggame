@@ -347,6 +347,28 @@ function refundFire(e, m) {
   const pct = (e.troll ? CFG.rf[1] : e.sk ? CFG.rf[2] : CFG.rf[0]) / 100;
   return S.FCD * pct * (1 + (Math.min(m, 4) - 1) * 0.25) * (1 - 0.1 * S.UP.ohen);
 }
+// critical hit: základní šance 5 %, kolem zabitého vybuchne oblast o poloměru biče a zabije další nepřátele v ní (bez řetězení)
+let critBusy = false;
+function critRoll(e) {
+  if (critBusy || (NET.on && !NET.host) || Math.random() >= (CFG.critChance || 0.05)) return;
+  critBusy = true;
+  const R = 150 * (S.balrog.w / 300),
+    x = cx(e),
+    y = cy(e);
+  sfx.critical();
+  S.pops.push({ x, y: y - 46, t: 60, s: 'KRITICKÝ ZÁSAH!', c: '#ff3a1a', z: 28 });
+  burst(x, y, 40, ['#ff3a1a', '#ffd23a', '#fff'], 8);
+  for (const o of S.enemies.slice()) {
+    if (o === e) continue;
+    const dx = cx(o) - x,
+      dy = cy(o) - y;
+    if (dx * dx + dy * dy <= (R + Math.max(o.w, o.h) * 0.3) ** 2) {
+      burst(cx(o), cy(o), o.troll ? 20 : 8, ['#ff3a1a', '#ffd23a'], 5);
+      killEnemy(o, ptsOf(o));
+    }
+  }
+  critBusy = false;
+}
 export function killEnemy(e, pts) {
   if (e.troll) S.kT++;
   else if (e.sk) S.kK++;
@@ -409,6 +431,7 @@ export function killEnemy(e, pts) {
   }
   S.comboPulse = 14;
   e.troll ? sfx.troll() : sfx.eat();
+  critRoll(e);
   burst(cx(e), cy(e), e.troll ? 30 : 16, ['#ff7a00', '#ffd23a', '#fff'], 6);
   if (!S.LQ)
     for (let i = 0; i < (e.troll ? 8 : 4) && S.parts.length < 480; i++)
@@ -640,8 +663,10 @@ export function update(dt) {
       eachP(() => {
         if (S.enemies.indexOf(e) < 0) return;
         if (hit(hb(S.balrog, 0.58), hb(e, 0.8))) {
-          if (!e.troll) killEnemy(e, ptsOf(e));
-          else if (S.whipT > 0) {
+          if (!e.troll) {
+            if (!e.sk) sfx.soulShot();
+            killEnemy(e, ptsOf(e));
+          } else if (S.whipT > 0) {
             // aktivní bič trolla zabije, i když se dotkl hitboxu dřív, než ho zasáhla maska biče (typicky zespodu / ve stejném snímku)
             burst(cx(e), cy(e), 20, ['#ffd23a', '#fff'], 5);
             killEnemy(e, ptsOf(e));

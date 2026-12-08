@@ -32,9 +32,9 @@ const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 't
 export const PRSTENY = [
   {
     id: 'moria',
-    n: 'Prsten Morie',
-    d: ['Gandalfův prsten za vítězství v Morii.', 'Nasaď ho Balrogovi do ruky.'],
-    sur: 20, // nasazený: o kolik % víc surovin ve městě (+3 % za každý enchant, počítá server)
+    n: 'Prsten ohně',
+    d: ['Narya, Gandalfův Prsten ohně za vítězství', 'v Morii. Nasaď ho Balrogovi do ruky.'],
+    zk: 0.2, // nasazený: o kolik se zkrátí přebíjení ohně ve všech levelech (+3 % za každý enchant)
     f: '',
     ma: () => jeTest() || !!(S.acct && S.acct.dokoncil)
   },
@@ -514,6 +514,7 @@ function enchantKlik(x, y) {
   return uvnitr(OKNO(), x, y);
 }
 function ulozPrsten(id) {
+  if (id) sfx.soulCast();
   mistni = id;
   try {
     localStorage.setItem('balrog_prsten', id);
@@ -981,10 +982,15 @@ export function drawInv() {
               ].slice(0, 3)
             : [
                 ...q.d,
-                'Ve městě +' +
-                  (q.sur + 3 * q.en) +
-                  ' % surovin' +
-                  (q.en ? ' (enchant +' + 3 * q.en + ' %)' : '')
+                q.zk
+                  ? 'Oheň: přebíjení −' +
+                    Math.round((q.zk + 0.03 * q.en) * 100) +
+                    ' %' +
+                    (q.en ? ' (enchant +' + 3 * q.en + ' %)' : '')
+                  : 'Ve městě +' +
+                    (q.sur + 3 * q.en) +
+                    ' % surovin' +
+                    (q.en ? ' (enchant +' + 3 * q.en + ' %)' : '')
               ];
       radky.forEach((r, j) => txt(r, tx, 700 * k + j * 22, 16, '#ffd9a0', 'left'));
       txt(

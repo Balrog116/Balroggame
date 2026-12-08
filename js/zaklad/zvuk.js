@@ -243,6 +243,12 @@ synth.comboUp = () => {
   tone(660, 0.1, 'triangle', 0.06);
   tone(880, 0.15, 'triangle', 0.06, 0, 0.08);
 };
+synth.soulShot = () => tone(520, 0.08, 'triangle', 0.04, 300);
+synth.critical = () => {
+  tone(180, 0.25, 'sawtooth', 0.07, -120);
+  tone(900, 0.12, 'square', 0.04, 400, 0.03);
+};
+synth.soulCast = () => tone(600, 0.2, 'sine', 0.05, 500);
 // krystalový zvuk opevnění ložiska mithrilu (dokud chybí soubor stit_krystalu.mp3, hraje krátký syntetický cinkot)
 synth.krystal = () => {
   tone(1040, 0.18, 'sine', 0.05, 380);
@@ -314,7 +320,10 @@ export const SFX_SOUBORY = {
   menu: 'menu', // přejíždění tlačítek v menu
   enchJiskry: 'enchant_jiskreni', // enchant: čtverečky se přibližují
   enchOk: 'enchant_uspech', // enchant prošel
-  enchRup: 'enchant_prasknuti' // předmět rupnul
+  enchRup: 'enchant_prasknuti', // předmět rupnul
+  soulShot: 'soul_shot_shot', // Moria: skřet zabitý dotykem
+  critical: 'critical_hit', // Moria: kritický zásah
+  soulCast: 'soul_shot_cast' // nasazení předmětu v Inventáři
 };
 export const sfx = {};
 // původní zvuk efektu: soubor ze zvuky/efekty/, když existuje, jinak syntetický zvuk

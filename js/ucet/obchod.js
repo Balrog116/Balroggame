@@ -2,6 +2,7 @@
 import { S } from '../zaklad/stav.js';
 import { CFG, LRP } from '../config.js';
 import { rpc } from './supabase.js';
+import { prstenOhenCD } from './predmety.js';
 import { saveAcct } from './ucet.js';
 import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
@@ -116,7 +117,7 @@ export function applyUpg() {
     bic: upLvl('bic'),
     dash: upLvl('dash')
   };
-  S.FCD = Math.round(60 * LRP(CFG.fireCd[0], CFG.fireCd[1], S.UP.ohen / 5));
+  S.FCD = Math.round(60 * LRP(CFG.fireCd[0], CFG.fireCd[1], S.UP.ohen / 5) * prstenOhenCD());
   S.FL = Math.round(LRP(CFG.fr[0], CFG.fr[1], S.UP.dosah / 5) * (S.coop ? CFG.coop / 100 : 1));
 }
 export async function buyUpg(i) {

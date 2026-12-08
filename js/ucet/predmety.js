@@ -6,6 +6,7 @@
 import { S } from '../zaklad/stav.js';
 import { ctx } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
+import { sfx } from '../zaklad/zvuk.js';
 import { rpc } from './supabase.js';
 import { saveAcct } from './ucet.js';
 
@@ -105,6 +106,23 @@ export function predmetCD(typ) {
   if (!v) return 1;
   return Math.max(0.4, 1 - predmetDef(v.id).zk - 0.03 * (v.en | 0));
 }
+// násobek přebíjecí doby ohně od nasazeného Prstenu ohně (Narya, prsten Morie): −20 % a −3 % za každý enchant, ve všech levelech
+export function prstenOhenCD() {
+  let id = '';
+  try {
+    id =
+      S.acct && S.acct.pin && typeof S.acct.prsten === 'string'
+        ? S.acct.prsten
+        : localStorage.getItem('balrog_prsten') || '';
+  } catch (e) {
+    id = '';
+  }
+  if (id !== 'moria') return 1;
+  const test = S.acct && String(S.acct.nick || '').toLowerCase() === 'test',
+    p = (inv().prsteny || {}).moria || {};
+  if (!(test || (S.acct && S.acct.dokoncil)) || p.ztracen) return 1;
+  return Math.max(0.4, 1 - 0.2 - 0.03 * (p.en | 0));
+}
 function ulozMistne() {
   try {
     localStorage.setItem('balrog_inventar', JSON.stringify(mistni));
@@ -136,6 +154,7 @@ function ziskej(id) {
 export function prepniPredmet(v) {
   const typ = predmetDef(v.id).typ,
     uid = jeNasazena(v) ? '' : v.u;
+  if (uid) sfx.soulCast();
   if (!naServeru()) {
     if (uid) mistni.nasazeno[typ] = uid;
     else delete mistni.nasazeno[typ];

@@ -70,7 +70,7 @@ const ted = () => Date.now() + sOff;
 const enDef = id => ((stav.enchanty_def && stav.enchanty_def.seznam) || []).find(e => e.id === id);
 const enLvl = id => (stav.enchanty || {})[id] | 0;
 const enNas = id => 1 + ((enDef(id) || {}).za || 0) * enLvl(id);
-// nasazený prsten: Durinův +10 %, Gandalfův (Prsten Morie) +20 % produkce surovin (počítá server: mesto_prsten_bonus)
+// nasazený prsten: Durinův +10 % produkce surovin (počítá server: mesto_prsten_bonus); Prsten ohně (Morie) zkracuje přebíjení ohně
 const prstenBonus = () => +stav.prsten_bonus || 0;
 const PRSTEN_N = { khazad: 'Durinův prsten', moria: 'Gandalfův prsten' };
 function produkce(budovy) {
