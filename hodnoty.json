@@ -19,21 +19,21 @@
  "khDur": 2.0,
  "fireCd": [
   8.0,
-  5.0
+  6.0
  ],
  "rf": [
   5.0,
   15.0,
   25.0
  ],
- "missCd": 1.0,
+ "missCd": 1.5,
  "khWhipRef": 8.0,
  "dashCd": 2.0,
  "whipDurM": 2.0,
  "whipDurK": 1.65,
  "shrCd": [
   13.0,
-  9.0
+  9.75
  ],
  "shrDur": 3.0,
  "shrSize": [

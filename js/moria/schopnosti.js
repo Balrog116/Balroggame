@@ -108,7 +108,7 @@ export function doWhip() {
   }
   if (S.out || S.state !== 'play' || S.introT > 0 || S.UP.bic < 1 || S.whipCD > 0) return;
   S.whipT = S.WHIP_T;
-  S.whipCD = whipCDV();
+  S.whipCD = Math.max(whipCDV(), S.WHIP_T + 90); // po skončení biče vždy aspoň 1,5 s pauzy
   sfx.whip();
   S.shake = Math.max(S.shake, 8);
   burst(cx(S.balrog), cy(S.balrog), 22, ['#ffd23a', '#ff7a00', '#fff'], 7);

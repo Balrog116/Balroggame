@@ -300,10 +300,10 @@ export const EXGATE = true,
   EXWC = () =>
     S.EXWT +
     Math.round(
-      60 *
-        Math.max(0.5, CFG.whipCd - CFG.whipDurK) *
-        CDM() *
-        predmetCD('bic')
+      Math.max(
+        90, // po skončení biče vždy aspoň 1,5 s pauzy
+        60 * Math.max(0.5, CFG.whipCd - CFG.whipDurK) * CDM() * predmetCD('bic')
+      )
     ),
   exLk = n => EXGATE && S.UP[n] < 1;
 // po ukázce (video) hra pokračuje: Durin je poražen, trpaslíků přibývá, dokud hráč nepadne

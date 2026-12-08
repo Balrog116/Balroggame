@@ -49,7 +49,7 @@ export const UPG = [
   {
     id: 'ohen',
     n: 'Zkrácení přebíjecích dob',
-    d: 'Oheň, skok, zmenšení i bič se dobíjí o 8 % rychleji za stupeň',
+    d: 'Oheň, skok, zmenšení i bič se dobíjí o 5 % rychleji za stupeň (max −25 %)',
     mx: 5,
     bod: true
   },

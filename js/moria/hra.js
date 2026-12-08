@@ -388,7 +388,8 @@ export function killEnemy(e, pts) {
     sfx.comboUp();
     S.pops.push({ x: cx(S.balrog), y: S.balrog.y, t: 90, s: 'Combo ×' + mult() + '!', c: '#ff9a2e', z: 34 });
   }
-  if (!S.flame && S.fireCD > 0) S.fireCD = Math.max(0, S.fireCD - refundFire(e, m));
+  // zkrácení za zabití nikdy nesníží pauzu pod 1,5 s (po skončení ohně)
+  if (!S.flame && S.fireCD > 0) S.fireCD = Math.max(Math.min(S.fireCD, 90), S.fireCD - refundFire(e, m));
   if (!(NET.on && !NET.host)) zkusDrop('moria', cx(e), cy(e));
   S.dying.push({
     im: e.sk ? img.skurut : e.troll ? img.troll : img.goblin,

@@ -416,5 +416,5 @@ function exWhipOne(k) {
       n++;
     }
   });
-  if (n && EX.flC > 0) EX.flC = Math.max(0, EX.flC - ((n * CFG.khWhipRef) / 100) * (EX.flT || S.FCD));
+  if (n && EX.flC > 0) EX.flC = Math.max(Math.min(EX.flC, 90), EX.flC - ((n * CFG.khWhipRef) / 100) * (EX.flT || S.FCD)); // min. 1,5 s pauzy
 }
