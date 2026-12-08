@@ -896,9 +896,11 @@ export function drawInv() {
   plaketa(1, 'Dovednostní body', String(bodyVolne()));
   plaketa(
     2,
-    'Boj',
-    'Životy ♥ ' + ziv + ' · Pošk. +' + upLvl('poskozeni') * 5 + ' % · Krit ' + upLvl('kriticky') * 2 + ' % · Obr. ' + upLvl('obrana') + ' %'
+    '',
+    '❤️ ' + ziv + '  🛡️ ' + upLvl('obrana') + '%  ⚔️ +' + upLvl('poskozeni') * 5 + '%  💥 ' + upLvl('kriticky') * 2 + '%  👣 +' + CFG.speed * upLvl('rychlost') + '%  ⏳ −' + cd + '%'
   );
+
+
 
 
   // ---- vylepšení: trvalá vlevo nahoře, schopnosti dole ----

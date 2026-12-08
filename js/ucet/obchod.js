@@ -89,12 +89,14 @@ S.shopMsg = '';
 let shopBusy = false;
 export const upLvl = id => (S.acct && S.acct.vylepseni ? S.acct.vylepseni[id] | 0 : 0),
   upCost = (u, l) => (u.pr ? u.pr[Math.min(l, u.pr.length - 1)] : 0);
-// úroveň z celkového počtu zabitých nepřátel ze všech kol (server ho sčítá ze záznamů skóre); l-tá úroveň od 20·l·(l−1) zabití,
-// takže úroveň nikdy neklesá. Každá úroveň nad první dá 1 dovednostní bod.
-const prah = l => 20 * l * (l - 1);
+// úroveň z celkového počtu zabitých nepřátel ze všech kol (server ho sčítá ze záznamů skóre), takže nikdy neklesá.
+// Každý hráč začíná na úrovni 1; úroveň 50 = 100 000 zabití, nad ní bez omezení. Křivka je konvexní (exponent 2,2):
+// první úrovně jsou rychlé, další čím dál delší. Stejný vzorec je na serveru (hrac_uroven).
+const prah = l => (l <= 1 ? 0 : Math.ceil(100000 * Math.pow((l - 1) / 49, 2.2) - 1e-6));
 export function xpInfo() {
   const xp = S.acct ? S.acct.zabito | 0 : 0;
-  let lvl = 1;
+  let lvl = Math.max(1, 1 + Math.floor(49 * Math.pow(xp / 100000, 1 / 2.2) + 1e-9));
+  while (xp < prah(lvl) && lvl > 1) lvl--;
   while (xp >= prah(lvl + 1)) lvl++;
   return { xp, lvl, od: prah(lvl), do: prah(lvl + 1) };
 }

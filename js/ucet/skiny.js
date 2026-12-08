@@ -149,7 +149,7 @@ export const skin = () =>
       ? SKINS[5]
       : S.acct && S.acct.dokoncil && skinPick === 'premium'
         ? SKINS[1]
-        : SKINS[[0, 2, 3, 4][S.mSkin]];
+        : SKINS[0]; // barevné varianty (modrá, zelená, červená) jsou jen pro hru více hráčů
 export const trailCol = () => {
   const t = skin().pal.tr;
   return t[Math.random() < 0.5 ? 0 : 1];
@@ -265,12 +265,9 @@ export function drawSkin() {
   ctx.restore();
 }
 
-/* ---- vzhledy pro šipky v Inventáři: klasický Balrog ve 4 barvách + odemykací skiny ---- */
+/* ---- vzhledy pro šipky v Inventáři: klasický Balrog + odemykací skiny (barvy jsou jen pro více hráčů) ---- */
 export const VZHLEDY = [
-  { n: 'Výchozí – zlatý', s: 0, m: 0 },
-  { n: 'Výchozí – modrý', s: 2, m: 1 },
-  { n: 'Výchozí – zelený', s: 3, m: 2 },
-  { n: 'Výchozí – rudý', s: 4, m: 3 },
+  { n: 'Výchozí', s: 0 },
   { n: 'Prémiový', s: 1, k: 1, zam: 'dohraj Morii' },
   { n: 'Khazad-dûm', s: 5, k: 2, zam: 'dohraj Khazad-dûm' }
 ];
@@ -278,7 +275,7 @@ export const vzhledOdemcen = i => (VZHLEDY[i].k ? skinUnlocked(VZHLEDY[i].k) : t
 // právě nastavený vzhled (index do VZHLEDY)
 export function vzhledIdx() {
   const k = skinIdx();
-  return k === 1 ? 4 : k === 2 ? 5 : S.mSkin | 0;
+  return k === 1 ? 1 : k === 2 ? 2 : 0;
 }
 export function vzhledNastav(i) {
   const v = VZHLEDY[i];
@@ -286,10 +283,8 @@ export function vzhledNastav(i) {
   if (v.k) skinChoose(v.k);
   else {
     skinPick = 'klasik';
-    S.mSkin = v.m;
     try {
       localStorage.setItem('balrog_skin', skinPick);
-      localStorage.setItem('balrog_mskin', S.mSkin);
     } catch (e) {
       varuj('ucet/skiny', e);
     }
