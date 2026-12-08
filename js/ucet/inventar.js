@@ -1,7 +1,7 @@
 /* Inventář: Balrog s místy na prsten, bič a křídla, výběr vzhledu šipkami, staty a mřížka předmětů (prsteny za vyhrané hry).
    Souřadnice rozložení jsou v pixelech obrázku pozadí (1672 × 941) a přepočítávají se na plátno. */
 import { S } from '../zaklad/stav.js';
-import { CFG } from '../config.js';
+import { BUILD, CFG } from '../config.js';
 import { di, fbtn, fimg, img, txt } from '../zaklad/grafika.js';
 import { ohnivyText } from '../zaklad/pismo.js';
 import { cpos } from '../zaklad/menu.js';
@@ -84,7 +84,7 @@ let svitekObr = null;
 const svitek = () => {
   if (!svitekObr) {
     svitekObr = new Image();
-    svitekObr.src = 'obrazky/spolecne/Enchant.webp';
+    svitekObr.src = 'obrazky/spolecne/Enchant.webp?v=' + BUILD;
   }
   return svitekObr;
 };
