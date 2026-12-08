@@ -253,7 +253,8 @@ function drawBalrog() {
     aury = S.LQ || NET.on || (S.coop && S.curP) ? [] : auryVybaveni(sk),
     R = { x: -b.w / 2, y: -b.h / 2, w: b.w, h: b.h },
     tl = b.w / 430;
-  for (const [en, vr, typ] of aury) if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, false);
+  for (const [en, vr, typ] of aury)
+    if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, false, { bic: typ === 'bic' });
   if (LY) {
     const PO = {
       t: S.animT,
@@ -292,13 +293,14 @@ function drawBalrog() {
         auraNaBalrogovi(ctx, vr, { x: -b.w / 2, y: -b.h * 0.92, w: b.w, h: b.h }, en, true, {
           pt: WM.ptT,
           sil: () => {},
+          bic: true,
           n: 26,
           tl
         });
     ctx.restore();
   } else di(bim, -b.w / 2, -b.h / 2, b.w, b.h);
   for (const [en, vr, typ] of aury)
-    if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, true, { n: 30, tl });
+    if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, true, { n: 30, tl, bic: typ === 'bic' });
   ctx.filter = 'none';
   if (S.LQ) {
     ctx.restore();

@@ -59,7 +59,8 @@ export function auraEnchant(g, en, b, vpredu) {
   g.restore();
 }
 // jeden jazyk plamene: měkký kruhový přechod protažený do výšky
-export function chuchvalec(g, x, y, r, faze, al, c) {
+// uh: směr protažení (výchozí svisle nahoru)
+export function chuchvalec(g, x, y, r, faze, al, c, uh) {
   const hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
     gr = g.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, hsl(c.l + 20 * (1 - faze), al));
@@ -68,6 +69,7 @@ export function chuchvalec(g, x, y, r, faze, al, c) {
   g.fillStyle = gr;
   g.save();
   g.translate(x, y);
+  if (uh !== undefined) g.rotate(uh - Math.PI / 2);
   g.scale(0.75, 1.9);
   g.translate(-x, -y);
   g.beginPath();
@@ -78,7 +80,9 @@ export function chuchvalec(g, x, y, r, faze, al, c) {
 // světle modré blesky v tmavě modré záři (+11): klikaté pramínky stoupají šikmo vzhůru,
 // každý blesk pomalu vzplane a zhasne (cyklus ~5 s, stejně klidně jako plameny); tvar se mění,
 // jen když je zhasnutý, a během svícení se lehce vlní
-export function bleskyEnchant(g, t, n, vpredu, start, delka, w, tloustka = 1) {
+// mapa(u, v) → [x, y]: blesk se počítá v souřadnicích vrstvy a teprve pak převede (i přes síť);
+// uvnitr(u, v): blesk smí být nejvýš z poloviny mimo vrstvu – jinak se zkusí jiný tvar (až 6×), pak se vynechá
+export function bleskyEnchant(g, t, n, vpredu, start, delka, w, tloustka = 1, mapa = null, uvnitr = null) {
   g.globalCompositeOperation = 'lighter';
   g.lineCap = g.lineJoin = 'round';
   for (let i = 0; i < n; i++) {
@@ -90,14 +94,21 @@ export function bleskyEnchant(g, t, n, vpredu, start, delka, w, tloustka = 1) {
       },
       al = Math.max(0, Math.sin(faze)) * (vpredu ? 0.5 : 0.9);
     if (al < 0.05) continue;
-    let [x, y] = start(nah);
-    const sklon = (nah(2) - 0.5) * 0.9,
-      body = [[x, y]];
-    for (let k = 0; k < 5; k++) {
-      y -= delka * (0.05 + 0.04 * nah(k + 3));
-      x += w * (sklon * 0.08 + (nah(k + 9) - 0.5) * 0.12 + Math.sin(t * 1.95 + k * 1.9 + i) * 0.012);
-      body.push([x, y]);
+    let body = null;
+    for (let pokus = 0; pokus < (uvnitr ? 6 : 1) && !body; pokus++) {
+      const nh = k => nah(k + pokus * 17);
+      let [x, y] = start(nh);
+      const sklon = (nh(2) - 0.5) * 0.9,
+        B = [[x, y]];
+      for (let k = 0; k < 5; k++) {
+        y -= delka * (0.05 + 0.04 * nh(k + 3));
+        x += w * (sklon * 0.08 + (nh(k + 9) - 0.5) * 0.12 + Math.sin(t * 1.95 + k * 1.9 + i) * 0.012);
+        B.push([x, y]);
+      }
+      if (!uvnitr || B.filter(([u, v]) => uvnitr(u, v)).length >= B.length / 2) body = B;
     }
+    if (!body) continue;
+    if (mapa) body = body.map(([u, v]) => mapa(u, v));
     for (const [sirka, barva] of [
       [7, 'hsla(222,100%,50%,' + al * 0.22 + ')'],
       [3, 'hsla(212,100%,65%,' + al * 0.35 + ')'],
@@ -134,11 +145,25 @@ function maska(m) {
     for (let y = 0; y < H; y += 2)
       for (let i = 0; i < W; i += 2) {
         if (a(i, y) <= 140) continue;
-        const bd = [(i + 0.5) / W, (y + 0.5) / H];
+        // směr vrstvy v bodě (u biče podél biče): tenzor struktury z gradientu průhlednosti okolí
+        let jxx = 0,
+          jyy = 0,
+          jxy = 0;
+        for (let yy = y - 3; yy <= y + 3; yy++)
+          for (let ii = i - 3; ii <= i + 3; ii++) {
+            const gx = a(ii + 1, yy) - a(ii - 1, yy),
+              gy = a(ii, yy + 1) - a(ii, yy - 1);
+            jxx += gx * gx;
+            jyy += gy * gy;
+            jxy += gx * gy;
+          }
+        const bd = [(i + 0.5) / W, (y + 0.5) / H, 0.5 * Math.atan2(2 * jxy, jxx - jyy) + Math.PI / 2];
         body.push(bd);
         if (a(i - 3, y) < 60 || a(i + 3, y) < 60 || a(i, y - 3) < 60 || a(i, y + 3) < 60) okraj.push(bd);
       }
-    if (okraj.length) o = { body, okraj, barvy: new Map() };
+    const A = new Uint8Array(W * H);
+    for (let k = 0; k < W * H; k++) A[k] = d[k * 4 + 3];
+    if (okraj.length) o = { body, okraj, barvy: new Map(), W, H, A };
   } catch (e) {
     varuj('zaklad/aura', e); // např. hra spuštěná ze souboru (file://) – obrázek nejde číst
   }
@@ -180,7 +205,8 @@ function siluety(m, o, c) {
    opt.pt(u, v) → [x, y]: poloha bodu vrstvy, když je vrstva deformovaná (síť ve hře); jinak obdélník
    opt.sil(platno, alfa): nakreslí obarvenou siluetu přes vrstvu (např. stejnou sítí); jinak do obdélníku
    opt.n: počet plamenů, opt.tl: tloušťka blesků (podle velikosti postavy),
-   opt.mer: měřítko plamenů a blesků vůči šířce vrstvy (vrstva jen s jedním dílem, např. křídlo v Ereboru) */
+   opt.mer: měřítko plamenů a blesků vůči šířce vrstvy (vrstva jen s jedním dílem, např. křídlo v Ereboru),
+   opt.bic: vrstva je bič – silnější záře a plameny leží podél biče (ne stoupají kolmo nahoru) */
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   const o = maska(m);
   if (!o) return;
@@ -192,19 +218,22 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
     mer = opt.mer || 1,
     sx = pb.w / s.ostra.width,
     sy = pb.h / s.ostra.height,
+    zdroj = opt.bic ? o.body : o.okraj,
     bod = (i, cyklus) =>
-      o.okraj[Math.floor(Math.abs(Math.sin(i * 91.17 + cyklus * 12.9898) * 43758.5453)) % o.okraj.length];
+      zdroj[Math.floor(Math.abs(Math.sin(i * 91.17 + cyklus * 12.9898) * 43758.5453)) % zdroj.length];
   g.save();
   g.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
   if (!vpredu) {
     g.globalAlpha = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin(t * 1.2));
-    g.drawImage(s.zare, pb.x - s.P * sx, pb.y - s.P * sy, s.zare.width * sx, s.zare.height * sy);
+    // bič je tenký → záře dvakrát (silnější)
+    for (let k = opt.bic ? 2 : 1; k > 0; k--)
+      g.drawImage(s.zare, pb.x - s.P * sx, pb.y - s.P * sy, s.zare.width * sx, s.zare.height * sy);
     g.restore();
     return;
   }
   // nádech barvy přímo na křídlech / biči (normální skládání – i světlý bič se zbarví, nejen zesvětlí)
   g.globalCompositeOperation = 'source-over';
-  const alfa = c.modra ? c.a * 0.22 : 0.12 + 0.35 * c.a;
+  const alfa = (c.modra ? c.a * 0.22 : 0.12 + 0.35 * c.a) * (opt.bic ? 1.8 : 1);
   if (opt.sil) opt.sil(s.ostra, alfa);
   else {
     g.globalAlpha = alfa;
@@ -219,14 +248,33 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
       ph = tp * rych * 2.1 + i / n,
       cyklus = Math.floor(ph),
       faze = ph - cyklus,
-      [px, py] = bod(i, cyklus),
+      [px, py, sm] = bod(i, cyklus),
       vel = 0.75 + 1.5 * Math.pow(((i * 53) % 17) / 16, 2.5), // většina malých, pár velkých jazyků
       [bx, by] = pt(px, py),
-      x = bx + Math.sin(t * 0.9 + i * 2.3) * pb.w * mer * 0.006,
-      y = by - faze * pb.w * mer * 0.08 * c.sila * (0.7 + 0.3 * vel),
       r = pb.w * mer * 0.024 * vel * (1 - faze * 0.6),
       al = Math.min(1, c.a * (c.modra ? 1.05 : 1.2)) * Math.sin(Math.PI * Math.min(1, faze * 1.3));
-    if (al > 0.01) chuchvalec(g, x, y, r, faze, al, c);
+    if (al <= 0.01) continue;
+    if (opt.bic) {
+      // plamen leží podél biče a klouže po něm (směr přes deformaci sítě: dva blízké body)
+      const k = 3,
+        [qx, qy] = pt(px + (Math.cos(sm) * k) / o.W, py + (Math.sin(sm) * k) / o.H),
+        uh = Math.atan2(qy - by, qx - bx),
+        pos = (faze - 0.5) * pb.w * mer * 0.05 * (i % 2 ? 1 : -1);
+      chuchvalec(
+        g,
+        bx + Math.cos(uh) * pos,
+        by + Math.sin(uh) * pos,
+        r * 0.8,
+        faze,
+        Math.min(1, al * 1.2),
+        c,
+        uh
+      );
+    } else {
+      const x = bx + Math.sin(t * 0.9 + i * 2.3) * pb.w * mer * 0.006,
+        y = by - faze * pb.w * mer * 0.08 * c.sila * (0.7 + 0.3 * vel);
+      chuchvalec(g, x, y, r, faze, al, c);
+    }
   }
   if (c.modra)
     bleskyEnchant(
@@ -236,11 +284,20 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
       false,
       nah => {
         const [px, py] = o.body[Math.floor(nah(0) * o.body.length)];
-        return pt(px, py);
+        return [px, py];
       },
-      pb.w * mer * 0.45,
-      pb.w * mer * 0.45,
-      opt.tl || 1
+      (pb.w * mer * 0.45) / pb.h,
+      mer * 0.45,
+      opt.tl || 1,
+      pt,
+      // křídla: blesk aspoň z poloviny na křídle; bič je tenký – tam bez omezení
+      opt.bic
+        ? null
+        : (u, v) => {
+            const x = Math.floor(u * o.W),
+              y = Math.floor(v * o.H);
+            return x >= 0 && y >= 0 && x < o.W && y < o.H && o.A[y * o.W + x] > 60;
+          }
     );
   g.restore();
 }

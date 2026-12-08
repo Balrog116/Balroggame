@@ -838,9 +838,9 @@ export function drawInv() {
   if (zam) m = fimg(img[sk.im], 'grayscale(1) brightness(.4)');
   // enchant +4 a víc: záře, plameny (a u +11 blesky) přímo z nasazených křídel a biče
   const aury = zam ? [] : auryVybaveni(sk);
-  for (const [en, vr] of aury) auraNaBalrogovi(ctx, vr, pb, en, false);
+  for (const [en, vr, typ] of aury) auraNaBalrogovi(ctx, vr, pb, en, false, { bic: typ === 'bic' });
   di(m, pb.x, pb.y, pb.w, pb.h);
-  for (const [en, vr] of aury) auraNaBalrogovi(ctx, vr, pb, en, true);
+  for (const [en, vr, typ] of aury) auraNaBalrogovi(ctx, vr, pb, en, true, { bic: typ === 'bic' });
   // místo na prsten u ruky
   const sl = SLOT(),
     p = prstenNasazeny();

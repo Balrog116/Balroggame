@@ -978,6 +978,7 @@ function auraBic(P) {
   auraNaBalrogovi(ctx, im, { x: 0, y: 0, w: SPR_W, h: SPR_H }, en, true, {
     pt: (u, v) => bicBod(u, v, bicS[Math.round(v * n) * (n + 1) + Math.round(u * n)], P),
     sil: () => {},
+    bic: true,
     n: 26,
     tl: SPR_W / 430
   });

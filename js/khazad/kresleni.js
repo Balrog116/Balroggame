@@ -520,7 +520,8 @@ export function drawEx() {
           R = { x: -w / 2, y: -h * 0.92, w, h },
           tl = w / 430;
         // záře za Balrogem (bič se ve vrstvách švihá → jen plameny přes síť)
-        for (const [en, vr, typ] of aury) if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, false);
+        for (const [en, vr, typ] of aury)
+          if (!(LY && typ === 'bic')) auraNaBalrogovi(ctx, vr, R, en, false, { bic: typ === 'bic' });
         MP.draw();
         let WM = null;
         if (LY) {
@@ -539,6 +540,7 @@ export function drawEx() {
           auraNaBalrogovi(ctx, vr, R, en, true, {
             pt: bic ? WM.ptT : MP.pt, // body vrstvy i s máváním křídel / švihem biče
             sil: bic ? () => {} : undefined, // nádech křídel celým obrázkem (síť by s průhledností dělala mřížku)
+            bic: typ === 'bic',
             n: bic ? 26 : 30,
             tl
           });
