@@ -851,3 +851,6 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
   Obrana (+1 %/stupeň vykrytí zásahu), Rychlost, Přebíjecí doby. Pořadí v levém sloupci (6 míst), schopnosti ve
   spodní řadě od 2. místa. Poškození/Obrana platí v Morii a Khazad-dûmu (Erebor zatím ne), Životy jen v Morii.
 - Server: viz `supabase/inventar_schopnosti.sql` (jednorázové vrácení tokenů, nový ceník).
+- Úprava (BUILD 20261208-0080): všechna vylepšení (i trvalá) stojí 1 dovednostní bod, tokeny se za dřív utracená vrátily;
+  XP = tokeny; Poškození +5 %/stupeň (max 25 %); pořadí Životy, Obrana, Poškození, Kritický zásah, Rychlost, Přebíjení;
+  RPC `body_reset` (tlačítko Reset bodů, potvrzuje se druhým klikem). Ceník `ceny_obchodu` je prázdný a nepoužívá se.

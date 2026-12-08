@@ -67,7 +67,7 @@ export function exBossHit(a) {
     return;
   }
   if (b.stun > 0) a *= 2;
-  b.hp -= a * (1 + S.UP.poskozeni * 0.04); // vylepšení Poškození: bossové dostávají až o 20 % víc
+  b.hp -= a * (1 + S.UP.poskozeni * 0.05); // vylepšení Poškození: bossové dostávají až o 25 % víc
   b.hit = 6;
   b.dm += a;
   if (b.dm >= 1.6 && b.shc <= 0) {

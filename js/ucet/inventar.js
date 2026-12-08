@@ -9,7 +9,7 @@ import { W, ctx, touch } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 import { auraEnchant, auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
 import { sfx } from '../zaklad/zvuk.js';
-import { UPG, bodyVolne, buyUpg, upCost, upLvl, xpInfo } from './obchod.js';
+import { UPG, bodyVolne, buyUpg, resetBody, upCost, upLvl, xpInfo } from './obchod.js';
 import {
   ENCH_MAX,
   enchantuj,
@@ -541,9 +541,9 @@ function ulozPrsten(id) {
 /* ---- vylepšení (dřív Obchod): trvalá v levém sloupci, schopnosti ve spodní řadě ---- */
 const TRVALE = [
     { id: 'zivot', n: 'Životy', ik: '❤️' },
+    { id: 'obrana', n: 'Obrana', ik: '🛡️' },
     { id: 'poskozeni', n: 'Poškození', ik: '⚔️' },
     { id: 'kriticky', n: 'Kritický zásah', ik: '💥' },
-    { id: 'obrana', n: 'Obrana', ik: '🛡️' },
     { id: 'rychlost', n: 'Rychlost', ik: '👣' },
     { id: 'ohen', n: 'Přebíjecí doby', ik: '⏳' }
   ],
@@ -590,9 +590,12 @@ const K = () => W / 1672,
   SIPKA_L = () => R(318, 556, 70, 56),
   SIPKA_P = () => R(842, 556, 70, 56),
   ZPET = () => R(1150, 790, 210, 58),
+  RESET = () => R(975, 790, 160, 58),
   uvnitr = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
+let resetArm = false;
 export function invOpen() {
+  resetArm = false;
   S.invOpen = true;
   S.invSel = 0;
   S.shopMsg = '';
@@ -684,6 +687,17 @@ export function invClick(e) {
     return;
   }
   if (uvnitr(ZPET(), x, y)) return invClose();
+  if (uvnitr(RESET(), x, y)) {
+    // reset bodů se potvrzuje druhým klikem
+    if (resetArm) {
+      resetArm = false;
+      return resetBody();
+    }
+    resetArm = true;
+    S.shopMsg = 'Klikni znovu: vrátí se všechny dovednostní body.';
+    return;
+  }
+  resetArm = false;
   if (uvnitr(SIPKA_L(), x, y)) return invSkinKrok(-1);
   if (uvnitr(SIPKA_P(), x, y)) return invSkinKrok(1);
   if (uvnitr(SLOT(), x, y)) return ulozPrsten('');
@@ -883,7 +897,7 @@ export function drawInv() {
   plaketa(
     2,
     'Boj',
-    'Životy ♥ ' + ziv + ' · Pošk. +' + upLvl('poskozeni') * 4 + ' % · Krit ' + upLvl('kriticky') * 2 + ' % · Obr. ' + upLvl('obrana') + ' %'
+    'Životy ♥ ' + ziv + ' · Pošk. +' + upLvl('poskozeni') * 5 + ' % · Krit ' + upLvl('kriticky') * 2 + ' % · Obr. ' + upLvl('obrana') + ' %'
   );
 
 
@@ -905,12 +919,13 @@ export function drawInv() {
     ctx.restore();
     ohnivyText(ctx, v.n, b.x + b.w / 2, b.y + b.h * 0.72, b.w > 125 ? 15 : 14);
     // stupně jako tečky
-    const mx = u ? u.mx : 5,
+    const zk = v.id === 'zivot' ? 1 : 0, // první život má každý hráč od začátku
+      mx = (u ? u.mx : 5) + zk,
       d = Math.min(14, (b.w - 16) / mx);
     for (let q = 0; q < mx; q++) {
       ctx.beginPath();
       ctx.arc(b.x + b.w / 2 + (q - (mx - 1) / 2) * d, b.y + b.h - 9, 4, 0, 6.2832);
-      ctx.fillStyle = q < l ? '#ffd23a' : 'rgba(255,255,255,.2)';
+      ctx.fillStyle = q < l + zk ? '#ffd23a' : 'rgba(255,255,255,.2)';
       ctx.fill();
     }
     if (sel) ram(b, true);
@@ -942,14 +957,14 @@ export function drawInv() {
     ctx.fillStyle = '#fff';
     ctx.fillText(v.ik, nb.x + nb.w / 2, nb.y + nb.h / 2 + 22);
     ctx.restore();
-    txt(v.n + '  ·  ' + l + '/' + (u ? u.mx : 5), tx, ty, 22, 0, 'left', 1);
+    txt(v.n + '  ·  ' + (l + (v.id === 'zivot' ? 1 : 0)) + '/' + ((u ? u.mx : 5) + (v.id === 'zivot' ? 1 : 0)), tx, ty, 22, 0, 'left', 1);
     zalom(u ? u.d : '', 34).forEach((r, j) => txt(r, tx, ty + 34 + j * 20, 15, 0, 'left'));
     txt(
       S.shopMsg ||
         (max
           ? 'Maximum'
           : (u && u.bod
-              ? '1 dovednostní bod (máš ' + bodyVolne() + ')'
+              ? '1 bod (máš ' + bodyVolne() + ')'
               : 'Cena ' + c + ' tok.') +
             '  ·  ' +
             (touch ? 'ťukni znovu – ' : 'Enter / klik znovu – ') +
@@ -1021,6 +1036,8 @@ export function drawInv() {
 
   const zb = ZPET();
   fbtn(zb, false);
+  fbtn(RESET(), resetArm);
+  txt(resetArm ? 'Potvrdit?' : 'Reset bodů', RESET().x + RESET().w / 2, RESET().y + RESET().h / 2 + 8, 21, '#ffd9a0');
   txt('Zpět' + (touch ? '' : ' (Esc)'), zb.x + zb.w / 2, zb.y + zb.h / 2 + 9, 24, '#ffd9a0');
   kresliEnchant();
   ctx.restore();

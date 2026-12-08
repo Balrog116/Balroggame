@@ -757,7 +757,7 @@ export function gOdraz() {
 }
 export function hitBoss(touch) {
   if (S.g.sh > 0) return gOdraz();
-  S.g.hp -= 1 + S.UP.poskozeni * 0.04; // vylepšení Poškození: bossové dostávají až o 20 % víc
+  S.g.hp -= 1 + S.UP.poskozeni * 0.05; // vylepšení Poškození: bossové dostávají až o 25 % víc
   S.g.inv = 90;
   S.g.sh = 90 + 60; // po přemístění má ještě chvíli štít (1 s navíc po bliknutí)
   S.g.shc = Math.max(S.g.shc, 360);

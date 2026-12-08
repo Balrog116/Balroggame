@@ -4,3 +4,4 @@
 -- (dosah, bic, dash, mensi) z ceníku odebrány. RPC schopnost(nick, pin, id): stupeň za 1 bod
 -- (body = hrac_uroven − 1 − součet stupňů schopností). zacit_hru už extra život nespotřebovává.
 -- Úroveň: floor((1 + sqrt(1 + 4·xp/500)) / 2), xp = tokeny + utracené za trvalá vylepšení.
+-- BUILD 0080: vše za body (schopnost = 10 id, zivot max 4), body_reset, hrac_uroven = jen z tokenů, ceny_obchodu prázdný.
