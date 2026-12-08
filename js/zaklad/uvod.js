@@ -6,6 +6,7 @@ import { img } from './grafika.js';
 import { W, ctx, cv } from './platno.js';
 import { playVideo, vid } from './video.js';
 import { ac } from './zvuk.js';
+import { barvaEnchantu, chuchvalec } from './aura.js';
 
 const HLASITOST = 0.5,
   PRECHOD = 0.7, // s před koncem videa, kdy se začne prolínat do menu (poslední snímek videa je černý)
@@ -68,14 +69,16 @@ function elipsa(x, y, rx, ry, stops) {
 }
 /* kreslí kouř a oheň přes první snímek; ox, oy, sw, sh = výřez obrázku, který pokrývá plátno */
 export function drawUvodOhen(ox, oy, sw, sh) {
-  const now = performance.now(),
+  // souřadnice výše jsou v pixelech obrázku 1280 × 720 – snímek může mít jiné rozlišení (1920 × 1080)
+  const k = (img.menuTop && img.menuTop.naturalWidth) / 1280 || 1,
+    now = performance.now(),
     dt = posl ? Math.min(3, (now - posl) / 16.667) : 1,
-    sx = W / sw,
-    sy = S.H / sh,
+    sx = (W / sw) * k,
+    sy = (S.H / sh) * k,
     t = now / 1000;
   posl = now;
-  const X = x => (x - ox) * sx,
-    Y = y => (y - oy) * sy;
+  const X = x => (x - ox / k) * sx,
+    Y = y => (y - oy / k) * sy;
   ctx.save();
   // 1) tmavý kouř, pomalu se převaluje
   KOUR.forEach(([x, y, rx, ry, a], i) => {
@@ -112,8 +115,31 @@ export function drawUvodOhen(ox, oy, sw, sh) {
       [1, 'rgba(200,40,0,0)']
     ]);
   });
+  // 3) jemné plameny enchantu +10: pár klidných rudých jazyků pomalu stoupá od spodku a rukou
+  const c = barvaEnchantu(10),
+    tp = t * 0.16;
+  PLAMENY.forEach(([x, y, sir, vys], i) => {
+    for (let m = 0; m < 3; m++) {
+      const rych = 0.6 + (((i * 3 + m) * 37) % 10) / 25,
+        f = (tp * rych + m / 3 + i * 0.21) % 1,
+        px = x + Math.sin((f + i) * 5 + m * 2) * sir * 0.5,
+        py = y - f * vys,
+        r = (20 + ((i * 7 + m * 5) % 13)) * (1 - f * 0.6) * sx,
+        al = Math.sin(f * Math.PI) * 0.3;
+      chuchvalec(ctx, X(px), Y(py), r, f, al, c);
+    }
+  });
   ctx.restore();
 }
+// místa, odkud stoupají plameny enchantu: [x, y, šíře, výška stoupání] (pixely 1280 × 720)
+const PLAMENY = [
+  [90, 735, 120, 230],
+  [300, 740, 140, 260],
+  [470, 520, 100, 170],
+  [770, 640, 130, 200],
+  [1000, 740, 140, 240],
+  [1200, 735, 120, 220]
+];
 
 /* ---- logo BALROG nad videem: po kliknutí hned plynule zmizí ---- */
 let logoVrstva = null;
