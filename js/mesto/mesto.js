@@ -477,6 +477,12 @@ addEventListener(
   e => {
     if (!S.mestoOpen) return;
     e.stopImmediatePropagation();
+    if (S.mestoVideo) {
+      // video výpravy: Esc / mezerník / Enter ho přeskočí
+      e.preventDefault();
+      if (!e.repeat && ['Escape', 'Space', 'Enter'].includes(e.code)) S.mestoVideoStop();
+      return;
+    }
     if (e.code !== 'Escape' || e.repeat) return;
     if (tutorialStrana) return; // tutoriál se zavírá tlačítkem
     if (detail) {

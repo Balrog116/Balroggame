@@ -7,7 +7,9 @@ import { ARP, BASS, nactiZvuk, playBuf, snd, stopSrc, tone } from './zvuk.js';
 
 S.curM = null;
 // hudba v menu (Lothlórien) hraje na poloviční hlasitost oproti nastavení hudby
-const trackVol = u => musVol() * (u === 'hudba_menu' ? 0.5 : u === 'hudba_mesto' ? 0.7 : 1);
+// při videu ve městě (vyslání výpravy) se hudba ztiší, ať je slyšet zvuk videa
+const trackVol = u =>
+  musVol() * (u === 'hudba_menu' ? 0.5 : u === 'hudba_mesto' ? 0.7 : 1) * (S.mestoVideo ? 0.15 : 1);
 S.fpsV = 60;
 function wantMusic() {
   if (S.ereborOpen) return 'hudba_erebor'; // Erebor (zatím jen účet TEST)

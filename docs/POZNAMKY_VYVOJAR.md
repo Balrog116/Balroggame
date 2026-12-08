@@ -837,3 +837,9 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 - Moria (`moria/kresleni.js drawBalrog`), Khazad-dûm (`khazad/kresleni.js`, body přes síť `MP.pt` / `WM.ptT`)
   a Erebor (`auraDil`, `auraBic` – maskou jsou přímo díly kridlo_leve / kridlo_prave / bic).
 - Jen vlastní Balrog hráče (ne síťová hra, v místní kooperaci jen hráč 1); vypnuto při nízké kvalitě (S.LQ).
+
+## v28 – videa menu a výpravy
+- `videa/spolecne/menu_top.mp4` nahrazeno verzí 1920×1080 (autor nahrál menu_4k.mp4 v HEVC → převedeno do H.264
+  CRF 20, HEVC Firefox nepřehraje); `obrazky/spolecne/menu_top.jpg` = jeho první snímek.
+- `videa/spolecne/dupkaj.mp4` (H.264 1280 px, z HEVC 21 MB → 3,4 MB): pustí se ve městě při kliknutí na
+  „Vyslat výpravu“ (`videoUtoku` ve vypravy.js), zvuk 100 %, hudba města se ztiší (`S.mestoVideo`), klik / Esc přeskočí.

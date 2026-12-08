@@ -3,6 +3,7 @@
    klient jen ukazuje odhad podle stejných vzorců. Dostává pomocníky z mesto.js (h = { stav, el, ikona, ... }). */
 
 import { BUILD } from '../config.js';
+import { S } from '../zaklad/stav.js';
 import { KRAJE, MESTA } from './kraje.js';
 import { SUROVINY, formatCas, formatCislo } from './data.js';
 import { misto, obrys } from '../zaklad/mista.js';
@@ -340,6 +341,7 @@ function krajPanel(h, id) {
     const jed = {};
     for (const j of J) if ((vyber[j.id] || 0) > 0) jed[j.id] = Math.min(vyber[j.id], doma[j.id] || 0);
     for (const j of J) vyber[j.id] = 0;
+    if (Object.values(jed).some(n => n > 0)) videoUtoku(); // armáda vyráží (pustí se hned po kliknutí – se zvukem)
     h.nacti('vyslat', id, jed);
   };
   p.appendChild(tl);
@@ -450,4 +452,38 @@ export function vypravyVen(h) {
     for (const [k, n] of Object.entries(j)) o[k] = (o[k] || 0) + n;
   }
   return o;
+}
+
+/* krátké video při vyslání výpravy (videa/spolecne/dupkaj.mp4) přes celou obrazovku, zvuk na 100 %;
+   hudba města se mezitím ztiší (S.mestoVideo, js/zaklad/hudba.js). Klik nebo Esc video přeskočí. */
+function videoUtoku() {
+  if (S.mestoVideo) return;
+  const v = document.createElement('video');
+  v.src = 'videa/spolecne/dupkaj.mp4';
+  v.playsInline = true;
+  v.setAttribute('playsinline', '');
+  v.volume = 1;
+  v.muted = !!S.muted;
+  v.style.cssText =
+    'position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:2000;cursor:pointer';
+  const konec = () => {
+    if (!S.mestoVideo) return;
+    S.mestoVideo = false;
+    v.pause();
+    v.remove();
+  };
+  v.onended = konec;
+  v.onerror = konec;
+  v.onclick = konec;
+  S.mestoVideoStop = konec; // klávesy (Esc / mezerník / Enter) obsluhuje město – mesto.js
+  document.body.appendChild(v);
+  S.mestoVideo = true;
+  const p = v.play();
+  if (p && p.catch)
+    p.catch(() => {
+      // prohlížeč nepustil zvuk → aspoň bez zvuku
+      v.muted = true;
+      const q = v.play();
+      if (q && q.catch) q.catch(konec);
+    });
 }
