@@ -532,11 +532,7 @@ export function drawEx() {
             const pl = 0.5 + 0.2 * Math.sin(EX.t * 0.55);
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = pl;
-            WM.draw();
-            ctx.globalAlpha = pl * 0.6;
-            ctx.shadowColor = '#ff6a00';
-            ctx.shadowBlur = 26 * tl;
+            ctx.globalAlpha = pl * 0.8; // jediné přikreslení bez shadowBlur (rozmazání každého trojúhelníku sítě hru zasekávalo)
             WM.draw();
             ctx.restore();
           }
