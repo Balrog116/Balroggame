@@ -348,6 +348,13 @@ let critBusy = false;
 function critRoll(e) {
   if (critBusy || (NET.on && !NET.host) || Math.random() >= S.UP.kriticky * 0.01) return;
   critBusy = true;
+  try {
+    critVybuch(e);
+  } finally {
+    critBusy = false;
+  }
+}
+function critVybuch(e) {
   const R = 150 * (S.balrog.w / 300),
     x = cx(e),
     y = cy(e);
@@ -363,7 +370,6 @@ function critRoll(e) {
       killEnemy(o, ptsOf(o));
     }
   }
-  critBusy = false;
 }
 export function killEnemy(e, pts) {
   if (e.troll) S.kT++;
