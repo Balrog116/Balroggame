@@ -24,7 +24,7 @@ const DOV = [
   {
     id: 'dash',
     ik: '🪽',
-    ef: l => 'dosah skoku ' + (50 + 10 * l) + ' %'
+    ef: l => (l ? 'dosah skoku ' + (80 + 10 * (l - 1)) + ' %' : 'zamčeno – 1. stupeň odemkne skok')
   },
   {
     id: 'mensi',

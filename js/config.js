@@ -1,6 +1,6 @@
 /* Konfigurace: číslo verze (BUILD) a výchozí herní hodnoty (CFG), které může přepsat hodnoty.json. */
 
-export const BUILD = '20261208-0120';
+export const BUILD = '20261208-0130';
 /* HODNOTY Z TABULKY (hodnoty.json) - vychozi = dnesni pravidla, hodnoty.json je prepise */
 export const CFG = {
   fr: [222, 444],
@@ -13,7 +13,7 @@ export const CFG = {
   rf: [6.25, 18.75, 25],
   missCd: 1.17,
   khWhipRef: 8,
-  dashCd: 1,
+  dashCd: 2,
   whipCd: 5,
   whipDurM: 2,
   whipDurK: 1.65,

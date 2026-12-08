@@ -20,7 +20,7 @@ J = {
  'rf': [one('Oheň', 'Zkrácení dobíjení za zabitého skřeta', 'Moria'), one('Oheň', 'Zkrácení dobíjení za zabitého trolla', 'Moria'), one('Oheň', 'Zkrácení dobíjení za zabitého skuruta', 'Moria')],
  'missCd': one('Oheň', 'Dobíjení, když oheň nic netrefí', 'obě'),
  'khWhipRef': one('Oheň', 'Zkrácení dobíjení za trpaslíka zabitého bičem', 'Khazad-dûm'),
- 'dashCd': 1.0, 'whipCd': 5.0,
+ 'dashCd': 2.0, 'whipCd': 5.0,
  'whipDurM': one('Bič', 'Doba trvání', 'Moria'),
  'whipDurK': one('Bič', 'Doba trvání', 'Khazad-dûm'),
  'shrCd': par('Zmenšení', 'Dobíjení', 'obě'), 'shrDur': one('Zmenšení', 'Doba trvání', 'obě'),

@@ -188,7 +188,7 @@ export function drawBars() {
       LB ? LB[1] : (S.padRef ? '□' : 'E') + ' – bič'
     ],
     [
-      Math.max(1, S.UP.dash),
+      S.UP.dash,
       1 - Math.max(0, S.dashCD) / Math.max(1, DCDV()),
       S.dashT > 0,
       '#4cc8ff',

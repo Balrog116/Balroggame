@@ -70,7 +70,7 @@ export const UPG = [
   {
     id: 'dash',
     n: 'Skok  (Shift)',
-    d: 'Skok je k dispozici vždy; každý stupeň prodlouží jeho dosah o 10 % (50 % → 100 %). Pauzu zkracují nasazená Křídla.',
+    d: '1. stupeň odemkne skok; každý stupeň prodlouží jeho dosah (80 % → 120 %). Pauzu zkracují nasazená Křídla.',
     mx: 5,
     bod: true
   },

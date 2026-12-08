@@ -122,8 +122,8 @@ function vDrakovi(x, y, h, rez = 1, pridej = 0) {
 // lusknutí biče: bič opisuje kruh kolem Balroga (střed těla bTelo) – zasáhne, co je v jeho dosahu
 // sjednocené přebíjecí doby: základ × Přebíjecí doby × nasazený předmět
 export const cdE = (zakl, typ) => zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S.UP && S.UP.ohen) | 0)) * predmetCD(typ);
-// dosah úskoku 50–100 % a biče 80–120 % podle stupně
-export const dosahSkoku = () => 0.5 + 0.1 * CL((S.UP && S.UP.dash) | 0, 0, 5);
+// dosah úskoku 80–120 % a biče 80–120 % podle stupně
+export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0, 4);
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
 export function zasahBicem(bTelo, h) {
   if (D.smrt < 0 && (!D.vol || D.z < 0.3) && vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.22 * dosahBice())) {

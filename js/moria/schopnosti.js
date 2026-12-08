@@ -201,14 +201,14 @@ export const DCDV = () =>
   Math.round(
     60 * CFG.dashCd * CDM() * predmetCD('kridla')
   );
-export const dashR = () => 0.5 + 0.1 * CL(S.UP.dash, 0, 5),
+export const dashR = () => 0.8 + 0.1 * CL(S.UP.dash - 1, 0, 4),
   whipRF = () => 0.8 + 0.1 * CL(S.UP.bic - 1, 0, 4);
 export function doDash(dir) {
   if (NET.on && !NET.host) {
     const d0 = dir || (PL[NET.me].balrog ? asP(NET.me, inputDir) : null);
     netKey('d', d0);
     asP(NET.me, () => {
-      if (S.out || S.state !== 'play' || S.dashCD > 0 || S.dashT > 0 || !S.balrog) return;
+      if (S.out || S.state !== 'play' || S.UP.dash < 1 || S.dashCD > 0 || S.dashT > 0 || !S.balrog) return;
       let d = d0;
       if (!d || (!d[0] && !d[1])) d = [1, 0];
       S.dashV = [d[0] * 26 * dashR(), d[1] * 26 * dashR()];
@@ -218,7 +218,7 @@ export function doDash(dir) {
     });
     return;
   }
-  if (S.out || S.state !== 'play' || S.introT > 0 || S.dashCD > 0 || S.dashT > 0) return;
+  if (S.out || S.state !== 'play' || S.introT > 0 || S.UP.dash < 1 || S.dashCD > 0 || S.dashT > 0) return;
   ac();
   let d = dir || inputDir();
   if (!d[0] && !d[1]) d = [1, 0];

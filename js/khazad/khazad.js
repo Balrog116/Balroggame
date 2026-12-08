@@ -305,7 +305,7 @@ export const EXGATE = true,
         CDM() *
         predmetCD('bic')
     ),
-  exLk = n => EXGATE && n !== 'dash' && S.UP[n] < 1;
+  exLk = n => EXGATE && S.UP[n] < 1;
 // po ukázce (video) hra pokračuje: Durin je poražen, trpaslíků přibývá, dokud hráč nepadne
 function exEpilog() {
   EX.win = false;
