@@ -20,8 +20,9 @@ export const wcfg = w => ({
 export const BC = { sides: ['L', 'T', 'R', 'B'], interval: 1500, count: 1, troll: 0.1, thp: 2, spd: 1.2 },
   BOSSW = 11;
 export const HINT = {
-  1: 'Skřeti jdou zleva i zprava. Jsou neškodní, zabij jich 10.',
-  2: 'Pozor na trolly! Zvládne je jen oheň (mezerník).',
-  3: 'Teď přicházejí ze všech stran.',
-  5: 'Skuruti střílejí šípy zpoza okraje. Dotkni se jich!'
+  1: 'Skřeti jdou zleva i zprava. Zabij jich 10 dotykem nebo ohněm.',
+  2: 'Přicházejí trollové! Dotyk stojí život – zabije je jen oheň (mezerník) nebo bič.',
+  3: 'Nepřátelé teď útočí ze všech čtyř stran.',
+  5: 'Skuruti střílejí šípy zpoza okraje. Dotkni se jich!',
+  12: 'Nepřátel stále přibývá a zrychlují. Vydrž co nejdéle.'
 };

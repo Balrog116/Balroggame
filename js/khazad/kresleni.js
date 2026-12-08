@@ -527,6 +527,19 @@ export function drawEx() {
         if (LY) {
           WM = exMeshWhip(scaled(LY[1], q8(w * S.EXZ), q8(h * S.EXZ)), w, h, PO, sk);
           WM.draw();
+          // aktivní bič svítí ohněm: sytě oranžový prosvit a žhnutí celé vrstvy biče
+          if (EX.wh > 0 && !S.LQ) {
+            const pl = 0.5 + 0.2 * Math.sin(EX.t * 0.55);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = pl;
+            WM.draw();
+            ctx.globalAlpha = pl * 0.6;
+            ctx.shadowColor = '#ff6a00';
+            ctx.shadowBlur = 26 * tl;
+            WM.draw();
+            ctx.restore();
+          }
           if (PO.wph >= 0 && PO.wph < 0.3 && !S.LQ) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';

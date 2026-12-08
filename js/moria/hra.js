@@ -778,10 +778,8 @@ export function hitBoss(touch) {
     saveBest();
     endAll(true);
     sfx.win();
-    playVideo('vyhra', () => {
-      S.state = 'win';
-      S.stateT = 0;
-    });
+    S.state = 'win';
+    S.stateT = 0;
     return;
   }
   const cs = [

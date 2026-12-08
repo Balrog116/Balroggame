@@ -89,6 +89,7 @@ export function playVideo(name, done, once, vol, neskip = false) {
   vStart = performance.now();
   vShown = false;
   delete vid.dataset.tapped;
+  vid.classList.remove('uvod');
   vid.muted = S.muted;
   vid.volume = vol === undefined ? 1 : vol;
   vid.ontimeupdate = null;

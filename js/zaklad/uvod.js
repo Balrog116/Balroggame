@@ -190,11 +190,9 @@ export function launchIntro() {
   // done() logo schová úplně
   ukazLogoNadVidem();
   schovejLogo(true);
-  vid.classList.add('uvod');
   playVideo(
     'menu_top',
     () => {
-      vid.classList.remove('uvod');
       S.uvodBezi = false;
       vid.style.transition = vid.style.opacity = '';
       schovejLogo(false);
@@ -208,6 +206,8 @@ export function launchIntro() {
     HLASITOST,
     true // úvod trvá ~2 s – nepřeskakuje se
   );
+  // ořez 5 % (třída se sundá až při dalším videu, ať obraz na konci neskočí zpět)
+  vid.classList.add('uvod');
   // Balrog se vynoří ze tmy: video se rozsvítí přes zahalený první snímek
   vid.style.opacity = '0';
   vid.addEventListener(

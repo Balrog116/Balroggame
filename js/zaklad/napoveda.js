@@ -16,7 +16,7 @@ const HELP = [
       '',
       'Prsteny moci:',
       'Porazíš Durina → Durinův prsten: otevře ti město Khazad-dûm.',
-      'Porazíš Gandalfa → Narya, elfí Prsten ohně, kterou nosil Gandalf.',
+      'Porazíš Gandalfa → Narya, Prsten ohně: zkracuje dobití ohně ve všech levelech.',
       'Další prsteny (Král Nazgûlů, Jeden prsten) a jejich síla přijdou později.',
       '',
       'Hlavní města říší, Cirith Ungol a Starý hvozd (doplňková kola) se teprve staví.'
@@ -48,7 +48,8 @@ const HELP = [
       'Gandalf (100 bodů) – střílí kouzla, zasáhni ho ohněm nebo bičem. Dotyk tě stojí život!',
       '',
       'Série zabití = combo: násobí skóre (až ×11) a zkracuje dobití ohně.',
-      'Skřet, který proběhne, combo zruší!',
+      'Skřet, který proběhne, combo zruší! Kritický zásah (5 %) zabije i okolí.',
+      'Po vlnách 3, 6 a 9 +1 život (max 5). Po Gandalfovi nekonečný boj.',
       'Výhra = Narya, elfí Prsten ohně.'
     ]
   ],

@@ -565,14 +565,14 @@ export function draw() {
       if (S.tokMsg) txt(S.tokMsg, W / 2, 315, 26, '#ffd23a');
     }
     wrap(
-      'Gratulujeme, zmastil jste Gandalfa jako pravý Balrog! Pokud se Vám hra líbila, poděkujte vývojáři Patriku Honovi. LOTRUM ZDAR!',
+      'Gandalf padl a Durinův most je tvůj. Stín Balroga se šíří dál, ale Středozemě se tak snadno nevzdá.',
       W / 2,
       360,
       820,
       44,
       30
     );
-    txt('Získáváš Naryu – elfí Prsten ohně, který nosil Gandalf', W / 2, 560, 26, '#ff9a3a', 0, 1);
+    txt('Získáváš Naryu – Prsten ohně. Nasaď ho v Inventáři, oheň se bude dobíjet rychleji.', W / 2, 560, 26, '#ff9a3a', 0, 1);
     if (S.newSkin)
       txt('★ Odemčen prémiový skin Balroga – zapneš ho v Nastavení ★', W / 2, 600, 26, '#6cf', 0, 1);
     txt(
@@ -617,7 +617,7 @@ export function draw() {
     ctx.strokeStyle = 'rgba(120,20,0,.8)';
     ctx.lineWidth = 4;
     ctx.strokeText(tx, W / 2, 330);
-    const sub = S.bannerW === BOSSW ? 'Zasáhni ho 8× dotykem nebo ohněm.' : HINT[S.bannerW];
+    const sub = S.bannerW === BOSSW ? 'Zasáhni ho 8× ohněm nebo bičem. Štít zásahy odráží, dotyk ti ubere život.' : HINT[S.bannerW];
     if (sub) {
       ctx.shadowBlur = 10;
       ctx.font = '28px Georgia,serif';

@@ -456,22 +456,44 @@ export function vypravyVen(h) {
 
 /* krátké video při vyslání výpravy (videa/spolecne/dupkaj.mp4) přes celou obrazovku, zvuk na 100 %;
    hudba města se mezitím ztiší (S.mestoVideo, js/zaklad/hudba.js). Klik nebo Esc video přeskočí. */
+let utokUrl = ''; // video stažené předem (blob), ať se při vyslání nesekne na stahování
+function predNactiUtok() {
+  if (utokUrl) return;
+  fetch('videa/spolecne/dupkaj.mp4')
+    .then(r => (r.ok ? r.blob() : Promise.reject(new Error('http'))))
+    .then(b => (utokUrl = URL.createObjectURL(b)))
+    .catch(() => {});
+}
+setTimeout(predNactiUtok, 6000);
 function videoUtoku() {
   if (S.mestoVideo) return;
+  predNactiUtok();
   const v = document.createElement('video');
-  v.src = 'videa/spolecne/dupkaj.mp4';
+  v.preload = 'auto';
+  v.src = utokUrl || 'videa/spolecne/dupkaj.mp4';
   v.playsInline = true;
   v.setAttribute('playsinline', '');
   v.volume = 1;
   v.muted = !!S.muted;
   v.style.cssText =
     'position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:2000;cursor:pointer';
+  let hlidac = 0;
   const konec = () => {
+    clearInterval(hlidac);
     if (!S.mestoVideo) return;
     S.mestoVideo = false;
     v.pause();
     v.remove();
   };
+  // pojistka: video, které se zasekne (stahování, chyba přehrávače), se po pár sekundách samo zavře
+  let posl = -1,
+    stoji = 0;
+  hlidac = setInterval(() => {
+    if (v.currentTime === posl) stoji++;
+    else stoji = 0;
+    posl = v.currentTime;
+    if (stoji >= 4 || (v.ended && S.mestoVideo)) konec();
+  }, 1000);
   v.onended = konec;
   v.onerror = konec;
   v.onclick = konec;
