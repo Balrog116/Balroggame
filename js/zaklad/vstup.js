@@ -13,6 +13,7 @@ import { locClick, locKey, locStart, locToggleKb } from '../sit/lokalni.js';
 import { LB, lbClick, lbKey } from '../sit/seznam-her.js';
 import { NET, hostStart, leaveOnline, netKey, netLeave, sendLobby } from '../sit/sit.js';
 import { UPG, buyUpg, shopClick, shopHit } from '../ucet/obchod.js';
+import { navrhClick, navrhKey, navrhWheel } from '../ucet/inventar-navrh.js';
 import { skinChoose, skinClick, skinClose } from '../ucet/skiny.js';
 import { askNick } from '../ucet/ucet.js';
 import { boardClick, boardKey, openBoard } from '../ucet/zebricek.js';
@@ -208,7 +209,8 @@ window.addEventListener('keydown', e => {
   }
   if (S.invOpen) {
     e.preventDefault();
-    if (!e.repeat || e.code.startsWith('Arrow')) invKey(e.code);
+    if (S.navrhOpen) navrhKey(e.code);
+    else if (!e.repeat || e.code.startsWith('Arrow')) invKey(e.code);
     return;
   }
   if (S.lvlOpen) {
@@ -462,6 +464,7 @@ export function pollPad() {
     S.padHeldFire = false;
     return;
   }
+  if (S.invOpen && S.navrhOpen) return;
   if (S.invOpen) {
     if (pr('lf')) invPosun(-1, 0);
     if (pr('rt')) invPosun(1, 0);
@@ -649,7 +652,8 @@ cv.addEventListener('pointerdown', e => {
   }
   if (S.invOpen) {
     grab();
-    invClick(e);
+    if (S.navrhOpen) navrhClick(e);
+    else invClick(e);
     return;
   }
   if (S.lvlOpen) {
@@ -745,7 +749,7 @@ cv.addEventListener('pointermove', e => {
     return;
   }
   if (S.invOpen) {
-    if (e.pointerType === 'mouse') invHover(e);
+    if (e.pointerType === 'mouse' && !S.navrhOpen) invHover(e);
     return;
   }
   if (S.lvlOpen) {
@@ -779,6 +783,10 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener(
   'wheel',
   e => {
+    if (S.navrhOpen) {
+      e.preventDefault();
+      return navrhWheel(e.deltaY);
+    }
     if (!ED.on) return;
     e.preventDefault();
     const [px, py] = cpos(e);

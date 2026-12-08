@@ -21,6 +21,7 @@ import { ac, menuTik } from './zvuk.js';
 import { mestoOpen } from '../mesto/mesto.js';
 import { mestoOdemceno } from './mapa-sveta.js';
 import { invOpen } from '../ucet/inventar.js';
+import { navrhOpen } from '../ucet/inventar-navrh.js';
 import { varuj } from './util.js';
 
 export function tryStart() {
@@ -215,9 +216,12 @@ export function drawSet() {
   ctx.restore();
 }
 const HLAVNI = ['Hra', 'Více hráčů', 'Příběh', 'Nápověda', 'Nastavení'],
-  HRA = ['Levely', 'Mapa', 'Stíny Středozemě', 'Inventář', 'Žebříčky', 'Zpět'];
+  HRA = ['Levely', 'Mapa', 'Stíny Středozemě', 'Inventář', 'Žebříčky', 'Zpět'],
+  HRA_TEST = ['Levely', 'Mapa', 'Stíny Středozemě', 'Inventář', 'Inventář Návrh', 'Žebříčky', 'Zpět'];
+// „Inventář Návrh“ vidí jen účet TEST
+const jeTestUcet = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
 function menuItems() {
-  return S.menuSub ? HRA : HLAVNI;
+  return S.menuSub ? (jeTestUcet() ? HRA_TEST : HRA) : HLAVNI;
 }
 function menuZprava(s) {
   S.menuMsg = s;
@@ -244,7 +248,8 @@ function hraAct(i) {
     else mesto();
   } else if (i === 2)
     invOpen(); // obchod je součástí Inventáře
-  else if (i === 3) openBoard();
+  else if (i === 3 && jeTestUcet()) navrhOpen();
+  else if (i === (jeTestUcet() ? 4 : 3)) openBoard();
   else menuZpet();
 }
 export function menuAct(i) {

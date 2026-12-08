@@ -60,9 +60,9 @@ try {
 }
 // přihlášený hráč má prsten uložený na serveru (S.acct.prsten z přihlášení)
 const naServeru = () => !!(S.acct && S.acct.pin);
-const nasazenyId = () => (naServeru() && typeof S.acct.prsten === 'string' ? S.acct.prsten : mistni);
+export const nasazenyId = () => (naServeru() && typeof S.acct.prsten === 'string' ? S.acct.prsten : mistni);
 // mřížka: prsteny (pokud nerupnuly), věci (bič, křídla…), na konci svitky enchantu
-const vlastni = () => {
+export const vlastni = () => {
   const L = PRSTENY.filter(p => p.ma() && !prstenInfo(p.id).ztracen).map(p => ({
     ...p,
     druh: 'prsten',
@@ -73,9 +73,9 @@ const vlastni = () => {
   if (svitky() > 0) L.push({ druh: 'svitek', id: 'svitek', n: 'Svitek enchantu', pocet: svitky() });
   return L;
 };
-const jeNasazen = q =>
+export const jeNasazen = q =>
   q.druh === 'vec' ? jeNasazena(q.v) : q.druh === 'prsten' ? q.id === nasazenyId() : false;
-const nasazenaVec = typ => vlastni().find(q => q.druh === 'vec' && q.typ === typ && jeNasazena(q.v));
+export const nasazenaVec = typ => vlastni().find(q => q.druh === 'vec' && q.typ === typ && jeNasazena(q.v));
 export const prstenNasazeny = () => {
   const p = PRSTENY.find(q => q.id === nasazenyId());
   return p && p.ma() && !prstenInfo(p.id).ztracen ? p : null;
@@ -513,7 +513,7 @@ function enchantKlik(x, y) {
   if (E.faze === 'vyber' && uvnitr(ctverec(E_P, E_Y), x, y)) return ((E.cil = null), true);
   return uvnitr(OKNO(), x, y);
 }
-function ulozPrsten(id) {
+export function ulozPrsten(id) {
   if (id) sfx.soulCast();
   mistni = id;
   try {
@@ -733,7 +733,7 @@ export function invHover(e) {
 // svitek enchantu hoří ve čtverečku světle modrými plameny
 const SVITEK_BARVA = { h: 200, s: 100, l: 62, a: 0.5, sila: 0.85 };
 // barva záře enchantu: +4 světlý jemný oheň → +10 ostře červená; +11 královsky modrá
-function kresliVec(p, b, zar) {
+export function kresliVec(p, b, zar) {
   const m =
     p.druh === 'svitek' ? svitek() : p.druh === 'vec' ? fimg(predmetObr(p.id), p.f) : fimg(img.prsten, p.f);
   if (!m || !m.naturalWidth) return;
@@ -825,7 +825,7 @@ function plaketa(i, vlevo, vpravo, xp) {
   } else txt(vpravo, b.x + b.w - 14, y, 19, '#fff', 'right');
 }
 export function drawInv() {
-  if (!S.invOpen) return;
+  if (!S.invOpen || S.navrhOpen) return;
   ctx.save();
   ctx.fillStyle = '#080404';
   ctx.fillRect(0, 0, W, S.H);
