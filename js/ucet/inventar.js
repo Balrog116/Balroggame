@@ -897,7 +897,7 @@ export function drawInv() {
   plaketa(
     2,
     '',
-    '❤️ ' + ziv + '  🛡️ ' + upLvl('obrana') + '%  ⚔️ +' + upLvl('poskozeni') * 5 + '%  💥 ' + upLvl('kriticky') * 2 + '%  👣 +' + CFG.speed * upLvl('rychlost') + '%  ⏳ −' + cd + '%'
+    '❤️ ' + ziv + '  🛡️ ' + upLvl('obrana') + '%  ⚔️ +' + upLvl('poskozeni') * 5 + '%  💥 ' + upLvl('kriticky') + '%  👣 +' + CFG.speed * upLvl('rychlost') + '%  ⏳ −' + cd + '%'
   );
 
 

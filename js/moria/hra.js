@@ -312,11 +312,14 @@ export function hurt() {
       S.pops.push({ x: cx(S.balrog), y: Math.max(110, S.balrog.y), t: 90, s: 'Padl!', c: '#6cf', z: 26 });
     } else {
       endAll(false);
-      playVideo('youshallnotpass', () => {
+      const konec = () => {
         S.state = 'over';
         S.stateT = 0;
         sfx.lose();
-      });
+      };
+      // po poražení Gandalfa (nekonečná vlna) už se ukázka nepouští
+      if (S.ENDL) konec();
+      else playVideo('youshallnotpass', konec);
     }
   }
   return true;
@@ -342,10 +345,10 @@ function refundFire(e, m) {
   const pct = (e.troll ? CFG.rf[1] : e.sk ? CFG.rf[2] : CFG.rf[0]) / 100;
   return S.FCD * pct * (1 + (Math.min(m, 4) - 1) * 0.25) * (1 - 0.1 * S.UP.ohen);
 }
-// critical hit: šance 2 % za stupeň vylepšení (max 10 %), kolem zabitého vybuchne oblast o poloměru biče a zabije další nepřátele v ní (bez řetězení)
+// critical hit: šance 1 % za stupeň vylepšení (max 5 %), kolem zabitého vybuchne oblast o poloměru biče a zabije další nepřátele v ní (bez řetězení)
 let critBusy = false;
 function critRoll(e) {
-  if (critBusy || (NET.on && !NET.host) || Math.random() >= S.UP.kriticky * 0.02) return;
+  if (critBusy || (NET.on && !NET.host) || Math.random() >= S.UP.kriticky * 0.01) return;
   critBusy = true;
   const R = 150 * (S.balrog.w / 300),
     x = cx(e),

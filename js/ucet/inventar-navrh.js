@@ -34,7 +34,7 @@ const DOV = [
   { sk: 'Vlastnosti (trvalé)', id: 'zivot', ik: '❤️', ef: l => (1 + l) + ' ♥  (Erebor ' + (1 + l) * 1000 + ' HP)' },
   { id: 'obrana', ik: '🛡️', ef: l => l + ' % šance vykrýt zásah' },
   { id: 'poskozeni', ik: '⚔️', ef: l => '+' + 5 * l + ' % poškození bossům' },
-  { id: 'kriticky', ik: '💥', ef: l => 2 * l + ' % šance na kritický zásah' },
+  { id: 'kriticky', ik: '💥', ef: l => l + ' % šance na kritický zásah' },
   { id: 'rychlost', ik: '👣', ef: l => '+' + CFG.speed * l + ' % rychlost' },
   { id: 'ohen', ik: '⏳', ef: l => '−' + CFG.cdm * l + ' % přebíjecí doby' }
 ];
@@ -240,7 +240,7 @@ export function drawNavrh() {
       ['Životy', '♥ ' + (1 + u('zivot')) + '  ·  Erebor ' + (1 + u('zivot')) * 1000 + ' HP'],
       ['Obrana', u('obrana') + ' % vykrytí'],
       ['Poškození bossům', '+' + 5 * u('poskozeni') + ' %'],
-      ['Kritický zásah', 2 * u('kriticky') + ' %'],
+      ['Kritický zásah', u('kriticky') + ' %'],
       ['Rychlost', '+' + CFG.speed * u('rychlost') + ' %'],
       ['Přebíjecí doby', '−' + CFG.cdm * u('ohen') + ' %']
     ];

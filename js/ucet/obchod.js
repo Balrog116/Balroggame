@@ -28,7 +28,7 @@ export const UPG = [
   {
     id: 'kriticky',
     n: 'Kritický zásah',
-    d: 'Šance na kritický zásah +2 % za stupeň (max 10 %). Zabije i nepřátele okolo.',
+    d: 'Šance na kritický zásah +1 % za stupeň (max 5 %). Zabije i nepřátele okolo.',
     mx: 5,
     bod: true
   },

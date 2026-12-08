@@ -48,7 +48,7 @@ const HELP = [
       'Gandalf (100 bodů) – střílí kouzla, zasáhni ho ohněm nebo bičem. Dotyk tě stojí život!',
       '',
       'Série zabití = combo: násobí skóre (až ×11) a zkracuje dobití ohně.',
-      'Skřet, který proběhne, combo zruší! Kritický zásah (5 %) zabije i okolí.',
+      'Skřet, který proběhne, combo zruší! Kritický zásah (až 5 %) zabije i okolí.',
       'Po vlnách 3, 6 a 9 +1 život (max 5). Po Gandalfovi nekonečný boj.',
       'Výhra = Narya, elfí Prsten ohně.'
     ]
@@ -105,7 +105,7 @@ const HELP = [
       '',
       'V Inventáři (Hra → Inventář) za tokeny kupuješ trvalá vylepšení:',
       'Životy (začínáš s 1, max 5), Poškození bossům (až +20 %),',
-      'Kritický zásah (až 10 %), Obrana (až 5 % vykrytí zásahu), Rychlost, Přebíjecí doby.',
+      'Kritický zásah (až 5 %), Obrana (až 5 % vykrytí zásahu), Rychlost, Přebíjecí doby.',
       'Schopnosti (Oheň, Bič, Křídla, Velikost) vylepšuješ dovednostními body:',
       'každá úroveň postavy dá 1 bod, stupeň schopnosti stojí 1 bod.',
       'Skok a Bič vylepšují dosah, pauzu zkracují nasazená Křídla a bič.',

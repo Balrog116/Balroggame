@@ -72,7 +72,7 @@ function zranDraka(n, x, y) {
   if (D.omr > 0) n *= 2; // omráčený drak dostane dvojnásob
   n *= 1 + ((S.UP && S.UP.poskozeni) | 0) * 0.05; // vylepšení Poškození platí i na draka
   // kritický zásah (jen na jednotlivé zásahy, ne na plynulé pálení): dvojnásobné zranění
-  if (n >= 1 && Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.02) {
+  if (n >= 1 && Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.01) {
     n *= 2;
     if (x !== undefined) text(x, y - 34, 'KRITICKÝ ZÁSAH!', '#ff3a1a');
   }
