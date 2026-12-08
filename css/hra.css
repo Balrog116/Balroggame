@@ -201,11 +201,11 @@ body.fsios #wrap {
 #vidbox > * {
   pointer-events: auto;
 }
-/* úvodní video: ořez 10 % zprava, výška beze změny (obraz se roztáhne doprava, aby hlava seděla na obrázek v menu) */
+/* úvodní video: ořez 5 % zprava, výška beze změny (obraz se roztáhne doprava, aby hlava seděla na obrázek v menu) */
 #vid.uvod {
-  transform: scaleX(1.11111);
+  transform: scaleX(1.05263);
   transform-origin: 0 0;
-  clip-path: inset(0 10% 0 0);
+  clip-path: inset(0 5% 0 0);
 }
 #vidhint {
   display: none;
