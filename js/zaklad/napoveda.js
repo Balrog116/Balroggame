@@ -108,6 +108,7 @@ const HELP = [
       'Kritický zásah (až 10 %), Obrana (až 5 % vykrytí zásahu), Rychlost, Přebíjecí doby.',
       'Schopnosti (Oheň, Bič, Křídla, Velikost) vylepšuješ dovednostními body:',
       'každá úroveň postavy dá 1 bod, stupeň schopnosti stojí 1 bod.',
+      'Skok a Bič vylepšují dosah, pauzu zkracují nasazená Křídla a bič.',
       '',
       'Žebříčky: Khazad-dûm, Moria (skóre, vlna, zabití, dokončení)',
       'a Stíny Středozemě – body za postavené budovy ve městech.'

@@ -19,12 +19,12 @@ const DOV = [
   {
     id: 'bic',
     ik: '➰',
-    ef: l => (l ? 'pauza ' + pct(LRP(CFG.whipM[0], CFG.whipM[1], CL(l - 1, 0, 4) / 4)) + ' s' : 'zamčeno – 1. stupeň odemkne bič')
+    ef: l => (l ? 'dosah biče ' + (80 + 10 * (l - 1)) + ' %' : 'zamčeno – 1. stupeň odemkne bič')
   },
   {
     id: 'dash',
     ik: '🪽',
-    ef: l => (l ? 'pauza ' + pct(LRP(CFG.dashCd[0], CFG.dashCd[1], CL(l - 1, 0, 4) / 4)) + ' s' : 'zamčeno – 1. stupeň odemkne skok')
+    ef: l => 'dosah skoku ' + (50 + 10 * l) + ' %'
   },
   {
     id: 'mensi',

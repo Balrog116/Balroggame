@@ -63,14 +63,14 @@ export const UPG = [
   {
     id: 'bic',
     n: 'Prasknutí bičem  (E / □)',
-    d: '1. stupeň odemkne bič, který na chvíli skolí každého, koho se dotkneš, i Gandalfa. Další stupně zkracují pauzu.',
+    d: '1. stupeň odemkne bič, který na chvíli skolí každého, koho se dotkneš, i Gandalfa. Každý stupeň prodlouží dosah biče (80 % → 120 %). Pauzu zkracuje nasazený bič.',
     mx: 5,
     bod: true
   },
   {
     id: 'dash',
     n: 'Skok  (Shift)',
-    d: '1. stupeň odemkne skok, každý další ho dobíjí o 10 % rychleji',
+    d: 'Skok je k dispozici vždy; každý stupeň prodlouží jeho dosah o 10 % (50 % → 100 %). Pauzu zkracují nasazená Křídla.',
     mx: 5,
     bod: true
   },

@@ -301,11 +301,11 @@ export const EXGATE = true,
     S.EXWT +
     Math.round(
       60 *
-        LRP(CFG.whipK[0] - CFG.whipDurK, (CFG.whipK[1] - CFG.whipDurK) / CF5(), CL(S.UP.bic - 1, 0, 4) / 4) *
+        Math.max(0.5, CFG.whipCd - CFG.whipDurK) *
         CDM() *
         predmetCD('bic')
     ),
-  exLk = n => EXGATE && S.UP[n] < 1;
+  exLk = n => EXGATE && n !== 'dash' && S.UP[n] < 1;
 // po ukázce (video) hra pokračuje: Durin je poražen, trpaslíků přibývá, dokud hráč nepadne
 function exEpilog() {
   EX.win = false;

@@ -5,7 +5,7 @@ import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
 import { ac, sfx } from '../zaklad/zvuk.js';
 import { varuj } from '../zaklad/util.js';
-import { BUILD } from '../config.js';
+import { BUILD, CFG } from '../config.js';
 import { DILY } from './dily.js';
 import { auraNaBalrogovi } from '../zaklad/aura.js';
 import { applyUpg } from '../ucet/obchod.js';
@@ -24,6 +24,8 @@ import {
   soubojReset,
   soubojUvod,
   zasahBicem,
+  cdE,
+  dosahSkoku,
   zasahLanem
 } from './souboj.js';
 
@@ -365,7 +367,7 @@ function dotykTlacitka() {
   n('bF', G.zar / 100, G.zar >= 100);
   n('bE', B.bic >= 0 ? 0 : 1, B.bic >= 0);
   n('bD', B.skok >= 0 ? 0 : 1, B.skok >= 0);
-  n('bQ', 1 - G.lanoCd / 4, B.lano >= 0);
+  n('bQ', 1 - G.lanoCd / (G.lanoMax || 5), B.lano >= 0);
 }
 export function ereborOpen() {
   ac();
@@ -477,12 +479,15 @@ function ohen() {
 function skok() {
   if (aktivni === 'drak') return drakAkce('let');
   if (B.skok >= 0 || B.pada || !muze()) return;
-  B.skok = 0;
   const sm =
     (klavesy.ArrowRight || klavesy.KeyD || S.joyX > 0.3 ? 1 : 0) -
     (klavesy.ArrowLeft || klavesy.KeyA || S.joyX < -0.3 ? 1 : 0);
-  B.uskok = sm;
+  if (sm && G.skokCd > 0) return; // úskok se nabíjí
+  B.skok = 0;
+  B.uskok = sm * dosahSkoku();
   if (sm) {
+    G.skokMax = cdE(CFG.dashCd, 'kridla');
+    G.skokCd = G.skokMax;
     B.smer = sm; // úskok hned po směru, bez otáčení
     B.otoc = -1;
     if (G.rezim === 'hra') G.nezr = Math.max(G.nezr, 0.3); // krátce nezranitelný – dá se proskočit útokem
@@ -495,7 +500,8 @@ function lano() {
   B.lano = 0;
   B.lanoCil = null;
   B.lanoChyt = false;
-  G.lanoCd = 4 * Math.max(0.4, 1 - 0.08 * ((S.UP && S.UP.ohen) | 0)); // Přebíjecí doby
+  G.lanoMax = cdE(CFG.whipCd, 'bic');
+  G.lanoCd = G.lanoMax;
   zvuk('whip');
 }
 function kridla() {

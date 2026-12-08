@@ -913,7 +913,7 @@ export function syncAbilBtns() {
     S.flame ? 1 - S.flame.t / S.flame.dur : S.fireCD > 0 ? 1 - S.fireCD / S.FCD : 1,
     !!S.flame
   );
-  setBtn(bD, S.UP.dash > 0, S.dashCD > 0 ? 1 - S.dashCD / Math.max(1, DCDV()) : 1, S.dashT > 0);
+  setBtn(bD, true, S.dashCD > 0 ? 1 - S.dashCD / Math.max(1, DCDV()) : 1, S.dashT > 0);
   setBtn(
     bQ,
     S.UP.mensi > 0,

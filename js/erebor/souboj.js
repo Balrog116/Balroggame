@@ -4,6 +4,8 @@
    jen málo pálí a hlavně mu plní ohnivý měřič. Plný měřič = ohnivá vlna (F). */
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
+import { CFG, CL } from '../config.js';
+import { predmetCD } from '../ucet/predmety.js';
 import { D, drakAkce, drakSrazit } from './drak.js';
 import { rekni } from './hlasky.js';
 
@@ -22,6 +24,9 @@ export const G = {
   nezr: 0, // krátká nezranitelnost Balroga po zásahu (s)
   bolest: 0, // rudý záblesk obrazovky
   lanoCd: 0, // nabíjení lana (s)
+  lanoMax: 5,
+  skokCd: 0, // nabíjení úskoku (s)
+  skokMax: 1,
   konec: null, // null | 'vyhra' | 'prohra'
   konecT: 0,
   ai: {},
@@ -37,6 +42,9 @@ export function soubojReset() {
     nezr: 0,
     bolest: 0,
     lanoCd: 0,
+    lanoMax: 5,
+    skokCd: 0,
+    skokMax: 1,
     konec: null,
     konecT: 0,
     ai: {},
@@ -112,8 +120,13 @@ function vDrakovi(x, y, h, rez = 1, pridej = 0) {
 
 /* ---- Balrogovy útoky ---- */
 // lusknutí biče: bič opisuje kruh kolem Balroga (střed těla bTelo) – zasáhne, co je v jeho dosahu
+// sjednocené přebíjecí doby: základ × Přebíjecí doby × nasazený předmět
+export const cdE = (zakl, typ) => zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S.UP && S.UP.ohen) | 0)) * predmetCD(typ);
+// dosah úskoku 50–100 % a biče 80–120 % podle stupně
+export const dosahSkoku = () => 0.5 + 0.1 * CL((S.UP && S.UP.dash) | 0, 0, 5);
+export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
 export function zasahBicem(bTelo, h) {
-  if (D.smrt < 0 && (!D.vol || D.z < 0.3) && vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.22)) {
+  if (D.smrt < 0 && (!D.vol || D.z < 0.3) && vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.22 * dosahBice())) {
     zranDraka(7, D.telo[0], D.telo[1] - h * 0.12);
     return true;
   }
@@ -383,6 +396,7 @@ export function soubojKrok(dt, o_) {
   G.nezr = Math.max(0, G.nezr - dt);
   G.bolest = Math.max(0, G.bolest - dt * 1.5);
   G.lanoCd = Math.max(0, G.lanoCd - dt);
+  G.skokCd = Math.max(0, G.skokCd - dt);
   if (G.konec) G.konecT += dt;
   for (const tx of G.texty) {
     tx.t += dt;
@@ -502,13 +516,32 @@ export function hud(ctx, w, h, bezPruhu = false) {
   pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', 'Drak', true);
   ctx.textAlign = 'left';
   ctx.font = '14px Georgia,serif';
-  ctx.fillStyle = G.lanoCd > 0 ? '#8a7060' : '#ffd9a0';
-  ohFill(
-    ctx,
-    G.lanoCd > 0 ? 'Natažený bič (Q): ' + G.lanoCd.toFixed(1) + ' s' : 'Natažený bič (Q) připraven',
-    20,
-    y + 70
-  );
+  // lišta schopností vlevo dole (jako v Morii)
+  const BW = 150,
+    by = h - 34;
+  [
+    [G.zar / 100, '#ff8a20', 'Mezerník – oheň', G.zar >= 100],
+    [1 - G.lanoCd / (G.lanoMax || 5), '#ffd23a', 'Q – bič', G.lanoCd <= 0],
+    [1 - G.skokCd / (G.skokMax || 1), '#4cc8ff', 'Shift – skok', G.skokCd <= 0]
+  ].forEach((q, i) => {
+    const x = 12 + i * (BW + 14),
+      f = Math.max(0, Math.min(1, q[0]));
+    ctx.fillStyle = '#000a';
+    ctx.fillRect(x, by, BW, 18);
+    ctx.globalAlpha = q[3] ? 1 : 0.55;
+    ctx.fillStyle = q[1];
+    ctx.fillRect(x, by, BW * f, 18);
+    ctx.globalAlpha = 1;
+    if (q[3]) {
+      ctx.strokeStyle = q[1];
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, by, BW, 18);
+    }
+    ctx.textAlign = 'center';
+    ctx.font = '14px Georgia,serif';
+    ctx.fillStyle = '#fff';
+    ohFill(ctx, q[2], x + BW / 2, by + 14);
+  });
   konecKresli(ctx, w, h);
 }
 // horní pruh nad hrou na telefonu: životy obou, ohnivý měřič a nabíjení lana

@@ -11,7 +11,7 @@ import { exDepFort } from './loziska.js';
 import { EX, exBV, exBF, exK } from './svet.js';
 import { exFallStep, exTwStep } from './vez.js';
 import { exBlast } from './voziky.js';
-import { DCDV, FWM, MISS, SHRCD, exFR } from '../moria/schopnosti.js';
+import { DCDV, FWM, MISS, SHRCD, dashR, exFR, whipRF } from '../moria/schopnosti.js';
 import { seberDropy } from '../ucet/predmety.js';
 import { skin } from '../ucet/skiny.js';
 import { NET } from '../sit/sit.js';
@@ -124,7 +124,7 @@ export function exPStep(dt) {
   let sp = (3 + 8.5 * k) * 1.25 * 1.2 * (1 + 0.05 * ((S.UP && S.UP.rychlost) | 0)); // vylepšení Rychlost
   if (EX.dT > 0) {
     EX.dT -= dt;
-    sp *= 1.9 * 1.2; // skok o 20 % delší
+    sp *= 1.9 * 1.2 * dashR(); // skok o 20 % delší
     if (EX.dT <= 0) EX.stomp = 1;
   }
   const mx = dx * sp * dt + (EX.kx || 0) * dt,
@@ -310,7 +310,7 @@ export function exPStep(dt) {
     const R = 170 * (0.5 + 0.5 * k) * 1.7 * 1.5;
     {
       const b = EX.bs;
-      if (b && b.hp > 0 && b.wid !== EX.whId && Math.hypot(b.x - EX.x, (b.y - EX.y) * 1.8) < R * 1.4) {
+      if (b && b.hp > 0 && b.wid !== EX.whId && Math.hypot(b.x - EX.x, (b.y - EX.y) * 1.8) < R * 1.4 * whipRF()) {
         b.wid = EX.whId;
         exBossHit(0.3);
       }
