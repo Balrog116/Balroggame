@@ -82,7 +82,20 @@ export function chuchvalec(g, x, y, r, faze, al, c, uh) {
 // jen když je zhasnutý, a během svícení se lehce vlní
 // mapa(u, v) → [x, y]: blesk se počítá v souřadnicích vrstvy a teprve pak převede (i přes síť);
 // uvnitr(u, v): blesk smí být nejvýš z poloviny mimo vrstvu – jinak se zkusí jiný tvar (až 6×), pak se vynechá
-export function bleskyEnchant(g, t, n, vpredu, start, delka, w, tloustka = 1, mapa = null, uvnitr = null) {
+// tvar(nh): vlastní body blesku (místo stoupání šikmo vzhůru), např. podél biče
+export function bleskyEnchant(
+  g,
+  t,
+  n,
+  vpredu,
+  start,
+  delka,
+  w,
+  tloustka = 1,
+  mapa = null,
+  uvnitr = null,
+  tvar = null
+) {
   g.globalCompositeOperation = 'lighter';
   g.lineCap = g.lineJoin = 'round';
   for (let i = 0; i < n; i++) {
@@ -97,13 +110,17 @@ export function bleskyEnchant(g, t, n, vpredu, start, delka, w, tloustka = 1, ma
     let body = null;
     for (let pokus = 0; pokus < (uvnitr ? 6 : 1) && !body; pokus++) {
       const nh = k => nah(k + pokus * 17);
-      let [x, y] = start(nh);
-      const sklon = (nh(2) - 0.5) * 0.9,
+      let B;
+      if (tvar) B = tvar(nh, i);
+      else {
+        let [x, y] = start(nh);
+        const sklon = (nh(2) - 0.5) * 0.9;
         B = [[x, y]];
-      for (let k = 0; k < 5; k++) {
-        y -= delka * (0.05 + 0.04 * nh(k + 3));
-        x += w * (sklon * 0.08 + (nh(k + 9) - 0.5) * 0.12 + Math.sin(t * 1.95 + k * 1.9 + i) * 0.012);
-        B.push([x, y]);
+        for (let k = 0; k < 5; k++) {
+          y -= delka * (0.05 + 0.04 * nh(k + 3));
+          x += w * (sklon * 0.08 + (nh(k + 9) - 0.5) * 0.12 + Math.sin(t * 1.95 + k * 1.9 + i) * 0.012);
+          B.push([x, y]);
+        }
       }
       if (!uvnitr || B.filter(([u, v]) => uvnitr(u, v)).length >= B.length / 2) body = B;
     }
@@ -141,7 +158,8 @@ function maska(m) {
     const d = x.getImageData(0, 0, W, H).data,
       a = (i, y) => (i < 0 || y < 0 || i >= W || y >= H ? 0 : d[(y * W + i) * 4 + 3]),
       body = [],
-      okraj = []; // plameny šlehají z obrysu, blesky i zevnitř
+      okraj = [], // plameny šlehají z obrysu, blesky i zevnitř
+      SM = new Float32Array(W * (H + 1)).fill(NaN); // směr vrstvy v každém pixelu (NaN = mimo)
     for (let y = 0; y < H; y += 2)
       for (let i = 0; i < W; i += 2) {
         if (a(i, y) <= 140) continue;
@@ -159,11 +177,12 @@ function maska(m) {
           }
         const bd = [(i + 0.5) / W, (y + 0.5) / H, 0.5 * Math.atan2(2 * jxy, jxx - jyy) + Math.PI / 2];
         body.push(bd);
+        SM[y * W + i] = SM[y * W + i + 1] = SM[(y + 1) * W + i] = SM[(y + 1) * W + i + 1] = bd[2];
         if (a(i - 3, y) < 60 || a(i + 3, y) < 60 || a(i, y - 3) < 60 || a(i, y + 3) < 60) okraj.push(bd);
       }
     const A = new Uint8Array(W * H);
     for (let k = 0; k < W * H; k++) A[k] = d[k * 4 + 3];
-    if (okraj.length) o = { body, okraj, barvy: new Map(), W, H, A };
+    if (okraj.length) o = { body, okraj, barvy: new Map(), W, H, A, SM };
   } catch (e) {
     varuj('zaklad/aura', e); // např. hra spuštěná ze souboru (file://) – obrázek nejde číst
   }
@@ -297,7 +316,41 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
             const x = Math.floor(u * o.W),
               y = Math.floor(v * o.H);
             return x >= 0 && y >= 0 && x < o.W && y < o.H && o.A[y * o.W + x] > 60;
+          },
+      // bič: blesk běží podél biče stejným směrem jako plameny (sleduje jeho ohyb)
+      opt.bic
+        ? nh => {
+            let [u, v, sm] = o.body[Math.floor(nh(0) * o.body.length)];
+            let dx = Math.cos(sm),
+              dy = Math.sin(sm);
+            if (nh(1) < 0.5) {
+              dx = -dx;
+              dy = -dy;
+            }
+            const B = [[u, v]];
+            for (let k = 0; k < 6; k++) {
+              const x = Math.floor(u * o.W),
+                y = Math.floor(v * o.H),
+                s2 = x >= 0 && y >= 0 && x < o.W && y < o.H ? o.SM[y * o.W + x] : NaN;
+              if (!isNaN(s2)) {
+                let ex = Math.cos(s2),
+                  ey = Math.sin(s2);
+                if (ex * dx + ey * dy < 0) {
+                  ex = -ex;
+                  ey = -ey;
+                }
+                dx = ex;
+                dy = ey;
+              }
+              const kr = 4 + 3 * nh(k + 3), // délka úseku v pixelech masky
+                bok = (nh(k + 9) - 0.5) * 3; // klikatění do strany
+              u += (dx * kr - dy * bok) / o.W;
+              v += (dy * kr + dx * bok) / o.H;
+              B.push([u, v]);
+            }
+            return B;
           }
+        : null
     );
   g.restore();
 }
