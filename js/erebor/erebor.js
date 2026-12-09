@@ -26,6 +26,7 @@ import {
   soubojUvod,
   zasahBicem,
   bicSerie,
+  ZIVOT_D,
   cdE,
   dosahSkoku,
   zasahLanem
@@ -111,8 +112,17 @@ function nactiVrstvy() {
     i.src = 'obrazky/erebor/pozadi/' + n + '.webp?v=' + BUILD;
     vrstvy[n] = i;
   }
+  // druhá mapa (od poloviny životů draka): vrstvy jako v první + tři jiné překážky
+  for (const n of ['sin', 'zlato', 'podlaha', 'popredi', 'pl1', 'pl2', 'pl3']) {
+    if (vrstvy[n + '2']) continue;
+    const i = new Image();
+    i.src = 'obrazky/erebor/mapa2/' + n + '.webp?v=' + BUILD;
+    vrstvy[n + '2'] = i;
+  }
 }
 const hotovo = i => i && i.complete && i.naturalWidth;
+// vrstva podle aktuální mapy (1: základní, 2: od poloviny životů draka)
+const vr = n => vrstvy[G.mapa2 ? n + '2' : n];
 /* načtení předem: všechny obrázky (díly Balroga i draka, vrstvy pozadí) se stáhnou a dekódují dřív, než
    kolo začne – jinak by se v první vteřině postupně objevovaly. Začíná už na mapě světa (ereborPredNacti);
    když hráč otevře Erebor dřív, ukáže se krátká obrazovka načítání. */
@@ -167,17 +177,25 @@ const HL = 0.03, // o kolik výš (dál) stojí pata plošin než přední rovin
     { x: 1.5, s: 0.3, v: 0.112 }
   ];
 // výška plochy pod nohama v bodě x pro někoho ve výšce alt (plošina se počítá, jen když je pod ním)
+// mapa 2: tři různé překážky (sutiny, zlatý kvádr, rozbitý sloup); hw = podíl šířky, po kterém se dá stát,
+// v = výška horní plochy (z poměru stran obrázku a polohy plochy), im = vrstva
+const PLOSINY2 = [
+  { x: 0.55, s: 0.45, v: 0.09, hw: 0.5, im: 'pl1' },
+  { x: 1.02, s: 0.26, v: 0.182, hw: 0.8, im: 'pl2' },
+  { x: 1.5, s: 0.14, v: 0.204, hw: 0.5, im: 'pl3' }
+];
+const plosiny = () => (G.mapa2 ? PLOSINY2 : PLOSINY);
 function povrch(x, alt, w, h) {
   let g = 0;
-  for (const p of PLOSINY) {
+  for (const p of plosiny()) {
     const top = p.v + HL;
-    if (Math.abs(x - p.x) * w <= (p.s * h * 0.9) / 2 && top <= alt + 0.025) g = Math.max(g, top);
+    if (Math.abs(x - p.x) * w <= (p.s * h * (p.hw || 0.9)) / 2 && top <= alt + 0.025) g = Math.max(g, top);
   }
   return g;
 }
 function kresliPlosiny(w, h) {
   const zem = h * ZEM;
-  for (const p of PLOSINY) {
+  for (const p of plosiny()) {
     const cx = p.x * w,
       sw = p.s * h,
       pata = zem - HL * h;
@@ -187,7 +205,7 @@ function kresliPlosiny(w, h) {
     ctx.beginPath();
     ctx.ellipse(cx, pata + h * 0.01, sw * 0.65, h * 0.018, 0, 0, Math.PI * 2);
     ctx.fill();
-    const im = vrstvy.podstavec;
+    const im = p.im ? vrstvy[p.im + '2'] : vrstvy.podstavec;
     if (hotovo(im)) {
       const vy = (sw * im.naturalHeight) / im.naturalWidth;
       ctx.drawImage(im, cx - sw / 2, pata - vy, sw, vy);
@@ -1340,9 +1358,9 @@ function snimek(now) {
           sila: 1
         });
     };
-  if (hotovo(vrstvy.sin) && hotovo(vrstvy.zlato) && hotovo(vrstvy.podlaha)) {
+  if (hotovo(vr('sin')) && hotovo(vr('zlato')) && hotovo(vr('podlaha'))) {
     // síň vzadu: přes celou výšku, posun 0,25×
-    pas(vrstvy.sin, h, h, kam * 0.25);
+    pas(vr('sin'), h, h, kam * 0.25);
     // ztmavení horní části síně, ať vyniknou postavy a světlo ohně
     const gt = ctx.createLinearGradient(0, 0, 0, h);
     gt.addColorStop(0, 'rgba(0,0,0,.55)');
@@ -1352,7 +1370,7 @@ function snimek(now) {
     ctx.fillRect(0, 0, w, h);
     // hromady zlata: vzdálené (posun 0,5×, ztmavené) a bližší (jen kulisa, nechodí se po nich)
     ctx.globalAlpha = 0.55;
-    pas(vrstvy.zlato, h * 0.3, zem - h * 0.03, kam * 0.5 + w * 0.15, true);
+    pas(vr('zlato'), h * 0.3, zem - h * 0.03, kam * 0.5 + w * 0.15, true);
     ctx.globalAlpha = 1;
     // drak daleko vzadu letí za bližšími hromadami
     if (drakVzadu) {
@@ -1361,9 +1379,9 @@ function snimek(now) {
       kresliDraka();
       ctx.restore();
     }
-    pas(vrstvy.zlato, h * ZL_V, zem + ZL_B * h, kam + ZL_POS * w, true);
+    pas(vr('zlato'), h * ZL_V, zem + ZL_B * h, kam + ZL_POS * w, true);
     // podlaha: jede se světem; nahoře zlatý okraj, na kterém postavy stojí
-    pas(vrstvy.podlaha, h * 0.2, zem + h * 0.17, kam);
+    pas(vr('podlaha'), h * 0.2, zem + h * 0.17, kam);
   } else pozadi(w, h);
   ctx.save();
   ctx.translate(-kam, 0); // svět (postavy, částice, světlo) v souřadnicích arény
@@ -1535,6 +1553,12 @@ function snimek(now) {
     ohnivaVlna(bTelo, h);
   }
   soubojKrok(dt, { B, w, h, castice, bTelo, zem });
+  if (G.rezim === 'hra' && !G.mapa2 && !G.konec && G.zD <= ZIVOT_D * 0.5) {
+    // drak pod polovinou životů: síň se promění (druhá mapa)
+    G.mapa2 = true;
+    G.mapaBlesk = 1;
+    B.otres = Math.max(B.otres, 1);
+  }
   if (G.konec && G.rezim === 'hra' && !G.skoreOdeslano) {
     // konec souboje: skóre do žebříčku Ereboru
     G.skoreOdeslano = true;
@@ -1758,7 +1782,7 @@ function snimek(now) {
   hudSvet(ctx);
   ctx.restore(); // svět
   // siluety v popředí jen na krajích arény (levá polovina obrázku na začátku, pravá na konci), posun 1,2×
-  const pp = vrstvy.popredi;
+  const pp = vr('popredi');
   if (hotovo(pp)) {
     const vy = h * 0.5,
       sw = (pp.naturalWidth * vy) / pp.naturalHeight,
@@ -1767,6 +1791,12 @@ function snimek(now) {
       x1 = SVET * w - kam * 1.2 - sw * 0.5 + sw * 0.12 + (SVET - 1) * w * 0.2;
     ctx.drawImage(pp, 0, 0, pw, pp.naturalHeight, x0, h - vy, sw / 2, vy);
     ctx.drawImage(pp, pw, 0, pw, pp.naturalHeight, x1, h - vy, sw / 2, vy);
+  }
+  if (G.mapaBlesk > 0) {
+    // proměna síně: ohnivý záblesk, který rychle slábne
+    ctx.fillStyle = 'rgba(255,160,50,' + Math.min(0.75, G.mapaBlesk * 0.75).toFixed(3) + ')';
+    ctx.fillRect(0, 0, w, h);
+    G.mapaBlesk = Math.max(0, G.mapaBlesk - dt * 1.1);
   }
   ctx.restore(); // otřes
 

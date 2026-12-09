@@ -55,6 +55,8 @@ export const G = {
   ai: {},
   texty: [],
   dropKridla: false, // za zabití draka dostal Dračí křídla
+  mapa2: false, // pod 50 % životů draka se síň promění (druhá mapa)
+  mapaBlesk: 0,
   rage: 0, // zuřivost draka 0–3 (pod 50 / 30 / 10 % životů)
   rekl: {} // které jednorázové hlášky už v tomto souboji zazněly
 };
@@ -89,6 +91,8 @@ export function soubojReset() {
     ai: {},
     texty: [],
     rage: 0,
+    mapa2: false,
+    mapaBlesk: 0,
     dropKridla: false,
     rekl: {}
   });
