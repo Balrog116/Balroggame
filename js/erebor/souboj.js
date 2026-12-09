@@ -42,6 +42,7 @@ export const G = {
   bicNab: 5, // zásobník biče (E): zbývající švihy série; nejde přerušit, sám se dobíjí
   bicPauza: 0, // s od posledního švihu (dobíjení začne po chvilce)
   bicProg: 0, // rozpracovaný další švih (0–1)
+  bicDobij: false, // zásobník se dobíjí: bič nejde použít, dokud se nedobije celý
   bicKombo: 0, // zásahy v kombu (přeruší ho útok draka nebo 5 s bez zásahu)
   bicT: 0, // s od posledního zásahu kombem
   ohenCd: 0, // nabíjení ohně (s), počítá se od spuštění (včetně 1,6 s plamene)
@@ -71,6 +72,7 @@ export function soubojReset() {
     bicNab: bicSerie(),
     bicPauza: 0,
     bicProg: 0,
+    bicDobij: false,
     bicKombo: 0,
     bicT: 0,
     skore: 0,
@@ -165,8 +167,8 @@ export const cdE = (zakl, typ) => zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S
 // dosah úskoku 80–120 % a biče 80–120 % podle stupně
 export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0, 4);
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
-// série biče: 5 švihů v základu, každý stupeň vylepšení Bič přidá jeden (max 10)
-export const bicSerie = () => 5 + CL((S.UP && S.UP.bic) | 0, 0, 5);
+// série biče: 1–5 švihů podle stupně vylepšení Bič (nad 5 je to moc)
+export const bicSerie = () => CL((S.UP && S.UP.bic) | 0, 1, 5);
 // kombo skončí: útok draka zasáhl Balroga, nebo 5 s bez zásahu draka (série biče se tím nijak neruší)
 export function komboKonec(zprava = '', poz = D.telo) {
   if (G.bicKombo <= 0) return;
@@ -174,7 +176,7 @@ export function komboKonec(zprava = '', poz = D.telo) {
   G.bicKombo = 0;
 }
 export function zasahBicem(bTelo, h) {
-  const dr = h * 0.12 * dosahBice(),
+  const dr = h * 0.25 * dosahBice(), // zásah = překryv viditelného kruhu biče (~0,2 h) s drakem
     vObalu =
       D.obal && bTelo[0] > D.obal[0] - dr && bTelo[0] < D.obal[2] + dr && bTelo[1] > D.obal[1] - dr && bTelo[1] < D.obal[3] + dr;
   // bič zasáhne kdekoli na drakovi (křídla, nohy, ocas, hlava…), ne jen v těle a tlamě
@@ -463,18 +465,25 @@ export function soubojKrok(dt, o_) {
   G.skokCd = Math.max(0, G.skokCd - dt);
   G.ohenCd = Math.max(0, G.ohenCd - dt);
   G.bicCd = Math.max(0, G.bicCd - dt);
-  // zásobník biče: nevyužité švihy se po chvilce pomalu dobíjí zpět na maximum
+  // zásobník biče: vyčerpaná série (nebo nedočerpaná po chvilce) se dobíjí, během dobíjení bič nejde použít
   const bmax = bicSerie();
-  if (G.bicNab < bmax) {
-    G.bicPauza += dt;
-    if (G.bicPauza > 1.2) {
-      G.bicProg += dt / ((cdE(CFG.whipCd, 'bic') * 1.5) / bmax);
-      if (G.bicProg >= 1) {
-        G.bicProg = 0;
-        G.bicNab = Math.min(bmax, G.bicNab + 1);
-      }
+  if (G.bicNab > bmax) G.bicNab = bmax;
+  if (!G.bicDobij) {
+    if (G.bicNab <= 0) G.bicDobij = true;
+    else if (G.bicNab < bmax && (G.bicPauza += dt) > 1.2) G.bicDobij = true;
+  }
+  if (G.bicDobij) {
+    G.bicProg += dt / ((cdE(CFG.whipCd, 'bic') * 1.5) / bmax);
+    if (G.bicProg >= 1) {
+      G.bicProg = 0;
+      G.bicNab++;
     }
-  } else G.bicProg = 0;
+    if (G.bicNab >= bmax) {
+      G.bicNab = bmax;
+      G.bicDobij = false;
+      G.bicProg = 0;
+    }
+  }
   if (G.bicKombo > 0 && (G.bicT += dt) > 5) komboKonec('Kombo vypršelo');
   G.stit = Math.max(0, G.stit - dt);
   if (G.konec) G.konecT += dt;
@@ -631,7 +640,7 @@ export function hud(ctx, w, h, bezPruhu = false) {
       (G.bicNab + G.bicProg) / bicSerie(),
       '#ffd23a',
       'E – bič ' + G.bicNab + '/' + bicSerie(),
-      G.bicNab > 0
+      G.bicNab > 0 && !G.bicDobij
     ],
     [1 - G.lanoCd / (G.lanoMax || 5), '#ffb347', 'Q – přitažení', G.lanoCd <= 0],
     [1 - G.skokCd / (G.skokMax || 1), '#4cc8ff', 'Shift – skok', G.skokCd <= 0]

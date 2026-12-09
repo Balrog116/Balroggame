@@ -63,7 +63,7 @@ export const UPG = [
   {
     id: 'bic',
     n: 'Prasknutí bičem  (E / □)',
-    d: '1. stupeň odemkne bič, který na chvíli skolí každého, koho se dotkneš, i Gandalfa. Každý stupeň prodlouží dosah biče (80 % → 120 %) a v Ereboru přidá jeden švih do série (5 → 10). Pauzu zkracuje nasazený bič.',
+    d: '1. stupeň odemkne bič, který na chvíli skolí každého, koho se dotkneš, i Gandalfa. Každý stupeň prodlouží dosah biče (80 % → 120 %) a v Ereboru přidá jeden švih do série (1 → 5). Pauzu zkracuje nasazený bič.',
     mx: 5,
     bod: true
   },

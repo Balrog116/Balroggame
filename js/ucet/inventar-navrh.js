@@ -18,7 +18,7 @@ const DOV = [
   {
     id: 'bic',
     ik: '➰',
-    ef: l => (l ? 'dosah biče ' + (80 + 10 * (l - 1)) + ' %, Erebor: série ' + (5 + l) + ' švihů' : 'zamčeno – 1. stupeň odemkne bič')
+    ef: l => (l ? 'dosah biče ' + (80 + 10 * (l - 1)) + ' %, Erebor: série ' + Math.min(5, Math.max(1, l)) + ' švihů' : 'zamčeno – 1. stupeň odemkne bič')
   },
   {
     id: 'dash',

@@ -368,7 +368,7 @@ function dotykTlacitka() {
     b.classList.toggle('act', act);
   };
   n('bF', G.stit > 0 ? 1 : 1 - G.ohenCd / (G.ohenMax || 8), G.stit > 0 || G.zar >= 100);
-  n('bE', (G.bicNab + G.bicProg) / bicSerie(), B.bic >= 0);
+  n('bE', (G.bicNab + G.bicProg) / bicSerie(), B.bic >= 0 || !G.bicDobij);
   n('bD', B.skok >= 0 ? 0 : 1, B.skok >= 0);
   n('bQ', 1 - G.lanoCd / (G.lanoMax || 5), B.lano >= 0);
 }
@@ -465,9 +465,11 @@ let bicTrefa = false; // už tento švih zasáhl draka
 function bic() {
   if (aktivni === 'drak') return drakAkce('kous') && zvuk('troll');
   // bič (E) se dá spamovat: série švihů (5 + stupně vylepšení), další švih po lusknutí předchozího
+  // po přitažení lanem (Q) jde hned švihnout E: přeruší se dojezd lana (jinak by se E ztratilo)
+  if (B.lano >= LANO_HOD + LANO_ROV && (B.lanoChyt || G.rezim === 'hra')) B.lano = -1;
   if ((B.bic >= 0 && B.bic < BIC_DAL) || B.lano >= 0 || !muze()) return;
   if (G.rezim === 'hra') {
-    if (G.bicNab <= 0) return; // zásobník prázdný: pomalu se dobíjí (nezávisle na Q i na drakovi)
+    if (G.bicNab <= 0 || G.bicDobij) return; // zásobník se dobíjí: bič nejde použít, dokud se nedobije celý
     G.bicNab--;
     G.bicPauza = 0;
   }
