@@ -96,7 +96,7 @@ function syncAR() {
     S.sqUI &&
     S.state === 'title' &&
     !S.mapOpen &&
-    !(S.shopOpen || S.setOpen || S.skinOpen || S.boardOpen || S.helpOpen || NET.stage || LOC.stage || LB.open)
+    !(S.shopOpen || S.invOpen || S.lvlOpen || S.setOpen || S.skinOpen || S.boardOpen || S.helpOpen || NET.stage || LOC.stage || LB.open)
       ? 1.7
       : 1;
   if (sq === SQAR) return;
