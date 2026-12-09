@@ -179,8 +179,8 @@ export function zasahLanem(x, y, h, naKameni = true) {
     jednou('strzen', 'b_angband', 0.5); // poprvé stržený drak – Balrog se vysměje
     return true;
   }
-  if (D.smrt < 0 && vDrakovi(x, y, h, 1.4)) {
-    // drak u země / ležící: omotá ho, omráčí a přeruší útok
+  if (D.smrt < 0) {
+    // lano nikdy nemine: drak u země / ležící: omotá ho, omráčí a přeruší útok
     D.omr = Math.max(D.omr, 1.4);
     D.ohen = D.kous = D.drap = D.ocas = D.strm = -1;
     D.mir = null;
