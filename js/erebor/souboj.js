@@ -31,6 +31,9 @@ export const G = {
   bolest: 0, // rudý záblesk obrazovky
   lanoCd: 0, // nabíjení lana (s)
   lanoMax: 5,
+  ohenCd: 0, // nabíjení ohně (s), počítá se od spuštění (včetně 1,6 s plamene)
+  ohenMax: 8,
+  stit: 0, // ohnivý závoj: Balrog je po dobu plamene nehořlavý a dračí oheň ho nabíjí
   skokCd: 0, // nabíjení úskoku (s)
   skokMax: 1,
   konec: null, // null | 'vyhra' | 'prohra'
@@ -48,6 +51,8 @@ export function soubojReset() {
     nezr: 0,
     bolest: 0,
     lanoCd: 0,
+    ohenCd: 0,
+    stit: 0,
     lanoMax: 5,
     skokCd: 0,
     skokMax: 1,
@@ -406,6 +411,8 @@ export function soubojKrok(dt, o_) {
   G.bolest = Math.max(0, G.bolest - dt * 1.5);
   G.lanoCd = Math.max(0, G.lanoCd - dt);
   G.skokCd = Math.max(0, G.skokCd - dt);
+  G.ohenCd = Math.max(0, G.ohenCd - dt);
+  G.stit = Math.max(0, G.stit - dt);
   if (G.konec) G.konecT += dt;
   for (const tx of G.texty) {
     tx.t += dt;
@@ -467,8 +474,9 @@ export function soubojKrok(dt, o_) {
     } else if (c.z === 'b' && vDrakovi(c.x, c.y, h)) vD++;
   }
   if (vB) {
-    zranBalroga(vB * 0.0025 * k60, bTelo, 0);
-    G.zar = Math.min(100, G.zar + vB * 0.006 * k60);
+    // ohnivý závoj (Oheň): dračí plamen Balroga nepálí a nabíjí měřič třikrát rychleji
+    if (G.stit <= 0) zranBalroga(vB * 0.0025 * k60, bTelo, 0);
+    G.zar = Math.min(100, G.zar + vB * 0.006 * k60 * (G.stit > 0 ? 3 : 1));
   }
   if (vD) zranDraka(vD * 0.0006 * k60);
 }
@@ -515,7 +523,7 @@ export function hud(ctx, w, h, bezPruhu = false) {
   const BW = 150,
     by = h - 34;
   [
-    [G.zar / 100, '#ff8a20', 'Mezerník – oheň', G.zar >= 100],
+    [G.stit > 0 ? G.stit / 1.6 : 1 - G.ohenCd / (G.ohenMax || 8), '#ff8a20', 'Mezerník – oheň', G.ohenCd <= 0 && G.stit <= 0],
     [1 - G.lanoCd / (G.lanoMax || 5), '#ffd23a', 'Q – bič', G.lanoCd <= 0],
     [1 - G.skokCd / (G.skokMax || 1), '#4cc8ff', 'Shift – skok', G.skokCd <= 0]
   ].forEach((q, i) => {
@@ -531,6 +539,17 @@ export function hud(ctx, w, h, bezPruhu = false) {
       ctx.strokeStyle = q[1];
       ctx.lineWidth = 2;
       ctx.strokeRect(x, by, BW, 18);
+    }
+    ctx.textAlign = 'center';
+    ctx.font = '14px Georgia,serif';
+    ctx.fillStyle = '#fff';
+    ohFill(ctx, q[2], x + BW / 2, by + 14);
+    if (i === 0) {
+      // tenký ohnivý měřič pod lištou ohně: plný = ohnivá vlna
+      ctx.fillStyle = '#000a';
+      ctx.fillRect(x, by + 20, BW, 5);
+      ctx.fillStyle = G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20';
+      ctx.fillRect(x, by + 20, (BW * Math.min(100, G.zar)) / 100, 5);
     }
   });
   konecKresli(ctx, w, h);

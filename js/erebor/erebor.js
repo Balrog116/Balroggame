@@ -364,7 +364,7 @@ function dotykTlacitka() {
     b.style.setProperty('--r', Math.round(Math.max(0, Math.min(1, r)) * 50) / 50);
     b.classList.toggle('act', act);
   };
-  n('bF', G.zar / 100, G.zar >= 100);
+  n('bF', G.stit > 0 ? 1 : 1 - G.ohenCd / (G.ohenMax || 8), G.stit > 0 || G.zar >= 100);
   n('bE', B.bic >= 0 ? 0 : 1, B.bic >= 0);
   n('bD', B.skok >= 0 ? 0 : 1, B.skok >= 0);
   n('bQ', 1 - G.lanoCd / (G.lanoMax || 5), B.lano >= 0);
@@ -373,7 +373,8 @@ export function ereborOpen() {
   ac();
   ereborPredNacti();
   if (!cv) postav();
-  cv.style.display = pomoc.style.display = '';
+  cv.style.display = '';
+  pomoc.style.display = jeTest() ? '' : 'none'; // dolní tlačítka jen v ukázce (TEST)
   if (DOTYK) dotykZapni(true);
   for (const b of jenTest) if (b && b.style) b.style.display = jeTest() ? '' : 'none';
   if (!jeTest()) G.rezim = 'hra';
@@ -466,6 +467,12 @@ function bic() {
 function ohen() {
   if (aktivni === 'drak') return drakAkce('ohen') && setTimeout(() => zvuk('fire'), 450);
   if ((B.ohen >= 0 && B.ohen < 0.6) || !muze()) return;
+  if (G.rezim === 'hra') {
+    if (G.ohenCd > 0) return; // oheň se nabíjí jako ve všech kolech
+    G.ohenMax = 1.6 + (S.FCD || 480) / 60; // pauza po skončení plamene
+    G.ohenCd = G.ohenMax;
+    G.stit = 1.6; // ohnivý závoj po dobu plamene
+  }
   if (G.rezim === 'hra' && G.zar >= 100) {
     // plný ohnivý měřič: ohnivá vlna
     G.zar = 0;
