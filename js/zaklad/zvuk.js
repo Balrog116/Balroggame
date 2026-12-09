@@ -59,6 +59,10 @@ const synth = {
     noise(0.18, 0.3);
     tone(1400, 0.12, 'sawtooth', 0.08, -1000);
   },
+  whipKratky: () => {
+    noise(0.12, 0.3);
+    tone(1400, 0.08, 'sawtooth', 0.08, -1000);
+  },
   eat: () => tone(520, 0.08, 'square', 0.05, 300),
   troll: () => {
     tone(110, 0.25, 'sawtooth', 0.12, -60);
@@ -321,6 +325,7 @@ export const SFX_SOUBORY = {
   comboUp: 'combo_vyssi',
   comboLost: 'combo_ztraceno',
   whip: 'bic',
+  whipKratky: 'bic_kratky', // jen druhý švih biče (Erebor: spamování E)
   krystal: 'stit_krystalu', // opevnění ložiska mithrilu (Khazad-dûm)
   menu: 'menu', // přejíždění tlačítek v menu
   enchJiskry: 'enchant_jiskreni', // enchant: čtverečky se přibližují

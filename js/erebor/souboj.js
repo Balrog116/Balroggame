@@ -16,10 +16,10 @@ import { D, drakAkce, drakSrazit } from './drak.js';
 import { rekni } from './hlasky.js';
 
 export const ZIVOT_B = 100, // základ (staré jednotky); skutečné životy Balroga: srdíčko = 1000 (viz zBmax)
-  ZIVOT_D = 10000,
+  ZIVOT_D = 50000,
   SRDCE = 1000,
   ZMENA = SRDCE / ZIVOT_B, // zranění Balroga se přepočítává ze starých jednotek
-  ZMENA_D = ZIVOT_D / 400; // totéž pro draka: 10 000 životů, poškození od Balroga ×25
+  ZMENA_D = 25; // poškození draka: jednotka ×25 (bič 4 → 100, kritický 500), drak má 50 000 životů
 // maximum životů Balroga: 1 srdíčko ze začátku + srdíčka z vylepšení Životy (max 5 = 5000)
 export const zBmax = () => (1 + (((S.UP && S.UP.zivot) | 0) || 0)) * SRDCE;
 export const G = {
@@ -36,6 +36,9 @@ export const G = {
   lanoMax: 5,
   bicCd: 0, // nabíjení biče (E)
   bicMax: 5,
+  bicNab: 0, // zbývající švihy rozjeté série biče (E)
+  bicKombo: 0, // zásahy v kombu
+  bicT: 0, // s od posledního zásahu kombem
   ohenCd: 0, // nabíjení ohně (s), počítá se od spuštění (včetně 1,6 s plamene)
   ohenMax: 8,
   stit: 0, // ohnivý závoj: Balrog je po dobu plamene nehořlavý a dračí oheň ho nabíjí
@@ -60,6 +63,9 @@ export function soubojReset() {
     lanoCd: 0,
     ohenCd: 0,
     bicCd: 0,
+    bicNab: 0,
+    bicKombo: 0,
+    bicT: 0,
     stit: 0,
     lanoMax: 5,
     skokCd: 0,
@@ -117,6 +123,7 @@ function zranBalroga(n, bTelo, nezr = 0.7) {
     return;
   }
   n *= ZMENA;
+  if (nezr) bicKonec('Kombo přerušeno', bTelo); // zásah od draka kombo přeruší
   G.zB = Math.max(0, G.zB - n);
   if (nezr) hrej('hit'); // zásah Balroga (jako v Morii)
   if (nezr) G.nezr = nezr;
@@ -147,12 +154,23 @@ export const cdE = (zakl, typ) => zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S
 // dosah úskoku 80–120 % a biče 80–120 % podle stupně
 export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0, 4);
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
+// série biče: 5 švihů v základu, každý stupeň vylepšení Bič přidá jeden (max 10)
+export const bicSerie = () => 5 + CL((S.UP && S.UP.bic) | 0, 0, 5);
+// konec série (5 s bez zásahu, drak zranil Balroga, došly švihy): kombo končí a bič se nabíjí
+export function bicKonec(zprava = '', poz = D.telo) {
+  if (G.bicNab <= 0 && G.bicKombo <= 0) return;
+  if (zprava && poz && G.bicKombo > 1) text(poz[0], poz[1] - 60, zprava + ' (' + G.bicKombo + '×)', '#ffd24a');
+  G.bicNab = 0;
+  G.bicKombo = 0;
+  G.bicMax = cdE(CFG.whipCd, 'bic');
+  G.bicCd = Math.max(G.bicCd, G.bicMax);
+}
 export function zasahBicem(bTelo, h) {
   const dr = h * 0.12 * dosahBice(),
     vObalu =
       D.obal && bTelo[0] > D.obal[0] - dr && bTelo[0] < D.obal[2] + dr && bTelo[1] > D.obal[1] - dr && bTelo[1] < D.obal[3] + dr;
   // bič zasáhne kdekoli na drakovi (křídla, nohy, ocas, hlava…), ne jen v těle a tlamě
-  if (D.smrt < 0 && (vObalu || vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.34 * dosahBice()))) {
+  if (D.smrt < 0 && (!D.vol || D.z < 0.35) && (vObalu || vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.34 * dosahBice()))) {
     // rozžhavený drak (nabitý Balrogovým ohněm): zásah bičem je jistý kritický a rozžhavení končí
     const zhav = G.drakZhav;
     if (zhav) {
@@ -160,6 +178,9 @@ export function zasahBicem(bTelo, h) {
       G.zarD = 0;
     }
     zranDraka(4, D.telo[0], D.telo[1] - h * 0.12, zhav);
+    G.bicKombo++;
+    G.bicT = 0;
+    if (G.bicKombo >= 2) text(D.telo[0], D.telo[1] - h * 0.2, 'Kombo ' + G.bicKombo + '×', '#ffd24a');
     hrej('soulShot'); // zásah bičem
     return true;
   }
@@ -433,6 +454,7 @@ export function soubojKrok(dt, o_) {
   G.skokCd = Math.max(0, G.skokCd - dt);
   G.ohenCd = Math.max(0, G.ohenCd - dt);
   G.bicCd = Math.max(0, G.bicCd - dt);
+  if (G.bicNab > 0 && (G.bicT += dt) > 5) bicKonec('Kombo vypršelo'); // 5 s bez zásahu
   G.stit = Math.max(0, G.stit - dt);
   if (G.konec) G.konecT += dt;
   for (const tx of G.texty) {
@@ -577,7 +599,12 @@ export function hud(ctx, w, h, bezPruhu = false) {
     by = h - 34;
   [
     [G.stit > 0 ? G.stit / 1.6 : 1 - G.ohenCd / (G.ohenMax || 8), '#ff8a20', 'Mezerník – oheň', G.ohenCd <= 0 && G.stit <= 0],
-    [1 - G.bicCd / (G.bicMax || 5), '#ffd23a', 'E – bič', G.bicCd <= 0],
+    [
+      G.bicNab > 0 ? G.bicNab / bicSerie() : 1 - G.bicCd / (G.bicMax || 5),
+      '#ffd23a',
+      'E – bič' + (G.bicNab > 0 ? ' ' + G.bicNab + '/' + bicSerie() : ''),
+      G.bicCd <= 0
+    ],
     [1 - G.lanoCd / (G.lanoMax || 5), '#ffb347', 'Q – přitažení', G.lanoCd <= 0],
     [1 - G.skokCd / (G.skokMax || 1), '#4cc8ff', 'Shift – skok', G.skokCd <= 0]
   ].forEach((q, i) => {

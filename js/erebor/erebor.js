@@ -24,6 +24,8 @@ import {
   soubojReset,
   soubojUvod,
   zasahBicem,
+  bicSerie,
+  bicKonec,
   cdE,
   dosahSkoku,
   zasahLanem
@@ -60,7 +62,8 @@ let lanoRuka = null,
   t = 0;
 // stav Balroga
 const OTOC = 0.2, // s, otočka
-  BIC = 2; // s, bič: dva švihy po 1 s (jako v Morii a Khazad-dûmu)
+  BIC = 2, // s, bič: dva švihy po 1 s (jako v Morii a Khazad-dûmu); v Ereboru se spamuje jen druhý švih (B.bic 1 → 2)
+  BIC_DAL = 1.55; // po lusknutí (B.bic ≥ 1,55) jde hned švihnout znovu
 const B = {
   otoc: -1,
   novy: 1,
@@ -461,14 +464,24 @@ function zvuk(k) {
 let bicTrefa = false; // už tento švih zasáhl draka
 function bic() {
   if (aktivni === 'drak') return drakAkce('kous') && zvuk('troll');
-  if (B.bic >= 0 || B.lano >= 0 || !muze()) return;
+  // bič (E) se dá spamovat: série švihů (5 + stupně vylepšení), další švih po lusknutí předchozího
+  if ((B.bic >= 0 && B.bic < BIC_DAL) || B.lano >= 0 || !muze()) return;
   if (G.rezim === 'hra') {
-    if (G.bicCd > 0) return; // bič (E) se nabíjí zvlášť od přitažení (Q)
-    G.bicMax = Math.max(cdE(CFG.whipCd, 'bic'), BIC + 1.5);
-    G.bicCd = G.bicMax;
+    if (G.bicCd > 0) return; // série došla: bič se nabíjí zvlášť od přitažení (Q)
+    if (G.bicNab <= 0) {
+      G.bicNab = bicSerie();
+      G.bicKombo = 0;
+      G.bicT = 0;
+    }
+    if (--G.bicNab <= 0) {
+      // poslední švih série: spustí se přebíjení
+      G.bicMax = cdE(CFG.whipCd, 'bic');
+      G.bicCd = G.bicMax;
+    }
   }
-  B.bic = 0;
-  zvuk('whip'); // zvuk má v sobě oba švihy
+  B.bic = 1; // jen druhý (krátký) švih
+  bicTrefa = false;
+  zvuk('whipKratky');
 }
 function ohen() {
   if (aktivni === 'drak') return drakAkce('ohen') && setTimeout(() => zvuk('fire'), 450);
@@ -1243,7 +1256,7 @@ function snimek(now) {
   // náklon do chůze (B.nakl: −1 doleva … 1 doprava, plynule)
   B.nakl += ((B.uskok && B.skok >= 0 ? B.uskok * 2.6 : B.smer * B.jde) - B.nakl) * Math.min(1, dt * 8);
   B.krok += dt * 11 * B.jde; // rychlejší kroky k rychlejší chůzi
-  if (B.bic >= 0 && (B.bic += dt) > BIC) B.bic = -1;
+  if (B.bic >= 0 && (B.bic += dt * 1.5) > BIC) B.bic = -1; // švih 1,5× rychleji, ať jde spamovat
   if (B.ohen >= 0 && (B.ohen += dt) > 1.6) B.ohen = -1;
   if (B.kridla >= 0 && (B.kridla += dt) > 1.4) B.kridla = -1;
   const predSkokem = B.skok;
@@ -1589,10 +1602,10 @@ function snimek(now) {
   }
   // lusknutí na špičce (fáze 0,4 každého švihu): jiskry a lehký otřes
   // bič zasáhne i když drak přijde do dosahu chvíli po lusknutí (po přitažení lanem se hýbe/zvedá)
-  if (B.bic >= 0 && B.bic % 1 >= 0.4 && B.bic % 1 < 0.75 && !bicTrefa && (B.bic % 1) - dt >= 0.4)
+  if (B.bic >= 0 && B.bic % 1 >= 0.4 && B.bic % 1 < 0.75 && !bicTrefa && (B.bic % 1) - dt * 1.5 >= 0.4)
     bicTrefa = zasahBicem(naObr(900, 820), h);
   if (B.bic < 0 || B.bic % 1 < 0.3) bicTrefa = false;
-  if (B.bic >= 0 && B.bic % 1 >= 0.4 && (B.bic % 1) - dt < 0.4) {
+  if (B.bic >= 0 && B.bic % 1 >= 0.4 && (B.bic % 1) - dt * 1.5 < 0.4) {
     B.otres = Math.max(B.otres, 0.5);
     const kon = EXTR1[EXTR1.length - 1],
       [px, py] = bicBod(kon[0], kon[1], 1, { t: t * 60, wph: B.bic % 1 }),
