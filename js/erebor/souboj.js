@@ -16,9 +16,10 @@ import { D, drakAkce, drakSrazit } from './drak.js';
 import { rekni } from './hlasky.js';
 
 export const ZIVOT_B = 100, // základ (staré jednotky); skutečné životy Balroga: srdíčko = 1000 (viz zBmax)
-  ZIVOT_D = 400,
+  ZIVOT_D = 10000,
   SRDCE = 1000,
-  ZMENA = SRDCE / ZIVOT_B; // zranění Balroga se přepočítává ze starých jednotek
+  ZMENA = SRDCE / ZIVOT_B, // zranění Balroga se přepočítává ze starých jednotek
+  ZMENA_D = ZIVOT_D / 400; // totéž pro draka: 10 000 životů, poškození od Balroga ×25
 // maximum životů Balroga: 1 srdíčko ze začátku + srdíčka z vylepšení Životy (max 5 = 5000)
 export const zBmax = () => (1 + (((S.UP && S.UP.zivot) | 0) || 0)) * SRDCE;
 export const G = {
@@ -87,6 +88,7 @@ function text(x, y, s, barva = '#ffd23a') {
 }
 function zranDraka(n, x, y, jistyKrit = false) {
   if (!hra() || D.smrt >= 0) return;
+  n *= ZMENA_D;
   if (D.omr > 0) n *= 2; // omráčený drak dostane dvojnásob
   n *= 1 + ((S.UP && S.UP.poskozeni) | 0) * 0.05; // vylepšení Poškození platí i na draka
   // kritický zásah (jen na jednotlivé zásahy, ne na plynulé pálení): dvojnásobné zranění
@@ -164,6 +166,7 @@ export function zasahBicem(bTelo, h) {
 export function zasahLanem(x, y, h, naKameni = true) {
   if (!hra() && G.rezim === 'hra') return false;
   if ((G.ai.imunita || 0) > 0) return false; // právě se zvedá ze země – vytrhne se
+  if (D.vol && D.z < 0.35) naKameni = true; // drak vpředu (chrlí oheň na Balroga): jde ho přitáhnout i ze země
   const nizko = D.vol && D.y < 0.15; // drak útočí u země – lano ho chytí a omráčí odkudkoli
   if (D.vol && !nizko && D.pad < 0 && !naKameni) {
     // letícího draka strhnout k zemi jde jen z kamene
@@ -492,10 +495,15 @@ export function soubojKrok(dt, o_) {
     if (G.stit <= 0) zranBalroga(vB * 0.0025 * k60, bTelo, 0);
     G.zar = Math.min(100, G.zar + vB * 0.006 * k60 * (G.stit > 0 ? 3 : 1));
   }
+  G.drakOhenT = Math.max(0, (G.drakOhenT || 0) - dt);
   if (vD) {
+    if (G.drakOhenT <= 0 && D.smrt < 0) {
+      hrej('drakOhen'); // drak řve, když schytává oheň
+      G.drakOhenT = 0.9;
+    }
     zranDraka(vD * 0.0006 * k60);
     if (!G.drakZhav) {
-      G.zarD = Math.min(100, G.zarD + vD * 0.05 * k60); // oheň drak postupně rozžhaví
+      G.zarD = Math.min(100, G.zarD + vD * 0.01 * k60); // oheň drak postupně rozžhaví
       if (G.zarD >= 100) G.drakZhav = true;
     }
   }

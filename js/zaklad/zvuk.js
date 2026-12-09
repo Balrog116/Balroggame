@@ -249,6 +249,11 @@ synth.critical = () => {
   tone(900, 0.12, 'square', 0.04, 400, 0.03);
 };
 synth.soulCast = () => tone(600, 0.2, 'sine', 0.05, 500);
+// Erebor: drak schytává Balrogův oheň (dokud chybí soubor drak_ohen, hraje syntetický skřek)
+synth.drakOhen = () => {
+  noise(0.25, 0.08);
+  tone(420, 0.3, 'sawtooth', 0.06, -260);
+};
 // krystalový zvuk opevnění ložiska mithrilu (dokud chybí soubor stit_krystalu.mp3, hraje krátký syntetický cinkot)
 synth.krystal = () => {
   tone(1040, 0.18, 'sine', 0.05, 380);
@@ -323,7 +328,8 @@ export const SFX_SOUBORY = {
   enchRup: 'enchant_prasknuti', // předmět rupnul
   soulShot: 'soul_shot_shot', // Moria: skřet zabitý dotykem
   critical: 'critical_hit', // Moria: kritický zásah
-  soulCast: 'soul_shot_cast' // nasazení předmětu v Inventáři
+  soulCast: 'soul_shot_cast', // nasazení předmětu v Inventáři
+  drakOhen: 'drak_ohen' // Erebor: drak schytává Balrogův oheň
 };
 export const sfx = {};
 // původní zvuk efektu: soubor ze zvuky/efekty/, když existuje, jinak syntetický zvuk

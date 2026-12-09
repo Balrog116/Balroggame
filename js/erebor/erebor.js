@@ -1217,12 +1217,16 @@ function snimek(now) {
     B.otoc = 0;
     B.novy = smerB;
   }
+  const kroku = smerB * dt * 0.36 * (1 + 0.05 * ((S.UP && S.UP.rychlost) | 0)); // 3× rychlejší než dřív; vylepšení Rychlost
+  const vSkoku = B.skok >= 0;
   if (B.otoc >= 0) {
     B.otoc += dt;
     if (B.otoc >= OTOC / 2) B.smer = B.novy;
     if (B.otoc >= OTOC) B.otoc = -1;
-  } else if (smerB && !(B.uskok && B.skok >= 0))
-    B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + smerB * dt * 0.36 * (1 + 0.05 * ((S.UP && S.UP.rychlost) | 0)))); // 3× rychlejší než dřív; vylepšení Rychlost
+    if (vSkoku) B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + kroku)); // ve vzduchu se dá řídit i při otáčení
+  } else if (smerB)
+    // ve skoku se dá řídit vždy; při úskoku do strany jen napůl (úskok sám nese dopředu)
+    B.x = Math.max(0.15, Math.min(SVET - 0.15, B.x + (B.uskok && vSkoku ? kroku * 0.5 : kroku)));
   // úskok: rychlý výpad do strany během skoku (~0,55 výšky obrazovky), nejrychleji při odrazu
   if (B.uskok && B.skok >= 0.2 && B.skok < DOPAD) {
     const f = (B.skok - 0.2) / (DOPAD - 0.2),
