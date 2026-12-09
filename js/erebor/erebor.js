@@ -365,7 +365,7 @@ function dotykTlacitka() {
     b.classList.toggle('act', act);
   };
   n('bF', G.stit > 0 ? 1 : 1 - G.ohenCd / (G.ohenMax || 8), G.stit > 0 || G.zar >= 100);
-  n('bE', B.bic >= 0 ? 0 : 1, B.bic >= 0);
+  n('bE', B.bic >= 0 ? 0 : 1 - G.bicCd / (G.bicMax || 5), B.bic >= 0);
   n('bD', B.skok >= 0 ? 0 : 1, B.skok >= 0);
   n('bQ', 1 - G.lanoCd / (G.lanoMax || 5), B.lano >= 0);
 }
@@ -461,6 +461,11 @@ function zvuk(k) {
 function bic() {
   if (aktivni === 'drak') return drakAkce('kous') && zvuk('troll');
   if (B.bic >= 0 || B.lano >= 0 || !muze()) return;
+  if (G.rezim === 'hra') {
+    if (G.bicCd > 0) return; // bič (E) se nabíjí zvlášť od přitažení (Q)
+    G.bicMax = Math.max(cdE(CFG.whipCd, 'bic'), BIC + 1.5);
+    G.bicCd = G.bicMax;
+  }
   B.bic = 0;
   zvuk('whip'); // zvuk má v sobě oba švihy
 }
@@ -472,6 +477,14 @@ function ohen() {
     G.ohenMax = 1.6 + (S.FCD || 480) / 60; // pauza po skončení plamene
     G.ohenCd = G.ohenMax;
     G.stit = 1.6; // ohnivý závoj po dobu plamene
+  }
+  // oheň míří na draka: Balrog se k němu otočí
+  if (D.telo && D.smrt < 0 && B.otoc < 0) {
+    const sm = Math.sign(D.x - B.x) || B.smer;
+    if (sm !== B.smer) {
+      B.otoc = 0;
+      B.novy = sm;
+    }
   }
   if (G.rezim === 'hra' && G.zar >= 100) {
     // plný ohnivý měřič: ohnivá vlna
@@ -1523,13 +1536,24 @@ function snimek(now) {
       mx = TLAMA[0] - kx,
       my = TLAMA[1] - ky,
       [tx, ty] = naObr(kx + mx * c - my * sn, ky + mx * sn + my * c + hlavaY),
-      smer = 0.6 - hlavaU * 2.6; // úhel letu pod vodorovnou
+      smer = 0.6 - hlavaU * 2.6, // úhel letu pod vodorovnou
+      cil = G.rezim === 'hra' && D.telo && D.smrt < 0 && Math.sign(D.x - B.x) === B.smer ? D.telo : null;
     // úzký proud: hodně malých částic s malým rozptylem, rozšíří se až cestou (růst + turbulence)
     for (let i = 0; i < 14; i++) {
-      const u = smer + (Math.random() - 0.5) * 0.14,
+      // automatické míření: plamen letí k drakovi (pokud žije), jinak rovně po směru hlavy
+      let ux = B.smer * Math.cos(smer),
+        uy = Math.sin(smer);
+      if (cil) {
+        const dx = cil[0] - tx,
+          dy = cil[1] - ty,
+          dl = Math.hypot(dx, dy) || 1;
+        ux = dx / dl;
+        uy = dy / dl;
+      }
+      const ua = Math.atan2(uy, ux) + (Math.random() - 0.5) * 0.14,
         v = (520 + Math.random() * 300) * fo,
-        vx = B.smer * Math.cos(u) * v,
-        vy = Math.sin(u) * v,
+        vx = Math.cos(ua) * v,
+        vy = Math.sin(ua) * v,
         o = Math.random() * dt; // rozprostřít po dráze snímku, ať proud nemá mezery
       castice_(tx + vx * o, ty + vy * o, vx, vy, 6 + Math.random() * 8, 0.85 + Math.random() * 0.4, 1, 'b');
     }

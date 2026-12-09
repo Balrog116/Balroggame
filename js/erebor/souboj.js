@@ -31,6 +31,8 @@ export const G = {
   bolest: 0, // rudý záblesk obrazovky
   lanoCd: 0, // nabíjení lana (s)
   lanoMax: 5,
+  bicCd: 0, // nabíjení biče (E)
+  bicMax: 5,
   ohenCd: 0, // nabíjení ohně (s), počítá se od spuštění (včetně 1,6 s plamene)
   ohenMax: 8,
   stit: 0, // ohnivý závoj: Balrog je po dobu plamene nehořlavý a dračí oheň ho nabíjí
@@ -52,6 +54,7 @@ export function soubojReset() {
     bolest: 0,
     lanoCd: 0,
     ohenCd: 0,
+    bicCd: 0,
     stit: 0,
     lanoMax: 5,
     skokCd: 0,
@@ -412,6 +415,7 @@ export function soubojKrok(dt, o_) {
   G.lanoCd = Math.max(0, G.lanoCd - dt);
   G.skokCd = Math.max(0, G.skokCd - dt);
   G.ohenCd = Math.max(0, G.ohenCd - dt);
+  G.bicCd = Math.max(0, G.bicCd - dt);
   G.stit = Math.max(0, G.stit - dt);
   if (G.konec) G.konecT += dt;
   for (const tx of G.texty) {
@@ -492,7 +496,7 @@ export function hudSvet(ctx) {
   }
   ctx.restore();
 }
-function pruh(ctx, x, y, sirka, vyska, podil, barva, vpravo = false) {
+function pruh(ctx, x, y, sirka, vyska, podil, barva, vpravo = false, popis = '') {
   ctx.fillStyle = 'rgba(0,0,0,.6)';
   ctx.fillRect(x - 2, y - 2, sirka + 4, vyska + 4);
   ctx.fillStyle = '#2a0d05';
@@ -500,6 +504,12 @@ function pruh(ctx, x, y, sirka, vyska, podil, barva, vpravo = false) {
   ctx.fillStyle = barva;
   const s = sirka * Math.max(0, Math.min(1, podil));
   ctx.fillRect(vpravo ? x + sirka - s : x, y, s, vyska);
+  if (popis) {
+    ctx.font = 'bold ' + Math.max(9, vyska - 3) + 'px Georgia,serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ohFill(ctx, popis, x + sirka / 2, y + vyska - 3);
+  }
 }
 // bezPruhu: na dotyku jsou ukazatele v pruhu nad hrou (hudPanel), na hře zůstane jen záblesk a konec
 export function hud(ctx, w, h, bezPruhu = false) {
@@ -516,15 +526,18 @@ export function hud(ctx, w, h, bezPruhu = false) {
   // jen životy: Balrog vlevo nahoře, drak vpravo nahoře (úplně nahoře)
   const sw = Math.min(360, w * 0.36),
     y = 14;
-  pruh(ctx, 20, y, sw, 16, G.zB / (G.zBmax || SRDCE), '#e0401a');
-  pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', true);
+  pruh(ctx, 20, y, sw, 16, G.zB / (G.zBmax || SRDCE), '#e0401a', false, Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE));
+  pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', true, Math.ceil(G.zD) + ' / ' + ZIVOT_D);
+  // ohnivý měřič (nabíjí ho dračí oheň) pod životy Balroga; plný = ohnivá vlna
+  pruh(ctx, 20, y + 24, sw * 0.7, 8, G.zar / 100, G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20');
   ctx.textAlign = 'left';
   // lišta schopností vlevo dole (jako v Morii)
   const BW = 150,
     by = h - 34;
   [
     [G.stit > 0 ? G.stit / 1.6 : 1 - G.ohenCd / (G.ohenMax || 8), '#ff8a20', 'Mezerník – oheň', G.ohenCd <= 0 && G.stit <= 0],
-    [1 - G.lanoCd / (G.lanoMax || 5), '#ffd23a', 'Q – bič', G.lanoCd <= 0],
+    [1 - G.bicCd / (G.bicMax || 5), '#ffd23a', 'E – bič', G.bicCd <= 0],
+    [1 - G.lanoCd / (G.lanoMax || 5), '#ffb347', 'Q – přitažení', G.lanoCd <= 0],
     [1 - G.skokCd / (G.skokMax || 1), '#4cc8ff', 'Shift – skok', G.skokCd <= 0]
   ].forEach((q, i) => {
     const x = 12 + i * (BW + 14),
@@ -544,13 +557,6 @@ export function hud(ctx, w, h, bezPruhu = false) {
     ctx.font = '14px Georgia,serif';
     ctx.fillStyle = '#fff';
     ohFill(ctx, q[2], x + BW / 2, by + 14);
-    if (i === 0) {
-      // tenký ohnivý měřič pod lištou ohně: plný = ohnivá vlna
-      ctx.fillStyle = '#000a';
-      ctx.fillRect(x, by + 20, BW, 5);
-      ctx.fillStyle = G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20';
-      ctx.fillRect(x, by + 20, (BW * Math.min(100, G.zar)) / 100, 5);
-    }
   });
   konecKresli(ctx, w, h);
 }
@@ -572,6 +578,18 @@ export function hudPanel(ctx, w, h, prekryv = false) {
     };
   lista(m, G.zB / (G.zBmax || SRDCE), '#e0401a', false);
   lista(w - m - sw, G.zD / ZIVOT_D, '#8a2be2', true);
+  ctx.font = 'bold ' + Math.max(8, vb) + 'px Georgia,serif';
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ohFill(ctx, Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE), m + sw / 2, yb + vb - 1);
+  ohFill(ctx, Math.ceil(G.zD) + ' / ' + ZIVOT_D, w - m - sw / 2, yb + vb - 1);
+  // ohnivý měřič pod životy Balroga
+  const ym = yb + vb + 4,
+    vm = Math.max(4, h * 0.11);
+  ctx.fillStyle = '#2a0d05';
+  ctx.fillRect(m, ym, sw * 0.7, vm);
+  ctx.fillStyle = G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20';
+  ctx.fillRect(m, ym, (sw * 0.7 * Math.min(100, G.zar)) / 100, vm);
 }
 function konecKresli(ctx, w, h) {
   if (G.konec) {
