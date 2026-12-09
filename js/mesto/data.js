@@ -81,6 +81,9 @@ export const POZICE = {
   lom_hlina: [8, 82]
 };
 
+/* Cena výcviku jednotky v temné energii (tokenech) za kus – stejně jako server (mesto_tokeny_cena). */
+export const JEDNOTKA_TOKENY = { skret: 1000, troll: 3000 };
+
 /* Obrázek jednotky: postavy z Morie (WebP verze, když existuje). Nová jednotka: přidej sem její obrázek. */
 const OBR_JEDNOTEK = { skret: 'moria/skret.png', troll: 'moria/troll.png', skurut: 'moria/skurut.png' };
 export function obrJednotky(id) {

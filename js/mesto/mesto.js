@@ -11,7 +11,7 @@ import { BUILD } from '../config.js';
 import { rpc } from '../ucet/supabase.js';
 import { invOpen } from '../ucet/inventar.js';
 import { PREDMETY, kupPredmet, kupSvitky, svitky } from '../ucet/predmety.js';
-import { POPIS, POZICE, SUROVINY, formatCas, formatCislo, ikonaSvg, obrJednotky } from './data.js';
+import { JEDNOTKA_TOKENY, POPIS, POZICE, SUROVINY, formatCas, formatCislo, ikonaSvg, obrJednotky } from './data.js';
 import { goTitle } from '../zaklad/menu.js';
 import { aktualizujVypravy, stredozemPohled, vypravaDobehla, vypravyVen } from './vypravy.js';
 
@@ -106,6 +106,15 @@ function suroviny() {
   }
   return out;
 }
+// temná energie (tokeny) hráče včetně toho, co svatyně od posledního dotazu navýšila (jako v horní liště)
+const tokenyTed = () => {
+  const p = produkce(stav.budovy);
+  return Math.floor(
+    (+stav.tokeny || 0) +
+      (+stav.suroviny.temna || 0) +
+      (p.temna || 0) * Math.max(0, (ted() - Date.parse(stav.cas)) / 3600000)
+  );
+};
 const def = id => stav.def.budovy.find(b => b.id === id);
 // body budovy na úrovni l (stejný výpočet jako server: podíl nákladů na celém městě × 33 000)
 function naklad(b, l) {
@@ -131,16 +140,18 @@ function armada() {
   return a;
 }
 const cas1 = j => Math.max(1, Math.round(j.cas * Math.pow(0.92, (stav.budovy[j.budova] | 0) - 1)));
+const platba = {}; // zvolený způsob platby výcviku: 'suroviny' | 'tokeny'
 function maxPocet(j) {
   const s = suroviny();
   let m = stav.def.vycvik_max || 500;
+  if (platba[j.id] === 'tokeny') return Math.max(0, Math.min(m, Math.floor(tokenyTed() / JEDNOTKA_TOKENY[j.id])));
   for (const [k, v] of Object.entries(j.cena)) m = Math.min(m, Math.floor((s[k] || 0) / v));
   return Math.max(0, m);
 }
 
 /* ---------- server ---------- */
 let pozadavek = 0;
-async function nacti(akce, budova, pocet) {
+async function nacti(akce, budova, pocet, extra) {
   if (!S.acct || !S.acct.pin) {
     zprava = 'Pro město se musíš přihlásit (nick + PIN).';
     vykresli();
@@ -155,7 +166,7 @@ async function nacti(akce, budova, pocet) {
       akce === 'stavet'
         ? await rpc('mesto_stavet', { ...a, p_budova: budova })
         : akce === 'cvicit'
-          ? await rpc('mesto_cvicit', { ...a, p_jednotka: budova, p_pocet: pocet })
+          ? await rpc('mesto_cvicit', { ...a, p_jednotka: budova, p_pocet: pocet, p_platba: extra || 'suroviny' })
           : akce === 'vyslat'
             ? await rpc('mesto_vyslat', { ...a, p_kraj: budova, p_jednotky: pocet })
             : akce === 'dokoncit'
@@ -200,6 +211,7 @@ function chyba(c, s) {
       bez_prstenu: 'Město odemkne Durinův prsten – poraz Durina v Khazad-dûmu.',
       fronta_plna: 'Fronta staveb je plná (max ' + ((stav && stav.def.fronta) || 2) + ').',
       max_uroven: 'Budova má nejvyšší úroveň.',
+      malo_tokenu: 'Nemáš dost temné energie (tokenů).',
       malo_surovin: 'Nedostatek suroviny: ' + (SUROVINY[s] || s) + '.',
       neznama_budova: 'Neznámá budova.',
       vycvik_plny:
@@ -669,13 +681,7 @@ function aktualizujCisla() {
     /* temná energie = tokeny hráče; svatyně je přičítá průběžně (bez omezení skladem) */
     const tok = id === 'tokeny',
       pr = tok ? p.temna || 0 : p[id] || 0,
-      v = tok
-        ? Math.floor(
-            (+stav.tokeny || 0) +
-              (+stav.suroviny.temna || 0) +
-              (p.temna || 0) * Math.max(0, (ted() - Date.parse(stav.cas)) / 3600000)
-          )
-        : s[id];
+      v = tok ? tokenyTed() : s[id];
     if (!tok && v >= cap) c.classList.add('plny');
     c.title =
       SUROVINY[id] +
@@ -734,7 +740,8 @@ function aktualizujCisla() {
   }
   for (const e of koren.querySelectorAll('[data-maxj]'))
     e.textContent = 'max ' + maxPocet(jdef(e.dataset.maxj));
-  // dostupnost tlačítek podle aktuálních surovin
+  // dostupnost tlačítek podle aktuálních surovin (u platby temnou energií podle tokenů)
+  s.tokeny = tokenyTed();
   for (const e of koren.querySelectorAll('[data-cena]')) {
     const c = JSON.parse(e.dataset.cena);
     const chybi = [];
@@ -1105,7 +1112,7 @@ let svitkuKoupit = 1;
 function zboziPanel() {
   const box = el('div', 'm-obchod'),
     tok = +stav.tokeny || 0,
-    CENA_SVITKU = 1000; // tokenů za svitek (stejně jako server, inv_def)
+    CENA_SVITKU = 10000; // tokenů za svitek (stejně jako server, inv_def)
   box.appendChild(
     el(
       'div',
@@ -1390,8 +1397,28 @@ function formular(j, lvl, nFronta) {
   }
   const cena = el('div', 'm-cena');
   cena.dataset.cena = JSON.stringify(j.cena);
+  // způsob platby: suroviny, nebo temná energie (tokeny)
+  const tokCena = JEDNOTKA_TOKENY[j.id],
+    platitTok = !!tokCena && platba[j.id] === 'tokeny';
+  if (tokCena) {
+    const pl = el('div', 'm-platba');
+    pl.appendChild(el('span', 'm-ef', 'Platit:'));
+    for (const [id, text] of [
+      ['suroviny', 'Surovinami'],
+      ['tokeny', '⚡ Temnou energií (' + formatCislo(tokCena) + ' / kus)']
+    ]) {
+      const b = el('button', 'm-tl m-platba-tl' + ((platitTok ? 'tokeny' : 'suroviny') === id ? ' akt' : ''), text);
+      b.onclick = () => {
+        platba[j.id] = id;
+        vykresli();
+      };
+      pl.appendChild(b);
+    }
+    t.appendChild(pl);
+  }
   t.appendChild(el('p', 'm-ef', 'Cena (za zvolený počet):'));
-  for (const [s, v] of Object.entries(j.cena)) cena.appendChild(chipCena(s, v));
+  if (platitTok) cena.appendChild(chipCena('tokeny', tokCena));
+  else for (const [s, v] of Object.entries(j.cena)) cena.appendChild(chipCena(s, v));
   const casCh = el('span', 'm-chip m-cas-stavby');
   casCh.title = 'Doba výcviku';
   cena.appendChild(casCh);
@@ -1413,7 +1440,7 @@ function formular(j, lvl, nFronta) {
     tl.textContent = 'Cvičit ' + n + '× · ' + formatCas(cas1(j) * n);
     // náklady a čas se přepočítají na zvolený počet (dostupnost surovin se hlídá podle celkové ceny)
     const celkem = {};
-    for (const [k, v] of Object.entries(j.cena)) {
+    for (const [k, v] of Object.entries(platitTok ? { tokeny: tokCena } : j.cena)) {
       celkem[k] = v * n;
       const sp = cena.querySelector('[data-sur="' + k + '"] .m-ch-v');
       if (sp) sp.textContent = formatCislo(v * n);
@@ -1445,7 +1472,7 @@ function formular(j, lvl, nFronta) {
     tl.textContent = 'Fronta výcviku je plná (počkej, až se něco dokončí)';
     tl.dataset.zamek = '1';
   }
-  tl.onclick = () => nacti('cvicit', j.id, pocty[j.id] || 1);
+  tl.onclick = () => nacti('cvicit', j.id, pocty[j.id] || 1, platitTok ? 'tokeny' : 'suroviny');
   t.appendChild(tl);
   f.appendChild(t);
   return f;

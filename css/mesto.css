@@ -1084,3 +1084,19 @@
 .m-oznameni .m-sz-v {
   margin-bottom: 8px;
 }
+
+.m-platba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.m-platba .m-ef {
+  margin: 0;
+}
+.m-platba-tl.akt {
+  background: #6a2a0e;
+  border-color: #ffb347;
+  color: #fff0d0;
+}

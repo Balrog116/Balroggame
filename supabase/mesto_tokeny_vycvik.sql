@@ -1,0 +1,4 @@
+-- Výcvik jednotek lze platit i temnou energií (tokeny): skřet 1000, troll 3000 za kus (mesto_tokeny_cena).
+-- Svitek enchantu stojí 10 000 tokenů (inv_def: svitek_tokeny). Aplikováno přes migraci mesto_cvicit_tokeny_svitek_10000.
+-- Nová verze mesto_cvicit má pátý parametr p_platba ('suroviny' výchozí | 'tokeny'); starý podpis se zrušil.
+-- (Plné tělo funkcí viz živá databáze: pg_get_functiondef('public.mesto_cvicit'::regproc).)
