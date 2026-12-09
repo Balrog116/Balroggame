@@ -7,7 +7,7 @@ import { ac, sfx } from '../zaklad/zvuk.js';
 import { varuj } from '../zaklad/util.js';
 import { BUILD, CFG } from '../config.js';
 import { DILY } from './dily.js';
-import { auraNaBalrogovi } from '../zaklad/aura.js';
+import { auraEnchant, auraNaBalrogovi } from '../zaklad/aura.js';
 import { applyUpg } from '../ucet/obchod.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
@@ -1318,6 +1318,15 @@ function snimek(now) {
         B.otres,
         drakKresli({ ctx, w, h, t, dt, smer: smerD, castice: castice_, zem, svet: SVET, kam })
       );
+      // rozžhavený drak: ohnivá animace jako u předmětů +10, dokud ho Balrog nepraští bičem
+      if (G.drakZhav && D.telo && D.smrt < 0)
+        auraEnchant(ctx, 10, { x: D.telo[0] - h * 0.45, y: D.telo[1] - h * 0.42, w: h * 0.9, h: h * 0.84 }, false, {
+          h: 4,
+          s: 100,
+          l: 52,
+          a: 0.7,
+          sila: 1
+        });
     };
   if (hotovo(vrstvy.sin) && hotovo(vrstvy.zlato) && hotovo(vrstvy.podlaha)) {
     // síň vzadu: přes celou výšku, posun 0,25×

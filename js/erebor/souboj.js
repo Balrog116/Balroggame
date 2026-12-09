@@ -27,6 +27,8 @@ export const G = {
   zBmax: SRDCE,
   zD: ZIVOT_D,
   zar: 0, // ohnivý měřič Balroga 0–100
+  zarD: 0, // rozžhavení draka Balrogovým ohněm 0–100
+  drakZhav: false, // drak je rozžhavený: další zásah bičem je jistý kritický
   nezr: 0, // krátká nezranitelnost Balroga po zásahu (s)
   bolest: 0, // rudý záblesk obrazovky
   lanoCd: 0, // nabíjení lana (s)
@@ -50,6 +52,8 @@ export function soubojReset() {
     zBmax: zBmax(),
     zD: ZIVOT_D,
     zar: 0,
+    zarD: 0,
+    drakZhav: false,
     nezr: 0,
     bolest: 0,
     lanoCd: 0,
@@ -81,12 +85,12 @@ const hra = () => G.rezim === 'hra' && !G.konec;
 function text(x, y, s, barva = '#ffd23a') {
   G.texty.push({ x, y, s, barva, t: 0 });
 }
-function zranDraka(n, x, y) {
+function zranDraka(n, x, y, jistyKrit = false) {
   if (!hra() || D.smrt >= 0) return;
   if (D.omr > 0) n *= 2; // omráčený drak dostane dvojnásob
   n *= 1 + ((S.UP && S.UP.poskozeni) | 0) * 0.05; // vylepšení Poškození platí i na draka
   // kritický zásah (jen na jednotlivé zásahy, ne na plynulé pálení): dvojnásobné zranění
-  if (n >= 1 && Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.01) {
+  if (n >= 1 && (jistyKrit || Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.01)) {
     n *= 2;
     if (x !== undefined) text(x, y - 34, 'KRITICKÝ ZÁSAH!', '#ff3a1a');
     hrej('critical');
@@ -143,7 +147,13 @@ export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0,
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
 export function zasahBicem(bTelo, h) {
   if (D.smrt < 0 && (!D.vol || D.z < 0.3) && vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.22 * dosahBice())) {
-    zranDraka(7, D.telo[0], D.telo[1] - h * 0.12);
+    // rozžhavený drak (nabitý Balrogovým ohněm): zásah bičem je jistý kritický a rozžhavení končí
+    const zhav = G.drakZhav;
+    if (zhav) {
+      G.drakZhav = false;
+      G.zarD = 0;
+    }
+    zranDraka(7, D.telo[0], D.telo[1] - h * 0.12, zhav);
     hrej('soulShot'); // zásah bičem
     return true;
   }
@@ -482,7 +492,13 @@ export function soubojKrok(dt, o_) {
     if (G.stit <= 0) zranBalroga(vB * 0.0025 * k60, bTelo, 0);
     G.zar = Math.min(100, G.zar + vB * 0.006 * k60 * (G.stit > 0 ? 3 : 1));
   }
-  if (vD) zranDraka(vD * 0.0006 * k60);
+  if (vD) {
+    zranDraka(vD * 0.0006 * k60);
+    if (!G.drakZhav) {
+      G.zarD = Math.min(100, G.zarD + vD * 0.05 * k60); // oheň drak postupně rozžhaví
+      if (G.zarD >= 100) G.drakZhav = true;
+    }
+  }
 }
 
 /* ---- kreslení: vyskakující čísla ve světě a ukazatele na obrazovce ---- */
@@ -528,6 +544,8 @@ export function hud(ctx, w, h, bezPruhu = false) {
     y = 14;
   pruh(ctx, 20, y, sw, 16, G.zB / (G.zBmax || SRDCE), '#e0401a', false, Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE));
   pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', true, Math.ceil(G.zD) + ' / ' + ZIVOT_D);
+  // rozžhavení draka pod jeho životy; plné = drak žhne, dokud ho nepraštíš bičem (jistý kritický zásah)
+  pruh(ctx, w - 20 - sw * 0.7, y + 24, sw * 0.7, 8, G.zarD / 100, G.drakZhav ? (Date.now() % 400 < 200 ? '#ff3a1a' : '#ff9a60') : '#d8431f', true);
   // ohnivý měřič (nabíjí ho dračí oheň) pod životy Balroga; plný = ohnivá vlna
   pruh(ctx, 20, y + 24, sw * 0.7, 8, G.zar / 100, G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20');
   ctx.textAlign = 'left';
@@ -583,6 +601,11 @@ export function hudPanel(ctx, w, h, prekryv = false) {
   ctx.textAlign = 'center';
   ohFill(ctx, Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE), m + sw / 2, yb + vb - 1);
   ohFill(ctx, Math.ceil(G.zD) + ' / ' + ZIVOT_D, w - m - sw / 2, yb + vb - 1);
+  ctx.fillStyle = '#2a0d05';
+  ctx.fillRect(w - m - sw * 0.7, yb + vb + 4, sw * 0.7, Math.max(4, h * 0.11));
+  ctx.fillStyle = G.drakZhav ? '#ff3a1a' : '#d8431f';
+  const dz = (sw * 0.7 * G.zarD) / 100;
+  ctx.fillRect(w - m - dz, yb + vb + 4, dz, Math.max(4, h * 0.11));
   // ohnivý měřič pod životy Balroga
   const ym = yb + vb + 4,
     vm = Math.max(4, h * 0.11);
