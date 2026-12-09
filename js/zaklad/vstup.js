@@ -361,7 +361,7 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => (S.keys[e.code] = false));
 export function pollPad() {
-  if (S.zvukyOpen || S.ereborOpen) return; // porovnání zvuků (HTML vrstva) – ovladač nesmí hýbat menu pod ním
+  if (S.ereborOpen) return; // Erebor má vlastní ovládání – ovladač nesmí hýbat menu pod ním
   const L = navigator.getGamepads ? navigator.getGamepads() : [];
   let gp = null;
   for (const x of L)

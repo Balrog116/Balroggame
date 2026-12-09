@@ -33,7 +33,6 @@ const otevreneOkno = () =>
   S.shopOpen ||
   S.skinOpen ||
   S.setOpen ||
-  S.zvukyOpen ||
   S.lvlOpen ||
   S.nickOpen ||
   S.boardOpen ||

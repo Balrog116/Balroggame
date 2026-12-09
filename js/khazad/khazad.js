@@ -212,10 +212,10 @@ export function exClose() {
   }
   exSubmitAll(!!EX.win);
   EX.on = false;
-  if (S.coop) {
-    if (NET.on) netLeave();
-    goTitle();
-  } else S.mapOpen = true;
+  if (S.coop && NET.on) netLeave();
+  // konec kola (výhra / prohra) → menu Hra (Levely, Mapa, …), ne mapa světa
+  goTitle();
+  if (!S.coop) S.menuSub = 1;
 }
 export function exInput() {
   let dx = 0,

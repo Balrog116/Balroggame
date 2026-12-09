@@ -29,7 +29,6 @@
  * zaklad/hudba.js: curM, fpsV, paused, pc, psel
  * zaklad/mapa-sveta.js: mapLvl, mapOpen, mapSelL
  * zaklad/menu.js: helpPage, setMode, setOpen, setSel
- * zaklad/porovnani-zvuku.js: zvukyOpen
  * zaklad/platno.js: H
  * zaklad/smycka.js: KF, LQ
  * zaklad/video.js: vDone
