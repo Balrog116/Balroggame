@@ -54,6 +54,7 @@ export const G = {
   konecT: 0,
   ai: {},
   texty: [],
+  dropKridla: false, // za zabití draka dostal Dračí křídla
   rage: 0, // zuřivost draka 0–3 (pod 50 / 30 / 10 % životů)
   rekl: {} // které jednorázové hlášky už v tomto souboji zazněly
 };
@@ -88,6 +89,7 @@ export function soubojReset() {
     ai: {},
     texty: [],
     rage: 0,
+    dropKridla: false,
     rekl: {}
   });
 }
@@ -118,7 +120,7 @@ function zranDraka(n, x, y, jistyKrit = false) {
     hrej('critical');
   }
   G.zD = Math.max(0, G.zD - n);
-  G.skore += n * Math.max(1, G.bicKombo) * 0.07; // kombo násobí skóre (průměrně ~10 000, max kolem 20 000)
+  G.skore += n * Math.max(1, G.bicKombo) * 0.1; // kombo násobí skóre (průměrně ~14 000, max kolem 28 000)
   D.zasah = 0.2;
   if (x !== undefined) text(x, y, '−' + Math.round(n), D.omr > 0 ? '#ffe680' : '#ffb060');
   if (G.zD <= ZIVOT_D / 2) jednou('pulka', 'b_udun', 0.2); // drak na půlce života
@@ -774,6 +776,11 @@ function konecKresli(ctx, w, h) {
     ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';
     ohFill(ctx, 'Skóre ' + Math.round(G.skore) + '  ·  nejvyšší kombo ×' + G.bicKomboMax, w / 2, h * 0.42 + 26 * Math.max(0.6, fk));
+    if (G.dropKridla) {
+      ctx.fillStyle = '#ffd23a';
+      ohFill(ctx, '🪽 Získal jsi Dračí křídla (Inventář)', w / 2, h * 0.42 + 76 * Math.max(0.6, fk));
+      ctx.fillStyle = '#ffd9a0';
+    }
     ohFill(
       ctx,
       o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'R – znovu · Esc – mapa',
@@ -781,7 +788,7 @@ function konecKresli(ctx, w, h) {
       h * 0.42 + 50 * Math.max(0.6, fk)
     );
     // žebříček Ereboru pod nápisem (top 10; načte se po odeslání skóre)
-    const y0 = h * 0.42 + 100 * Math.max(0.6, fk),
+    const y0 = h * 0.42 + (G.dropKridla ? 126 : 100) * Math.max(0.6, fk),
       lh = Math.max(18, Math.min(30, (h - y0 - 10) / 11)),
       f = Math.round(lh * 0.72),
       sx = Math.min(w - 20, 460 * Math.max(0.7, fk)),

@@ -47,6 +47,16 @@ export const PREDMETY = [
     d: 'Legendární křídla z Temné svatyně. Skok se dobíjí mnohem rychleji.',
     src: 'obrazky/predmety/kridla.webp',
     f: 'grayscale(.6) brightness(1.5) sepia(.3)'
+  },
+  {
+    id: 'kridla_draci',
+    typ: 'kridla',
+    n: 'Dračí křídla',
+    zk: 0.35,
+    jenErebor: true, // nepadá z nepřátel ani se nekupuje: odměna za zabití draka v Ereboru
+    d: 'Odměna za zabití draka v Ereboru. Skok se dobíjí nejrychleji ze všech křídel.',
+    src: 'obrazky/predmety/kridla.webp',
+    f: 'hue-rotate(-40deg) saturate(2.2) brightness(.8)'
   }
 ];
 export const ENCH_MAX = 11,
@@ -138,6 +148,12 @@ export function prevezmi(r) {
   saveAcct();
   return true;
 }
+// odměna za zabití draka (host bez účtu: jen v prohlížeči; přihlášený ji dostane od serveru ve výsledku skóre)
+export function dejDraciKridla() {
+  if (mamPredmety().includes('kridla_draci')) return false;
+  ziskej('kridla_draci');
+  return true;
+}
 function ziskej(id) {
   if (!naServeru()) {
     mistni.veci.push({ u: 'm' + Date.now(), id, en: 0 });
@@ -210,7 +226,7 @@ export function zkusDrop(hra, x, y) {
   if (Math.random() >= (jeTest ? SANCE_TEST : SANCE)) return;
   // padá jen to, co hráč ještě nemá (a co zrovna neleží na zemi)
   const moz = PREDMETY.filter(
-    p => !p.cena && !mamPredmety().includes(p.id) && !dropy.some(d => d.id === p.id)
+    p => !p.cena && !p.jenErebor && !mamPredmety().includes(p.id) && !dropy.some(d => d.id === p.id)
   );
   if (!moz.length) return;
   const p = moz[Math.floor(Math.random() * moz.length)];

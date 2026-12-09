@@ -4,6 +4,7 @@ import { EX } from '../khazad/svet.js';
 import { setTok } from '../moria/coop.js';
 import { SB_URL, rpc, sbHead } from './supabase.js';
 import { BLOCS, saveAcct } from './ucet.js';
+import { prevezmi } from './predmety.js';
 import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
@@ -137,9 +138,8 @@ export async function submitErebor(skore, vyhra, kombo) {
       p_kombo: Math.max(1, Math.min(99, kombo | 0))
     });
     if (r && r.ok) {
-      a.tokeny = +r.tokeny || a.tokeny;
-      saveAcct();
-      return true;
+      prevezmi(r); // tokeny a inventář (Dračí křídla za zabití draka)
+      return r.novy_predmet ? 'predmet' : true;
     }
     return false;
   } catch (e) {

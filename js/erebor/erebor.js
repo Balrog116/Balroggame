@@ -10,7 +10,7 @@ import { DILY } from './dily.js';
 import { auraEnchant, auraNaBalrogovi } from '../zaklad/aura.js';
 import { applyUpg } from '../ucet/obchod.js';
 import { loadBoard, submitErebor } from '../ucet/zebricek.js';
-import { nasazenyEnchant } from '../ucet/predmety.js';
+import { dejDraciKridla, nasazenyEnchant } from '../ucet/predmety.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
 import { hlaskyNacti, hlaskyStop } from './hlasky.js';
@@ -1541,9 +1541,17 @@ function snimek(now) {
     S.board = null;
     S.boardFor = 'erebor';
     S.boardMsg = 'Načítám žebříček…';
+    // za zabití draka: Dračí křídla do Inventáře (host jen v prohlížeči, přihlášený od serveru)
+    if (G.konec === 'vyhra' && !(S.acct && S.acct.pin) && dejDraciKridla()) G.dropKridla = true;
     submitErebor(G.skore, G.konec === 'vyhra', G.bicKomboMax)
-      .catch(e => varuj('erebor/skore', e))
-      .then(() => loadBoard('erebor')); // po konci kola se ukáže žebříček Ereboru
+      .catch(e => {
+        varuj('erebor/skore', e);
+        return false;
+      })
+      .then(r => {
+        if (r === 'predmet') G.dropKridla = true;
+        return loadBoard('erebor'); // po konci kola se ukáže žebříček Ereboru
+      });
   }
 
   // částice: žhavé uhlíky z ohně na hlavě

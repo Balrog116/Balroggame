@@ -21,3 +21,6 @@ end;
 $$;
 revoke all on function public.ulozit_erebor(text, text, int, boolean, int) from public;
 grant execute on function public.ulozit_erebor(text, text, int, boolean, int) to anon;
+
+-- Dračí křídla (už nasazeno na serveru): inv_def má 'kridla_draci' (typ kridla, bez ceny) a ulozit_erebor je po prvním
+-- zabití draka (p_dokonceno) přidá do inventáře a vrátí {inventar, novy_predmet}.
