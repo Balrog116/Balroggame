@@ -9,6 +9,7 @@ import { BUILD, CFG } from '../config.js';
 import { DILY } from './dily.js';
 import { auraEnchant, auraNaBalrogovi } from '../zaklad/aura.js';
 import { applyUpg } from '../ucet/obchod.js';
+import { submitErebor } from '../ucet/zebricek.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
@@ -1541,6 +1542,11 @@ function snimek(now) {
     ohnivaVlna(bTelo, h);
   }
   soubojKrok(dt, { B, w, h, castice, bTelo, zem });
+  if (G.konec && G.rezim === 'hra' && !G.skoreOdeslano) {
+    // konec souboje: skóre do žebříčku Ereboru
+    G.skoreOdeslano = true;
+    submitErebor(G.skore, G.konec === 'vyhra', G.bicKomboMax).catch(e => varuj('erebor/skore', e));
+  }
 
   // částice: žhavé uhlíky z ohně na hlavě
   const hlavaBod = naObr(KLOUB.ohen[0], KLOUB.ohen[1] - 160);

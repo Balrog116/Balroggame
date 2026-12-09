@@ -124,6 +124,24 @@ export async function submitScore(won) {
   }
   return false;
 }
+// Erebor: skóre souboje s drakem (bez tokenů); vlna = nejvyšší kombo
+export async function submitErebor(skore, vyhra, kombo) {
+  const a = S.acct;
+  if (!a || !a.pin || !(skore > 0)) return false;
+  try {
+    const r = await rpc('ulozit_erebor', {
+      p_nick: a.nick,
+      p_pin: a.pin,
+      p_skore: Math.min(1000000, Math.round(skore)),
+      p_dokonceno: !!vyhra,
+      p_kombo: Math.max(1, Math.min(99, kombo | 0))
+    });
+    return !!(r && r.ok);
+  } catch (e) {
+    varuj('ucet/zebricek', e);
+    return false;
+  }
+}
 S.boardPending = false;
 export function openBoard(m) {
   if (S.state === 'play' && !S.paused) return; // z pauzy kola jde žebříček otevřít
@@ -212,16 +230,17 @@ export function drawBoard() {
     ctx.restore();
     return;
   }
-  const KH = S.boardMap === 'khazad';
-  txt('Žebříček – ' + (KH ? 'Khazad-dûm' : 'Moria'), W / 2, 110, 50, '#ff9a2e', 0, 1);
+  const KH = S.boardMap === 'khazad',
+    ER = S.boardMap === 'erebor';
+  txt('Žebříček – ' + (KH ? 'Khazad-dûm' : ER ? 'Erebor' : 'Moria'), W / 2, 110, 50, '#ff9a2e', 0, 1);
   const x0 = W / 2 - 350,
     cw = [70, 300, 160, 130];
   txt('#', x0 + 30, 175, 22, '#bbb', 'center');
   txt('Nick', x0 + cw[0], 175, 22, '#bbb', 'left');
   txt('Skóre', x0 + 390, 175, 22, '#bbb', 'right');
-  txt('Vlna', x0 + 460, 175, 22, '#bbb', 'right');
-  txt(KH ? 'Trpaslíci' : 'Zabití', x0 + 570, 175, 22, '#bbb', 'right');
-  txt('Dokončil', x0 + 700, 175, 22, '#bbb', 'right');
+  txt(ER ? 'Kombo' : 'Vlna', x0 + 460, 175, 22, '#bbb', 'right');
+  txt(ER ? '' : KH ? 'Trpaslíci' : 'Zabití', x0 + 570, 175, 22, '#bbb', 'right');
+  txt(ER ? 'Drak poražen' : 'Dokončil', x0 + 700, 175, 22, '#bbb', 'right');
   if (S.board)
     S.board.forEach((r, i) => {
       const y = 225 + i * 50,
@@ -232,11 +251,11 @@ export function drawBoard() {
       txt(String(i + 1), x0 + 30, y, 26, c, 'center');
       txt(String(r.nick), x0 + cw[0], y, 26, c, 'left');
       txt(String(r.skore), x0 + 390, y, 26, c, 'right');
-      txt(r.vlna ? (!KH && r.vlna >= 12 ? '∞' : String(r.vlna)) : '–', x0 + 460, y, 26, c, 'right');
+      txt(r.vlna ? (ER ? '×' + r.vlna : !KH && r.vlna >= 12 ? '∞' : String(r.vlna)) : '–', x0 + 460, y, 26, c, 'right');
       const zb = KH
         ? r.zabito_skret | 0
         : (r.zabito_skret | 0) + (r.zabito_troll | 0) * 3 + (r.zabito_skurut | 0) * 5;
-      txt(zb > 0 ? String(zb) : '–', x0 + 570, y, 26, c, 'right');
+      if (!ER) txt(zb > 0 ? String(zb) : '–', x0 + 570, y, 26, c, 'right');
       txt(r.dokonceno ? 'ANO' : 'NE', x0 + 700, y, 26, r.dokonceno ? '#7f7' : '#f88', 'right');
     });
   if (S.boardMsg) txt(S.boardMsg, W / 2, 380, 30, '#ffd9a0');

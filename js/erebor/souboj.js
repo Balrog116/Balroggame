@@ -36,6 +36,9 @@ export const G = {
   lanoMax: 5,
   bicCd: 0, // nabíjení biče (E)
   bicMax: 5,
+  skore: 0, // skóre souboje (poškození draka × kombo)
+  bicKomboMax: 1,
+  skoreOdeslano: false,
   bicNab: 0, // zbývající švihy rozjeté série biče (E)
   bicKombo: 0, // zásahy v kombu
   bicT: 0, // s od posledního zásahu kombem
@@ -66,6 +69,9 @@ export function soubojReset() {
     bicNab: 0,
     bicKombo: 0,
     bicT: 0,
+    skore: 0,
+    bicKomboMax: 1,
+    skoreOdeslano: false,
     stit: 0,
     lanoMax: 5,
     skokCd: 0,
@@ -104,6 +110,7 @@ function zranDraka(n, x, y, jistyKrit = false) {
     hrej('critical');
   }
   G.zD = Math.max(0, G.zD - n);
+  G.skore += n * Math.max(1, G.bicKombo); // kombo násobí skóre
   D.zasah = 0.2;
   if (x !== undefined) text(x, y, '−' + Math.round(n), D.omr > 0 ? '#ffe680' : '#ffb060');
   if (G.zD <= ZIVOT_D / 2) jednou('pulka', 'b_udun', 0.2); // drak na půlce života
@@ -177,9 +184,10 @@ export function zasahBicem(bTelo, h) {
       G.drakZhav = false;
       G.zarD = 0;
     }
-    zranDraka(4, D.telo[0], D.telo[1] - h * 0.12, zhav);
     G.bicKombo++;
+    G.bicKomboMax = Math.max(G.bicKomboMax, G.bicKombo);
     G.bicT = 0;
+    zranDraka(4, D.telo[0], D.telo[1] - h * 0.12, zhav);
     if (G.bicKombo >= 2) text(D.telo[0], D.telo[1] - h * 0.2, 'Kombo ' + G.bicKombo + '×', '#ffd24a');
     hrej('soulShot'); // zásah bičem
     return true;
@@ -584,6 +592,13 @@ export function hud(ctx, w, h, bezPruhu = false) {
     ctx.fillRect(0, 0, w, h);
   }
   if (bezPruhu) return konecKresli(ctx, w, h);
+  if (!G.konec && G.skore > 0) {
+    // skóre a kombo uprostřed nahoře
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 18px Georgia,serif';
+    ctx.fillStyle = '#ffd9a0';
+    ohFill(ctx, 'Skóre ' + Math.round(G.skore) + (G.bicKombo > 1 ? '  ·  Kombo ×' + G.bicKombo : ''), w / 2, 56);
+  }
   // jen životy: Balrog vlevo nahoře, drak vpravo nahoře (úplně nahoře)
   const sw = Math.min(360, w * 0.36),
     y = 14;
@@ -677,6 +692,7 @@ function konecKresli(ctx, w, h) {
     ohFill(ctx, G.konec === 'vyhra' ? 'Drak padl!' : 'Balrog padl…', w / 2, h * 0.42);
     ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';
+    ohFill(ctx, 'Skóre ' + Math.round(G.skore) + '  ·  nejvyšší kombo ×' + G.bicKomboMax, w / 2, h * 0.42 + 26 * Math.max(0.6, fk));
     ohFill(
       ctx,
       o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'R – znovu · Esc – mapa',

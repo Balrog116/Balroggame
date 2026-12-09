@@ -23,7 +23,7 @@ export const BLOCS = [
   { n: 'Šedé přístavy' },
   { n: 'Angmar' },
   { n: 'Roklinka' },
-  { n: 'Erebor' },
+  { id: 'erebor', n: 'Erebor' },
   { n: 'Železný pas' },
   { n: 'Minas Tirith' },
   { n: 'Minas Morgul' },
