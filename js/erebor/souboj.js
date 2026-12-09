@@ -39,8 +39,10 @@ export const G = {
   skore: 0, // skóre souboje (poškození draka × kombo)
   bicKomboMax: 1,
   skoreOdeslano: false,
-  bicNab: 0, // zbývající švihy rozjeté série biče (E)
-  bicKombo: 0, // zásahy v kombu
+  bicNab: 5, // zásobník biče (E): zbývající švihy série; nejde přerušit, sám se dobíjí
+  bicPauza: 0, // s od posledního švihu (dobíjení začne po chvilce)
+  bicProg: 0, // rozpracovaný další švih (0–1)
+  bicKombo: 0, // zásahy v kombu (přeruší ho útok draka nebo 5 s bez zásahu)
   bicT: 0, // s od posledního zásahu kombem
   ohenCd: 0, // nabíjení ohně (s), počítá se od spuštění (včetně 1,6 s plamene)
   ohenMax: 8,
@@ -66,7 +68,9 @@ export function soubojReset() {
     lanoCd: 0,
     ohenCd: 0,
     bicCd: 0,
-    bicNab: 0,
+    bicNab: bicSerie(),
+    bicPauza: 0,
+    bicProg: 0,
     bicKombo: 0,
     bicT: 0,
     skore: 0,
@@ -130,6 +134,7 @@ function zranBalroga(n, bTelo, nezr = 0.7) {
     return;
   }
   n *= ZMENA;
+  if (nezr) komboKonec('Kombo přerušeno', bTelo); // útok draka přeruší kombo
   G.zB = Math.max(0, G.zB - n);
   if (nezr) hrej('hit'); // zásah Balroga (jako v Morii)
   if (nezr) G.nezr = nezr;
@@ -162,14 +167,11 @@ export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0,
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
 // série biče: 5 švihů v základu, každý stupeň vylepšení Bič přidá jeden (max 10)
 export const bicSerie = () => 5 + CL((S.UP && S.UP.bic) | 0, 0, 5);
-// konec série (5 s bez zásahu; zásah od draka sérii nepřeruší): kombo končí a bič se nabíjí
-export function bicKonec(zprava = '', poz = D.telo) {
-  if (G.bicNab <= 0 && G.bicKombo <= 0) return;
+// kombo skončí: útok draka zasáhl Balroga, nebo 5 s bez zásahu draka (série biče se tím nijak neruší)
+export function komboKonec(zprava = '', poz = D.telo) {
+  if (G.bicKombo <= 0) return;
   if (zprava && poz && G.bicKombo > 1) text(poz[0], poz[1] - 60, zprava + ' (' + G.bicKombo + '×)', '#ffd24a');
-  G.bicNab = 0;
   G.bicKombo = 0;
-  G.bicMax = cdE(CFG.whipCd, 'bic');
-  G.bicCd = Math.max(G.bicCd, G.bicMax);
 }
 export function zasahBicem(bTelo, h) {
   const dr = h * 0.12 * dosahBice(),
@@ -461,7 +463,19 @@ export function soubojKrok(dt, o_) {
   G.skokCd = Math.max(0, G.skokCd - dt);
   G.ohenCd = Math.max(0, G.ohenCd - dt);
   G.bicCd = Math.max(0, G.bicCd - dt);
-  if (G.bicNab > 0 && (G.bicT += dt) > 5) bicKonec('Kombo vypršelo'); // 5 s bez zásahu
+  // zásobník biče: nevyužité švihy se po chvilce pomalu dobíjí zpět na maximum
+  const bmax = bicSerie();
+  if (G.bicNab < bmax) {
+    G.bicPauza += dt;
+    if (G.bicPauza > 1.2) {
+      G.bicProg += dt / ((cdE(CFG.whipCd, 'bic') * 1.5) / bmax);
+      if (G.bicProg >= 1) {
+        G.bicProg = 0;
+        G.bicNab = Math.min(bmax, G.bicNab + 1);
+      }
+    }
+  } else G.bicProg = 0;
+  if (G.bicKombo > 0 && (G.bicT += dt) > 5) komboKonec('Kombo vypršelo');
   G.stit = Math.max(0, G.stit - dt);
   if (G.konec) G.konecT += dt;
   for (const tx of G.texty) {
@@ -614,10 +628,10 @@ export function hud(ctx, w, h, bezPruhu = false) {
   [
     [G.stit > 0 ? G.stit / 1.6 : 1 - G.ohenCd / (G.ohenMax || 8), '#ff8a20', 'Mezerník – oheň', G.ohenCd <= 0 && G.stit <= 0],
     [
-      G.bicNab > 0 ? G.bicNab / bicSerie() : 1 - G.bicCd / (G.bicMax || 5),
+      (G.bicNab + G.bicProg) / bicSerie(),
       '#ffd23a',
-      'E – bič' + (G.bicNab > 0 ? ' ' + G.bicNab + '/' + bicSerie() : ''),
-      G.bicCd <= 0
+      'E – bič ' + G.bicNab + '/' + bicSerie(),
+      G.bicNab > 0
     ],
     [1 - G.lanoCd / (G.lanoMax || 5), '#ffb347', 'Q – přitažení', G.lanoCd <= 0],
     [1 - G.skokCd / (G.skokMax || 1), '#4cc8ff', 'Shift – skok', G.skokCd <= 0]
@@ -698,6 +712,33 @@ function konecKresli(ctx, w, h) {
       w / 2,
       h * 0.42 + 50 * Math.max(0.6, fk)
     );
+    // žebříček Ereboru pod nápisem (top 10; načte se po odeslání skóre)
+    const y0 = h * 0.42 + 100 * Math.max(0.6, fk),
+      lh = Math.max(18, Math.min(30, (h - y0 - 10) / 11)),
+      f = Math.round(lh * 0.72),
+      sx = Math.min(w - 20, 460 * Math.max(0.7, fk)),
+      x0 = w / 2 - sx / 2;
+    ctx.font = `bold ${f}px Georgia,serif`;
+    ctx.fillStyle = '#ffb060';
+    ctx.textAlign = 'center';
+    ohFill(ctx, 'Žebříček Ereboru', w / 2, y0);
+    const rad = (S.boardFor === 'erebor' && S.board) || [];
+    if (!rad.length) {
+      ctx.font = `${f}px Georgia,serif`;
+      ctx.fillStyle = '#ffd9a0';
+      ohFill(ctx, (S.boardFor === 'erebor' && S.boardMsg) || '', w / 2, y0 + lh);
+    }
+    ctx.font = `${f}px Georgia,serif`;
+    rad.slice(0, 10).forEach((r, i) => {
+      const y = y0 + (i + 1) * lh,
+        me = S.nick && String(r.nick).toLowerCase() === String(S.nick).toLowerCase();
+      ctx.fillStyle = me ? '#ffd23a' : '#fff';
+      ctx.textAlign = 'left';
+      ohFill(ctx, i + 1 + '. ' + r.nick, x0, y);
+      ctx.textAlign = 'right';
+      ohFill(ctx, r.skore + (r.vlna ? '  ×' + r.vlna : ''), x0 + sx, y);
+    });
+    ctx.textAlign = 'center';
     ctx.globalAlpha = 1;
   }
 }

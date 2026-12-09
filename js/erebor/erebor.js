@@ -9,7 +9,7 @@ import { BUILD, CFG } from '../config.js';
 import { DILY } from './dily.js';
 import { auraEnchant, auraNaBalrogovi } from '../zaklad/aura.js';
 import { applyUpg } from '../ucet/obchod.js';
-import { submitErebor } from '../ucet/zebricek.js';
+import { loadBoard, submitErebor } from '../ucet/zebricek.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
@@ -26,7 +26,6 @@ import {
   soubojUvod,
   zasahBicem,
   bicSerie,
-  bicKonec,
   cdE,
   dosahSkoku,
   zasahLanem
@@ -369,7 +368,7 @@ function dotykTlacitka() {
     b.classList.toggle('act', act);
   };
   n('bF', G.stit > 0 ? 1 : 1 - G.ohenCd / (G.ohenMax || 8), G.stit > 0 || G.zar >= 100);
-  n('bE', B.bic >= 0 ? 0 : 1 - G.bicCd / (G.bicMax || 5), B.bic >= 0);
+  n('bE', (G.bicNab + G.bicProg) / bicSerie(), B.bic >= 0);
   n('bD', B.skok >= 0 ? 0 : 1, B.skok >= 0);
   n('bQ', 1 - G.lanoCd / (G.lanoMax || 5), B.lano >= 0);
 }
@@ -468,17 +467,9 @@ function bic() {
   // bič (E) se dá spamovat: série švihů (5 + stupně vylepšení), další švih po lusknutí předchozího
   if ((B.bic >= 0 && B.bic < BIC_DAL) || B.lano >= 0 || !muze()) return;
   if (G.rezim === 'hra') {
-    if (G.bicCd > 0) return; // série došla: bič se nabíjí zvlášť od přitažení (Q)
-    if (G.bicNab <= 0) {
-      G.bicNab = bicSerie();
-      G.bicKombo = 0;
-      G.bicT = 0;
-    }
-    if (--G.bicNab <= 0) {
-      // poslední švih série: spustí se přebíjení
-      G.bicMax = cdE(CFG.whipCd, 'bic');
-      G.bicCd = G.bicMax;
-    }
+    if (G.bicNab <= 0) return; // zásobník prázdný: pomalu se dobíjí (nezávisle na Q i na drakovi)
+    G.bicNab--;
+    G.bicPauza = 0;
   }
   B.bic = 1; // jen druhý (krátký) švih
   bicTrefa = false;
@@ -1545,7 +1536,12 @@ function snimek(now) {
   if (G.konec && G.rezim === 'hra' && !G.skoreOdeslano) {
     // konec souboje: skóre do žebříčku Ereboru
     G.skoreOdeslano = true;
-    submitErebor(G.skore, G.konec === 'vyhra', G.bicKomboMax).catch(e => varuj('erebor/skore', e));
+    S.board = null;
+    S.boardFor = 'erebor';
+    S.boardMsg = 'Načítám žebříček…';
+    submitErebor(G.skore, G.konec === 'vyhra', G.bicKomboMax)
+      .catch(e => varuj('erebor/skore', e))
+      .then(() => loadBoard('erebor')); // po konci kola se ukáže žebříček Ereboru
   }
 
   // částice: žhavé uhlíky z ohně na hlavě
