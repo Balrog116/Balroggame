@@ -458,6 +458,7 @@ function zvuk(k) {
     varuj('erebor/zvuk', e);
   }
 }
+let bicTrefa = false; // už tento švih zasáhl draka
 function bic() {
   if (aktivni === 'drak') return drakAkce('kous') && zvuk('troll');
   if (B.bic >= 0 || B.lano >= 0 || !muze()) return;
@@ -1587,6 +1588,10 @@ function snimek(now) {
       );
   }
   // lusknutí na špičce (fáze 0,4 každého švihu): jiskry a lehký otřes
+  // bič zasáhne i když drak přijde do dosahu chvíli po lusknutí (po přitažení lanem se hýbe/zvedá)
+  if (B.bic >= 0 && B.bic % 1 >= 0.4 && B.bic % 1 < 0.75 && !bicTrefa && (B.bic % 1) - dt >= 0.4)
+    bicTrefa = zasahBicem(naObr(900, 820), h);
+  if (B.bic < 0 || B.bic % 1 < 0.3) bicTrefa = false;
   if (B.bic >= 0 && B.bic % 1 >= 0.4 && (B.bic % 1) - dt < 0.4) {
     B.otres = Math.max(B.otres, 0.5);
     const kon = EXTR1[EXTR1.length - 1],
@@ -1598,7 +1603,7 @@ function snimek(now) {
         kx + (px - kx) * Math.cos(u) - (py - ky) * Math.sin(u),
         ky + (px - kx) * Math.sin(u) + (py - ky) * Math.cos(u)
       );
-    const trefa = zasahBicem(naObr(900, 820), h);
+    const trefa = (bicTrefa = zasahBicem(naObr(900, 820), h));
     for (let i = 0; i < (trefa ? 60 : 30); i++) {
       const a = Math.random() * Math.PI * 2,
         r = 80 + Math.random() * 260;
