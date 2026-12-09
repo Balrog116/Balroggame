@@ -91,9 +91,9 @@ function zranDraka(n, x, y, jistyKrit = false) {
   n *= ZMENA_D;
   if (D.omr > 0) n *= 2; // omráčený drak dostane dvojnásob
   n *= 1 + ((S.UP && S.UP.poskozeni) | 0) * 0.05; // vylepšení Poškození platí i na draka
-  // kritický zásah (jen na jednotlivé zásahy, ne na plynulé pálení): dvojnásobné zranění
+  // kritický zásah (jen na jednotlivé zásahy, ne na plynulé pálení): pětinásobné zranění
   if (n >= 1 && (jistyKrit || Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.01)) {
-    n *= 2;
+    n *= 5;
     if (x !== undefined) text(x, y - 34, 'KRITICKÝ ZÁSAH!', '#ff3a1a');
     hrej('critical');
   }
@@ -148,14 +148,14 @@ export const cdE = (zakl, typ) => zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S
 export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0, 4);
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
 export function zasahBicem(bTelo, h) {
-  if (D.smrt < 0 && (!D.vol || D.z < 0.3) && vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.22 * dosahBice())) {
+  if (D.smrt < 0 && vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.34 * dosahBice())) {
     // rozžhavený drak (nabitý Balrogovým ohněm): zásah bičem je jistý kritický a rozžhavení končí
     const zhav = G.drakZhav;
     if (zhav) {
       G.drakZhav = false;
       G.zarD = 0;
     }
-    zranDraka(7, D.telo[0], D.telo[1] - h * 0.12, zhav);
+    zranDraka(4, D.telo[0], D.telo[1] - h * 0.12, zhav);
     hrej('soulShot'); // zásah bičem
     return true;
   }
@@ -463,6 +463,12 @@ export function soubojKrok(dt, o_) {
       // zásah podle značky na zemi: Balrog v ní a nevyskočil dost vysoko
       const U = UTOKY[u];
       if (Math.abs(B.x - z.x) * w < (z.r + 0.05) * h && (B.alt || 0) < U.vys) {
+        if (G.nezr > 0 && B.uskok && B.skok >= 0) {
+          // správný úskok: Balrog byl v zóně, ale uhnul – nabije se super oheň
+          G.zar = 100;
+          text(bTelo[0], bTelo[1] - 60, 'Dokonalý úskok!', '#ffd24a');
+          hrej('soulShot');
+        }
         zranBalroga(U.dmg, bTelo);
         B.x += (Math.sign(B.x - D.x) || 1) * U.hod; // odhodí ho od draka
         B.otres = Math.max(B.otres || 0, 0.6);
@@ -501,11 +507,15 @@ export function soubojKrok(dt, o_) {
       hrej('drakOhen'); // drak řve, když schytává oheň
       G.drakOhenT = 0.9;
     }
-    zranDraka(vD * 0.0006 * k60);
+    // oheň nic nebere, jen rozžhavuje: je třeba ho aktivně trefovat 2 celé vteřiny
+    G.drakOhenMez = 0.3;
     if (!G.drakZhav) {
-      G.zarD = Math.min(100, G.zarD + vD * 0.01 * k60); // oheň drak postupně rozžhaví
+      G.zarD = Math.min(100, G.zarD + dt * 50);
       if (G.zarD >= 100) G.drakZhav = true;
     }
+  } else if (!G.drakZhav && G.zarD > 0) {
+    G.drakOhenMez = Math.max(0, (G.drakOhenMez || 0) - dt);
+    if (G.drakOhenMez <= 0) G.zarD = Math.max(0, G.zarD - dt * 25); // bez ohně pomalu chladne
   }
 }
 
