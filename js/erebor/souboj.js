@@ -54,6 +54,7 @@ export const G = {
   konecT: 0,
   ai: {},
   texty: [],
+  rage: 0, // zuřivost draka 0–3 (pod 50 / 30 / 10 % životů)
   rekl: {} // které jednorázové hlášky už v tomto souboji zazněly
 };
 export function soubojReset() {
@@ -86,6 +87,7 @@ export function soubojReset() {
     konecT: 0,
     ai: {},
     texty: [],
+    rage: 0,
     rekl: {}
   });
 }
@@ -317,12 +319,40 @@ function zacniNalet(ai, B, w, h, svet, T) {
   presun(ai, cilUtoku(ai, B, w, h, svet), y, 0, T);
   ai.stav = 'nalet';
 }
+// zuřivost draka: 1 = pod 50 % životů, 2 = pod 30 %, 3 = pod 10 % (rychlejší a delší série útoků, kratší pauzy)
+const RAGE_NALET = [1, 0.8, 0.62, 0.45],
+  RAGE_DALSI = [0.55, 0.4, 0.3, 0.22];
+const ragePodle = () => (G.zD <= ZIVOT_D * 0.1 ? 3 : G.zD <= ZIVOT_D * 0.3 ? 2 : G.zD <= ZIVOT_D * 0.5 ? 1 : 0);
+function seriePro(rage) {
+  const k = KOMBA[Math.floor(Math.random() * KOMBA.length)].slice(),
+    nah = a => a[Math.floor(Math.random() * a.length)];
+  if (rage >= 1) k.push(nah(['drap', 'ocas']));
+  if (rage >= 2) k.push(nah(['kous', 'strmhlav']));
+  if (rage >= 3) k.push(nah(['ohen', 'strmhlav', 'drap']));
+  return k;
+}
+// po omráčení (přitažení / stržení lanem) drak hned zaútočí: nápřah z blízka, bez odletu
+function odveta(ai, B, w, h, svet) {
+  ai.kombo = seriePro(Math.max(1, G.rage || 0)); // po omráčení vždy aspoň rozzuřená série
+  ai.krok = 0;
+  ai.strana = 0;
+  ai.utok = ai.kombo[0];
+  ai.imunita = 3; // další lano ho hned nechytí (ať se omráčení nezřetězí donekonečna)
+  D.vol = true;
+  zacniNalet(ai, B, w, h, svet, 0.35);
+}
 export function drakRizeni(dt, B, w, h, svet) {
   const ai = G.ai;
   if (!hra() || D.smrt >= 0) return D.smer;
   if (!ai.stav) drakNaLet();
-  const zuri = G.zD < ZIVOT_D * 0.5,
+  const rage = ragePodle(),
     kBal = (B.x - D.x) * w; // + = Balrog vpravo
+  if (rage > (G.rage || 0) && D.telo) {
+    // práh 50 / 30 / 10 % životů: drak zuří
+    text(D.telo[0], D.telo[1] - h * 0.2, rage === 3 ? 'DRAK ZUŘÍ NAPLNO!' : 'DRAK ZUŘÍ!', '#ff3a1a');
+    hrej('drakOhen');
+  }
+  G.rage = rage;
   // přitažený lanem z pozadí: přiletí před Balroga a tam leží omráčený (dá se zbičovat)
   if (ai.pritah) {
     const hk = h / w;
@@ -336,8 +366,8 @@ export function drakRizeni(dt, B, w, h, svet) {
     ai.zona = null;
     if (pohyb(ai, dt)) {
       ai.pritah = 0;
-      ai.stav = 'kruh'; // po omráčení pokračuje (útok z blízka nebo odlétá)
-      ai.t = 0.3;
+      ai.stav = 'odveta'; // po omráčení hned agresivně zaútočí
+      ai.t = 0;
     }
     return ai.smer;
   }
@@ -362,12 +392,11 @@ export function drakRizeni(dt, B, w, h, svet) {
       ai.smer = Math.sign(ai.vx);
       if (ai.t <= 0) {
         // vybere sérii útoků; rozzuřený přidá ještě jeden
-        ai.kombo = KOMBA[Math.floor(Math.random() * KOMBA.length)].slice();
-        if (zuri) ai.kombo.push(Math.random() < 0.5 ? 'drap' : 'ocas');
+        ai.kombo = seriePro(rage);
         ai.krok = 0;
         ai.strana = 0;
         ai.utok = ai.kombo[0];
-        zacniNalet(ai, B, w, h, svet, zuri ? 0.8 : 1);
+        zacniNalet(ai, B, w, h, svet, RAGE_NALET[rage]);
       }
       break;
     }
@@ -440,7 +469,7 @@ export function drakRizeni(dt, B, w, h, svet) {
           // hned další útok – rychlé přemístění
           ai.utok = ai.kombo[ai.krok];
           if (ai.utok !== 'ocas' && Math.random() < 0.5) ai.strana = -ai.strana; // přeletí na druhou stranu
-          zacniNalet(ai, B, w, h, svet, zuri ? 0.4 : 0.55);
+          zacniNalet(ai, B, w, h, svet, RAGE_DALSI[rage]);
         } else {
           // po sérii na chvíli odletí
           ai.stav = 'odlet';
@@ -455,18 +484,19 @@ export function drakRizeni(dt, B, w, h, svet) {
       if (pohyb(ai, dt, 0.1)) {
         ai.stav = 'kruh';
         ai.vx = 0.25 * (Math.sign(ai.k[0] - ai.od[0]) || 1);
-        ai.t = (zuri ? 0.5 : 0.9) + Math.random() * (zuri ? 0.6 : 1);
+        ai.t = [0.9, 0.5, 0.3, 0.1][rage] + Math.random() * [1, 0.6, 0.4, 0.2][rage];
       }
+      break;
+    }
+    case 'odveta': {
+      odveta(ai, B, w, h, svet); // (běží až po skončení omráčení)
       break;
     }
     case 'lezi': {
       // po stržení leží na zemi; až se probere, vzlétne zpátky na pozadí
       if (D.omr <= 0 && D.pad < 0) {
-        D.vol = true;
         D.y = 0;
-        ai.imunita = 2.5; // po probrání se hned znovu chytit nedá
-        ai.stav = 'odlet';
-        presun(ai, D.x < svet / 2 ? svet - 0.4 : 0.4, 0.45, 0.85, 1.4);
+        odveta(ai, B, w, h, svet); // probere se a hned zaútočí (neodletí)
       }
       break;
     }
