@@ -511,15 +511,11 @@ export function soubojKrok(dt, o_) {
       hrej('drakOhen'); // drak řve, když schytává oheň
       G.drakOhenT = 0.9;
     }
-    // oheň nic nebere, jen rozžhavuje: je třeba ho aktivně trefovat 2 celé vteřiny
-    G.drakOhenMez = 1.2; // chvilková mezera v proudu ohně lištu nevrací
+    // oheň nic nebere, jen rozžhavuje: je třeba ho aktivně trefovat 2 celé vteřiny (dohromady, lišta se mezi plameny nevrací)
     if (!G.drakZhav) {
       G.zarD = Math.min(100, G.zarD + dt * 50);
       if (G.zarD >= 100) G.drakZhav = true;
     }
-  } else if (!G.drakZhav && G.zarD > 0) {
-    G.drakOhenMez = Math.max(0, (G.drakOhenMez || 0) - dt);
-    if (G.drakOhenMez <= 0) G.zarD = Math.max(0, G.zarD - dt * 6); // bez ohně velmi pomalu chladne
   }
 }
 
