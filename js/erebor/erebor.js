@@ -1718,7 +1718,8 @@ function snimek(now) {
     hudPanel(pctx, pw, ph);
     return;
   }
-  // popisky
+  // v souboji žádné popisky; text jen v ukázce animací (TEST)
+  if (G.rezim === 'hra') return;
   ctx.fillStyle = '#ffb060';
   ctx.font = 'bold 28px Georgia,serif';
   ctx.textAlign = 'center';

@@ -4,6 +4,12 @@
    jen málo pálí a hlavně mu plní ohnivý měřič. Plný měřič = ohnivá vlna (F). */
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
+import { sfx } from '../zaklad/zvuk.js';
+const hrej = k => {
+  try {
+    sfx[k]();
+  } catch (e) {}
+};
 import { CFG, CL } from '../config.js';
 import { predmetCD } from '../ucet/predmety.js';
 import { D, drakAkce, drakSrazit } from './drak.js';
@@ -75,6 +81,7 @@ function zranDraka(n, x, y) {
   if (n >= 1 && Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.01) {
     n *= 2;
     if (x !== undefined) text(x, y - 34, 'KRITICKÝ ZÁSAH!', '#ff3a1a');
+    hrej('critical');
   }
   G.zD = Math.max(0, G.zD - n);
   D.zasah = 0.2;
@@ -97,6 +104,7 @@ function zranBalroga(n, bTelo, nezr = 0.7) {
   }
   n *= ZMENA;
   G.zB = Math.max(0, G.zB - n);
+  if (nezr) hrej('hit'); // zásah Balroga (jako v Morii)
   if (nezr) G.nezr = nezr;
   G.bolest = Math.max(G.bolest, Math.min(0.6, n / 25));
   if (n >= 1) text(bTelo[0], bTelo[1] - 40, '−' + Math.round(n), '#ff5a3a');
@@ -128,6 +136,7 @@ export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4
 export function zasahBicem(bTelo, h) {
   if (D.smrt < 0 && (!D.vol || D.z < 0.3) && vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.22 * dosahBice())) {
     zranDraka(7, D.telo[0], D.telo[1] - h * 0.12);
+    hrej('soulShot'); // zásah bičem
     return true;
   }
   return false;
@@ -475,7 +484,7 @@ export function hudSvet(ctx) {
   }
   ctx.restore();
 }
-function pruh(ctx, x, y, sirka, vyska, podil, barva, popis, vpravo = false) {
+function pruh(ctx, x, y, sirka, vyska, podil, barva, vpravo = false) {
   ctx.fillStyle = 'rgba(0,0,0,.6)';
   ctx.fillRect(x - 2, y - 2, sirka + 4, vyska + 4);
   ctx.fillStyle = '#2a0d05';
@@ -483,10 +492,6 @@ function pruh(ctx, x, y, sirka, vyska, podil, barva, popis, vpravo = false) {
   ctx.fillStyle = barva;
   const s = sirka * Math.max(0, Math.min(1, podil));
   ctx.fillRect(vpravo ? x + sirka - s : x, y, s, vyska);
-  ctx.font = 'bold 15px Georgia,serif';
-  ctx.textAlign = vpravo ? 'right' : 'left';
-  ctx.fillStyle = '#ffd9a0';
-  ohFill(ctx, popis, vpravo ? x + sirka : x, y - 6);
 }
 // bezPruhu: na dotyku jsou ukazatele v pruhu nad hrou (hudPanel), na hře zůstane jen záblesk a konec
 export function hud(ctx, w, h, bezPruhu = false) {
@@ -500,22 +505,12 @@ export function hud(ctx, w, h, bezPruhu = false) {
     ctx.fillRect(0, 0, w, h);
   }
   if (bezPruhu) return konecKresli(ctx, w, h);
+  // jen životy: Balrog vlevo nahoře, drak vpravo nahoře (úplně nahoře)
   const sw = Math.min(360, w * 0.36),
-    y = 118;
-  pruh(ctx, 20, y, sw, 16, G.zB / (G.zBmax || SRDCE), '#e0401a', 'Balrog ' + Math.ceil(G.zB));
-  pruh(
-    ctx,
-    20,
-    y + 40,
-    sw * 0.7,
-    9,
-    G.zar / 100,
-    G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20',
-    G.zar >= 100 ? 'Ohnivý měřič – mezerník = ohnivá vlna!' : 'Ohnivý měřič'
-  );
-  pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', 'Drak', true);
+    y = 14;
+  pruh(ctx, 20, y, sw, 16, G.zB / (G.zBmax || SRDCE), '#e0401a');
+  pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', true);
   ctx.textAlign = 'left';
-  ctx.font = '14px Georgia,serif';
   // lišta schopností vlevo dole (jako v Morii)
   const BW = 150,
     by = h - 34;
@@ -537,10 +532,6 @@ export function hud(ctx, w, h, bezPruhu = false) {
       ctx.lineWidth = 2;
       ctx.strokeRect(x, by, BW, 18);
     }
-    ctx.textAlign = 'center';
-    ctx.font = '14px Georgia,serif';
-    ctx.fillStyle = '#fff';
-    ohFill(ctx, q[2], x + BW / 2, by + 14);
   });
   konecKresli(ctx, w, h);
 }
@@ -562,26 +553,6 @@ export function hudPanel(ctx, w, h, prekryv = false) {
     };
   lista(m, G.zB / (G.zBmax || SRDCE), '#e0401a', false);
   lista(w - m - sw, G.zD / ZIVOT_D, '#8a2be2', true);
-  ctx.font = 'bold 12px Georgia,serif';
-  ctx.fillStyle = '#ffd9a0';
-  ctx.textAlign = 'left';
-  ohFill(ctx, 'Balrog', m, yb - 4);
-  ctx.textAlign = 'right';
-  ohFill(ctx, 'Drak', w - m, yb - 4);
-  // ohnivý měřič pod životy Balroga
-  const ym = yb + vb + 4,
-    vm = Math.max(4, h * 0.11),
-    plny = G.zar >= 100;
-  ctx.fillStyle = '#2a0d05';
-  ctx.fillRect(m, ym, sw, vm);
-  ctx.fillStyle = plny ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20';
-  ctx.fillRect(m, ym, (sw * Math.min(100, G.zar)) / 100, vm);
-  if (plny) {
-    ctx.font = 'bold 11px Georgia,serif';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#fff0a0';
-    ohFill(ctx, '🔥 = ohnivá vlna!', w - m, ym + vm + 1);
-  }
 }
 function konecKresli(ctx, w, h) {
   if (G.konec) {
