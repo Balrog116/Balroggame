@@ -180,11 +180,11 @@ export function komboKonec(zprava = '', poz = D.telo) {
   G.bicKombo = 0;
 }
 export function zasahBicem(bTelo, h) {
-  const dr = h * 0.25 * dosahBice(), // zásah = překryv viditelného kruhu biče (~0,2 h) s drakem
+  const dr = h * 0.2 * dosahBice(), // zásah = překryv viditelného kruhu biče (~0,2 h) s drakem
     vObalu =
       D.obal && bTelo[0] > D.obal[0] - dr && bTelo[0] < D.obal[2] + dr && bTelo[1] > D.obal[1] - dr && bTelo[1] < D.obal[3] + dr;
   // bič zasáhne kdekoli na drakovi (křídla, nohy, ocas, hlava…), ne jen v těle a tlamě
-  if (D.smrt < 0 && (!D.vol || D.z < 0.35) && (vObalu || vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.34 * dosahBice()))) {
+  if (D.smrt < 0 && (!D.vol || D.z < 0.35) && (vObalu || vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.2 * dosahBice()))) {
     // rozžhavený drak (nabitý Balrogovým ohněm): zásah bičem je jistý kritický a rozžhavení končí
     const zhav = G.drakZhav;
     if (zhav) {
