@@ -209,6 +209,17 @@ export function zasahLanem(x, y, h, naKameni = true) {
     if (vDrakovi(x, y, h, 1.3) || Math.random() < 0.5) text(x, y - 30, 'Jen z kamene!', '#ffd9a0');
     return false;
   }
+  if (D.vol && D.z >= 0.35 && D.pad < 0 && D.smrt < 0) {
+    // drak vzadu na pozadí: lano ho přitáhne do popředí k Balrogovi (tam ho jde zbičovat E)
+    D.omr = Math.max(D.omr, 2.6);
+    D.ohen = D.kous = D.drap = D.ocas = D.strm = -1;
+    D.mir = null;
+    G.ai.zona = null;
+    G.ai.pritah = 1;
+    zranDraka(6, x, y);
+    text(x, y - 50, 'Přitažen!', '#ffe680');
+    return true;
+  }
   if (!nizko && drakSrazit()) {
     zranDraka(10, x, y);
     text(x, y - 50, 'Stržen!', '#ffe680');
@@ -312,6 +323,24 @@ export function drakRizeni(dt, B, w, h, svet) {
   if (!ai.stav) drakNaLet();
   const zuri = G.zD < ZIVOT_D * 0.5,
     kBal = (B.x - D.x) * w; // + = Balrog vpravo
+  // přitažený lanem z pozadí: přiletí před Balroga a tam leží omráčený (dá se zbičovat)
+  if (ai.pritah) {
+    const hk = h / w;
+    if (ai.pritah === 1) {
+      ai.pritah = 2;
+      const strana = Math.sign(D.x - B.x) || 1;
+      ai.strana = strana;
+      ai.smer = -strana;
+      presun(ai, Math.max(0.25, Math.min(svet - 0.25, B.x + strana * 0.3 * hk)), 0.1, 0, 0.6);
+    }
+    ai.zona = null;
+    if (pohyb(ai, dt)) {
+      ai.pritah = 0;
+      ai.stav = 'kruh'; // po omráčení pokračuje (útok z blízka nebo odlétá)
+      ai.t = 0.3;
+    }
+    return ai.smer;
+  }
   // omráčený u země (lanem): visí na místě a jen klesá, útok se nedokončí; pak pokračuje dál
   if (D.omr > 0 && D.vol && D.pad < 0) {
     D.y = Math.max(0, D.y - dt * 0.3);
