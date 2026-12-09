@@ -256,7 +256,8 @@ function krajPanel(h, id) {
     const ch = el('span', 'm-chip');
     ch.title = SUROVINY[s] + ' – v kraji / maximum';
     ch.appendChild(ikona(s));
-    ch.appendChild(el('span', null, formatCislo(Math.floor(z[s])) + ' / ' + formatCislo(max)));
+    ch.appendChild(el('span', 'm-ch-nazev', SUROVINY[s]));
+    ch.appendChild(el('b', 'm-ch-v', formatCislo(Math.floor(z[s])) + ' / ' + formatCislo(max)));
     zas.appendChild(ch);
   }
   p.appendChild(el('p', 'm-ef', 'K uloupení:'));
@@ -274,7 +275,7 @@ function krajPanel(h, id) {
     const [o, cls] = odhad(s / k.obrana);
     souhrn.replaceChildren();
     if (!n) {
-      souhrn.appendChild(el('p', 'm-ef', 'Zvol, kolik jednotek pošleš.'));
+      souhrn.appendChild(el('p', 'm-ef', 'Zvol, kolik jednotek pošleš (pole vlevo, nebo „Vše“).'));
     } else {
       const c = cesta(h, id, jed);
       souhrn.appendChild(
@@ -310,7 +311,7 @@ function krajPanel(h, id) {
       el(
         'span',
         'm-popis',
-        'doma ' + formatCislo(doma[j.id] || 0) + '  ·  ⚔ ' + j.utok + '  ·  🎒 ' + j.nosnost
+        'doma ' + formatCislo(doma[j.id] || 0) + '  ·  ⚔ útok ' + j.utok + '  ·  🎒 nosnost ' + j.nosnost
       )
     );
     r.appendChild(tx);

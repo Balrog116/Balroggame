@@ -243,6 +243,37 @@
   width: 20px;
   height: 20px;
 }
+@media (min-width: 0px) {
+  .m-ch-nazev {
+    color: #c9a979;
+    font-size: 12px;
+  }
+  .m-ch-v {
+    color: #fff3d6;
+    font-weight: 600;
+  }
+  .m-chip.malo .m-ch-nazev,
+  .m-chip.malo .m-ch-v {
+    color: #ff8a6a;
+  }
+  .m-chybi:empty {
+    display: none;
+  }
+  .m-chybi {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #ff8a6a;
+  }
+  .m-stavet:disabled,
+  .m-stavet[disabled] {
+    opacity: 0.55;
+    filter: grayscale(0.5);
+  }
+  .m-sur-n {
+    color: #c9a979;
+    font-size: 11px;
+  }
+}
 .m-chip.malo {
   border-color: #c23a1a;
   color: #ff8a6a;

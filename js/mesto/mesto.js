@@ -64,6 +64,17 @@ function zkusPng() {
   }
 }
 
+/* Cena: ikona + název suroviny + množství (hráč hned vidí, co a kolik stojí); chybějící surovina se podbarví */
+function chipCena(s, v) {
+  const ch = el('span', 'm-chip');
+  ch.dataset.sur = s;
+  ch.title = SUROVINY[s] + ' – ' + v;
+  ch.appendChild(ikona(s));
+  ch.appendChild(el('span', 'm-ch-nazev', SUROVINY[s]));
+  ch.appendChild(el('b', 'm-ch-v', formatCislo(v)));
+  return ch;
+}
+
 /* ---------- výpočty (stejné vzorce jako server) ---------- */
 const ted = () => Date.now() + sOff;
 // enchanty (runy za mithril): stupeň a násobek (1 + za × stupeň)
@@ -363,10 +374,9 @@ function oznameniPohled() {
       const e = Object.entries(x.korist || {}).filter(([, n]) => n > 0);
       if (!e.length) c.appendChild(el('span', 'm-popis', 'nic'));
       for (const [s, n] of e) {
-        const ch = el('span', 'm-chip');
-        ch.title = SUROVINY[s];
-        ch.appendChild(ikona(s));
-        ch.appendChild(el('span', null, '+' + formatCislo(n)));
+        const ch = chipCena(s, n);
+        ch.removeAttribute('data-sur');
+        ch.querySelector('.m-ch-v').textContent = '+' + formatCislo(n);
         c.appendChild(ch);
       }
       r.appendChild(c);
@@ -679,6 +689,7 @@ function aktualizujCisla() {
     c.appendChild(ikona(id));
     const t = el('span', 'm-sur-t');
     t.appendChild(el('b', null, formatCislo(v)));
+    t.appendChild(el('small', 'm-sur-n', tok ? 'Energie' : SUROVINY[id]));
     t.appendChild(el('small', null, (pr ? '+' + pr + '/h' : '—') + (!tok && v >= cap ? ' · plný' : '')));
     c.appendChild(t);
     box.appendChild(c);
@@ -726,9 +737,20 @@ function aktualizujCisla() {
   // dostupnost tlačítek podle aktuálních surovin
   for (const e of koren.querySelectorAll('[data-cena]')) {
     const c = JSON.parse(e.dataset.cena);
+    const chybi = [];
     for (const [k, v] of Object.entries(c)) {
       const chip = e.querySelector('[data-sur="' + k + '"]');
       if (chip) chip.classList.toggle('malo', s[k] < v);
+      if (s[k] < v) chybi.push(SUROVINY[k] + ' ' + formatCislo(Math.ceil(v - s[k])));
+    }
+    // co přesně chybí a proč je tlačítko zašedlé
+    const txt = chybi.length ? 'Chybí: ' + chybi.join(', ') : '';
+    const ch = e.parentElement && e.parentElement.querySelector('.m-chybi');
+    if (ch && ch.textContent !== txt) ch.textContent = txt;
+    const bt = e.parentElement && e.parentElement.querySelector('.m-stavet');
+    if (bt && !bt.dataset.zamek) {
+      bt.disabled = nacitam || chybi.length > 0;
+      bt.title = txt;
     }
   }
 }
@@ -737,7 +759,7 @@ let zrusitId = null; // stavba čekající na potvrzení zrušení
 function fronta() {
   const f = el('div', 'm-fronta');
   f.appendChild(
-    el('div', 'm-fronta-t', 'Probíhající stavby (' + stav.fronta.length + '/' + stav.def.fronta + ')')
+    el('div', 'm-fronta-t', 'Fronta staveb (' + stav.fronta.length + '/' + stav.def.fronta + ')')
   );
   const cekaji = stav.fronta.filter(q => Date.parse(q.zacatek) > ted());
   for (const q of stav.fronta) {
@@ -798,8 +820,8 @@ function bocniStavby() {
   if (stav.fronta.length) p.appendChild(fronta());
   else {
     const f = el('div', 'm-fronta');
-    f.appendChild(el('div', 'm-fronta-t', 'Stavby (0/' + stav.def.fronta + ')'));
-    f.appendChild(el('div', 'm-popis', 'Nic se nestaví. Klikni na budovu na mapě.'));
+    f.appendChild(el('div', 'm-fronta-t', 'Fronta staveb (0/' + stav.def.fronta + ')'));
+    f.appendChild(el('div', 'm-popis', 'Nic se nestaví. Klikni na budovu na mapě (číslo v kolečku je její úroveň) a dej Obnovit nebo Vylepšit.'));
     p.appendChild(f);
   }
   return p;
@@ -810,7 +832,7 @@ function bocniVycvik() {
     f = el('div', 'm-fronta'),
     vy = stav.vycvik || [];
   f.appendChild(el('div', 'm-fronta-t', 'Výcvik vojáků (' + vy.length + ')'));
-  if (!vy.length) f.appendChild(el('div', 'm-popis', 'Nikdo se necvičí.'));
+  if (!vy.length) f.appendChild(el('div', 'm-popis', 'Nikdo se necvičí. Vojáky cvičíš v záložce Armáda.'));
   for (const v of vy) {
     const r = el('div', 'm-fronta-r');
     r.dataset.vycvik = v.id;
@@ -940,21 +962,16 @@ function karta(b, velka) {
   if (c) {
     const cena = el('div', 'm-cena');
     cena.dataset.cena = JSON.stringify(c.cena);
-    for (const [s, v] of Object.entries(c.cena)) {
-      const ch = el('span', 'm-chip');
-      ch.dataset.sur = s;
-      ch.title = SUROVINY[s];
-      ch.appendChild(ikona(s));
-      ch.appendChild(el('span', null, formatCislo(v)));
-      cena.appendChild(ch);
-    }
+    for (const [s, v] of Object.entries(c.cena)) cena.appendChild(chipCena(s, v));
     const cas = el('span', 'm-chip m-cas-stavby', '⏳ ' + formatCas(c.cas));
+    cas.title = 'Doba stavby';
     cena.appendChild(cas);
     t.appendChild(cena);
+    t.appendChild(el('p', 'm-chybi'));
     const tl = el(
       'button',
       'm-tl m-stavet',
-      (c.uroven === 1 ? 'Obnovit' : 'Vylepšit na ' + c.uroven) + (vf ? ' (další ve frontě)' : '')
+      (c.uroven === 1 ? 'Obnovit budovu' : 'Vylepšit na úroveň ' + c.uroven) + (vf ? ' (další ve frontě)' : '')
     );
     tl.disabled = nacitam;
     tl.onclick = () => nacti('stavet', b.id);
@@ -1271,15 +1288,15 @@ function obrJ(j) {
 }
 function staty(j) {
   const p = el('div', 'm-staty');
-  for (const [ik, nm, v] of [
-    ['⚔', 'Útok', j.utok],
-    ['🛡', 'Obrana', j.obrana],
-    ['❤', 'Životy', j.zivoty],
-    ['🐾', 'Rychlost (min/pole)', j.rychlost],
-    ['🎒', 'Nosnost kořisti', j.nosnost]
+  for (const [ik, nm, v, tip] of [
+    ['⚔', 'útok', j.utok, 'Útok – síla na výpravách'],
+    ['🛡', 'obrana', j.obrana, 'Obrana jednotky'],
+    ['❤', 'životy', j.zivoty, 'Životy jednotky'],
+    ['🐾', 'min/pole', j.rychlost, 'Rychlost: minut na jedno pole cesty (méně = rychlejší)'],
+    ['🎒', 'nosnost', j.nosnost, 'Kolik kořisti jedna jednotka unese']
   ]) {
-    const s = el('span', null, ik + ' ' + v);
-    s.title = nm;
+    const s = el('span', null, ik + ' ' + v + ' ' + nm);
+    s.title = tip;
     p.appendChild(s);
   }
   return p;
@@ -1325,7 +1342,13 @@ function armadaPohled() {
       .map(j => ven[j.id] + '× ' + j.nazev)
       .join(', ');
   if (venT) sum.appendChild(el('p', 'm-ef', 'Na výpravách: ' + venT));
-  sum.appendChild(el('p', 'm-popis', 'Na rabování do krajů pošleš armádu v záložce Středozem.'));
+  sum.appendChild(
+    el(
+      'p',
+      'm-popis',
+      'Jak na to: 1) obnov kasárny ve městě, 2) níže zvol počet jednotek a dej Cvičit (cvičí se i při zavřené hře), 3) hotovou armádu pošli rabovat do krajů v záložce Středozem.'
+    )
+  );
   box.appendChild(sum);
   // kasárny
   const budovy = [...new Set(J.map(j => j.budova))];
@@ -1367,17 +1390,13 @@ function formular(j, lvl, nFronta) {
   }
   const cena = el('div', 'm-cena');
   cena.dataset.cena = JSON.stringify(j.cena);
-  for (const [s, v] of Object.entries(j.cena)) {
-    const ch = el('span', 'm-chip');
-    ch.dataset.sur = s;
-    ch.title = SUROVINY[s] + ' – ' + v + ' za 1 kus';
-    ch.appendChild(ikona(s));
-    ch.appendChild(el('span', null, String(v)));
-    cena.appendChild(ch);
-  }
+  t.appendChild(el('p', 'm-ef', 'Cena (za zvolený počet):'));
+  for (const [s, v] of Object.entries(j.cena)) cena.appendChild(chipCena(s, v));
   const casCh = el('span', 'm-chip m-cas-stavby');
+  casCh.title = 'Doba výcviku';
   cena.appendChild(casCh);
   t.appendChild(cena);
+  t.appendChild(el('p', 'm-chybi'));
   // výběr počtu
   const r = el('div', 'm-pocet');
   const vstup = el('input');
@@ -1396,7 +1415,7 @@ function formular(j, lvl, nFronta) {
     const celkem = {};
     for (const [k, v] of Object.entries(j.cena)) {
       celkem[k] = v * n;
-      const sp = cena.querySelector('[data-sur="' + k + '"] span');
+      const sp = cena.querySelector('[data-sur="' + k + '"] .m-ch-v');
       if (sp) sp.textContent = formatCislo(v * n);
     }
     cena.dataset.cena = JSON.stringify(celkem);
@@ -1422,7 +1441,10 @@ function formular(j, lvl, nFronta) {
   t.appendChild(r);
   nastav(pocty[j.id] || 1);
   tl.disabled = nacitam || nFronta >= (stav.def.vycvik_fronta || 2);
-  if (nFronta >= (stav.def.vycvik_fronta || 2)) tl.textContent = 'Fronta výcviku je plná';
+  if (nFronta >= (stav.def.vycvik_fronta || 2)) {
+    tl.textContent = 'Fronta výcviku je plná (počkej, až se něco dokončí)';
+    tl.dataset.zamek = '1';
+  }
   tl.onclick = () => nacti('cvicit', j.id, pocty[j.id] || 1);
   t.appendChild(tl);
   f.appendChild(t);
