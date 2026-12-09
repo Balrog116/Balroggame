@@ -518,9 +518,9 @@ export function soubojKrok(dt, o_) {
     }
     G.drakOhenMez = 1.2;
   } else if (!G.drakZhav && G.zarD > 0) {
-    // bez ohně lišta chladne, ale hodně pomalu (po 1,2 s, jen 2 body za vteřinu), aby šla doplňovat
+    // bez ohně lišta chladne, ale hodně pomalu (po 1,2 s, jen 5 bodů za vteřinu), aby šla doplňovat
     G.drakOhenMez = Math.max(0, (G.drakOhenMez || 0) - dt);
-    if (G.drakOhenMez <= 0) G.zarD = Math.max(0, G.zarD - dt * 2);
+    if (G.drakOhenMez <= 0) G.zarD = Math.max(0, G.zarD - dt * 5);
   }
 }
 
