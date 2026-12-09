@@ -742,16 +742,27 @@ function aktualizujCisla() {
     e.textContent = 'max ' + maxPocet(jdef(e.dataset.maxj));
   // dostupnost tlačítek podle aktuálních surovin (u platby temnou energií podle tokenů)
   s.tokeny = tokenyTed();
+  const prod = produkce(stav.budovy),
+    kap = +stav.kapacita;
   for (const e of koren.querySelectorAll('[data-cena]')) {
     const c = JSON.parse(e.dataset.cena);
     const chybi = [];
+    let cekej = 0, // za jak dlouho (hodiny) se nasbírají všechny chybějící suroviny
+      nikdy = false;
     for (const [k, v] of Object.entries(c)) {
       const chip = e.querySelector('[data-sur="' + k + '"]');
       if (chip) chip.classList.toggle('malo', s[k] < v);
-      if (s[k] < v) chybi.push(SUROVINY[k] + ' ' + formatCislo(Math.ceil(v - s[k])));
+      if (s[k] < v) {
+        chybi.push(SUROVINY[k] + ' ' + formatCislo(Math.ceil(v - s[k])));
+        if (k === 'tokeny') continue; // temná energie se nesbírá sama
+        if (v > kap || !(prod[k] > 0)) nikdy = true;
+        else cekej = Math.max(cekej, (v - s[k]) / prod[k]);
+      }
     }
-    // co přesně chybí a proč je tlačítko zašedlé
-    const txt = chybi.length ? 'Chybí: ' + chybi.join(', ') : '';
+    // co přesně chybí, za jak dlouho se to obnoví a proč je tlačítko zašedlé
+    let txt = chybi.length ? 'Chybí: ' + chybi.join(', ') : '';
+    if (chybi.length)
+      txt += nikdy ? ' · vylepši Sklad surovin / doly' : cekej > 0 ? ' · obnoví se za ' + formatCas(cekej * 3600) : '';
     const ch = e.parentElement && e.parentElement.querySelector('.m-chybi');
     if (ch && ch.textContent !== txt) ch.textContent = txt;
     const bt = e.parentElement && e.parentElement.querySelector('.m-stavet');
