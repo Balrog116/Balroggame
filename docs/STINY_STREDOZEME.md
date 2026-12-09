@@ -74,7 +74,7 @@ po malých částech. První krok: **město Khazad-dûm – obrazovka města, su
 
 - Krok 4 HOTOVO (BUILD 20261205-4410, `supabase/mesto_rozsireni.sql`): Síň podmaněných je nově **Tržiště** (směna
   surovin, hodnoty zlato 1, železo 1, dřevo 1,5, hlína 1,5, drahokamy 3, mithril 12; poplatek 2 : 1 na úrovni 1 → 1 : 1
-  na úrovni 10), **enchanty za mithril** v Mithrilových žilách (Runa hojnosti +5 % těžby, Runa zkázy +5 % útoku,
+  na úrovni 10), **runy za mithril** v Mithrilových žilách (Runa hojnosti +5 % těžby, Runa zkázy +5 % útoku,
   Runa spěchu −5 % doby staveb za stupeň, max 5, ceny 60/150/300/550/900), **dokončení stavby** v poslední minutě,
   **přeřazení čekajících staveb** (▲▼, úrovně téže budovy se nepřehazují), **oznámení o útoku** (výsledek bitvy
   výpravy, i po návratu do hry) a **tutoriál** jen při úplně prvním otevření (`mesto.tutorial` na serveru).

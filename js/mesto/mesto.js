@@ -182,7 +182,7 @@ async function nacti(akce, budova, pocet) {
         ukaz('Výprava vyrazila: ' + ((r.kraje.seznam.find(k => k.id === budova) || {}).nazev || budova));
       if (akce === 'dokoncit') ukaz('Stavba dokončena.');
       if (akce === 'zrusit') ukaz('Stavba zrušena, suroviny se vrátily.');
-      if (akce === 'enchant') ukaz('Enchant posílen: ' + (enDef(budova) || {}).nazev);
+      if (akce === 'enchant') ukaz('Runa posílena: ' + (enDef(budova) || {}).nazev);
       if (akce === 'smena') ukaz('Směna hotová.');
       if (akce === 'stav' && r.tutorial === false && !tutorialStrana) tutorialStrana = 1;
     } else ukaz(chyba(r && r.chyba, r && r.surovina));
@@ -215,7 +215,7 @@ function chyba(c, s) {
       neni_ve_fronte: 'Stavba už ve frontě není.',
       nelze_presunout: 'Tuhle stavbu nejde posunout (probíhající zůstává první).',
       stejna_budova: 'Úrovně stejné budovy musí jít po sobě.',
-      neznamy_enchant: 'Neznámý enchant.',
+      neznamy_enchant: 'Neznámá runa.',
       bez_trhu: 'Nejdřív postav Tržiště.',
       bez_svatyne: 'Nejdřív obnov Temnou svatyni.',
       spatna_smena: 'Vyber dvě různé suroviny.',
@@ -409,8 +409,8 @@ const TUTORIAL = [
     'V záložce Středozem posíláš armádu rabovat kraje. Po bitvě ti přijde oznámení o útoku – výhra přinese kořist, prohra jen ztráty.'
   ],
   [
-    'Tržiště a enchanty',
-    'Na Tržišti vyměníš suroviny (zpočátku 2 : 1, dostavěné 1 : 1). V Mithrilových žilách kupuješ za mithril enchanty – trvalé runy pro těžbu, útok a rychlost staveb. V Temné svatyni kupuješ za tokeny bič, křídla a svitky enchantu; vylepšení Balroga najdeš v Inventáři (odkaz v Trůnní síni).'
+    'Tržiště a runy',
+    'Na Tržišti vyměníš suroviny (zpočátku 2 : 1, dostavěné 1 : 1). V Mithrilových žilách kupuješ za mithril runy – trvalá vylepšení města pro těžbu, útok a rychlost staveb. V Temné svatyni kupuješ za tokeny bič, křídla a svitky enchantu; vylepšení Balroga najdeš v Inventáři (odkaz v Trůnní síni).'
   ]
 ];
 function tutorialVrstva() {
@@ -988,7 +988,7 @@ function karta(b, velka) {
   for (const [id, popisek, panel] of [
     ['sin_podmanenych', '⚖ Směna surovin', trhPanel],
     ['temna_svatyne', '✦ Vzácné zboží – bič, křídla, svitky', zboziPanel],
-    ['dul_mithril', '✦ Enchanty za mithril', enchantPanel]
+    ['dul_mithril', '✦ Runy za mithril', enchantPanel]
   ]) {
     if (b.id !== id) continue;
     if (velka) t.appendChild(panel());
@@ -1207,7 +1207,7 @@ function enchantPanel() {
     d = stav.enchanty_def;
   if (!d) return box;
   const mit = Math.floor(suroviny().mithril || 0);
-  box.appendChild(el('div', 'm-fronta-t', 'Enchanty za mithril · máš ' + formatCislo(mit) + ' mithrilu'));
+  box.appendChild(el('div', 'm-fronta-t', 'Runy za mithril · máš ' + formatCislo(mit) + ' mithrilu'));
   for (const e of d.seznam) {
     const l = enLvl(e.id),
       max = l >= d.max,

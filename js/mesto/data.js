@@ -45,7 +45,7 @@ export const POPIS = {
   lom_hlina: 'Hlína a kámen pro stavby. V Morii jí je málo.',
   dul_drahokamy: 'Drahokamy pro magii a pokročilé stavby. Moria jimi vyniká.',
   dul_mithril:
-    'Mithril – nejcennější kov Středozemě. Těží se jen v Morii. Odemčeno Durinovým prstenem. Za mithril se tu kupují enchanty (runy).',
+    'Mithril – nejcennější kov Středozemě. Těží se jen v Morii. Odemčeno Durinovým prstenem. Za mithril se tu kupují runy.',
   temna_svatyne:
     'Produkuje temnou energii (tokeny) – moc Balroga. Tokeny získáváš i hraním za Balroga. Tady se za ně kupuje vzácné zboží: bič, křídla a svitky enchantu.',
   sklad: 'Zvyšuje kapacitu všech surovin. Plný sklad zastaví těžbu.',
