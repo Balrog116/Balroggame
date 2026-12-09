@@ -443,6 +443,12 @@ export function drakKresli(o) {
   D.krkOsa = [naObr(820, 540), naObr(640, 500)];
   D.k = k;
   {
+    // obálka celého draka (křídla, nohy, ocas, hlava) pro zásah bičem
+    const a = naObr(280, 120),
+      b = naObr(1500, SPR_H);
+    D.obal = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+  }
+  {
     // špička ocasu (natočená se švihem) – pro zásah
     const [ox2, oy2] = KLOUB.ocas,
       cu = Math.cos(ocasU),

@@ -148,7 +148,11 @@ export const cdE = (zakl, typ) => zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S
 export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0, 4);
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
 export function zasahBicem(bTelo, h) {
-  if (D.smrt < 0 && vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.34 * dosahBice())) {
+  const dr = h * 0.12 * dosahBice(),
+    vObalu =
+      D.obal && bTelo[0] > D.obal[0] - dr && bTelo[0] < D.obal[2] + dr && bTelo[1] > D.obal[1] - dr && bTelo[1] < D.obal[3] + dr;
+  // bič zasáhne kdekoli na drakovi (křídla, nohy, ocas, hlava…), ne jen v těle a tlamě
+  if (D.smrt < 0 && (vObalu || vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.34 * dosahBice()))) {
     // rozžhavený drak (nabitý Balrogovým ohněm): zásah bičem je jistý kritický a rozžhavení končí
     const zhav = G.drakZhav;
     if (zhav) {
