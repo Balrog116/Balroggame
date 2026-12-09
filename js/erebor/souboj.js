@@ -110,7 +110,7 @@ function zranDraka(n, x, y, jistyKrit = false) {
     hrej('critical');
   }
   G.zD = Math.max(0, G.zD - n);
-  G.skore += n * Math.max(1, G.bicKombo); // kombo násobí skóre
+  G.skore += n * Math.max(1, G.bicKombo) * 0.07; // kombo násobí skóre (průměrně ~10 000, max kolem 20 000)
   D.zasah = 0.2;
   if (x !== undefined) text(x, y, '−' + Math.round(n), D.omr > 0 ? '#ffe680' : '#ffb060');
   if (G.zD <= ZIVOT_D / 2) jednou('pulka', 'b_udun', 0.2); // drak na půlce života
@@ -130,7 +130,6 @@ function zranBalroga(n, bTelo, nezr = 0.7) {
     return;
   }
   n *= ZMENA;
-  if (nezr) bicKonec('Kombo přerušeno', bTelo); // zásah od draka kombo přeruší
   G.zB = Math.max(0, G.zB - n);
   if (nezr) hrej('hit'); // zásah Balroga (jako v Morii)
   if (nezr) G.nezr = nezr;
@@ -163,7 +162,7 @@ export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0,
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
 // série biče: 5 švihů v základu, každý stupeň vylepšení Bič přidá jeden (max 10)
 export const bicSerie = () => 5 + CL((S.UP && S.UP.bic) | 0, 0, 5);
-// konec série (5 s bez zásahu, drak zranil Balroga, došly švihy): kombo končí a bič se nabíjí
+// konec série (5 s bez zásahu; zásah od draka sérii nepřeruší): kombo končí a bič se nabíjí
 export function bicKonec(zprava = '', poz = D.telo) {
   if (G.bicNab <= 0 && G.bicKombo <= 0) return;
   if (zprava && poz && G.bicKombo > 1) text(poz[0], poz[1] - 60, zprava + ' (' + G.bicKombo + '×)', '#ffd24a');

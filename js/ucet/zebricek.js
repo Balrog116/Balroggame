@@ -124,7 +124,7 @@ export async function submitScore(won) {
   }
   return false;
 }
-// Erebor: skóre souboje s drakem (bez tokenů); vlna = nejvyšší kombo
+// Erebor: skóre souboje s drakem (přičte se i do temné energie); vlna = nejvyšší kombo
 export async function submitErebor(skore, vyhra, kombo) {
   const a = S.acct;
   if (!a || !a.pin || !(skore > 0)) return false;
@@ -132,11 +132,16 @@ export async function submitErebor(skore, vyhra, kombo) {
     const r = await rpc('ulozit_erebor', {
       p_nick: a.nick,
       p_pin: a.pin,
-      p_skore: Math.min(1000000, Math.round(skore)),
+      p_skore: Math.min(50000, Math.round(skore)),
       p_dokonceno: !!vyhra,
       p_kombo: Math.max(1, Math.min(99, kombo | 0))
     });
-    return !!(r && r.ok);
+    if (r && r.ok) {
+      a.tokeny = +r.tokeny || a.tokeny;
+      saveAcct();
+      return true;
+    }
+    return false;
   } catch (e) {
     varuj('ucet/zebricek', e);
     return false;
