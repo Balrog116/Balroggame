@@ -1,2 +1,14 @@
+# Náhled odkazu v chatech a sítích (Facebook, Messenger, WhatsApp, X, Discord, Telegram, Slack)
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: meta-externalagent
+User-agent: Twitterbot
+User-agent: WhatsApp
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: Slackbot
+Allow: /
+
+# všichni ostatní (vyhledávače, AI crawlery) zůstávají zablokovaní
 User-agent: *
 Disallow: /
