@@ -50,7 +50,7 @@ export const POPIS = {
     'Produkuje temnou energii (tokeny) – moc Balroga. Tokeny získáváš i hraním za Balroga. Tady se za ně kupuje vzácné zboží: bič, křídla a svitky enchantu.',
   sklad: 'Zvyšuje kapacitu všech surovin. Plný sklad zastaví těžbu.',
   trunni_sin:
-    'Sídlo Balroga. Odtud se dostaneš do Inventáře – vybavení, vzhled a vylepšení Balroga za temnou energii (tokeny).',
+    'Sídlo Balroga. Odtud se dostaneš do Inventáře – vybavení, vzhled a vylepšení Balroga za temnou energii (tokeny). Každá úroveň zkracuje stavbu ostatních budov (na úrovni 10 o 50 %).',
   kasarny_skreti: 'Cvičí skřety (levná pěchota). Vyšší úroveň zrychluje výcvik o 8 % a za každou novou úroveň dostaneš skřety zdarma.',
   kasarny_jeskynni: 'Cvičí jeskynní trolly (silné, pomalé jednotky). Vyšší úroveň zrychluje výcvik o 8 % a za každou novou úroveň dostaneš trolly zdarma.',
   zbrojnice: 'Snižuje ztráty tvé armády v bitvách. Čím vyšší úroveň, tím méně jednotek padne.',

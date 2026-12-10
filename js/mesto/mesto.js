@@ -173,8 +173,10 @@ async function nacti(akce, budova, pocet, extra) {
               ? await rpc('mesto_dokoncit', { ...a, p_id: budova })
               : akce === 'zrusit'
                 ? await rpc('mesto_zrusit', { ...a, p_id: budova })
-                : akce === 'posun'
-                  ? await rpc('mesto_fronta_posun', { ...a, p_id: budova, p_smer: pocet })
+                : akce === 'zkratit'
+                  ? await rpc('mesto_zkratit', { ...a, p_id: budova })
+                  : akce === 'posun'
+                    ? await rpc('mesto_fronta_posun', { ...a, p_id: budova, p_smer: pocet })
                   : akce === 'enchant'
                     ? await rpc('mesto_enchant', { ...a, p_id: budova })
                     : akce === 'smena'
@@ -193,6 +195,8 @@ async function nacti(akce, budova, pocet, extra) {
         ukaz('Výprava vyrazila: ' + ((r.kraje.seznam.find(k => k.id === budova) || {}).nazev || budova));
       if (akce === 'dokoncit') ukaz('Stavba dokončena.');
       if (akce === 'zrusit') ukaz('Stavba zrušena, suroviny se vrátily.');
+      if (akce === 'zkratit') ukaz('Stavba zkrácena o 20 % zbývajícího času.');
+      if (akce === 'posun') ukaz('Pořadí staveb změněno.');
       if (akce === 'enchant') ukaz('Runa posílena: ' + (enDef(budova) || {}).nazev);
       if (akce === 'smena') ukaz('Směna hotová.');
       if (akce === 'stav' && r.tutorial === false && !tutorialStrana) tutorialStrana = 1;
@@ -225,7 +229,8 @@ function chyba(c, s) {
       moc_casu: 'Dokončit jde stavba, které zbývá nejvýš minuta.',
       jeste_neza: 'Stavba ještě nezačala.',
       neni_ve_fronte: 'Stavba už ve frontě není.',
-      nelze_presunout: 'Tuhle stavbu nejde posunout (probíhající zůstává první).',
+      nelze_presunout: 'Tuhle stavbu nejde posunout (probíhající stavba se nepřesouvá, jen čekající).',
+      max_zkraceni: 'Tuhle stavbu už jde zkrátit jen třikrát – další zkrácení není.',
       stejna_budova: 'Úrovně stejné budovy musí jít po sobě.',
       neznamy_enchant: 'Neznámá runa.',
       bez_trhu: 'Nejdřív postav Tržiště.',
@@ -700,6 +705,9 @@ function aktualizujCisla() {
     c.appendChild(t);
     box.appendChild(c);
   }
+  // zkrácení stavby jde koupit jen s dost temné energie
+  for (const b of koren.querySelectorAll('[data-zkr-cena]'))
+    b.disabled = nacitam || tokenyTed() < +b.dataset.zkrCena;
   // časovače fronty
   for (const e of koren.querySelectorAll('[data-konec]')) {
     const k = Date.parse(e.dataset.konec),
@@ -774,37 +782,87 @@ function aktualizujCisla() {
 }
 
 let zrusitId = null; // stavba čekající na potvrzení zrušení
+// kdy (podle hodin hráče) nastane okamžik serveru: „dnes 14:32“, „zítra 03:10“, „12. 12. 08:05“
+function kdy(iso) {
+  const d = new Date(Date.parse(iso) - sOff),
+    n = new Date(Date.now()),
+    hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
+    den = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(),
+    rozdil = Math.round((den(d) - den(n)) / 86400000);
+  return (rozdil <= 0 ? 'dnes' : rozdil === 1 ? 'zítra' : d.getDate() + '. ' + (d.getMonth() + 1) + '.') + ' ' + hm;
+}
 function fronta() {
   const f = el('div', 'm-fronta');
   f.appendChild(
     el('div', 'm-fronta-t', 'Fronta staveb (' + stav.fronta.length + '/' + stav.def.fronta + ')')
   );
-  const cekaji = stav.fronta.filter(q => Date.parse(q.zacatek) > ted());
+  const cekaji = stav.fronta.filter(q => Date.parse(q.zacatek) > ted()),
+    zk = stav.zkraceni || { ceny: [20000, 50000, 100000], podil: 0.2 };
   for (const q of stav.fronta) {
-    const r = el('div', 'm-fronta-r');
+    const r = el('div', 'm-fronta-r m-fr-ext');
     r.dataset.konec = q.konec;
     r.dataset.zacatek = q.zacatek;
-    r.appendChild(el('span', 'm-fronta-n', def(q.budova).nazev + ' → ' + q.uroven));
-    const prava = el('span', 'm-fronta-akce');
-    prava.appendChild(el('span', 'm-cas'));
+    const hl = el('div', 'm-fr-hl'),
+      obr = el('span', 'm-fr-obr'),
+      inf = el('div', 'm-fr-inf');
+    obr.style.backgroundImage = 'url(obrazky/mesto/' + q.budova + '.webp?v=' + BUILD + ')';
+    inf.appendChild(el('div', 'm-fronta-n', def(q.budova).nazev + ' → ' + q.uroven));
+    inf.appendChild(el('span', 'm-cas'));
+    inf.appendChild(el('div', 'm-kdy', 'Hotovo: ' + kdy(q.konec)));
+    hl.append(obr, inf);
+    r.appendChild(hl);
+    const bar = el('span', 'm-bar');
+    bar.appendChild(el('i'));
+    r.appendChild(bar);
+    const akce = el('div', 'm-fronta-akce');
+    // zkrácení zbývajícího času o 20 % za temnou energii (3 stupně, každý dražší)
+    const st = q.zkr | 0,
+      zb = el('button', 'm-tl m-zkratit');
+    if (st >= zk.ceny.length) {
+      zb.textContent = '⚡ Zkráceno ' + st + '/' + zk.ceny.length;
+      zb.disabled = true;
+      zb.title = 'Víc už se zkrátit nedá';
+    } else {
+      zb.textContent = '⚡ −' + Math.round(zk.podil * 100) + ' % času · ' + formatCislo(zk.ceny[st]) + ' ✦';
+      zb.dataset.zkrCena = zk.ceny[st];
+      zb.title =
+        'Zkrátí zbývající čas této stavby o ' +
+        Math.round(zk.podil * 100) +
+        ' % za ' +
+        zk.ceny[st] +
+        ' temné energie (zkrácení ' +
+        (st + 1) +
+        ' ze ' +
+        zk.ceny.length +
+        '; další stojí ' +
+        (zk.ceny[st + 1] ? zk.ceny[st + 1] : 'nejde') +
+        ')';
+      zb.disabled = nacitam;
+      zb.onclick = () => nacti('zkratit', q.id);
+    }
+    akce.appendChild(zb);
     // poslední minuta: stavbu jde rovnou dokončit (tlačítko ukazuje aktualizujCisla)
     const dok = el('button', 'm-tl m-dokoncit', '✔ Dokončit');
     dok.hidden = true;
     dok.disabled = nacitam;
     dok.onclick = () => nacti('dokoncit', q.id);
-    prava.appendChild(dok);
-    // čekající stavby jde přeřadit (probíhající zůstává první)
+    akce.appendChild(dok);
+    // čekající stavby jde přeřadit i před probíhající (ta se pozastaví a pak pokračuje)
     const i = cekaji.indexOf(q);
-    if (i >= 0 && cekaji.length > 1) {
-      const nah = el('button', 'm-tl m-posun', '▲'),
+    if (i >= 0) {
+      const celo = el('button', 'm-tl m-posun', '⏫'),
+        nah = el('button', 'm-tl m-posun', '▲'),
         dol = el('button', 'm-tl m-posun', '▼');
+      celo.title = 'Dát na první místo (rozestavěná stavba se pozastaví a pak pokračuje, kde skončila)';
       nah.title = 'Posunout dopředu';
       dol.title = 'Posunout dozadu';
-      nah.disabled = nacitam || i === 0;
+      celo.disabled = nacitam;
+      nah.disabled = nacitam;
       dol.disabled = nacitam || i === cekaji.length - 1;
+      celo.onclick = () => nacti('posun', q.id, -99);
       nah.onclick = () => nacti('posun', q.id, -1);
       dol.onclick = () => nacti('posun', q.id, 1);
-      prava.append(nah, dol);
+      akce.append(celo, nah, dol);
     }
     // zrušit stavbu (vrátí všechny suroviny); první klik se zeptá, druhý zruší
     const pozdejsi = stav.fronta.filter(x => x.budova === q.budova && x.uroven > q.uroven).length;
@@ -822,11 +880,8 @@ function fronta() {
         vykresli();
       }
     };
-    prava.appendChild(zr);
-    r.appendChild(prava);
-    const bar = el('span', 'm-bar');
-    bar.appendChild(el('i'));
-    r.appendChild(bar);
+    akce.appendChild(zr);
+    r.appendChild(akce);
     f.appendChild(r);
   }
   return f;
@@ -852,10 +907,17 @@ function bocniVycvik() {
   f.appendChild(el('div', 'm-fronta-t', 'Výcvik vojáků (' + vy.length + ')'));
   if (!vy.length) f.appendChild(el('div', 'm-popis', 'Nikdo se necvičí. Vojáky cvičíš v záložce Armáda.'));
   for (const v of vy) {
-    const r = el('div', 'm-fronta-r');
+    const r = el('div', 'm-fronta-r m-fr-ext');
     r.dataset.vycvik = v.id;
-    r.appendChild(el('span', 'm-fronta-n m-vyc-n', jdef(v.jednotka).nazev));
-    r.appendChild(el('span', 'm-cas'));
+    const hl = el('div', 'm-fr-hl'),
+      obr = el('span', 'm-fr-obr'),
+      inf = el('div', 'm-fr-inf');
+    obr.style.backgroundImage = 'url(' + obrJednotky(v.jednotka) + '?v=' + BUILD + ')';
+    inf.appendChild(el('div', 'm-fronta-n m-vyc-n', jdef(v.jednotka).nazev));
+    inf.appendChild(el('span', 'm-cas'));
+    inf.appendChild(el('div', 'm-kdy', 'Hotovo: ' + kdy(v.konec)));
+    hl.append(obr, inf);
+    r.appendChild(hl);
     const bar = el('span', 'm-bar');
     bar.appendChild(el('i'));
     r.appendChild(bar);
@@ -928,6 +990,15 @@ function info(b, lvl) {
       'Směna: ' +
       (lvl ? 'poplatek ' + pop(lvl) + ' : 1' : 'po postavení 2,00 : 1') +
       (lvl < stav.def.max ? '  →  ' + pop(lvl + 1) + ' : 1' : '')
+    );
+  }
+  if (b.id === 'trunni_sin') {
+    const bon = l => Math.round((50 * (Math.min(10, Math.max(1, l)) - 1)) / 9);
+    return (
+      'Stavby ostatních budov: −' +
+      bon(lvl) +
+      ' % času (na úrovni 10 −50 %)' +
+      (lvl < stav.def.max ? '  →  −' + bon(lvl + 1) + ' %' : '')
     );
   }
   if (b.id === 'sklad') {

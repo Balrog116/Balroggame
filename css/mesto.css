@@ -1100,3 +1100,48 @@
   border-color: #ffb347;
   color: #fff0d0;
 }
+
+/* ---- rozšířený řádek fronty (stavby i výcvik) ---- */
+.m-fr-ext {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid #3a2414;
+}
+.m-fr-hl {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.m-fr-obr {
+  flex: 0 0 52px;
+  height: 52px;
+  border-radius: 8px;
+  border: 1px solid #6a4420;
+  background-size: cover;
+  background-position: center;
+}
+.m-fr-inf {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.m-kdy {
+  font-size: 12px;
+  color: #c9a979;
+}
+.m-fr-ext .m-fronta-akce {
+  flex-wrap: wrap;
+  justify-self: stretch;
+  justify-content: flex-end;
+}
+.m-zkratit {
+  padding: 3px 8px;
+  font-size: 12px;
+  background: #3a2a5a;
+  border-color: #9a7ae0;
+  color: #eadfff;
+}
+.m-zkratit:hover:not(:disabled) {
+  background: #4c3874;
+}
