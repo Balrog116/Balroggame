@@ -40,7 +40,7 @@ const LEVELY = [
   {
     n: 'Erebor',
     d: 'Osamělá hora · souboj s drakem',
-    zam: 'Zamčeno – dokonči Morii i Khazad-dûm',
+    zam: 'Nejdřív se přihlas',
     obr: () => ereborObr,
     jde: () => ereborOdemcen(),
     go: () => ereborOpen()

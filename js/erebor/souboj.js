@@ -209,16 +209,15 @@ export function zasahBicem(bTelo, h) {
 // naKameni: letícího draka jde stáhnout jen z kamene (ze země na něj Balrog nedosáhne)
 export function zasahLanem(x, y, h, naKameni = true) {
   if (!hra() && G.rezim === 'hra') return false;
-  if ((G.ai.imunita || 0) > 0) return false; // právě se zvedá ze země – vytrhne se
-  if (D.vol && D.z < 0.35) naKameni = true; // drak vpředu (chrlí oheň na Balroga): jde ho přitáhnout i ze země
-  const nizko = D.vol && D.y < 0.15; // drak útočí u země – lano ho chytí a omráčí odkudkoli
-  if (D.vol && !nizko && D.pad < 0 && !naKameni) {
-    // letícího draka strhnout k zemi jde jen z kamene
-    if (vDrakovi(x, y, h, 1.3) || Math.random() < 0.5) text(x, y - 30, 'Jen z kamene!', '#ffd9a0');
+  if ((G.ai.imunita || 0) > 0) {
+    // právě se zvedá ze země – vytrhne se (dej hráči vědět, ať si nemyslí, že lano nefunguje)
+    if (D.vol && D.smrt < 0) text(x, y - 30, 'Vytrhl se!', '#ffd9a0');
     return false;
   }
+  if (D.vol && D.z < 0.35) naKameni = true; // drak vpředu (chrlí oheň na Balroga): jde ho přitáhnout i ze země
+  const nizko = D.vol && D.y < 0.15; // drak útočí u země – lano ho chytí a omráčí odkudkoli
   if (D.vol && D.z >= 0.35 && D.pad < 0 && D.smrt < 0) {
-    // drak vzadu na pozadí: lano ho přitáhne do popředí k Balrogovi (tam ho jde zbičovat E)
+    // drak vzadu na pozadí: lano ho přitáhne do popředí k Balrogovi (tam ho jde zbičovat E) – odkudkoli, i ze země
     D.omr = Math.max(D.omr, 2.6);
     D.ohen = D.kous = D.drap = D.ocas = D.strm = -1;
     D.mir = null;
@@ -227,6 +226,11 @@ export function zasahLanem(x, y, h, naKameni = true) {
     zranDraka(6, x, y);
     text(x, y - 50, 'Přitažen!', '#ffe680');
     return true;
+  }
+  if (D.vol && !nizko && D.pad < 0 && !naKameni) {
+    // letícího draka strhnout k zemi jde jen z kamene
+    text(x, y - 30, 'Jen z kamene!', '#ffd9a0');
+    return false;
   }
   if (!nizko && drakSrazit()) {
     zranDraka(10, x, y);
@@ -787,7 +791,7 @@ function konecKresli(ctx, w, h) {
     }
     ohFill(
       ctx,
-      o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'R – znovu · Esc – mapa',
+      o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'Esc – mapa',
       w / 2,
       h * 0.42 + 50 * Math.max(0.6, fk)
     );

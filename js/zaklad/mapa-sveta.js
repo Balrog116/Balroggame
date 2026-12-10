@@ -53,9 +53,8 @@ const mesto = (id, n, rise) =>
 // doplňkové kolo
 const dopl = (id, n, text, skryte) => poloha(id, { n, wip: 1, skryte, go: zprava(text) });
 const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
-// Erebor (souboj s drakem) je otevřený hráčům, kteří dokončili Morii i Khazad-dûm (a účtu TEST)
-export const ereborOdemcen = () =>
-  jeTest() || !!(S.acct && S.acct.pin && S.acct.dokoncil && S.acct.dokoncilK);
+// Erebor (souboj s drakem) je otevřený všem přihlášeným hráčům
+export const ereborOdemcen = () => !!(S.acct && S.acct.pin); // otevřený všem přihlášeným (server ukládá skóre)
 export const MAPS = [
   {
     im: 'mapa',
@@ -91,7 +90,7 @@ export const MAPS = [
         },
         go: () => {
           if (!ereborOdemcen())
-            return zprava('Erebor – souboj s drakem. Odemkneš ho dokončením Morie i Khazad-dûmu')();
+            return zprava('Erebor – souboj s drakem. Nejdřív se přihlas')();
           ereborOpen();
         }
       }),
@@ -136,7 +135,7 @@ export const MAPS = [
         go: () => {
           if (!mestoOdemceno()) {
             mapMsg = S.acct
-              ? 'Poraz Durina v Khazad-dûmu – jeho prsten moci ti otevře město'
+              ? 'Pro město se nejdřív přihlas'
               : 'Pro město se nejdřív přihlas a poraz Durina';
             mapMsgT = 220;
             return;
@@ -239,7 +238,7 @@ addEventListener('pointerup', e => {
   else if (S.mapOpen && S.sqUI && !MED.on) mapClick(e, true);
 });
 export const mestoOdemceno = () =>
-  !!(S.acct && S.acct.pin && (S.acct.dokoncilK || String(S.acct.nick).toLowerCase() === 'test'));
+  !!(S.acct && S.acct.pin);
 const MAPB = { x: 16, y: 16, w: 200, h: 48 };
 const MAPX = { x: 16, y: 72, w: 200, h: 48 }; // tlačítko Interaktivní mapa Středozemě (jen počítač)
 /* Interaktivní mapa Středozemě: cizí web vložený přes iframe do okna hry (jen na počítači, Esc nebo Zavřít). */

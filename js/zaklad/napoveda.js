@@ -12,7 +12,7 @@ const HELP = [
       'Hra → Mapa → mapa Středozemě → Moria. Uvnitř hor vybíráš:',
       'Khazad-dûm – předehra: probuzený Balrog proti trpaslíkům a králi Durinovi.',
       'Moria – 10 vln skřetů, trollů a skurutů, v 11. vlně Gandalf na mostě.',
-      'Město Khazad-dûm – strategická část Stíny Středozemě (odemkne ji prsten).',
+      'Město Khazad-dûm – strategická část Stíny Středozemě (otevřená všem přihlášeným).',
       '',
       'Prsteny moci:',
       'Porazíš Durina → Durinův prsten: otevře ti město Khazad-dûm.',

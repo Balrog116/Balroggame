@@ -543,8 +543,15 @@ function skok() {
   }
 }
 // lano (E): bič natažený do délky, chytí draka – z letu ho strhne k zemi, na zemi ho omráčí
+let lanoBuf = 0; // stisknuté Q během švihu bičem se krátce pamatuje a provede se po jeho dojezdu
 function lano() {
-  if (aktivni === 'drak' || B.lano >= 0 || B.bic >= 0 || !muze()) return;
+  if (aktivni === 'drak') return;
+  if (B.lano >= 0 || !muze()) return;
+  if (B.bic >= 0) {
+    lanoBuf = 0.4;
+    return;
+  }
+  lanoBuf = 0;
   if (G.rezim === 'hra' && G.lanoCd > 0) return;
   B.lano = 0;
   B.lanoCil = null;
@@ -572,7 +579,6 @@ addEventListener(
     else if (e.code === 'KeyE') bic();
     else if (e.code === 'KeyQ') lano();
     else if (e.code === 'KeyF') kridla();
-    else if (e.code === 'KeyR') novaHra();
     else if (e.code === 'KeyP') rezim();
     else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') skok();
     else if (e.code === 'Tab' || e.code === 'Digit1' || e.code === 'Digit2') {
@@ -1315,6 +1321,10 @@ function snimek(now) {
       B.padOd = B.zak;
     } else B.zak = g;
   }
+  if (lanoBuf > 0) {
+    lanoBuf -= dt;
+    if (B.bic < 0 && B.lano < 0) lano();
+  }
   if (B.lano >= 0) {
     const pred = B.lano;
     B.lano += dt;
@@ -1833,7 +1843,7 @@ function snimek(now) {
   ohFill(
     ctx,
     G.rezim === 'hra'
-      ? 'A/D – chůze · Shift – skok · E – bič · Q – natažený bič (z kamene) · Mezerník – oheň · R – znovu · ' +
+      ? 'A/D – chůze · Shift – skok · E – bič · Q – natažený bič (z kamene) · Mezerník – oheň · ' +
           (jeTest() ? 'P – ukázka · ' : '') +
           'Esc – mapa'
       : 'Tab – přepnout Balrog/drak · A/D – chůze · Shift – skok/vzlet · E – bič/kousnutí · Mezerník – oheň · ' +

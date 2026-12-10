@@ -242,7 +242,7 @@ function hraAct(i) {
     // Stíny Středozemě (město Khazad-dûm) – odemkne ho Durinův prsten
     const mesto = () => {
       if (mestoOdemceno()) mestoOpen();
-      else menuZprava('Stíny Středozemě odemkneš poražením Durina v Khazad-dûmu');
+      else menuZprava('Pro Stíny Středozemě se nejdřív přihlas');
     };
     if (!S.acct) askNick(mesto);
     else mesto();
