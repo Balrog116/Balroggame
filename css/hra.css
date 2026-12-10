@@ -139,6 +139,24 @@ body.fsios #wrap {
   gap: 14px;
   font-size: 22px;
   color: #ffd9a0;
+  isolation: isolate;
+  overflow: hidden;
+}
+/* portrét Balroga na výšku u pravého okraje přihlášení (do středu se roztéká do tmy) */
+#nickbox::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  max-width: 55%;
+  background: url(../obrazky/spolecne/balrog_prihlaseni.webp) center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: -1;
 }
 #nickbox input {
   font: inherit;
