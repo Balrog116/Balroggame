@@ -8,7 +8,7 @@ import { ptsOf } from './plamen.js';
 import { NET, netKey } from '../sit/sit.js';
 import { skin } from '../ucet/skiny.js';
 import { img } from '../zaklad/grafika.js';
-import { PL, asP } from '../zaklad/hraci.js';
+import { PL, asP, scl } from '../zaklad/hraci.js';
 import { ctx } from '../zaklad/platno.js';
 import { cx, cy, rnd } from '../zaklad/util.js';
 import { inputDir } from '../zaklad/vstup.js';
@@ -211,7 +211,7 @@ export function doDash(dir) {
       if (S.out || S.state !== 'play' || S.UP.dash < 1 || S.dashCD > 0 || S.dashT > 0 || !S.balrog) return;
       let d = d0;
       if (!d || (!d[0] && !d[1])) d = [1, 0];
-      S.dashV = [d[0] * 26 * dashR(), d[1] * 26 * dashR()];
+      S.dashV = [d[0] * 26 * dashR() * scl(), d[1] * 26 * dashR() * scl()];
       S.dashT = 7;
       S.dashCD = DCDV();
       sfx.dash();
@@ -222,7 +222,7 @@ export function doDash(dir) {
   ac();
   let d = dir || inputDir();
   if (!d[0] && !d[1]) d = [1, 0];
-  S.dashV = [d[0] * 26 * dashR(), d[1] * 26 * dashR()];
+  S.dashV = [d[0] * 26 * dashR() * scl(), d[1] * 26 * dashR() * scl()];
   S.dashT = 7;
   S.dashCD = DCDV();
   sfx.dash();

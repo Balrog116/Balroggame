@@ -12,6 +12,7 @@ import { sfx } from '../zaklad/zvuk.js';
 import { UPG, bodyVolne, buyUpg, resetBody, upCost, upLvl, xpInfo } from './obchod.js';
 import {
   ENCH_MAX,
+  blessedPocet,
   enchantuj,
   jeNasazena,
   predmetDef,
@@ -71,6 +72,8 @@ export const vlastni = () => {
   }));
   for (const v of veci()) L.push({ ...predmetDef(v.id), druh: 'vec', u: v.u, en: v.en | 0, cil: v.u, v });
   if (svitky() > 0) L.push({ druh: 'svitek', id: 'svitek', n: 'Svitek enchantu', pocet: svitky() });
+  if (blessedPocet() > 0)
+    L.push({ druh: 'svitek', id: 'blessed', blessed: true, n: 'Blessed Enchant', pocet: blessedPocet() });
   return L;
 };
 export const jeNasazen = q =>
@@ -108,12 +111,12 @@ const OKNO = () => R(292, 136, 636, 476),
   E_L = 460,
   E_P = 760,
   E_S = 610;
-export function enchantOtevri() {
+export function enchantOtevri(blessed = false) {
   if (!S.acct || !S.acct.pin) {
     S.shopMsg = 'Enchantovat jde jen s přihlášeným účtem.';
     return;
   }
-  E = { cil: null, faze: 'vyber' };
+  E = { cil: null, faze: 'vyber', blessed: !!blessed };
   S.shopMsg = '';
 }
 function enchantZavri() {
@@ -121,7 +124,11 @@ function enchantZavri() {
   E = null;
 }
 function enchantVyber(q) {
-  if (!E || E.faze === 'anim' || !q || q.druh === 'svitek') return;
+  if (!E || E.faze === 'anim' || !q) return;
+  if (q.druh === 'svitek') {
+    E.blessed = !!q.blessed; // přepnutí mezi obyčejným svitkem a Blessed Enchantem
+    return;
+  }
   if (q.en >= ENCH_MAX) {
     S.shopMsg = q.n + ' už má maximum +' + ENCH_MAX + '.';
     return;
@@ -146,8 +153,10 @@ function enchantStart() {
     S.shopMsg = 'Nejdřív klikni na předmět v inventáři.';
     return;
   }
-  if (svitky() < 1) {
-    S.shopMsg = 'Došly svitky – kup další v Temné svatyni ve městě.';
+  if ((E.blessed ? blessedPocet() : svitky()) < 1) {
+    S.shopMsg = E.blessed
+      ? 'Došly Blessed Enchanty – kup další v Temné svatyni ve městě.'
+      : 'Došly svitky – kup další v Temné svatyni ve městě.';
     return;
   }
   E.faze = 'anim';
@@ -155,7 +164,7 @@ function enchantStart() {
   E.odp = null;
   sfx.enchJiskry();
   const cil = E.cil.cil;
-  enchantuj(cil).then(r => {
+  enchantuj(cil, E.blessed).then(r => {
     if (E) E.odp = r;
   });
 }
@@ -326,7 +335,13 @@ function kresliEnchant() {
   ctx.rect(o.x + 2, o.y + 2, o.w - 4, o.h - 4);
   ctx.clip(); // jiskry a paprsky zůstanou uvnitř okna
   txt('Enchantování', o.x + o.w / 2, o.y + 40, 28, 0, 0, 1);
-  txt('Svitků: ' + svitky(), o.x + o.w / 2, o.y + 66, 16, 0);
+  txt(
+    E.blessed ? 'Blessed Enchantů: ' + blessedPocet() : 'Svitků: ' + svitky(),
+    o.x + o.w / 2,
+    o.y + 66,
+    16,
+    E.blessed ? '#7fa6ff' : 0
+  );
   const z = ZAVRIT_E();
   if (E.faze !== 'anim') {
     ctx.fillStyle = 'rgba(40,16,6,.9)';
@@ -359,7 +374,7 @@ function kresliEnchant() {
     ctx.fillStyle = 'rgba(30,12,4,.9)';
     ctx.fillRect(bL.x, bL.y, bL.w, bL.h);
     ram(bL, false);
-    kresliVec({ druh: 'svitek' }, bL, true);
+    kresliVec({ druh: 'svitek', blessed: E.blessed }, bL, true);
     ctx.restore();
   }
   // předmět
@@ -482,10 +497,10 @@ function kresliEnchant() {
       ? txt('Enchant prošel! ' + E.cil.n + ' +' + E.cil.en, o.x + o.w / 2, ty, 22, 0, 0, 1)
       : txt('Rupnul! ' + E.mizi.n + ' zmizel z inventáře.', o.x + o.w / 2, ty, 22, '#bbb', 0, 1);
   else if (E.cil) {
-    const r = rizikoNa(E.cil.en + 1);
+    const r = E.blessed ? 0 : rizikoNa(E.cil.en + 1);
     txt(E.cil.n + '  +' + E.cil.en + '  →  +' + (E.cil.en + 1), o.x + o.w / 2, ty, 20, 0, 0, 1);
     txt(
-      r ? 'Šance, že rupne: ' + r + ' %' : 'Bez rizika (do +3)',
+      E.blessed ? 'Blessed: 100 % úspěch, věc nerupne' : r ? 'Šance, že rupne: ' + r + ' %' : 'Bez rizika (do +3)',
       o.x + o.w / 2,
       ty + 26,
       16,
@@ -497,8 +512,8 @@ function kresliEnchant() {
     const s = START(),
       jde =
         E.faze === 'hotovo'
-          ? E.vys === 'uspech' && E.cil.en < ENCH_MAX && svitky() > 0
-          : !!E.cil && svitky() > 0;
+          ? E.vys === 'uspech' && E.cil.en < ENCH_MAX && (E.blessed ? blessedPocet() : svitky()) > 0
+          : !!E.cil && (E.blessed ? blessedPocet() : svitky()) > 0;
     ctx.save();
     ctx.globalAlpha = jde ? 1 : 0.45;
     fbtn(s, false);
@@ -621,7 +636,7 @@ export function invPouzij(i) {
   const p = vlastni()[i];
   if (!p) return;
   if (E) return enchantVyber(p);
-  if (p.druh === 'svitek') return enchantOtevri();
+  if (p.druh === 'svitek') return enchantOtevri(!!p.blessed);
   if (p.druh === 'vec') return prepniPredmet(p.v);
   ulozPrsten(nasazenyId() === p.id ? '' : p.id);
 }
@@ -751,7 +766,9 @@ export function kresliVec(p, b, zar) {
     );
     g.addColorStop(
       0,
-      (p.druh === 'prsten' && p.f) || p.druh === 'svitek'
+      p.blessed
+        ? 'rgba(30,60,220,.6)'
+        : (p.druh === 'prsten' && p.f) || p.druh === 'svitek'
         ? 'rgba(90,170,255,.45)'
         : p.druh === 'prsten'
           ? 'rgba(255,190,60,.45)'
@@ -761,10 +778,12 @@ export function kresliVec(p, b, zar) {
     ctx.fillStyle = g;
     ctx.fillRect(b.x, b.y, b.w, b.h);
   }
-  if (p.druh === 'svitek') auraEnchant(ctx, 0, b, false, SVITEK_BARVA);
+  if (p.blessed) auraEnchant(ctx, ENCH_MAX, b, false);
+  else if (p.druh === 'svitek') auraEnchant(ctx, 0, b, false, SVITEK_BARVA);
   else if (p.en >= 4) auraEnchant(ctx, p.en, b, false);
   ctx.drawImage(m, b.x + (b.w - s) / 2, b.y + (b.h - h) / 2, s, h);
-  if (p.druh === 'svitek') auraEnchant(ctx, 0, b, true, SVITEK_BARVA);
+  if (p.blessed) auraEnchant(ctx, ENCH_MAX, b, true);
+  else if (p.druh === 'svitek') auraEnchant(ctx, 0, b, true, SVITEK_BARVA);
   else if (p.en >= 4) auraEnchant(ctx, p.en, b, true);
   // úroveň enchantu / počet svitků v rohu
   if (p.en > 0)
@@ -991,7 +1010,9 @@ export function drawInv() {
         1
       );
       const radky =
-        q.druh === 'svitek'
+        q.blessed
+          ? ['Klikni a vylepši prsten, bič nebo křídla.', '100% úspěch – věc nikdy nerupne.']
+          : q.druh === 'svitek'
           ? ['Klikni a vylepši prsten, bič nebo křídla.', 'Do +3 bez rizika, pak může věc rupnout.']
           : q.druh === 'vec'
             ? [

@@ -1,6 +1,6 @@
 /* Předměty Inventáře: vzácné dropy (bič, křídla), věci z Temné svatyně (Bič Masoštíp, Křídla padlého anděla),
    svitky enchantu a enchanty prstenů.
-   Po zabití nepřítele v Morii nebo Khazad-dûmu s malou šancí (1 %) vypadne na zem bič nebo křídla;
+   Po zabití nepřítele v Morii nebo Khazad-dûmu s mizivou šancí (0,05 %) vypadne na zem bič nebo křídla;
    přejitím se seberou do Inventáře. Přihlášený hráč má vše na serveru (hraci.inventar), jinak jen v prohlížeči.
    Enchant (náhoda) losuje jen server: +1 až +3 bez rizika, pak roste šance, že věc rupne (zmizí). */
 import { S } from '../zaklad/stav.js';
@@ -64,13 +64,16 @@ export const ENCH_MAX = 11,
   // šance (%), že věc rupne při enchantu na +4 … +11 (stejné jako na serveru, inv_def)
   RIZIKO = [11, 14, 21, 31, 42, 56, 71, 88],
   rizikoNa = en => (en <= ENCH_BEZ ? 0 : RIZIKO[en - ENCH_BEZ - 1] || 100); // en = cílová úroveň
-export const SANCE = 0.01; // 1 % za zabitého nepřítele
+export const SANCE = 0.0005; // 0,05 % za zabitého nepřítele (bič a křídla)
+export const SANCE_SVITEK = 0.01; // 1 % za zabitého nepřítele (svitek enchantu; padá i když už nějaké máš)
 const SANCE_TEST = 0.03; // účet TEST: 3 %, ať jde drop vyzkoušet
+const SVITEK_DEF = { id: 'svitek', n: 'Svitek enchantu', src: 'obrazky/spolecne/Enchant.webp' };
 const obr = {};
 export const predmetDef = id => PREDMETY.find(q => q.id === id);
+const dropDef = id => (id === 'svitek' ? SVITEK_DEF : predmetDef(id));
 export function predmetObr(id) {
   if (!obr[id]) {
-    const p = predmetDef(id);
+    const p = dropDef(id);
     if (!p) return null;
     obr[id] = new Image();
     obr[id].src = p.src;
@@ -100,6 +103,7 @@ export const inv = () => (naServeru() ? S.acct.inventar : mistni);
 export const veci = () => (inv().veci || []).filter(v => predmetDef(v.id));
 export const mamPredmety = () => veci().map(v => v.id);
 export const svitky = () => inv().svitky | 0;
+export const blessedPocet = () => inv().blessed | 0; // Blessed Enchant: 100 % úspěch (kupuje se ve městě)
 export const jeNasazena = v => (inv().nasazeno || {})[predmetDef(v.id).typ] === v.u;
 // prsten: enchant a zda rupl (dokud znovu nezabiješ bosse)
 export const prstenInfo = id => (inv().prsteny || {})[id] || { en: 0, ztracen: false };
@@ -155,6 +159,18 @@ export function dejDraciKridla() {
   return true;
 }
 function ziskej(id) {
+  if (id === 'svitek') {
+    if (!naServeru()) {
+      mistni.svitky = (mistni.svitky | 0) + 1;
+      ulozMistne();
+      return;
+    }
+    S.acct.inventar = { ...S.acct.inventar, svitky: svitky() + 1 };
+    rpc('pridej_svitek', { p_nick: S.acct.nick, p_pin: S.acct.pin })
+      .then(prevezmi)
+      .catch(e => varuj('ucet/predmety', e));
+    return;
+  }
   if (!naServeru()) {
     mistni.veci.push({ u: 'm' + Date.now(), id, en: 0 });
     ulozMistne();
@@ -192,11 +208,11 @@ export function prepniPredmet(v) {
     .catch(e => varuj('ucet/predmety', e));
 }
 // enchant (jen přihlášený): cil = uid věci nebo 'prsten:moria'; vrátí odpověď serveru {vysledek, en} nebo {chyba}
-export async function enchantuj(cil) {
+export async function enchantuj(cil, blessed = false) {
   if (!S.acct || !S.acct.pin) return { ok: false, chyba: 'prihlaseni' };
   try {
     // výsledek se do účtu zapíše až po animaci (prevezmi), ať ho mřížka neprozradí dřív
-    const r = await rpc('inv_enchant', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_cil: cil });
+    const r = await rpc('inv_enchant', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_cil: cil, p_blessed: !!blessed });
     return r || { ok: false };
   } catch (e) {
     varuj('ucet/predmety', e);
@@ -206,6 +222,11 @@ export async function enchantuj(cil) {
 // nákupy v Temné svatyni (město): věci i svitky za tokeny (temnou energii)
 export async function kupPredmet(id) {
   const r = await rpc('inv_koupit', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_id: id });
+  prevezmi(r);
+  return r;
+}
+export async function kupBlessed(pocet) {
+  const r = await rpc('inv_blessed', { p_nick: S.acct.nick, p_pin: S.acct.pin, p_pocet: pocet });
   prevezmi(r);
   return r;
 }
@@ -223,6 +244,11 @@ export function dropyReset() {
 }
 export function zkusDrop(hra, x, y) {
   const jeTest = S.acct && String(S.acct.nick || '').toLowerCase() === 'test';
+  // svitek enchantu: 1 %, padá vždy (i když už nějaké v inventáři jsou)
+  if (Math.random() < (jeTest ? SANCE_TEST : SANCE_SVITEK)) {
+    predmetObr('svitek');
+    dropy.push({ hra, id: 'svitek', x, y, t: 0 });
+  }
   if (Math.random() >= (jeTest ? SANCE_TEST : SANCE)) return;
   // padá jen to, co hráč ještě nemá (a co zrovna neleží na zemi)
   const moz = PREDMETY.filter(
@@ -239,7 +265,7 @@ export function seberDropy(hra, x, y, r) {
   dropy = dropy.filter(d => {
     if (d.hra !== hra || Math.hypot(d.x - x, d.y - y) > r) return true;
     ziskej(d.id);
-    vzal = predmetDef(d.id);
+    vzal = dropDef(d.id);
     return false;
   });
   return vzal;

@@ -1145,3 +1145,12 @@
 .m-zkratit:hover:not(:disabled) {
   background: #4c3874;
 }
+
+/* Blessed Enchant: tmavě modrá záře */
+.m-blessed {
+  box-shadow: inset 0 0 18px rgba(20, 50, 190, 0.55);
+  border-radius: 8px;
+}
+.m-blessed-obr {
+  filter: hue-rotate(10deg) saturate(1.6) brightness(0.8) drop-shadow(0 0 8px #2a4cff);
+}

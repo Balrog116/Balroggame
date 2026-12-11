@@ -10,7 +10,7 @@ import { S } from '../zaklad/stav.js';
 import { BUILD } from '../config.js';
 import { rpc } from '../ucet/supabase.js';
 import { invOpen } from '../ucet/inventar.js';
-import { PREDMETY, kupPredmet, kupSvitky, svitky } from '../ucet/predmety.js';
+import { PREDMETY, blessedPocet, kupBlessed, kupPredmet, kupSvitky, svitky } from '../ucet/predmety.js';
 import { JEDNOTKA_TOKENY, POPIS, POZICE, SUROVINY, formatCas, formatCislo, ikonaSvg, obrJednotky } from './data.js';
 import { goTitle } from '../zaklad/menu.js';
 import { aktualizujVypravy, stredozemPohled, vypravaDobehla, vypravyVen } from './vypravy.js';
@@ -1273,6 +1273,24 @@ function zboziPanel() {
     koupe(() => kupSvitky(svitkuKoupit), 'Koupeno ' + svitkuKoupit + '× svitek enchantu – je v Inventáři.');
   r.appendChild(b);
   box.appendChild(r);
+  // Blessed Enchant: 100 % úspěch, nikdy nerupne
+  const CENA_BLESSED = 1000000; // stejně jako server, inv_def
+  const rb = el('div', 'm-ob-r m-en-r m-blessed');
+  const ib = el('img', 'm-en-obr m-blessed-obr');
+  ib.src = 'obrazky/spolecne/Enchant.webp?v=' + BUILD;
+  ib.alt = '';
+  rb.appendChild(ib);
+  const tb = el('div', 'm-ob-t');
+  tb.appendChild(el('b', null, 'Blessed Enchant · máš ' + blessedPocet() + '×'));
+  tb.appendChild(
+    el('small', null, 'Vylepší prsten, bič nebo křídla o +1 se 100% úspěchem – věc nikdy nerupne (max +11).')
+  );
+  rb.appendChild(tb);
+  const bb = el('button', 'm-tl m-stavet', formatCislo(CENA_BLESSED) + ' ⚡');
+  bb.disabled = nacitam || tok < CENA_BLESSED;
+  bb.onclick = () => koupe(() => kupBlessed(1), 'Koupen Blessed Enchant – je v Inventáři.');
+  rb.appendChild(bb);
+  box.appendChild(rb);
   return box;
 }
 
