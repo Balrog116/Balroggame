@@ -1194,7 +1194,7 @@ let svitkuKoupit = 1;
 function zboziPanel() {
   const box = el('div', 'm-obchod'),
     tok = +stav.tokeny || 0,
-    CENA_SVITKU = 10000; // tokenů za svitek (stejně jako server, inv_def)
+    CENA_SVITKU = 5000; // tokenů za svitek (stejně jako server, inv_def)
   box.appendChild(
     el(
       'div',

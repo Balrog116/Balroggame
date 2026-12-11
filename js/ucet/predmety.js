@@ -1,6 +1,6 @@
 /* Předměty Inventáře: vzácné dropy (bič, křídla), věci z Temné svatyně (Bič Masoštíp, Křídla padlého anděla),
    svitky enchantu a enchanty prstenů.
-   Po zabití nepřítele v Morii nebo Khazad-dûmu s mizivou šancí (0,05 %) vypadne na zem bič nebo křídla;
+   Po zabití nepřítele v Morii nebo Khazad-dûmu s malou šancí (1 %) vypadne na zem bič nebo křídla;
    přejitím se seberou do Inventáře. Přihlášený hráč má vše na serveru (hraci.inventar), jinak jen v prohlížeči.
    Enchant (náhoda) losuje jen server: +1 až +3 bez rizika, pak roste šance, že věc rupne (zmizí). */
 import { S } from '../zaklad/stav.js';
@@ -64,7 +64,7 @@ export const ENCH_MAX = 11,
   // šance (%), že věc rupne při enchantu na +4 … +11 (stejné jako na serveru, inv_def)
   RIZIKO = [11, 14, 21, 31, 42, 56, 71, 88],
   rizikoNa = en => (en <= ENCH_BEZ ? 0 : RIZIKO[en - ENCH_BEZ - 1] || 100); // en = cílová úroveň
-export const SANCE = 0.0005; // 0,05 % za zabitého nepřítele
+export const SANCE = 0.01; // 1 % za zabitého nepřítele
 const SANCE_TEST = 0.03; // účet TEST: 3 %, ať jde drop vyzkoušet
 const obr = {};
 export const predmetDef = id => PREDMETY.find(q => q.id === id);
@@ -255,15 +255,22 @@ export function kresliDropy(hra, poz) {
       [sx, sy, s] = poz(d),
       bob = Math.sin(d.t * 0.08) * s * 0.08;
     ctx.save();
-    // zlatá záře pod předmětem, ať je na zemi vidět
+    // zlatá záře pod předmětem a světelný sloup nahoru, ať je na zemi zdálky vidět
+    const puls = 0.5 + 0.5 * Math.sin(d.t * 0.12);
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, s * 0.9);
-    g.addColorStop(0, 'rgba(255,210,80,' + (0.5 + 0.2 * Math.sin(d.t * 0.12)).toFixed(2) + ')');
-    g.addColorStop(1, 'rgba(255,140,20,0)');
+    const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, s * 1.5);
+    g.addColorStop(0, 'rgba(255,225,110,' + (0.75 + 0.2 * puls).toFixed(2) + ')');
+    g.addColorStop(0.4, 'rgba(255,170,40,' + (0.35 + 0.15 * puls).toFixed(2) + ')');
+    g.addColorStop(1, 'rgba(255,120,10,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(sx, sy, s * 0.9, 0, 6.2832);
+    ctx.arc(sx, sy, s * 1.5, 0, 6.2832);
     ctx.fill();
+    const sl = ctx.createLinearGradient(0, sy - s * 2.6, 0, sy);
+    sl.addColorStop(0, 'rgba(255,210,90,0)');
+    sl.addColorStop(1, 'rgba(255,210,90,' + (0.3 + 0.15 * puls).toFixed(2) + ')');
+    ctx.fillStyle = sl;
+    ctx.fillRect(sx - s * 0.22, sy - s * 2.6, s * 0.44, s * 2.6);
     ctx.globalCompositeOperation = 'source-over';
     if (m && m.naturalWidth) {
       const h = (s * m.naturalHeight) / m.naturalWidth;

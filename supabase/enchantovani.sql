@@ -20,7 +20,7 @@ select jsonb_build_object(
     'kridla',        jsonb_build_object('typ','kridla'),
     'bic_masostip',  jsonb_build_object('typ','bic', 'cena', 100000),
     'kridla_andela', jsonb_build_object('typ','kridla', 'cena', 150000)),
-  'svitek_tokeny', 1000,
+  'svitek_tokeny', 5000,
   'max', 11,
   'bez_rizika', 3,
   -- šance (%), že věc rupne při enchantu na +4, +5, … +11 (stoupá čím dál rychleji)

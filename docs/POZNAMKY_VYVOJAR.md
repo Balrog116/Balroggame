@@ -759,7 +759,7 @@ Plamen vychází z tlamy (~24 px široké místo) a postupně se rozšiřuje; mo
 ## v20 – Gandalfův štít, dropy předmětů, Stíny: tržiště, enchanty, fronta (BUILD 20261205-4400 a 4410)
 - Moria: Gandalf má `S.g.sh` (štít, snímky) a `S.g.shc` (odpočet). Každých 7–11 s štít na 3 s; po zásahu
   `inv` 90 + `sh` 150. Zásah do štítu → `gOdraz()` (jiskry, žádné poškození). Síť posílá sh/shF v poli G.
-- Dropy: `js/ucet/predmety.js` – šance 0,05 % za zabitého nepřítele (účet TEST 3 %), padá jen nevlastněný
+- Dropy: `js/ucet/predmety.js` – šance 1 % za zabitého nepřítele (účet TEST 3 %), padá jen nevlastněný
   předmět, sebere se přejitím (v síťové hře jen vlastním Balrogem, dropy dělá jen hostitel/sólo). Nasazený
   Ohnivý bič = bič se dobíjí o 20 % rychleji, Křídla stínu = skok o 20 % rychleji (`predmetCD`).
   Server: `hraci.predmety`, `hraci.nasazene`, RPC `pridej_predmet`, `nastav_predmety` (supabase/predmety.sql).
