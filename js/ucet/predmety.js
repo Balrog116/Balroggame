@@ -248,16 +248,19 @@ export async function kupSvitky(pocet) {
 let dropy = [];
 export function dropyReset() {
   dropy = [];
-  dropLog = [];
+  dropLog = {};
 }
-// co hráč za poslední kolo získal (pro závěrečnou obrazovku)
-let dropLog = [];
+// co hráč za poslední kolo získal (pro závěrečnou obrazovku): jméno → počet kusů
+let dropLog = {};
 export const zapisDrop = n => {
-  if (n && !dropLog.includes(n)) dropLog.push(n);
+  if (n) dropLog[n] = (dropLog[n] | 0) + 1;
 };
-export const dropZaKolo = () => (dropLog.length ? dropLog.join(', ') : '—');
+export const dropZaKolo = () => {
+  const r = Object.entries(dropLog).map(([n, c]) => c + '× ' + n);
+  return r.length ? r.join(', ') : '—';
+};
 export const dropLogReset = () => {
-  dropLog = [];
+  dropLog = {};
 };
 export function zkusDrop(hra, x, y) {
   const jeTest = S.acct && String(S.acct.nick || '').toLowerCase() === 'test';
