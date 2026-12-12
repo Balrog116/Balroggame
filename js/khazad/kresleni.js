@@ -18,7 +18,8 @@ import { exDrawCart } from './voziky.js';
 import { fireTxt } from '../moria/kresleni.js';
 import { DCDV, SHRCD } from '../moria/schopnosti.js';
 import { NET } from '../sit/sit.js';
-import { kresliDropy } from '../ucet/predmety.js';
+import { dropZaKolo, kresliDropy } from '../ucet/predmety.js';
+import { rekord } from '../zaklad/souhrn.js';
 import { skin } from '../ucet/skiny.js';
 import { auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
 import { di, fimg, img, logoTxt, popDraw, q8, scaled, txt } from '../zaklad/grafika.js';
@@ -873,7 +874,15 @@ export function drawEx() {
         1
       );
       txt(
-        (EX.np > 1 ? '' : 'Skóre: ' + (EX.pts || 0) + '   –   zabito trpaslíků: ' + EX.sc + '   –   ') +
+        (EX.np > 1
+          ? ''
+          : 'Skóre: ' +
+            (EX.pts || 0) +
+            '   –   Rekord: ' +
+            rekord('khazad', EX.pts || 0) +
+            '   –   zabito trpaslíků: ' +
+            EX.sc +
+            '   –   ') +
           (touch ? 'Ťukni = zpět na mapu' : 'Enter / mezerník = znovu, Esc = zpět'),
         W / 2,
         S.H / 2 + 60,
@@ -882,7 +891,8 @@ export function drawEx() {
         0,
         1
       );
-      if (EX.tok) txt(EX.tok, W / 2, S.H / 2 + 100, 24, '#ffd23a', 0, 1);
+      txt(EX.tok || (S.acct ? '' : 'Přihlas se, ať se skóre uloží do žebříčku'), W / 2, S.H / 2 + 100, 24, '#ffd23a', 0, 1);
+      txt('Drop: ' + dropZaKolo(), W / 2, S.H / 2 + 134, 24, '#ffd23a', 0, 1);
     } else {
       logoTxt(
         EX.why === 'mit' ? 'Mithril je vytěžen' : EX.np > 1 ? 'Padli jste' : 'Padl jsi',
@@ -908,7 +918,9 @@ export function drawEx() {
               '   –   zabito: ' +
               EX.sc +
               '   –   skóre: ' +
-              (EX.pts || 0),
+              (EX.pts || 0) +
+              '   –   rekord: ' +
+              rekord('khazad', EX.pts || 0),
         W / 2,
         S.H / 2 + 26,
         26,
@@ -940,6 +952,7 @@ export function drawEx() {
         0,
         1
       );
+      txt('Drop: ' + dropZaKolo(), W / 2, S.H / 2 + 138, 22, '#ffd23a', 0, 1);
     }
     if (EX.np > 1)
       for (let i = 0; i < EX.np; i++) {
@@ -947,7 +960,7 @@ export function drawEx() {
         txt(
           exName(i) + ':   skóre ' + (p.pts | 0) + '   ·   trpaslíci ' + (p.sc | 0),
           W / 2,
-          S.H / 2 + 150 + i * 32,
+          S.H / 2 + 180 + i * 32,
           24,
           pcol(i),
           0,

@@ -10,7 +10,7 @@ import { DILY } from './dily.js';
 import { auraEnchant, auraNaBalrogovi } from '../zaklad/aura.js';
 import { applyUpg } from '../ucet/obchod.js';
 import { loadBoard, submitErebor } from '../ucet/zebricek.js';
-import { dejDraciKridla, nasazenyEnchant } from '../ucet/predmety.js';
+import { dejDraciKridla, dropLogReset, nasazenyEnchant, zapisDrop } from '../ucet/predmety.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
 import { hlaskyNacti, hlaskyStop } from './hlasky.js';
@@ -418,6 +418,7 @@ function novaHra() {
     varuj('erebor/erebor', e);
   }
   soubojReset();
+  dropLogReset();
   hlaskyStop();
   soubojUvod();
   kam = 0;
@@ -1576,14 +1577,24 @@ function snimek(now) {
     S.boardFor = 'erebor';
     S.boardMsg = 'Načítám žebříček…';
     // za zabití draka: Dračí křídla do Inventáře (host jen v prohlížeči, přihlášený od serveru)
-    if (G.konec === 'vyhra' && !(S.acct && S.acct.pin) && dejDraciKridla()) G.dropKridla = true;
+    if (G.konec === 'vyhra' && !(S.acct && S.acct.pin) && dejDraciKridla()) {
+      G.dropKridla = true;
+      zapisDrop('Dračí křídla');
+    }
+    G.tokMsg = S.acct && S.acct.pin ? 'Tokeny: …' : 'Tokeny: přihlas se, ať se ukládají';
     submitErebor(G.skore, G.konec === 'vyhra', G.bicKomboMax)
       .catch(e => {
         varuj('erebor/skore', e);
         return false;
       })
       .then(r => {
-        if (r === 'predmet') G.dropKridla = true;
+        if (r === 'predmet') {
+          G.dropKridla = true;
+          zapisDrop('Dračí křídla');
+        }
+        if (r && S.acct)
+          G.tokMsg = 'Tokeny: +' + Math.min(50000, Math.round(G.skore)) + '  (celkem ' + (S.acct.tokeny | 0) + ')';
+        else if (S.acct && S.acct.pin) G.tokMsg = 'Tokeny: skóre se nepodařilo uložit';
         return loadBoard('erebor'); // po konci kola se ukáže žebříček Ereboru
       });
   }

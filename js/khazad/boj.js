@@ -3,6 +3,7 @@ import { S } from '../zaklad/stav.js';
 import { exChkOut, exPl, exSfx } from './hraci.js';
 import { exShake } from './kamera.js';
 import { exLoseCombo, exMult, exSc } from './khazad.js';
+import { exNearest, exWalkS } from './cesty.js';
 import { EX, exBV, exBF, exK } from './svet.js';
 import { NET } from '../sit/sit.js';
 import { zkusDrop } from '../ucet/predmety.js';
@@ -182,7 +183,16 @@ export function exKill(d) {
   }
   exDie(d.x, d.y, d.f, d.sh);
   exCrit(d, kk);
-  if (!(NET.on && !NET.host)) zkusDrop('khazad', d.x, d.y);
+  if (!(NET.on && !NET.host)) {
+    // drop mimo průchozí místo (zeď, okraj) se posune na nejbližší průchozí bod, ať jde sebrat
+    let dx = d.x,
+      dy = d.y;
+    if (!exWalkS(dx, dy)) {
+      const n = exNearest(dx, dy);
+      if (n) [dx, dy] = n;
+    }
+    zkusDrop('khazad', dx, dy);
+  }
   try {
     sfx.eat && sfx.eat();
   } catch (e) {

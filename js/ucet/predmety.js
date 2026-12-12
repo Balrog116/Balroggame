@@ -65,12 +65,14 @@ export const ENCH_MAX = 11,
   RIZIKO = [11, 14, 21, 31, 42, 56, 71, 88],
   rizikoNa = en => (en <= ENCH_BEZ ? 0 : RIZIKO[en - ENCH_BEZ - 1] || 100); // en = cílová úroveň
 export const SANCE = 0.0005; // 0,05 % za zabitého nepřítele (bič a křídla)
-export const SANCE_SVITEK = 0.01; // 1 % za zabitého nepřítele (svitek enchantu; padá i když už nějaké máš)
+export const SANCE_SVITEK = 0.005; // 0,5 % za zabitého nepřítele (svitek enchantu; padá i když už nějaké máš)
+export const SANCE_BLESSED = 0.0001; // 0,01 % za zabitého nepřítele (Blessed Enchant)
 const SANCE_TEST = 0.03; // účet TEST: 3 %, ať jde drop vyzkoušet
-const SVITEK_DEF = { id: 'svitek', n: 'Svitek enchantu', src: 'obrazky/spolecne/Enchant.webp' };
+const SVITEK_DEF = { id: 'svitek', n: 'Svitek enchantu', src: 'obrazky/spolecne/Enchant.webp' },
+  BLESSED_DEF = { id: 'blessed', n: 'Blessed Enchant', src: 'obrazky/spolecne/Enchant.webp' };
 const obr = {};
 export const predmetDef = id => PREDMETY.find(q => q.id === id);
-const dropDef = id => (id === 'svitek' ? SVITEK_DEF : predmetDef(id));
+const dropDef = id => (id === 'svitek' ? SVITEK_DEF : id === 'blessed' ? BLESSED_DEF : predmetDef(id));
 export function predmetObr(id) {
   if (!obr[id]) {
     const p = dropDef(id);
@@ -159,15 +161,20 @@ export function dejDraciKridla() {
   return true;
 }
 function ziskej(id) {
-  if (id === 'svitek') {
+  if (id === 'svitek' || id === 'blessed') {
+    const klic = id === 'svitek' ? 'svitky' : 'blessed';
     if (!naServeru()) {
-      mistni.svitky = (mistni.svitky | 0) + 1;
+      mistni[klic] = (mistni[klic] | 0) + 1;
       ulozMistne();
       return;
     }
-    S.acct.inventar = { ...S.acct.inventar, svitky: svitky() + 1 };
-    rpc('pridej_svitek', { p_nick: S.acct.nick, p_pin: S.acct.pin })
-      .then(prevezmi)
+    const pred = S.acct.inventar;
+    S.acct.inventar = { ...pred, [klic]: (pred[klic] | 0) + 1 };
+    rpc(id === 'svitek' ? 'pridej_svitek' : 'pridej_blessed', { p_nick: S.acct.nick, p_pin: S.acct.pin })
+      .then(r => {
+        // server odmítl (moc rychle za sebou): vrátit stav, jaký má server
+        if (!prevezmi(r) && S.acct) S.acct.inventar = r && r.inventar ? r.inventar : pred;
+      })
       .catch(e => varuj('ucet/predmety', e));
     return;
   }
@@ -241,14 +248,28 @@ export async function kupSvitky(pocet) {
 let dropy = [];
 export function dropyReset() {
   dropy = [];
+  dropLog = [];
 }
+// co hráč za poslední kolo získal (pro závěrečnou obrazovku)
+let dropLog = [];
+export const zapisDrop = n => {
+  if (n && !dropLog.includes(n)) dropLog.push(n);
+};
+export const dropZaKolo = () => (dropLog.length ? dropLog.join(', ') : '—');
+export const dropLogReset = () => {
+  dropLog = [];
+};
 export function zkusDrop(hra, x, y) {
   const jeTest = S.acct && String(S.acct.nick || '').toLowerCase() === 'test';
-  // svitek enchantu: 1 %, padá vždy (i když už nějaké v inventáři jsou)
-  if (Math.random() < (jeTest ? SANCE_TEST : SANCE_SVITEK)) {
-    predmetObr('svitek');
-    dropy.push({ hra, id: 'svitek', x, y, t: 0 });
-  }
+  const nova = [];
+  // svitek enchantu a Blessed Enchant: padají vždy (i když už nějaké v inventáři jsou)
+  if (Math.random() < (jeTest ? SANCE_TEST : SANCE_SVITEK)) nova.push('svitek');
+  if (Math.random() < (jeTest ? SANCE_TEST / 3 : SANCE_BLESSED)) nova.push('blessed');
+  nova.forEach((id, i) => {
+    predmetObr(id);
+    dropy.push({ hra, id, x: x + i * 40, y, t: 0 });
+  });
+  if (nova.length) sfx.dropPadl();
   if (Math.random() >= (jeTest ? SANCE_TEST : SANCE)) return;
   // padá jen to, co hráč ještě nemá (a co zrovna neleží na zemi)
   const moz = PREDMETY.filter(
@@ -258,6 +279,7 @@ export function zkusDrop(hra, x, y) {
   const p = moz[Math.floor(Math.random() * moz.length)];
   predmetObr(p.id);
   dropy.push({ hra, id: p.id, x, y, t: 0 });
+  sfx.dropPadl();
 }
 // sebere předměty v dosahu r; vrátí sebraný předmět (pro hlášku) nebo null
 export function seberDropy(hra, x, y, r) {
@@ -266,6 +288,8 @@ export function seberDropy(hra, x, y, r) {
     if (d.hra !== hra || Math.hypot(d.x - x, d.y - y) > r) return true;
     ziskej(d.id);
     vzal = dropDef(d.id);
+    zapisDrop(vzal.n);
+    sfx.dropSebran();
     return false;
   });
   return vzal;
@@ -278,23 +302,25 @@ export function kresliDropy(hra, poz) {
   dropy.forEach(d => {
     if (d.hra !== hra) return;
     const m = predmetObr(d.id),
-      [sx, sy, s] = poz(d),
+      [sx, sy, s0] = poz(d),
+      s = d.id === 'svitek' || d.id === 'blessed' ? s0 * 0.8 : s0, // svitky o 20 % menší
       bob = Math.sin(d.t * 0.08) * s * 0.08;
     ctx.save();
     // zlatá záře pod předmětem a světelný sloup nahoru, ať je na zemi zdálky vidět
     const puls = 0.5 + 0.5 * Math.sin(d.t * 0.12);
     ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, s * 1.5);
-    g.addColorStop(0, 'rgba(255,225,110,' + (0.75 + 0.2 * puls).toFixed(2) + ')');
-    g.addColorStop(0.4, 'rgba(255,170,40,' + (0.35 + 0.15 * puls).toFixed(2) + ')');
-    g.addColorStop(1, 'rgba(255,120,10,0)');
+    const modra = d.id === 'blessed'; // Blessed Enchant svítí tmavě modře
+    g.addColorStop(0, (modra ? 'rgba(90,130,255,' : 'rgba(255,225,110,') + (0.75 + 0.2 * puls).toFixed(2) + ')');
+    g.addColorStop(0.4, (modra ? 'rgba(30,60,220,' : 'rgba(255,170,40,') + (0.35 + 0.15 * puls).toFixed(2) + ')');
+    g.addColorStop(1, modra ? 'rgba(10,20,160,0)' : 'rgba(255,120,10,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(sx, sy, s * 1.5, 0, 6.2832);
     ctx.fill();
     const sl = ctx.createLinearGradient(0, sy - s * 2.6, 0, sy);
     sl.addColorStop(0, 'rgba(255,210,90,0)');
-    sl.addColorStop(1, 'rgba(255,210,90,' + (0.3 + 0.15 * puls).toFixed(2) + ')');
+    sl.addColorStop(1, (modra ? 'rgba(90,130,255,' : 'rgba(255,210,90,') + (0.3 + 0.15 * puls).toFixed(2) + ')');
     ctx.fillStyle = sl;
     ctx.fillRect(sx - s * 0.22, sy - s * 2.6, s * 0.44, s * 2.6);
     ctx.globalCompositeOperation = 'source-over';

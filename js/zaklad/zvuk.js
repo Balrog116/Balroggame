@@ -307,6 +307,9 @@ synth.enchRup = () => {
   tone(180, 0.35, 'sawtooth', 0.07, -120);
   praskot(0.08, 0.5, 0.06, 600);
 };
+// drop: třpytivé zazvonění nahoru (dokud chybí soubor drop_padl.mp3 / drop_sebran.mp3)
+synth.dropPadl = () => [880, 1318.5, 1760].forEach((f, i) => tone(f, 0.5, 'triangle', 0.05, 0, i * 0.08));
+synth.dropSebran = () => [1046.5, 1568].forEach((f, i) => tone(f, 0.35, 'sine', 0.06, 0, i * 0.07));
 synth.menu = synth.eat; // původní pípnutí v menu (stejné jako dřív u sežrání skřeta)
 synth.comboLost = () => tone(220, 0.35, 'sawtooth', 0.07, -140);
 // názvy souborů ve složce zvuky/ (přípona mp3, ogg, wav nebo m4a)
@@ -334,7 +337,9 @@ export const SFX_SOUBORY = {
   soulShot: 'soul_shot_shot', // Moria: skřet zabitý dotykem
   critical: 'critical_hit', // Moria: kritický zásah
   soulCast: 'soul_shot_cast', // nasazení předmětu v Inventáři
-  drakOhen: 'drak_ohen' // Erebor: drak schytává Balrogův oheň
+  drakOhen: 'drak_ohen', // Erebor: drak schytává Balrogův oheň
+  dropPadl: 'drop_padl', // vzácný předmět vypadl z nepřítele
+  dropSebran: 'drop_sebran' // vzácný předmět sebrán ze země
 };
 export const sfx = {};
 // původní zvuk efektu: soubor ze zvuky/efekty/, když existuje, jinak syntetický zvuk

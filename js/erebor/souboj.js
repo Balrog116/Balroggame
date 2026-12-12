@@ -11,7 +11,8 @@ const hrej = k => {
   } catch (e) {}
 };
 import { CFG, CL } from '../config.js';
-import { predmetCD } from '../ucet/predmety.js';
+import { dropZaKolo, predmetCD } from '../ucet/predmety.js';
+import { rekord } from '../zaklad/souhrn.js';
 import { D, drakAkce, drakSrazit } from './drak.js';
 import { rekni } from './hlasky.js';
 
@@ -55,6 +56,7 @@ export const G = {
   ai: {},
   texty: [],
   dropKridla: false, // za zabití draka dostal Dračí křídla
+  tokMsg: '', // řádek Tokeny na závěrečné obrazovce
   mapa2: false, // pod 50 % životů draka se síň promění (druhá mapa)
   mapaBlesk: 0,
   rage: 0, // zuřivost draka 0–3 (pod 50 / 30 / 10 % životů)
@@ -94,6 +96,7 @@ export function soubojReset() {
     mapa2: false,
     mapaBlesk: 0,
     dropKridla: false,
+    tokMsg: '',
     rekl: {}
   });
 }
@@ -783,20 +786,25 @@ function konecKresli(ctx, w, h) {
     ohFill(ctx, G.konec === 'vyhra' ? 'Drak padl!' : 'Balrog padl…', w / 2, h * 0.42);
     ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';
-    ohFill(ctx, 'Skóre ' + Math.round(G.skore) + '  ·  nejvyšší kombo ×' + G.bicKomboMax, w / 2, h * 0.42 + 26 * Math.max(0.6, fk));
-    if (G.dropKridla) {
-      ctx.fillStyle = '#ffd23a';
-      ohFill(ctx, '🪽 Získal jsi Dračí křídla (Inventář)', w / 2, h * 0.42 + 76 * Math.max(0.6, fk));
-      ctx.fillStyle = '#ffd9a0';
-    }
+    const fy = Math.max(0.6, fk);
+    ohFill(
+      ctx,
+      'Skóre: ' + Math.round(G.skore) + '  ·  Rekord: ' + rekord('erebor', G.skore) + '  ·  nejvyšší kombo ×' + G.bicKomboMax,
+      w / 2,
+      h * 0.42 + 26 * fy
+    );
+    ctx.fillStyle = '#ffd23a';
+    ohFill(ctx, G.tokMsg || 'Tokeny: …', w / 2, h * 0.42 + 50 * fy);
+    ohFill(ctx, 'Drop: ' + dropZaKolo(), w / 2, h * 0.42 + 74 * fy);
+    ctx.fillStyle = '#ffd9a0';
     ohFill(
       ctx,
       o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'Esc – mapa',
       w / 2,
-      h * 0.42 + 50 * Math.max(0.6, fk)
+      h * 0.42 + 98 * fy
     );
     // žebříček Ereboru pod nápisem (top 10; načte se po odeslání skóre)
-    const y0 = h * 0.42 + (G.dropKridla ? 126 : 100) * Math.max(0.6, fk),
+    const y0 = h * 0.42 + 128 * Math.max(0.6, fk),
       lh = Math.max(18, Math.min(30, (h - y0 - 10) / 11)),
       f = Math.round(lh * 0.72),
       sx = Math.min(w - 20, 460 * Math.max(0.7, fk)),

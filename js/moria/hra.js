@@ -394,7 +394,7 @@ export function killEnemy(e, pts) {
   }
   // zkrácení za zabití nikdy nesníží pauzu pod 1,5 s (po skončení ohně)
   if (!S.flame && S.fireCD > 0) S.fireCD = Math.max(Math.min(S.fireCD, 90), S.fireCD - refundFire(e, m));
-  if (!(NET.on && !NET.host)) zkusDrop('moria', cx(e), cy(e));
+  if (!(NET.on && !NET.host)) zkusDrop('moria', clamp(cx(e), 170, W - 170), clamp(cy(e), 170, S.H - 170)); // u okraje se posune, ať jde sebrat
   S.dying.push({
     im: e.sk ? img.skurut : e.troll ? img.troll : img.goblin,
     x: e.x,

@@ -1,6 +1,6 @@
 /* Moria: kreslení scény, nepřátel, Balroga, efektů. */
 import { ohnivyText } from '../zaklad/pismo.js';
-import { kresliDropy } from '../ucet/predmety.js';
+import { dropZaKolo, kresliDropy } from '../ucet/predmety.js';
 import { S } from '../zaklad/stav.js';
 import { exLayers, exMeshWhip } from '../khazad/balrog-kresleni.js';
 import { EXWP } from '../khazad/khazad.js';
@@ -535,10 +535,14 @@ export function draw() {
     panel(
       'Konec hry',
       S.coop
-        ? coopLines()
-        : ['Dostal ses do vlny ' + S.wave, 'Skóre: ' + S.score, 'Rekord: ' + S.best].concat(
-            S.tokMsg ? [S.tokMsg] : []
-          ),
+        ? coopLines().concat(['Drop: ' + dropZaKolo()])
+        : [
+            'Dostal ses do vlny ' + S.wave,
+            'Skóre: ' + S.score,
+            'Rekord: ' + S.best,
+            S.tokMsg || (S.acct ? 'Tokeny: …' : 'Tokeny: přihlas se, ať se ukládají'),
+            'Drop: ' + dropZaKolo()
+          ],
       NET.on && !NET.host
         ? 'Novou hru spustí hostitel  ·  Esc = menu'
         : touch
@@ -563,14 +567,16 @@ export function draw() {
           pcol(S.curP)
         )
       );
+      txt('Drop: ' + dropZaKolo(), W / 2, 262 + (S.NP | 0) * 42, 24, '#ffd23a');
     } else {
       txt('Skóre: ' + S.score + '   Rekord: ' + S.best, W / 2, 270, 30);
-      if (S.tokMsg) txt(S.tokMsg, W / 2, 315, 26, '#ffd23a');
+      txt(S.tokMsg || (S.acct ? 'Tokeny: …' : 'Tokeny: přihlas se, ať se ukládají'), W / 2, 312, 26, '#ffd23a');
+      txt('Drop: ' + dropZaKolo(), W / 2, 348, 26, '#ffd23a');
     }
     wrap(
       'Gandalf padl a Durinův most je tvůj. Stín Balroga se šíří dál, ale Středozemě se tak snadno nevzdá.',
       W / 2,
-      360,
+      400,
       820,
       44,
       30
