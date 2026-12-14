@@ -1,0 +1,261 @@
+/* Bot: projde celou hru bez prohlížeče a hlídá chyby.
+   Spuštění (z kořene repozitáře):  node --expose-gc testy/bot/bot.mjs [scénář …] [--rychle]
+   Poprvé:                          (cd testy/bot && npm install)
+   Scénáře: uvod, moria, moria_test, khazad, erebor, angmar, mapa, inventar (bez jmen = všechny).
+   --rychle = méně snímků na scénář (rychlá kontrola před pushem).
+   Bot mačká náhodné klávesy (seedovaná náhoda – průběh je pokaždé stejný), přeskakuje videa a po každém scénáři
+   uloží snímek obrazovky do testy/vystup/<scénář>.png. Na konci vypíše chyby (console.error, varování varuj(),
+   výjimky ve smyčce); když nějaká je, skončí kódem 1. */
+import fs from 'fs';
+import { P, REPO, hlavniPlatno, klavesa, klik, snimek } from './prostredi.mjs';
+
+const argv = process.argv.slice(2);
+const RYCHLE = argv.includes('--rychle');
+const VYBER = argv.filter(a => !a.startsWith('--'));
+const N = n => (RYCHLE ? Math.ceil(n / 4) : n);
+const VYSTUP = REPO + 'testy/vystup/';
+fs.mkdirSync(VYSTUP, { recursive: true });
+
+const imp = p => import(REPO + p);
+const { S } = await imp('js/zaklad/stav.js');
+await imp('js/main.js');
+// hra se rozběhne (obrázky úvodní obrazovky, první snímek)
+await new Promise(r => setTimeout(r, 300));
+const V = await imp('js/zaklad/video.js');
+const H = await imp('js/moria/hra.js');
+const K = await imp('js/khazad/khazad.js');
+const { EX } = await imp('js/khazad/svet.js');
+const ER = await imp('js/erebor/erebor.js');
+const M = await imp('js/zaklad/menu.js');
+const MS = await imp('js/zaklad/mapa-sveta.js');
+const INV = await imp('js/ucet/inventar.js');
+const PA = await imp('js/zaklad/pauza.js');
+// ostatní obrázky hry (načítají se až po úvodním videu – tady hned)
+window.dispatchEvent(new window.Event('balrog-video'));
+await new Promise(r => setTimeout(r, 300));
+
+// nechá doběhnout asynchronní práci hry (Promise, setTimeout) – smyčka bota jinak běží synchronně
+const cekej = (ms = 30) => new Promise(r => setTimeout(r, ms));
+const bezVidea = () => S.vDone && V.endVideo();
+// plátna @napi-rs/canvas drží nativní paměť, kterou garbage collector sám nevidí → uvolňovat ručně
+const gc = globalThis.gc || (() => {});
+let doGc = 0;
+function kroky(n) {
+  for (let i = 0; i < n; i++) {
+    snimek();
+    bezVidea();
+    if (++doGc % 120 === 0) gc();
+  }
+}
+// náhodné mačkání: klávesa se drží 1–6 snímků, občas Esc nebo klik
+function bota(n, klavesy, { esc = 0, kliky = 0 } = {}) {
+  for (let i = 0; i < n; i++) {
+    const k = klavesy[(Math.random() * klavesy.length) | 0];
+    klavesa(k);
+    kroky(1 + ((Math.random() * 6) | 0));
+    if (Math.random() < 0.75) klavesa(k, 'keyup');
+    if (Math.random() < esc) {
+      klavesa('Escape');
+      kroky(2);
+      klavesa('Escape', 'keyup');
+    }
+    if (Math.random() < kliky) klik(Math.random() * 1422, Math.random() * 800);
+  }
+  for (const k of klavesy) klavesa(k, 'keyup');
+}
+const HRA = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyQ', 'KeyE', 'ShiftLeft', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
+const MENU = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
+const EREBOR = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ShiftLeft', 'Space', 'KeyF', 'KeyW', 'KeyQ', 'KeyE'];
+
+const TEST_UCET = () => ({
+  nick: 'TEST',
+  pin: '0000',
+  tokeny: 50000,
+  zabito: 5000,
+  vylepseni: { ohen: 3, bic: 3, dash: 3, mensi: 2, zivot: 3, obrana: 2, kriticky: 3, poskozeni: 2, rychlost: 2 },
+  dokoncil: true,
+  dokoncilK: true,
+  inventar: {
+    veci: [
+      { u: 'a1', id: 'bic', en: 11 },
+      { u: 'a2', id: 'kridla', en: 10 }
+    ],
+    nasazeno: { bic: 'a1', kridla: 'a2' },
+    svitky: 3,
+    prsteny: { moria: { en: 4 } }
+  }
+});
+
+function ulozSnimek(nazev, platno) {
+  const c = platno || hlavniPlatno();
+  try {
+    if (c && c.width > 0) fs.writeFileSync(VYSTUP + nazev + '.png', c.toBuffer('image/png'));
+  } catch (e) {
+    P.chyby.push({ faze: nazev, druh: 'snimek', text: String(e) });
+  }
+}
+// plátno Ereboru / Angmaru: největší plátno mimo hlavní
+const ereborPlatno = () =>
+  P.platna
+    .map(r => r.deref())
+    .filter(c => c && c !== hlavniPlatno())
+    .sort((a, b) => b.width * b.height - a.width * a.height)[0];
+
+const SCENARE = {
+  uvod() {
+    kroky(90);
+    klavesa('Enter');
+    kroky(5);
+    klavesa('Enter', 'keyup');
+    kroky(60);
+    if (!S.launched) throw new Error('po Enteru se úvod nespustil (S.launched je false)');
+    bota(N(300), MENU, { esc: 0.05, kliky: 0.15 });
+    M.goTitle();
+    kroky(30);
+    ulozSnimek('uvod');
+  },
+  moria() {
+    M.goTitle();
+    S.acct = null;
+    H.startGame(false);
+    kroky(60);
+    if (S.state !== 'play') throw new Error('Moria se nespustila (stav ' + S.state + ')');
+    bota(N(800), HRA);
+    ulozSnimek('moria');
+    klavesa('Escape');
+    kroky(5);
+    klavesa('Escape', 'keyup');
+    if (S.state === 'play' && !S.paused) throw new Error('Esc nezapnul pauzu');
+    PA.setPause(false);
+    // smrt: zásahy, dokud nedojdou životy
+    for (let i = 0; i < 40 && S.state === 'play'; i++) {
+      S.invuln = 0;
+      S.dashT = 0;
+      H.hurt();
+      kroky(3);
+    }
+    kroky(120);
+    if (S.state !== 'over') throw new Error('po ztrátě životů není konec hry (stav ' + S.state + ')');
+    ulozSnimek('moria_konec');
+  },
+  moria_test() {
+    M.goTitle();
+    S.acct = TEST_UCET();
+    H.startGame(false);
+    kroky(60);
+    if (!S.ENDL) throw new Error('účet TEST nezačal nekonečným bojem');
+    bota(N(800), HRA);
+    ulozSnimek('moria_test');
+  },
+  khazad() {
+    M.goTitle();
+    S.acct = TEST_UCET();
+    K.exOpen();
+    kroky(90);
+    if (!EX.on) throw new Error('Khazad-dûm se neotevřel');
+    bota(N(800), HRA);
+    ulozSnimek('khazad');
+    klavesa('Escape');
+    kroky(5);
+    klavesa('Escape', 'keyup');
+    if (!S.paused) throw new Error('Esc v Khazad-dûmu nezapnul pauzu');
+    bota(N(40), MENU);
+    PA.setPause(false);
+    K.exClose();
+    kroky(10);
+    if (EX.on) throw new Error('Khazad-dûm se nezavřel');
+  },
+  async erebor() {
+    M.goTitle();
+    S.acct = TEST_UCET();
+    ER.ereborOpen();
+    // obrázky se dekódují přes Promise (decode) – bez čekání by zůstala obrazovka načítání
+    await cekej();
+    kroky(240);
+    if (!S.ereborOpen) throw new Error('Erebor se neotevřel');
+    bota(N(800), EREBOR);
+    ulozSnimek('erebor', ereborPlatno());
+    ER.ereborClose();
+    kroky(10);
+  },
+  async angmar() {
+    M.goTitle();
+    S.acct = TEST_UCET();
+    ER.angmarOpen();
+    // obrázky se dekódují přes Promise (decode) – bez čekání by zůstala obrazovka načítání
+    await cekej();
+    kroky(240);
+    if (!S.ereborOpen) throw new Error('Angmar se neotevřel');
+    bota(N(1200), EREBOR);
+    ulozSnimek('angmar', ereborPlatno());
+    ER.ereborClose();
+    kroky(10);
+  },
+  mapa() {
+    M.goTitle();
+    MS.worldOpen();
+    kroky(30);
+    bota(N(200), ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+    ulozSnimek('mapa');
+    MS.mapClose();
+    kroky(10);
+  },
+  inventar() {
+    M.goTitle();
+    S.acct = TEST_UCET();
+    INV.invOpen();
+    kroky(30);
+    bota(N(150), ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyQ', 'KeyE']);
+    ulozSnimek('inventar');
+    INV.invClose();
+    kroky(10);
+  }
+};
+
+const jmena = VYBER.length ? VYBER : Object.keys(SCENARE);
+const vysledky = [];
+for (const j of jmena) {
+  if (!SCENARE[j]) {
+    console.log('Neznámý scénář: ' + j + ' (jsou: ' + Object.keys(SCENARE).join(', ') + ')');
+    process.exit(2);
+  }
+  P.faze = j;
+  const t0 = process.hrtime.bigint(),
+    c0 = P.chyby.length;
+  let pad = null;
+  try {
+    await SCENARE[j]();
+  } catch (e) {
+    pad = e;
+    P.chyby.push({ faze: j, druh: 'scenar', text: (e.stack || String(e)).slice(0, 1500) });
+  }
+  // po scénáři zpátky do menu (další scénář začíná z čistého stavu)
+  try {
+    if (S.ereborOpen) ER.ereborClose();
+    if (EX.on) K.exClose();
+    if (S.paused) PA.setPause(false);
+    M.goTitle();
+    kroky(5);
+  } catch (e) {
+    P.chyby.push({ faze: j, druh: 'uklid', text: String(e.stack || e) });
+  }
+  const s = Number(process.hrtime.bigint() - t0) / 1e9;
+  vysledky.push({ j, chyb: P.chyby.length - c0, s, pad });
+  process.stdout.write(
+    (P.chyby.length - c0 ? '✗ ' : '✓ ') + j.padEnd(11) + s.toFixed(1).padStart(6) + ' s' + (pad ? '  – ' + pad.message : '') + '\n'
+  );
+}
+// stejné chyby jen jednou
+const videno = new Set(),
+  unik = P.chyby.filter(c => {
+    const k = c.faze + c.text.split('\n')[0];
+    if (videno.has(k)) return false;
+    videno.add(k);
+    return true;
+  });
+if (unik.length) {
+  console.log('\nCHYBY (' + unik.length + '):');
+  for (const c of unik) console.log('\n[' + c.faze + ' · ' + c.druh + ']\n' + c.text);
+}
+console.log('\nSnímky obrazovky: testy/vystup/');
+process.exit(unik.length ? 1 : 0);

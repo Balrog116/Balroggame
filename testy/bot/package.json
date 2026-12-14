@@ -1,0 +1,12 @@
+{
+  "name": "balrog-bot",
+  "private": true,
+  "description": "Automatické testy hry Balrog bez prohlížeče (node + @napi-rs/canvas)",
+  "type": "module",
+  "scripts": {
+    "test": "node --expose-gc bot.mjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

@@ -29,3 +29,18 @@ otevření z mapy, oba pohledy, detail budovy, chybová zpráva, Esc, hra pod m�
 
 `node testy/soubory.js` – ověří, že každý obrázek (tabulka OBR) a každé video (`playVideo`) existuje ve správné
 podsložce. Chybějící zvukové efekty jen vypíše (hra je nahradí syntetickým zvukem).
+
+## Bot – celá hra bez prohlížeče
+
+`node --expose-gc testy/bot/bot.mjs [scénář …] [--rychle]` – hra běží v Node (náhrada prohlížeče
+`testy/bot/prostredi.mjs`: plátna přes @napi-rs/canvas, virtuální čas, seedovaná náhoda, bez sítě a zvuku).
+Bot projde úvod, Morii (pauza, smrt), testovací Morii (nekonečné vlny), Khazad-dûm, Erebor, Angmar, mapu světa
+a inventář, náhodně mačká klávesy a hlídá chyby: `console.error`, varování, výjimky ve smyčce i nezachycené
+Promise. Po každém scénáři uloží snímek do `testy/vystup/<scénář>.png`. Při chybě skončí kódem 1.
+
+* Poprvé: `cd testy/bot && npm install`
+* Před pushem stačí `--rychle` (asi 5 minut), bez něj je průchod delší a důkladnější.
+* Jen vybrané: `node --expose-gc testy/bot/bot.mjs erebor angmar --rychle`
+* Scénáře jsou funkce v `SCENARE` (bot.mjs); nový level = nový scénář. Když hra čeká na Promise
+  (např. dekódování obrázků), scénář musí `await cekej()` – smyčka bota jinak běží synchronně.
+* Emoji se ve snímcích zobrazují jako čtverečky (Node nemá emoji písmo) – to není chyba hry.
