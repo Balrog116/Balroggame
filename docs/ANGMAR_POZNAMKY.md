@@ -34,7 +34,7 @@
 
 ## Implementace (build 20261214-0900) – hratelná rozpracovaná verze
 
-- Engine: Angmar běží na enginu Erebor (`js/erebor/erebor.js`), takže chůze, skok, bič, lano, oheň a vylepšení z Inventáře jsou **totéž**. Vstup do levelu `angmarOpen()`; ostatní je v `js/angmar/angmar.js` (háčky `ang*` v erebor.js, příznak `A.on`, `G.angmar`).
+- Engine: Angmar běží na sdíleném enginu akčních levelů (`js/erebor/engine.js`), takže chůze, skok, bič, lano, oheň a vylepšení z Inventáře jsou **totéž**. Vstup do levelu `angmarOpen()`. Engine volá háčky objektu levelu: `js/angmar/level-angmar.js` je propojí s funkcemi `ang*` v `js/angmar/angmar.js` (Erebor má svůj `js/erebor/level-erebor.js`). Seznam háčků je v hlavičce `engine.js`; nový háček = doplnit ho do obou levelů. Příznaky `A.on` a `G.angmar` nastavuje `ANGMAR.otevri()`.
 - Mapa chodníků: tři malby `obrazky/Angmar/Angmar N.webp`; chodníky/schody jsou seznam úseček v % obrázku (`AKTY[].pl`, `[x0,x1,y]` nebo `[x0,x1,y0,y1]`), `pov()` je převádí na výšku pod nohama. Ladění: `A.debug = true` nakreslí úseky.
 - Hra: 3 jednání (4/5/3 vlny), po vlnách brána vpravo, ve 3. jednání boss, po něm nekonečný režim. Nepřátelé zatím jen skřet a troll (ledový krunýř se taví ohněm); vlk, přízrak a Černokněžník (boss je zatím troll s filtrem) čekají na grafiku – typy jsou v `TYPY`.
 - Mráz (`A.mraz`) zpomaluje **jen přebíjení** (oheň, bič, lano, úskok), u ohnišť a při chrlení ohně klesá.

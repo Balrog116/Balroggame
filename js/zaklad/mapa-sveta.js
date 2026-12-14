@@ -13,7 +13,7 @@ import { mestoOpen } from '../mesto/mesto.js';
 import { misto } from './mista.js';
 import { MED, medDraw, medPtr } from './mapa-editor.js';
 import { BUILD } from '../config.js';
-import { angmarOpen, ereborOpen, ereborPredNacti } from '../erebor/erebor.js';
+import { angmarOpen, ereborOpen, ereborPredNacti } from '../erebor/engine.js';
 
 // ---- mapa Středozemě ----
 S.mapOpen = false;

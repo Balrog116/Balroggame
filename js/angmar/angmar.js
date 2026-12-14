@@ -1,7 +1,7 @@
-/* Angmar – třetí „akční“ level na enginu Erebor (stejná chůze, skok, bič, lano, oheň a vylepšení z Inventáře).
-   erebor.js tu jen volá háčky (angPovrch, angPozadi, angKrok…); všechno, co je Angmar, je v tomto souboru:
+/* Angmar – třetí „akční“ level na enginu (js/erebor/engine.js: stejná chůze, skok, bič, lano, oheň a vylepšení
+   z Inventáře). Engine volá háčky levelu (js/angmar/level-angmar.js → angPovrch, angPozadi, angKrok…); všechno, co je Angmar, je v tomto souboru:
    tři jednání (tři malby), vlny nepřátel (zatím skřet a troll), mráz (zpomaluje jen přebíjení), bossi, skóre a konec.
-   Souřadnice: pixely světa (stejné jako Balrog v erebor.js), výška nad podlahou = podíl výšky obrazovky (jako B.zak). */
+   Souřadnice: pixely světa (stejné jako Balrog v engine.js), výška nad podlahou = podíl výšky obrazovky (jako B.zak). */
 import { S } from '../zaklad/stav.js';
 import { img } from '../zaklad/grafika.js';
 import { sfx } from '../zaklad/zvuk.js';
@@ -13,7 +13,7 @@ import { dropLogReset, dropyKrok, dropyReset, kresliDropy, seberDropy, zapisDrop
 import { G, ZMENA_D, dosahBice, zranBalroga } from '../erebor/souboj.js';
 
 export const A = { on: false };
-const ZEM = 0.86; // stejná čára podlahy jako v erebor.js
+const ZEM = 0.86; // stejná čára podlahy jako v engine.js
 const OBR = [0, 1, 2].map(() => new Image());
 let nacteno = false;
 // obrázky se stahují až při vstupu do Angmaru (ne při startu hry)
@@ -27,6 +27,9 @@ function nacti() {
     i.src = 'obrazky/Angmar/nepratele/' + n + '.webp?v=' + BUILD;
   }
 }
+// pro obrazovku načítání enginu: malba prvního jednání (další se dotáhnou během hry)
+export const angNacti = nacti;
+export const angObrazky = () => [OBR[0]];
 const hotovo = i => i && i.complete && i.naturalWidth > 0;
 const zv = k => {
   try {

@@ -16,6 +16,9 @@ js/
   sit/                online multiplayer, seznam her, lokální coop
   moria/              úroveň Moria (vlny skřetů, Gandalf)
   khazad/             úroveň Khazad-dûm (trpaslíci, ložiska, vozíky, věž, Durin, editor mapy)
+  erebor/             engine akčních levelů (engine.js: Balrog, ovládání, částice, kamera; souboj.js: životy,
+                      nabíjení, skóre, ukazatele) + level Erebor (level-erebor.js, drak.js, hlasky.js)
+  angmar/             level Angmar na tomtéž enginu (level-angmar.js = háčky pro engine, angmar.js = svět a vlny)
   mesto/              strategická část: město Khazad-dûm (HTML vrstva, data a ikony) – viz níže
 obrazky/              spolecne/ balrog/ moria/ khazad/          (viz obrazky/CO_SEM_PATRI.txt)
                       web/ = automaticky vytvořené menší WebP verze (tools/obrazky.js), neupravovat ručně

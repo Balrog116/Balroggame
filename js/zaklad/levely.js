@@ -2,7 +2,7 @@
 import { S } from './stav.js';
 import { exOpen } from '../khazad/khazad.js';
 import { startGame } from '../moria/hra.js';
-import { angmarOpen, ereborOpen } from '../erebor/erebor.js';
+import { angmarOpen, ereborOpen } from '../erebor/engine.js';
 import { fbtn, img } from './grafika.js';
 import { cpos, txtStin } from './menu.js';
 import { ereborOdemcen } from './mapa-sveta.js';
