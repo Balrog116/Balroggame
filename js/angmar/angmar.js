@@ -14,11 +14,19 @@ import { G, ZMENA_D, dosahBice, zranBalroga } from '../erebor/souboj.js';
 
 export const A = { on: false };
 const ZEM = 0.86; // stejná čára podlahy jako v erebor.js
-const OBR = ['Angmar 1', 'Angmar 2', 'Angmar 3'].map(n => {
-  const i = new Image();
-  i.src = 'obrazky/Angmar/' + n + '.webp?v=' + BUILD;
-  return i;
-});
+const OBR = [0, 1, 2].map(() => new Image());
+let nacteno = false;
+// obrázky se stahují až při vstupu do Angmaru (ne při startu hry)
+function nacti() {
+  if (nacteno) return;
+  nacteno = true;
+  OBR.forEach((i, k) => (i.src = 'obrazky/Angmar/Angmar ' + (k + 1) + '.webp?v=' + BUILD));
+  for (const [typ, n] of [['skret', 'skret'], ['troll', 'troll'], ['vlk', 'vlk'], ['privid', 'privid'], ['boss', 'carodej']]) {
+    const i = new Image();
+    i.onload = () => (NOVE[typ] = i);
+    i.src = 'obrazky/Angmar/nepratele/' + n + '.webp?v=' + BUILD;
+  }
+}
 const hotovo = i => i && i.complete && i.naturalWidth > 0;
 const zv = k => {
   try {
@@ -34,13 +42,16 @@ const AKTY = [
     dy: -0.092,
     pl: [
       [0, 100, 59.5],
-      [8, 14, 52],
+      [14, 17.5, 52],
+      [17.5, 20, 52, 59.5],
+      [26, 28, 59.5, 54.5],
+      [28, 40, 54.5],
       [41, 49, 47.5],
       [58, 66, 50],
       [74, 80, 52]
     ],
     braz: [[4.5, 59], [13, 59], [25, 59], [68, 59], [77, 59], [97, 59]],
-    vlny: [[5, 0], [7, 1], [8, 2], [10, 2]],
+    vlny: [[5, 0], [7, 1], [6, 1, 3], [8, 2, 3]],
     mraz: 0.9
   },
   {
@@ -53,17 +64,19 @@ const AKTY = [
       [19, 26, 83, 66],
       [26, 36, 66],
       [36, 52, 54],
-      [0, 31, 47],
-      [31, 36, 47, 36],
-      [36, 43, 36],
+      [0, 20, 47],
+      [20, 32, 37.5],
+      [32, 36, 37.5, 30],
+      [36, 43, 30],
       [52, 61, 46],
       [50, 61, 87, 62],
-      [61, 70, 62],
+      [61, 68, 62],
+      [68, 75, 62, 47],
       [61, 75, 41],
       [75, 100, 47]
     ],
     braz: [[2.5, 47], [11, 47], [5, 83], [15, 83], [30, 66], [41, 54], [57, 46], [66, 62], [69, 41], [86, 47], [96, 47]],
-    vlny: [[8, 2], [10, 3], [8, 4], [12, 4], [10, 5]],
+    vlny: [[8, 2, 2], [8, 3, 3, 1], [8, 3, 4, 2], [10, 4, 4, 3], [8, 5, 5, 4]],
     mraz: 1.6
   },
   {
@@ -78,7 +91,8 @@ const AKTY = [
       [20, 31, 72, 62],
       [29, 41, 62],
       [41, 48, 61, 53],
-      [46, 58, 52],
+      [46, 52, 52],
+      [52, 58, 52, 43],
       [58, 66, 43],
       [60, 66, 43, 35],
       [66, 77, 35],
@@ -86,7 +100,7 @@ const AKTY = [
       [80, 100, 25]
     ],
     braz: [[1.5, 74], [7, 74], [13, 72], [26, 66], [36, 61], [48, 52], [57, 43], [70, 35], [78, 27], [90, 25], [95, 25]],
-    vlny: [[10, 3], [10, 5], [12, 6]],
+    vlny: [[8, 3, 4, 2], [8, 4, 5, 3], [10, 5, 6, 4]],
     mraz: 2.2
   }
 ];
@@ -114,9 +128,16 @@ export const angPovrch = (x, alt, w, h) => pov(x * w, alt, h);
 /* ---- stav ---- */
 const TYPY = {
   skret: { hp: 100, v: 0.2, vys: 0.22, dosah: 0.075, dmg: 8, body: 100, obr: 'goblin', cd: 1.1, ruka: 0.5 },
-  troll: { hp: 700, v: 0.09, vys: 0.4, dosah: 0.15, dmg: 20, body: 450, obr: 'troll', cd: 1.9, ruka: 0.8 },
-  boss: { hp: 30000, v: 0.1, vys: 0.5, dosah: 0.2, dmg: 28, body: 15000, obr: 'troll', cd: 1.5, ruka: 0.75 }
+  troll: { hp: 700, v: 0.09, vys: 0.4, dosah: 0.15, dmg: 20, body: 450, obr: 'troll', cd: 1.9, ruka: 0.8, chlad: 10 },
+  // ledový vlk: rychlý, kousne a zchladí (zatím zástupná grafika skřeta)
+  vlk: { hp: 70, v: 0.42, vys: 0.16, dosah: 0.07, dmg: 6, body: 120, obr: 'goblin', cd: 0.9, ruka: 0.35, chlad: 8, filtr: 'hue-rotate(170deg) saturate(1.4)' },
+  // přízrak z mohyl: pomalý, dotek silně zchladí (zatím zástupná grafika skurutů)
+  privid: { hp: 260, v: 0.12, vys: 0.3, dosah: 0.09, dmg: 10, body: 300, obr: 'skurut', cd: 1.4, ruka: 0.6, chlad: 16, filtr: 'hue-rotate(190deg) brightness(.8)', pruhl: 0.7 },
+  boss: { hp: 30000, v: 0.1, vys: 0.5, dosah: 0.2, dmg: 28, body: 15000, obr: 'troll', cd: 1.5, ruka: 0.75, chlad: 10, filtr: 'hue-rotate(230deg) brightness(.75) saturate(1.3)' }
 };
+/* Vlastní grafika nepřátel: stačí vložit soubor (průhledné pozadí, postava čelem doleva) a nahradí zástupný obrázek:
+   obrazky/Angmar/nepratele/vlk.webp · privid.webp · carodej.webp · (skret.webp, troll.webp) */
+const NOVE = {};
 let nep = [], // nepřátelé
   ledy = [], // ledová pole bosse
   vlnaFr = [], // fronta k vyvolání v aktuální vlně
@@ -129,6 +150,7 @@ function text(x, y, s, barva = '#ffd23a') {
   G.texty.push({ x, y, s, barva, t: 0 });
 }
 export function angReset() {
+  nacti();
   Object.assign(A, {
     on: true,
     akt: 0,
@@ -191,18 +213,19 @@ function vyvolej(typ, xpx, h, w, strana) {
   return e;
 }
 function pripravVlnu(i) {
-  const [s, t] = akt().vlny[i];
+  const [s, t, v = 0, pr = 0] = akt().vlny[i];
   vlnaFr = [];
   for (let k = 0; k < s; k++) vlnaFr.push('skret');
-  for (let k = 0; k < t; k++) vlnaFr.splice(Math.floor(Math.random() * (vlnaFr.length + 1)), 0, 'troll');
+  for (const [n, typ] of [[t, 'troll'], [v, 'vlk'], [pr, 'privid']])
+    for (let k = 0; k < n; k++) vlnaFr.splice(Math.floor(Math.random() * (vlnaFr.length + 1)), 0, typ);
   spawnT = 1.2;
 }
 function pripravNekonecno(i) {
   vlnaFr = [];
-  const s = 8 + i * 2,
-    t = 2 + Math.floor(i * 0.8);
+  const s = 8 + i * 2;
   for (let k = 0; k < s; k++) vlnaFr.push('skret');
-  for (let k = 0; k < t; k++) vlnaFr.splice(Math.floor(Math.random() * (vlnaFr.length + 1)), 0, 'troll');
+  for (const [n, typ] of [[2 + Math.floor(i * 0.8), 'troll'], [2 + i, 'vlk'], [Math.floor(i * 0.7), 'privid']])
+    for (let k = 0; k < n; k++) vlnaFr.splice(Math.floor(Math.random() * (vlnaFr.length + 1)), 0, typ);
   spawnT = 1;
 }
 
@@ -229,7 +252,7 @@ function smrt(e) {
   A.kills++;
   e.hp = 0;
   e.smrtT = 0;
-  zv(e.typ === 'skret' ? 'hit' : 'troll');
+  zv(e.typ === 'skret' || e.typ === 'vlk' ? 'eat' : 'troll');
   if (e.typ === 'boss') {
     A.boss = null;
     A.bossMrtvy = true;
@@ -337,6 +360,7 @@ export function angKrok(dt, o) {
   const worldW = sirkaSvetaPx(h);
   const bx = bTelo[0];
   A.altB = B.alt || 0;
+  A.bx = bx;
   // chladnutí přebíjení: mráz zpomalí nabíjení (jen přebíjení, ne chůzi ani skok)
   const f = 1 - 0.55 * (A.mraz / 100);
   if (f < 1) {
@@ -348,15 +372,21 @@ export function angKrok(dt, o) {
   let teplo = 0;
   for (const [bxp, byp] of ra.braz) {
     const px = (bxp / 100) * sirkaSvetaPx(h);
-    if (Math.abs(px - bx) < h * 0.32) teplo = 1;
+    if (Math.abs(px - bx) < h * 0.2) teplo = 1;
     void byp;
   }
   if (!G.konec && A.stav !== 'prechod') {
-    A.mraz += ra.mraz * prstenMraz() * dt * 3;
+    A.mraz += ra.mraz * prstenMraz() * dt * 1.5;
     if (teplo) A.mraz -= 14 * dt;
     if (B.ohen >= 0) A.mraz -= 9 * dt;
   }
+  const mrazPred = A.mrazPred || 0;
   A.mraz = Math.max(0, Math.min(100, A.mraz));
+  if (mrazPred < 70 && A.mraz >= 70) {
+    zv('angMraz');
+    text(bx, bTelo[1] - 100, 'Mráz zpomaluje přebíjení!', '#9fdcff');
+  }
+  A.mrazPred = A.mraz;
   A.teplo = teplo;
 
   // ohnivý proud zasahuje nepřátele (taví ledový krunýř)
@@ -377,6 +407,7 @@ export function angKrok(dt, o) {
       if (e.led > 0 && e.tavT > 0.8) {
         e.led = 0;
         text(e.x, ey - e.t.vys * h * 0.5, 'Led roztál!', '#ffcf80');
+        zv('angLed');
       }
       e.pal = (e.pal || 0) + dt;
       if (e.pal > 0.12) {
@@ -429,6 +460,7 @@ export function angKrok(dt, o) {
               G.skore += 500 * (A.akt + 1) + (A.bezZasahu ? 1000 : 0);
               if (A.bezZasahu) text(bx, bTelo[1] - 80, 'Bez zásahu +1000', '#8fe8ff');
               hlas('Cesta je volná – pokračuj doprava →', 4);
+              zv('angBrana');
             } else {
               A.stav = 'boss';
               hlas('Čaroděj z Angmaru!', 4);
@@ -526,11 +558,10 @@ export function angKrok(dt, o) {
         e.zasah = true;
         if (Math.abs(bx - e.x) < dosahPx * 1.25 && Math.abs(e.g - (B.alt || 0)) < 0.13) {
           A.bezZasahu = false;
-          const dmg = e.typ === 'troll' ? 20 : e.typ === 'boss' ? 28 : 8;
-          zranBalroga(dmg, bTelo);
-          if (e.typ !== 'skret') A.mraz = Math.min(100, A.mraz + 10);
-          B.otres = Math.max(B.otres || 0, e.typ === 'skret' ? 0.2 : 0.7);
-          if (e.typ !== 'skret') B.x += Math.sign(bx - e.x || 1) * 0.04;
+          zranBalroga(e.t.dmg, bTelo);
+          if (e.t.chlad) A.mraz = Math.min(100, A.mraz + e.t.chlad * (e.typ === 'boss' ? 1 : prstenMraz()));
+          B.otres = Math.max(B.otres || 0, e.t.vys > 0.3 ? 0.7 : 0.2);
+          if (e.t.vys > 0.3) B.x += Math.sign(bx - e.x || 1) * 0.04;
         } else if (G.nezr > 0 && B.uskok && B.skok >= 0 && Math.abs(bx - e.x) < dosahPx * 1.6) {
           G.zar = 100; // dokonalý úskok
           text(bx, bTelo[1] - 60, 'Dokonalý úskok!', '#ffd24a');
@@ -641,6 +672,16 @@ function odesliBossa() {
       else if (S.acct && S.acct.pin) G.tokMsg = 'Tokeny: skóre se nepodařilo uložit';
     });
 }
+// odchod z levelu uprostřed hry (Esc): dosažené skóre se uloží také (tokeny jen za přírůstek)
+export function angZavri() {
+  if (!A.on || G.konec || skoreOdeslano) return;
+  const s = Math.round(G.skore);
+  if (s - odeslano < 100) return;
+  const prirustek = s - odeslano;
+  odeslano = s;
+  skoreOdeslano = 1;
+  submitAngmar(s, A.bossMrtvy, G.bicKomboMax, prirustek).catch(e => varuj('angmar/skore', e));
+}
 function odesliKonec() {
   const s = Math.round(G.skore),
     dok = A.bossMrtvy;
@@ -737,7 +778,8 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
   // nepřátelé (zdálky dozadu podle výšky plochy: kdo stojí výš, je menší)
   const seznam = nep.slice().sort((p, q) => p.g - q.g);
   for (const e of seznam) {
-    const obr = img[e.t.obr],
+    const obr = NOVE[e.typ] || img[e.t.obr],
+      zastup = !NOVE[e.typ],
       vh = SK(e, h),
       y = zem - e.g * h;
     if (e.x < kam - 400 || e.x > kam + w + 400) continue;
@@ -754,8 +796,9 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
         kv = e.utok >= 0 ? 1 + 0.08 * Math.sin((e.utok / e.t.ruka) * Math.PI) : 1,
         bob = Math.abs(Math.sin(e.ph * (e.typ === 'skret' ? 9 : 4))) * vh * 0.02;
       ctx.translate(0, -bob);
-      ctx.scale(e.smer < 0 ? 1 : -1, 1); // sprity Morie jsou otočené doleva
-      if (e.typ === 'boss') ctx.filter = 'hue-rotate(230deg) brightness(.75) saturate(1.3)';
+      ctx.scale(zastup ? (e.smer < 0 ? 1 : -1) : e.smer < 0 ? 1 : -1, 1); // sprity jsou otočené doleva
+      if (e.t.pruhl) ctx.globalAlpha *= e.t.pruhl;
+      if (zastup && e.t.filtr) ctx.filter = e.t.filtr;
       else if (e.led > 0) ctx.filter = 'hue-rotate(160deg) saturate(1.3) brightness(1.1)';
       if (e.hit > 0) ctx.filter = (ctx.filter === 'none' ? '' : ctx.filter + ' ') + 'brightness(1.8)';
       if (e.stun > 0) ctx.rotate(0.06 * Math.sin(e.ph * 30));
@@ -775,12 +818,18 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
   }
   kresliDropy('angmar', d => [Math.max(170, Math.min(sirkaSvetaPx(h) - 170, d.x)), d.y, 76], ctx);
 }
+// text se vejde do šířky (zmenší písmo)
+function vejdi(ctx, t, x, y, px, maxW, bold = '') {
+  ctx.font = bold + px + 'px Georgia,serif';
+  const sirka = ctx.measureText(t).width;
+  if (sirka > maxW) ctx.font = bold + Math.max(9, Math.floor((px * maxW) / sirka)) + 'px Georgia,serif';
+  ohFill(ctx, t, x, y);
+}
 export function angHud(ctx, w, h) {
   ctx.save();
   ctx.textAlign = 'center';
   // jednání, vlna a skóre
   const ra = akt();
-  ctx.font = '15px Georgia,serif';
   ctx.fillStyle = '#bfe8ff';
   if (!G.konec) {
     const st = A.nekonecno
@@ -788,14 +837,13 @@ export function angHud(ctx, w, h) {
       : A.stav === 'boss' || A.stav === 'konecBoss'
         ? 'Čaroděj z Angmaru'
         : ra.n + ' · vlna ' + Math.min(A.vlna + 1, ra.vlny.length) + '/' + ra.vlny.length;
-    ohFill(ctx, st, w / 2, 78);
+    vejdi(ctx, st, w / 2, h < 520 ? 58 : 78, 15, w * 0.9);
   }
   // hlášení uprostřed
   if (A.hlasT > 0 && A.hlas) {
     ctx.globalAlpha = Math.min(1, A.hlasT);
-    ctx.font = 'bold ' + Math.round(Math.min(46, w * 0.05)) + 'px Georgia,serif';
     ctx.fillStyle = '#cfeaff';
-    ohFill(ctx, A.hlas, w / 2, h * 0.28);
+    vejdi(ctx, A.hlas, w / 2, h * 0.4, Math.round(Math.min(46, w * 0.05)), w * 0.9, 'bold ');
     ctx.globalAlpha = 1;
   }
   // šipka k bráně
@@ -819,9 +867,8 @@ export function angHud(ctx, w, h) {
   // upozornění: rozpracováno
   if (A.wipT > 0 && !G.konec) {
     ctx.globalAlpha = Math.min(1, A.wipT);
-    ctx.font = '14px Georgia,serif';
     ctx.fillStyle = '#ffd9a0';
-    ohFill(ctx, 'Angmar ještě není hotový – je v procesu (nepřátelé, boss a grafika se budou doplňovat).', w / 2, h - 60);
+    vejdi(ctx, 'Angmar ještě není hotový – je v procesu (grafika a nepřátelé se doplňují).', w / 2, h - 60, 14, w * 0.8);
     ctx.globalAlpha = 1;
   }
   // chladná mlha okrajů podle mrazu + info o teple
@@ -833,9 +880,8 @@ export function angHud(ctx, w, h) {
     ctx.fillRect(0, 0, w, h);
   }
   if (A.teplo && !G.konec) {
-    ctx.font = '13px Georgia,serif';
     ctx.fillStyle = '#ffb060';
-    ohFill(ctx, '🔥 U ohniště se zahřeješ', w / 2, 100);
+    vejdi(ctx, '🔥 U ohniště se zahřeješ', w / 2, h < 520 ? 74 : 100, 13, w * 0.8);
   }
   if (A.fade > 0) {
     ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, A.fade) + ')';
@@ -843,3 +889,4 @@ export function angHud(ctx, w, h) {
   }
   ctx.restore();
 }
+export const angNep = () => nep;

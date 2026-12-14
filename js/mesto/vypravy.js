@@ -46,7 +46,7 @@ function sila(h, jed) {
 function nosnost(h, jed) {
   let s = 0;
   for (const j of h.stav.def.jednotky) s += (jed[j.id] || 0) * j.nosnost;
-  return s;
+  return s * (1 + 0.04 * (h.stav.budovy.mucirna | 0)); // Mučírna
 }
 function cesta(h, id, jed) {
   const k = krajDef(h, id);

@@ -964,6 +964,8 @@ function info(b, lvl) {
       (nx ? '  ·  Odměna za další úroveň: +' + nx * (sk ? 10 : 3) + (sk ? ' skřetů' : ' trollů') : '')
     );
   }
+  if (b.id === 'mucirna')
+    return 'Kořist z výprav: +' + 4 * lvl + ' %' + (lvl < stav.def.max ? '  →  +' + 4 * (lvl + 1) + ' %' : '');
   if (kr && b.id === 'kovarna')
     return (
       'Útok armády: +' +

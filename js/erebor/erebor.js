@@ -14,7 +14,7 @@ import { dejDraciKridla, dropLogReset, nasazenyEnchant, zapisDrop } from '../uce
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
 import { hlaskyNacti, hlaskyStop } from './hlasky.js';
-import { A, angBic, angHud, angKrok, angLano, angLanoCil, angPovrch, angPozadi, angReset, angSvet, angSvetKresli, angVlna } from '../angmar/angmar.js';
+import { A, angZavri, angBic, angHud, angKrok, angLano, angLanoCil, angPovrch, angPozadi, angReset, angSvet, angSvetKresli, angVlna } from '../angmar/angmar.js';
 import {
   G,
   drakRizeni,
@@ -471,6 +471,7 @@ function novaHra() {
   castice.length = 0;
 }
 export function ereborClose() {
+  if (A.on) angZavri();
   S.ereborOpen = false;
   hlaskyStop();
   if (cv) cv.style.display = pomoc.style.display = 'none';

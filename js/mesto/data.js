@@ -56,7 +56,7 @@ export const POPIS = {
   zbrojnice: 'Snižuje ztráty tvé armády v bitvách. Čím vyšší úroveň, tím méně jednotek padne.',
   kovarna: 'Kovárna zbrojí armádu: zvyšuje její útok na výpravách (+5 % za úroveň).',
   valecna_sin: 'Velitelství armády: každé dvě úrovně přidají jednu souběžnou výpravu navíc.',
-  mucirna: 'Výslechy a podmaňování zajatců. Brzy.',
+  mucirna: 'Výslechy zajatců prozradí úkryty zásob: kořist z výprav je větší (+4 % za úroveň).',
   sin_podmanenych:
     'Tržiště – směna surovin mezi sebou. Vzácnější suroviny mají větší hodnotu. Na 1. úrovni platíš poplatek 2 : 1, plně dostavěné tržiště mění 1 : 1.'
 };

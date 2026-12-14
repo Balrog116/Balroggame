@@ -1,0 +1,3 @@
+-- Mučírna: výslechy zajatců prozradí úkryty – nosnost (kořist z výprav) +4 % za úroveň.
+-- (uplatněno úpravou živé funkce mesto_vyprava_bitva: řádek před „if r >= 1 and nos > 0 then“)
+--   nos := nos * (1 + 0.04 * coalesce((p_budovy->>'mucirna')::int, 0));
