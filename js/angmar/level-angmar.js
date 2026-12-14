@@ -5,22 +5,17 @@ import { level } from '../erebor/level-zaklad.js';
 import { G } from '../erebor/souboj.js';
 import {
   A,
-  angBic,
-  angHud,
   angKrok,
-  angLano,
-  angLanoCil,
   angNacti,
   angObrazky,
   angPovrch,
-  angPozadi,
   angReset,
   angSvet,
-  angSvetKresli,
   angUvolni,
-  angVlna,
   angZavri
 } from './angmar.js';
+import { angBic, angLano, angLanoCil, angVlna } from './zasahy.js';
+import { angHud, angPozadi, angSvetKresli } from './kresba.js';
 import { ANG_EDITOR } from './editor.js';
 
 export const ANGMAR = level({

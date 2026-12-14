@@ -1,7 +1,7 @@
 /* Moria: spawn nepřátel, skurut a šípy. */
 import { S } from '../zaklad/stav.js';
 import { nearB } from './coop.js';
-import { ENDW } from './hra.js';
+import { ENDW } from './prubeh.js';
 import { img } from '../zaklad/grafika.js';
 import { scl } from '../zaklad/hraci.js';
 import { W } from '../zaklad/platno.js';

@@ -3,7 +3,7 @@ import { S } from '../zaklad/stav.js';
 import { MPB, exMapBtn } from '../khazad/hud.js';
 import { exOpen } from '../khazad/khazad.js';
 import { reviveKey } from '../moria/coop.js';
-import { startGame } from '../moria/hra.js';
+import { startGame } from '../moria/prubeh.js';
 import { doDash, doShrink, doWhip } from '../moria/schopnosti.js';
 import { NET } from './sit.js';
 import { askNick } from '../ucet/ucet.js';

@@ -22,8 +22,9 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
 - `js/mesto/` strategické město (HTML vrstva) – viz `docs/STINY_STREDOZEME.md`
 - **Registr levelů** `js/zaklad/registr-levelu.js`: jeden seznam pro karty Levelů, mapu světa, záložky žebříčku a bota.
   Akční levely, engine i město se stahují až při vstupu (dynamický `import()`; `spustLevel(id)`), ne při startu.
-- **Akční levely** (Erebor, Angmar, budoucí): engine `js/erebor/engine.js` (Balrog, ovládání, kamera; seznam háčků
-  levelu v hlavičce), `castice.js` (částice, záře), `souboj.js` (životy, nabíjení, skóre, HUD), drak: `drak.js`
+- **Akční levely** (Erebor, Angmar, budoucí): engine `js/erebor/engine.js` (otevření/zavření, stav `B`/`ES`; seznam háčků
+  levelu v hlavičce), `snimek.js` (smyčka, pohyb, kamera, kreslení), `akce.js` (bič, oheň, skok, lano),
+  `castice.js` (částice, záře), `souboj.js` (životy, nabíjení, skóre), `hud.js` (ukazatele), drak: `drak.js`
   (kreslení), `drak-ai.js` (AI), `drak-data.js` (útoky – ladění obtížnosti). Level = objekt háčků: `level-erebor.js`,
   `js/angmar/level-angmar.js` (data Angmaru: `js/angmar/data.js`); výchozí háčky `level-zaklad.js` (i `uvolni`).
   **Nový level: zkopírovat `js/erebor/level-sablona.js`** (postup v hlavičce) + řádek v registru + řádek v tabulce

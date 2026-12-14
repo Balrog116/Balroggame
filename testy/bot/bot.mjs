@@ -25,7 +25,7 @@ await imp('js/main.js');
 await new Promise(r => setTimeout(r, 300));
 await P.nacitani();
 const V = await imp('js/zaklad/video.js');
-const H = await imp('js/moria/hra.js');
+const H = { ...(await imp('js/moria/prubeh.js')), ...(await imp('js/moria/zasahy.js')) };
 const K = await imp('js/khazad/khazad.js');
 const { EX } = await imp('js/khazad/svet.js');
 const R = await imp('js/zaklad/registr-levelu.js');
@@ -234,7 +234,7 @@ const SCENARE = {
   },
   // editor Angmaru (klávesa O, účet TEST): chodník tažením, ohniště, vlny, zpět, výchozí
   async editor() {
-    const AN = await imp('js/angmar/angmar.js');
+    const AN = await imp('js/angmar/mapa-akty.js');
     M.goTitle();
     S.acct = TEST_UCET();
     await R.spustLevel('angmar');

@@ -1,7 +1,7 @@
 /* Levely: výběr úrovně v kartách pod sebou (Hra → Levely); seznam karet je v registr-levelu.js. */
 import { S } from './stav.js';
 import { exOpen } from '../khazad/khazad.js';
-import { startGame } from '../moria/hra.js';
+import { startGame } from '../moria/prubeh.js';
 import { KARTY, spustLevel } from './registr-levelu.js';
 import { varuj } from './util.js';
 import { fbtn, img } from './grafika.js';

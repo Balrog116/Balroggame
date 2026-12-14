@@ -14,7 +14,7 @@ import { PL, asP } from '../zaklad/hraci.js';
 import { fitFS } from '../zaklad/obrazovka.js';
 import { W } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
-import { exSyncBtns } from '../zaklad/vstup.js';
+import { exSyncBtns } from '../zaklad/vstup-dotyk.js';
 import { sfx } from '../zaklad/zvuk.js';
 
 export function exNetGo() {

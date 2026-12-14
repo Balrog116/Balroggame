@@ -1,6 +1,7 @@
 /* Moria: kooperace – týmový oheň, oživování, kolize hráčů, ukazatele. */
 import { S } from '../zaklad/stav.js';
-import { burst, hitBoss, hurt, killEnemy } from './hra.js';
+import { hitBoss } from './boss-zasah.js';
+import { burst, hurt, killEnemy } from './zasahy.js';
 import { ptsOf } from './plamen.js';
 import { DCDV, SHRCD, whipCDV } from './schopnosti.js';
 import { NET } from '../sit/sit.js';

@@ -2,7 +2,7 @@
 import { S } from './stav.js';
 import { exClose } from '../khazad/khazad.js';
 import { EX } from '../khazad/svet.js';
-import { ulozRozehrane } from '../moria/hra.js';
+import { ulozRozehrane } from '../moria/prubeh.js';
 import { NET } from '../sit/sit.js';
 import { openBoard } from '../ucet/zebricek.js';
 import { txt } from './grafika.js';

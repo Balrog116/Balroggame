@@ -3,7 +3,7 @@ import { varuj } from './util.js';
 import { ohFill } from './pismo.js';
 import { S } from './stav.js';
 import { exOpen } from '../khazad/khazad.js';
-import { startGame } from '../moria/hra.js';
+import { startGame } from '../moria/prubeh.js';
 import { prologPredMapou } from '../moria/prolog.js';
 import { img, txt } from './grafika.js';
 import { cpos } from './menu.js';

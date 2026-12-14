@@ -18,11 +18,12 @@ js/
   khazad/             úroveň Khazad-dûm (trpaslíci, ložiska, vozíky, věž, Durin, editor mapy)
   zaklad/registr-levelu.js  JEDEN seznam levelů (karty Levelů, mapa světa, záložky žebříčku, bot); akční levely,
                       engine i město se stahují až při vstupu (dynamický import), ne při startu stránky
-  erebor/             engine akčních levelů: engine.js (smyčka, pohyb, kamera, háčky), ovladani.js (tlačítka,
-                      dotyk), balrog-kresba.js (bič, oheň na hlavě, lano, díly), castice.js (částice, záře),
-                      souboj.js (životy, nabíjení, skóre, ukazatele), level-zaklad.js / level-sablona.js
+  erebor/             engine akčních levelů: engine.js (otevření/zavření, stav, háčky), snimek.js (smyčka,
+                      pohyb, kamera, kreslení), akce.js (bič, oheň, skok, lano), ovladani.js (tlačítka, dotyk), balrog-kresba.js (bič, oheň na hlavě, lano, díly), castice.js (částice, záře),
+                      souboj.js (životy, nabíjení, skóre), hud.js (ukazatele), level-zaklad.js / level-sablona.js
                       + level Erebor: level-erebor.js, drak.js (kreslení), drak-ai.js (AI), drak-data.js (útoky)
   angmar/             level Angmar na tomtéž enginu (level-angmar.js = háčky, angmar.js = svět a vlny,
+                      zasahy.js, kresba.js, mapa-akty.js = data pro editor,
                       data.js = akty, chodníky, vlny a statistiky nepřátel, editor.js = editor TEST)
   mesto/              strategická část: mesto.js (otevření, server, vykreslení) + jadro.js (sdílený stav M,
                       výpočty), stavby.js, obchody.js, armada.js, oznameni.js, tutorial.js, zebricek.js,
@@ -59,14 +60,14 @@ nainstalovaná aplikace je hledají tam.
 
 `zaklad/smycka.js` → `loop()` každý snímek:
 1. vstupy (`pollPad`, `locPoll`),
-2. simulace podle situace: klient online `guestStep`, Khazad-dûm `exStep` (`khazad/khazad.js`),
-   Moria `update` (`moria/hra.js`), v pauze nic,
+2. simulace podle situace: klient online `guestStep`, Khazad-dûm `exStep` (`khazad/krok.js`),
+   Moria `update` (`moria/hra.js`; start a vlny `moria/prubeh.js`, zásahy `moria/zasahy.js`), v pauze nic,
 3. síť `netTick` (host posílá snímky stavu),
-4. kreslení: Moria `draw` (`moria/kresleni.js`), překryvné obrazovky (pauza, žebříček, obchod,
-   nastavení, skiny, mapa světa), Khazad-dûm `drawEx` (`khazad/kresleni.js`), editor, síťové obrazovky.
+4. kreslení: Moria `draw` (`moria/kresleni.js`, postavy `moria/kresleni-postavy.js`), překryvné obrazovky (pauza, žebříček, obchod,
+   nastavení, skiny, mapa světa), Khazad-dûm `drawEx` (`khazad/kresleni.js`, HUD `khazad/hud.js`), editor, síťové obrazovky.
 
 Úroveň se vybírá na mapě světa (`zaklad/mapa-sveta.js`, pole `MAPS` – každé místo má funkci `go()`):
-Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/khazad.js`).
+Moria startuje `startGame()` (`moria/prubeh.js`), Khazad-dûm `exOpen()` (`khazad/khazad.js`).
 
 ## Jak přidat…
 
@@ -76,7 +77,7 @@ v `js/zaklad/registr-levelu.js` + řádek v tabulce `levely` na serveru. Násled
 s vlastní smyčkou (jako Khazad-dûm):
 
 1. Vytvoř složku `js/<uroven>/` s moduly podle vzoru Khazad-dûmu: stav úrovně (jako `svet.js`),
-   `otevri/zavri` + krok simulace (jako `khazad.js`), kreslení (jako `kresleni.js`).
+   `otevri/zavri` + krok simulace (jako `khazad.js` + `krok.js`), kreslení (jako `kresleni.js`).
 2. V `zaklad/smycka.js` přidej větev simulace a kreslení (podle vzoru `EX.on` → `exStep` / `drawEx`).
 3. Na mapu světa (`MAPS` v `zaklad/mapa-sveta.js`) přidej místo s funkcí `go()`, která úroveň otevře.
 4. Importuj hlavní modul úrovně v `js/main.js`.
@@ -86,18 +87,18 @@ s vlastní smyčkou (jako Khazad-dûm):
 ### Nového nepřítele v Khazad-dûmu
 * **Vznik:** `exSpawn` v `khazad/vlny.js` – trpaslík je objekt v `EX.dw`; druh určují příznaky
   (`sh` = štítonoš, `xb` = střelec). Přidej nový příznak a šanci výskytu podle vlny.
-* **Chování:** krok trpaslíků je v `exStep` (`khazad/khazad.js`); speciální chování dej do vlastního
+* **Chování:** krok trpaslíků je v `exStep` (`khazad/krok.js`); speciální chování dej do vlastního
   modulu (vzor: `khazad/strelci.js` – funkce `exXb` volaná z kroku trpaslíka).
-* **Vzhled:** výběr obrázku `exDI` a kreslení `drawDwarf` v `khazad/kresleni.js`.
+* **Vzhled:** výběr obrázku `exDI` a kreslení `drawDwarf` v `khazad/kresleni-postavy.js`.
 * **Síť:** pokud má nový stav, který musí vidět klient, přidej ho do snímku v `khazad/sit.js`
   (`exSendSnap` / `exApply`).
 
 ### Nového nepřítele v Morii
 * vznik `spawn` (`moria/nepratele.js`), chování v `update` (`moria/hra.js`), kreslení `drawEnemy`
-  (`moria/kresleni.js`), body `ptsOf`/`tier` (`moria/plamen.js`), síť `pk`/`unpk` (`sit/moria-sit.js`).
+  (`moria/kresleni-postavy.js`), body `ptsOf`/`tier` (`moria/plamen.js`), síť `pk`/`unpk` (`sit/moria-sit.js`).
 
 ### Novou schopnost
-* Moria: `moria/schopnosti.js` (vzor bič/zmenšení/skok), klávesa v `zaklad/vstup.js`.
+* Moria: `moria/schopnosti.js` (vzor bič/zmenšení/skok), klávesa v `zaklad/vstup.js` (dotyk `zaklad/vstup-dotyk.js`).
 * Khazad-dûm: `exPStep` v `khazad/balrog.js` (vstup přes `exInputP` v `khazad/hraci.js`), stav hráče
   přidej do `EXPF`, ať se ukládá pro každého hráče zvlášť.
 

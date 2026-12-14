@@ -71,3 +71,5 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
   po odchodu z levelu (háček `uvolni`); rozdělení `engine.js`, `souboj.js`, `mesto.js`, `inventar.js`; data
   Angmaru a draka mimo logiku; WebP přes `sharp` v `tools/`. Ověřeno botem (`--porovnej`): Moria, Khazad-dûm,
   mapa, inventář pixelově shodné; akční levely liší se jen o ≤ 5/255 (záře ze sprajtů); město porovnáním DOM.
+- 12/2026 (3): rozděleny i zbylé velké soubory (engine → `akce.js` + `snimek.js`, Moria, Khazad-dûm, Angmar,
+  vstup, inventář, HUD souboje); žádný soubor v `js/` nad 570 ř. Ověřeno botem (`--porovnej`).

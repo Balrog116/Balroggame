@@ -5,7 +5,7 @@ import { exOpen } from '../khazad/khazad.js';
 import { exApply } from '../khazad/sit.js';
 import { EX } from '../khazad/svet.js';
 import { reviveKey } from '../moria/coop.js';
-import { startGame, ulozRozehrane } from '../moria/hra.js';
+import { startGame, ulozRozehrane } from '../moria/prubeh.js';
 import { doDash, doShrink, doWhip } from '../moria/schopnosti.js';
 import { netApply } from './moria-sit.js';
 import { lbHostStart, lbStopHost } from './seznam-her.js';

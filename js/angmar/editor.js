@@ -4,16 +4,8 @@
    Engine volá háčky ANGMAR.editor: on(), klavesa(e), mys(typ, x, y, h), kresliSvet(o), kresliHud(ctx, w, h). */
 import { S } from '../zaklad/stav.js';
 import { ulozMapu } from '../erebor/level-mapy.js';
-import {
-  angAkty,
-  angAktIndex,
-  angData,
-  angMapa,
-  angNaProcenta,
-  angNaPx,
-  angSkokNaAkt,
-  angVychozi
-} from './angmar.js';
+import { angAkty, angAktIndex, angData, angMapa, angNaProcenta, angNaPx, angVychozi } from './mapa-akty.js';
+import { angSkokNaAkt } from './angmar.js';
 
 const TYPY = ['skřet', 'troll', 'vlk', 'přízrak']; // pořadí čísel ve vlně [skřet, troll, vlk, přízrak]
 const REZIMY = { Digit1: 'pl', Digit2: 'braz', Digit3: 'vlny' };

@@ -13,8 +13,11 @@ Sepsáno 14. 12. 2026 po rozdělení Ereboru na engine + levely. Pořadí v kaž
 ## Stav 14. 12. 2026 (odpoledne) – hotovo z tohoto plánu
 - A2 rozdělení: `engine.js` 1691 → ~1020 ř. (+ `ovladani.js`, `balrog-kresba.js`, `castice.js`), `souboj.js` → +
   `drak-ai.js`, `drak-data.js`; `mesto.js` 1628 → 8 souborů do 470 ř.; `inventar.js` → + `enchant-okno.js`.
-  Zbývá nad 600 ř.: `khazad/kresleni.js`, `zaklad/vstup.js`, `angmar.js`, `moria/hra.js`, `inventar.js`, `souboj.js`,
-  `khazad/khazad.js`, `moria/kresleni.js`.
+  Potom i zbytek: `engine.js` → + `akce.js`, `snimek.js` (stav zapisovaný z více souborů v objektu `ES`),
+  `souboj.js` → + `hud.js`, `vstup.js` → + `vstup-dotyk.js`, `angmar.js` → + `zasahy.js`, `kresba.js`,
+  `mapa-akty.js`, `moria/hra.js` → + `prubeh.js`, `zasahy.js`, `boss-zasah.js`, `moria/kresleni.js` → +
+  `kresleni-postavy.js`, `khazad/kresleni.js` → + `kresleni-postavy.js`, `hud.js`, `khazad.js` → + `krok.js`,
+  `inventar.js` → + `inventar-kresba.js`. Žádný soubor v `js/` nemá přes 570 ř.
 - A3 `POZNAMKY_VYVOJAR.md` zkráceno, historie v `docs/archiv/`. A4 data: `js/angmar/data.js`, `js/erebor/drak-data.js`.
 - A5 bot: `--zaklad` / `--porovnej` (pixelové porovnání snímků). B1 lazy loading, B2 částice, B3 záře,
   B5 WebP (sharp v `tools/`), B6 uvolnění paměti. C1 registr levelů, C2 RPC `ulozit_level`.

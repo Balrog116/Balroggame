@@ -2,7 +2,7 @@
 import { S } from './stav.js';
 import { BUILD } from '../config.js';
 import { EX } from '../khazad/svet.js';
-import { contEndless, startGame } from '../moria/hra.js';
+import { contEndless, startGame } from '../moria/prubeh.js';
 import { locOpen } from '../sit/lokalni.js';
 import { LB, lbOpen, lbShut } from '../sit/seznam-her.js';
 import { NET, netHost, netLeave } from '../sit/sit.js';

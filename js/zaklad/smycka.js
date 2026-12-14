@@ -1,14 +1,15 @@
 /* Herní smyčka: měření výkonu, úsporný režim, volání update/draw každý snímek. */
-import { drawInv } from '../ucet/inventar.js';
+import { drawInv } from '../ucet/inventar-kresba.js';
 import { drawNavrh } from '../ucet/inventar-navrh.js';
 import { drawLevely } from './levely.js';
 import { S } from './stav.js';
 import { ED, edUI } from '../khazad/editor.js';
-import { exStep } from '../khazad/khazad.js';
+import { exStep } from '../khazad/krok.js';
 import { drawEx } from '../khazad/kresleni.js';
 import { EX } from '../khazad/svet.js';
 import { update } from '../moria/hra.js';
-import { draw, stepDying } from '../moria/kresleni.js';
+import { draw } from '../moria/kresleni.js';
+import { stepDying } from '../moria/kresleni-postavy.js';
 import { drawNet } from '../sit/lobby.js';
 import { drawLoc, locPoll } from '../sit/lokalni.js';
 import { guestStep, netTick } from '../sit/moria-sit.js';

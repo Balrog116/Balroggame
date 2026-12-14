@@ -1,6 +1,7 @@
 /* Moria: ohnivý dech – míření a zásahy. */
 import { S } from '../zaklad/stav.js';
-import { burst, gOdraz, hitBoss, killEnemy } from './hra.js';
+import { gOdraz, hitBoss } from './boss-zasah.js';
+import { burst, killEnemy } from './zasahy.js';
 import { FWM, MISS } from './schopnosti.js';
 import { skin } from '../ucet/skiny.js';
 import { cx, cy, rnd } from '../zaklad/util.js';

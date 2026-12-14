@@ -3,20 +3,21 @@
    tři jednání (tři malby), vlny nepřátel (zatím skřet a troll), mráz (zpomaluje jen přebíjení), bossi, skóre a konec.
    Souřadnice: pixely světa (stejné jako Balrog v engine.js), výška nad podlahou = podíl výšky obrazovky (jako B.zak). */
 import { S } from '../zaklad/stav.js';
-import { img } from '../zaklad/grafika.js';
 import { sfx } from '../zaklad/zvuk.js';
-import { ohFill } from '../zaklad/pismo.js';
 import { varuj } from '../zaklad/util.js';
 import { BUILD, CFG } from '../config.js';
 import { loadBoard, submitAngmar } from '../ucet/zebricek.js';
-import { dropLogReset, dropyKrok, dropyReset, kresliDropy, seberDropy, zapisDrop, zkusDrop } from '../ucet/predmety.js';
-import { G, ZMENA_D, dosahBice, zranBalroga } from '../erebor/souboj.js';
-import { cislo, nactiMapu } from '../erebor/level-mapy.js';
+import { dropLogReset, dropyKrok, dropyReset, seberDropy, zapisDrop } from '../ucet/predmety.js';
+import { G, zranBalroga } from '../erebor/souboj.js';
+import { nactiMapu } from '../erebor/level-mapy.js';
 import { AKTY, TYPY } from './data.js';
+import { prstenMraz, zranE } from './zasahy.js';
+import { angMapa } from './mapa-akty.js';
+import './kresba.js';
 
 export const A = { on: false };
 const ZEM = 0.86; // stejná čára podlahy jako v engine.js
-const OBR = [0, 1, 2].map(() => new Image());
+export const OBR = [0, 1, 2].map(() => new Image());
 let nacteno = false;
 // obrázky se stahují až při vstupu do Angmaru (ne při startu hry)
 function nacti() {
@@ -40,15 +41,15 @@ export function angUvolni() {
 // pro obrazovku načítání enginu: malba prvního jednání (další se dotáhnou během hry)
 export const angNacti = nacti;
 export const angObrazky = () => [OBR[0]];
-const hotovo = i => i && i.complete && i.naturalWidth > 0;
-const zv = k => {
+export const hotovo = i => i && i.complete && i.naturalWidth > 0;
+export const zv = k => {
   try {
     sfx[k]();
   } catch (e) {}
 };
 
-const akt = () => AKTY[Math.min(A.akt | 0, AKTY.length - 1)];
-const sirkaSvetaPx = h => akt().sc * 3 * h;
+export const akt = () => AKTY[Math.min(A.akt | 0, AKTY.length - 1)];
+export const sirkaSvetaPx = h => akt().sc * 3 * h;
 export const angSvet = (w, h) => Math.max(1.2, sirkaSvetaPx(h) / w);
 // výška plochy pod nohama (podíl h nad podlahou) pro někoho ve výšce alt; x v pixelech světa
 function pov(xpx, alt, h) {
@@ -68,59 +69,11 @@ function pov(xpx, alt, h) {
 }
 export const angPovrch = (x, alt, w, h) => pov(x * w, alt, h);
 
-/* ---- data pro editor (js/angmar/editor.js) ---- */
-const VYCHOZI = JSON.stringify(AKTY.map(({ pl, braz, vlny }) => ({ pl, braz, vlny })));
-export const angAkty = () => AKTY;
-export const angAktIndex = () => Math.min(A.akt | 0, AKTY.length - 1);
-// jen upravitelná data (pro uložení)
-export const angData = () => ({ akty: AKTY.map(({ pl, braz, vlny }) => ({ pl, braz, vlny })) });
-// převod: pixely světa ↔ procenta malby (x % šířky světa, y % výšky malby) aktuálního jednání
-export function angNaProcenta(xpx, ypx, h) {
-  const a = akt();
-  return [(xpx / sirkaSvetaPx(h)) * 100, ((ypx / h - a.dy) * 100) / a.sc];
-}
-export function angNaPx(u, y, h) {
-  const a = akt();
-  return [(u / 100) * sirkaSvetaPx(h), ((y * a.sc) / 100 + a.dy) * h];
-}
-// převzetí dat (ze serveru / vrácení výchozích): každé jednání zvlášť, neplatné položky se vynechají
-export function angMapa(d) {
-  if (!d || !Array.isArray(d.akty)) return;
-  d.akty.slice(0, AKTY.length).forEach((x, i) => {
-    if (!x || typeof x !== 'object') return;
-    const pole = (q, n, m, min, max) =>
-      Array.isArray(q)
-        ? q
-            .filter(r => Array.isArray(r) && r.length >= n && r.length <= m)
-            .map(r => r.map(v => cislo(v, min, max)))
-            .filter(r => r.every(v => v !== null))
-        : null;
-    const pl = pole(x.pl, 3, 4, -20, 200),
-      braz = pole(x.braz, 2, 2, -20, 200),
-      vlny = pole(x.vlny, 2, 4, 0, 60);
-    if (pl && pl.length) AKTY[i].pl = pl.map(r => (r[0] <= r[1] ? r : [r[1], r[0], ...r.slice(2).reverse()]));
-    if (braz) AKTY[i].braz = braz;
-    if (vlny && vlny.length) AKTY[i].vlny = vlny.slice(0, 20).map(r => r.map(v => Math.round(v)));
-  });
-}
-export const angVychozi = () => angMapa({ akty: JSON.parse(VYCHOZI) });
-// editor: skok na jednání i (začne od úvodu, bez nepřátel)
-export function angSkokNaAkt(i) {
-  A.akt = Math.max(0, Math.min(AKTY.length - 1, i | 0));
-  A.stav = 'intro';
-  A.t = 0;
-  A.vlna = 0;
-  nep = [];
-  ledy = [];
-  vlnaFr = [];
-  hlas(akt().n, 2);
-}
-
 /* ---- stav ---- */
 /* Vlastní grafika nepřátel: stačí vložit soubor (průhledné pozadí, postava čelem doleva) a nahradí zástupný obrázek:
    obrazky/Angmar/nepratele/vlk.webp · privid.webp · carodej.webp · (skret.webp, troll.webp) */
-const NOVE = {};
-let nep = [], // nepřátelé
+export const NOVE = {};
+export let nep = [], // nepřátelé
   ledy = [], // ledová pole bosse
   vlnaFr = [], // fronta k vyvolání v aktuální vlně
   spawnT = 0,
@@ -128,7 +81,7 @@ let nep = [], // nepřátelé
   odeslano = 0, // už odesláno do žebříčku
   skoreOdeslano = 0,
   texty = [];
-function text(x, y, s, barva = '#ffd23a') {
+export function text(x, y, s, barva = '#ffd23a') {
   G.texty.push({ x, y, s, barva, t: 0 });
 }
 export function angReset() {
@@ -167,7 +120,7 @@ export function angReset() {
   hlas(akt().n, 3.2);
   zv('angVlk');
 }
-function hlas(s, t = 2.5) {
+export function hlas(s, t = 2.5) {
   A.hlas = s;
   A.hlasT = t;
 }
@@ -211,127 +164,17 @@ function pripravNekonecno(i) {
   spawnT = 1;
 }
 
-/* ---- zásahy ---- */
-function zranE(e, n, x, y, krit = false) {
-  if (e.hp <= 0) return;
-  n *= ZMENA_D / 25; // 1 = „bič 4 → 100“ jako u draka
-  n *= 1 + ((S.UP && S.UP.poskozeni) | 0) * 0.05;
-  n *= prstenPoskozeni();
-  if (e.led > 0) n *= 0.25;
-  if (n >= 1 && (krit || Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.01)) {
-    n *= 5;
-    text(x, y - 34, 'KRITICKÝ ZÁSAH!', '#ff3a1a');
-    zv('critical');
-  }
-  e.hp -= n;
-  e.hit = 0.15;
-  text(x, y, '−' + Math.round(n), e.led > 0 ? '#9fdcff' : '#ffb060');
-  if (e.hp <= 0) smrt(e);
+// editor: skok na jednání i (začne od úvodu, bez nepřátel)
+export function angSkokNaAkt(i) {
+  A.akt = Math.max(0, Math.min(AKTY.length - 1, i | 0));
+  A.stav = 'intro';
+  A.t = 0;
+  A.vlna = 0;
+  nep = [];
+  ledy = [];
+  vlnaFr = [];
+  hlas(akt().n, 2);
 }
-function smrt(e) {
-  const kombo = Math.min(15, Math.max(1, G.bicKombo));
-  G.skore += e.t.body * (1 + 0.1 * (kombo - 1));
-  A.kills++;
-  e.hp = 0;
-  e.smrtT = 0;
-  zv(e.typ === 'skret' || e.typ === 'vlk' ? 'eat' : 'troll');
-  if (e.typ === 'boss') {
-    A.boss = null;
-    A.bossMrtvy = true;
-    hlas('Čaroděj z Angmaru padl!', 5);
-    for (let i = 0; i < 5; i++) zkusDrop('angmar', e.x + (i - 2) * 50, A.zemY - e.g * A.hh - 30);
-  } else zkusDrop('angmar', e.x, A.zemY - e.g * A.hh - 30);
-}
-function prstenId() {
-  return S.acct && S.acct.pin && typeof S.acct.prsten === 'string' ? S.acct.prsten : '';
-}
-function prstenInfo() {
-  const p = S.acct && S.acct.inventar && S.acct.inventar.prsteny && S.acct.inventar.prsteny.angmar,
-    test = S.acct && String(S.acct.nick || '').toLowerCase() === 'test';
-  if (prstenId() !== 'angmar' || (!p && !test) || (p && p.ztracen)) return null;
-  return { en: (p && p.en) | 0 };
-}
-const prstenPoskozeni = () => (prstenInfo() ? 1.1 : 1);
-const prstenMraz = () => {
-  const p = prstenInfo();
-  return p ? Math.max(0.2, 1 - 0.5 - 0.03 * p.en) : 1;
-};
-function blizko(e, bx, rozsah) {
-  return Math.abs(e.x - bx) < rozsah;
-}
-// bič: kruh kolem těla Balroga (jako u draka)
-export function angBic(bTelo, h) {
-  const dr = h * 0.2 * dosahBice();
-  let trefa = false;
-  for (const e of nep) {
-    if (e.hp <= 0) continue;
-    const vys = e.t.vys * h,
-      ey = A.zemY - e.g * h - vys / 2;
-    if (Math.abs(e.x - bTelo[0]) < dr + vys * 0.25 && Math.abs(ey - bTelo[1]) < dr + vys / 2) {
-      if (!trefa) {
-        G.bicKombo++;
-        G.bicKomboMax = Math.max(G.bicKomboMax, G.bicKombo);
-        G.bicT = 0;
-        zv('soulShot');
-      }
-      trefa = true;
-      zranE(e, 100, e.x, ey - vys / 2);
-      e.x += Math.sign(e.x - bTelo[0] || 1) * h * (e.typ === 'skret' ? 0.05 : 0.015);
-      e.stun = Math.max(e.stun, 0.25);
-      G.zar = Math.min(100, G.zar + 4);
-      if (G.bicKombo >= 2) text(bTelo[0], bTelo[1] - h * 0.2, 'Kombo ' + G.bicKombo + '×', '#ffd24a');
-    }
-  }
-  return trefa;
-}
-export function angVlna(bTelo, h) {
-  for (const e of nep) {
-    if (e.hp <= 0 || Math.hypot(e.x - bTelo[0], A.zemY - e.g * h - bTelo[1]) > h * 0.95) continue;
-    e.led = 0;
-    zranE(e, e.typ === 'boss' ? 30 : 300, e.x, A.zemY - e.g * h - e.t.vys * h * 0.5);
-    e.stun = Math.max(e.stun, 1.2);
-    e.x += Math.sign(e.x - bTelo[0] || 1) * h * 0.15;
-  }
-  A.mraz = Math.max(0, A.mraz - 40);
-}
-// lano: chytí nejbližšího nepřítele v dosahu, přitáhne ho a omráčí
-export function angLano(x, y, h) {
-  let nej = null,
-    dn = 1e9;
-  for (const e of nep) {
-    if (e.hp <= 0) continue;
-    const ey = A.zemY - e.g * h - e.t.vys * h * 0.5,
-      d = Math.hypot(e.x - x, ey - y);
-    if (d < h * 0.45 + e.t.vys * h * 0.3 && d < dn) {
-      dn = d;
-      nej = e;
-    }
-  }
-  if (!nej) return false;
-  A.drzi = nej;
-  nej.pritah = 0.35;
-  nej.stun = nej.typ === 'boss' ? 0.8 : 1.6;
-  zranE(nej, 60, nej.x, A.zemY - nej.g * h - nej.t.vys * h);
-  text(nej.x, A.zemY - nej.g * h - nej.t.vys * h - 30, 'Přitažen!', '#ffe680');
-  return true;
-}
-export function angLanoCil(ruka, dosah, B) {
-  if (A.drzi && A.drzi.hp > 0) return [A.drzi.x, A.zemY - A.drzi.g * A.hh - A.drzi.t.vys * A.hh * 0.55];
-  // míří na nejbližšího nepřítele před Balrogem, jinak šikmo vzhůru
-  let nej = null,
-    dn = 1e9;
-  for (const e of nep) {
-    if (e.hp <= 0 || Math.sign(e.x - ruka[0]) !== B.smer) continue;
-    const d = Math.abs(e.x - ruka[0]);
-    if (d < dn && d < dosah) {
-      dn = d;
-      nej = e;
-    }
-  }
-  if (nej) return [nej.x, A.zemY - nej.g * A.hh - nej.t.vys * A.hh * 0.55];
-  return null;
-}
-
 /* ---- jeden snímek logiky (po soubojKrok) ---- */
 export function angKrok(dt, o) {
   const { B, w, h, castice, bTelo, zem, kam } = o;
@@ -693,191 +536,5 @@ function odesliKonec() {
       return false;
     })
     .then(hotovoPo);
-}
-
-/* ---- kreslení ---- */
-export function angPozadi(ctx, w, h, kam) {
-  const a = akt(),
-    im = OBR[Math.min(A.akt | 0, 2)];
-  ctx.fillStyle = '#05080d';
-  ctx.fillRect(0, 0, w, h);
-  if (!hotovo(im)) return;
-  const sw = sirkaSvetaPx(h),
-    ih = a.sc * h,
-    // malba se posouvá s kamerou 1:1 (po cestičkách se chodí, takže musí sedět přesně)
-    x0 = -kam,
-    y0 = a.dy * h;
-  ctx.drawImage(im, x0, y0, sw, ih);
-  if (a.sc > 1) {
-    // nad oříznutým pásem hradby: temné nebe
-    const g = ctx.createLinearGradient(0, 0, 0, Math.max(1, y0 + 0.36 * ih));
-    g.addColorStop(0, '#05080d');
-    g.addColorStop(1, 'rgba(5,8,13,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, Math.max(1, y0 + 0.36 * ih));
-  }
-  // mráz: modravý závoj; teplo u ohniště: oranžová záře
-  if (A.mraz > 0) {
-    ctx.fillStyle = 'rgba(80,150,230,' + (A.mraz / 100) * 0.22 + ')';
-    ctx.fillRect(0, 0, w, h);
-  }
-}
-const SK = (e, h) => e.t.vys * h;
-export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
-  const a = akt();
-  if (A.debug) {
-    ctx.save();
-    ctx.lineWidth = 3;
-    a.pl.forEach((q, i) => {
-      const y0 = (q[2] * a.sc) / 100 + a.dy,
-        y1 = ((q.length > 3 ? q[3] : q[2]) * a.sc) / 100 + a.dy;
-      ctx.strokeStyle = 'hsl(' + ((i * 47) % 360) + ',100%,60%)';
-      ctx.beginPath();
-      ctx.moveTo((q[0] / 100) * sirkaSvetaPx(h), y0 * h);
-      ctx.lineTo((q[1] / 100) * sirkaSvetaPx(h), y1 * h);
-      ctx.stroke();
-    });
-    ctx.restore();
-  }
-  // záře ohnišť (teplo)
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for (const [bxp, byp] of a.braz) {
-    const px = (bxp / 100) * sirkaSvetaPx(h),
-      py = (byp * a.sc) / 100 + a.dy;
-    if (px < kam - 300 || px > kam + w + 300) continue;
-    const r = h * 0.32 * (0.9 + 0.1 * Math.sin(t * 7 + px)),
-      g = ctx.createRadialGradient(px, py * h, 0, px, py * h, r);
-    g.addColorStop(0, 'rgba(255,150,40,.28)');
-    g.addColorStop(1, 'rgba(255,100,10,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(px - r, py * h - r, r * 2, r * 2);
-  }
-  ctx.restore();
-  // ledová pole bosse
-  for (const p of ledy) {
-    const k = Math.min(1, p.t / p.d),
-      y = zem - p.g * h;
-    ctx.save();
-    ctx.globalAlpha = p.zasah ? Math.max(0, 1 - (p.t - p.d) / 0.6) : 0.25 + 0.35 * k;
-    ctx.fillStyle = p.zasah ? '#bfe8ff' : '#5ab4ff';
-    ctx.beginPath();
-    ctx.ellipse(p.x, y, h * 0.26, h * 0.05, 0, 0, 6.2832);
-    ctx.fill();
-    ctx.restore();
-  }
-  // nepřátelé (zdálky dozadu podle výšky plochy: kdo stojí výš, je menší)
-  const seznam = nep.slice().sort((p, q) => p.g - q.g);
-  for (const e of seznam) {
-    const obr = NOVE[e.typ] || img[e.t.obr],
-      zastup = !NOVE[e.typ],
-      vh = SK(e, h),
-      y = zem - e.g * h;
-    if (e.x < kam - 400 || e.x > kam + w + 400) continue;
-    ctx.save();
-    ctx.translate(e.x, y);
-    // stín
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, vh * 0.22, vh * 0.04, 0, 0, 6.2832);
-    ctx.fill();
-    if (e.hp <= 0) ctx.globalAlpha = Math.max(0, 1 - e.smrtT / 0.8);
-    if (obr && obr.naturalWidth) {
-      const asp = obr.naturalWidth / obr.naturalHeight,
-        kv = e.utok >= 0 ? 1 + 0.08 * Math.sin((e.utok / e.t.ruka) * Math.PI) : 1,
-        bob = Math.abs(Math.sin(e.ph * (e.typ === 'skret' ? 9 : 4))) * vh * 0.02;
-      ctx.translate(0, -bob);
-      ctx.scale(zastup ? (e.smer < 0 ? 1 : -1) : e.smer < 0 ? 1 : -1, 1); // sprity jsou otočené doleva
-      if (e.t.pruhl) ctx.globalAlpha *= e.t.pruhl;
-      if (zastup && e.t.filtr) ctx.filter = e.t.filtr;
-      else if (e.led > 0) ctx.filter = 'hue-rotate(160deg) saturate(1.3) brightness(1.1)';
-      if (e.hit > 0) ctx.filter = (ctx.filter === 'none' ? '' : ctx.filter + ' ') + 'brightness(1.8)';
-      if (e.stun > 0) ctx.rotate(0.06 * Math.sin(e.ph * 30));
-      ctx.drawImage(obr, (-vh * asp * kv) / 2, -vh * kv, vh * asp * kv, vh * kv);
-      ctx.filter = 'none';
-    } else {
-      ctx.fillStyle = e.typ === 'boss' ? '#6a2aa0' : e.typ === 'troll' ? '#5a6a7a' : '#4a7a3a';
-      ctx.fillRect(-vh * 0.2, -vh, vh * 0.4, vh);
-    }
-    ctx.restore();
-    if (e.hp > 0 && e.typ !== 'skret' && e.typ !== 'boss') {
-      ctx.fillStyle = '#000a';
-      ctx.fillRect(e.x - 30, y - vh - 14, 60, 6);
-      ctx.fillStyle = e.led > 0 ? '#9fdcff' : '#e0401a';
-      ctx.fillRect(e.x - 30, y - vh - 14, 60 * Math.max(0, e.hp / e.hpMax), 6);
-    }
-  }
-  kresliDropy('angmar', d => [Math.max(170, Math.min(sirkaSvetaPx(h) - 170, d.x)), d.y, 76], ctx);
-}
-// text se vejde do šířky (zmenší písmo)
-function vejdi(ctx, t, x, y, px, maxW, bold = '') {
-  ctx.font = bold + px + 'px Georgia,serif';
-  const sirka = ctx.measureText(t).width;
-  if (sirka > maxW) ctx.font = bold + Math.max(9, Math.floor((px * maxW) / sirka)) + 'px Georgia,serif';
-  ohFill(ctx, t, x, y);
-}
-export function angHud(ctx, w, h) {
-  ctx.save();
-  ctx.textAlign = 'center';
-  // jednání, vlna a skóre
-  const ra = akt();
-  ctx.fillStyle = '#bfe8ff';
-  if (!G.konec) {
-    const st = A.nekonecno
-      ? 'Nekonečno · vlna ' + (A.nekVlna + 1)
-      : A.stav === 'boss' || A.stav === 'konecBoss'
-        ? 'Čaroděj z Angmaru'
-        : ra.n + ' · vlna ' + Math.min(A.vlna + 1, ra.vlny.length) + '/' + ra.vlny.length;
-    vejdi(ctx, st, w / 2, h < 520 ? 58 : 78, 15, w * 0.9);
-  }
-  // hlášení uprostřed
-  if (A.hlasT > 0 && A.hlas) {
-    ctx.globalAlpha = Math.min(1, A.hlasT);
-    ctx.fillStyle = '#cfeaff';
-    vejdi(ctx, A.hlas, w / 2, h * 0.4, Math.round(Math.min(46, w * 0.05)), w * 0.9, 'bold ');
-    ctx.globalAlpha = 1;
-  }
-  // šipka k bráně
-  if (A.stav === 'brana') {
-    ctx.font = 'bold 40px Georgia,serif';
-    ctx.fillStyle = '#ffd23a';
-    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(Date.now() / 200);
-    ohFill(ctx, '→', w - 60, h * 0.4);
-    ctx.globalAlpha = 1;
-  }
-  // boss: pruh životů dole nahoře
-  if (A.boss && A.boss.hp > 0) {
-    const bw = Math.min(520, w * 0.5),
-      x = w / 2 - bw / 2,
-      y = 92;
-    ctx.fillStyle = '#000a';
-    ctx.fillRect(x - 2, y - 2, bw + 4, 14);
-    ctx.fillStyle = '#8a2be2';
-    ctx.fillRect(x, y, bw * (A.boss.hp / A.boss.hpMax), 10);
-  }
-  // upozornění: rozpracováno
-  if (A.wipT > 0 && !G.konec) {
-    ctx.globalAlpha = Math.min(1, A.wipT);
-    ctx.fillStyle = '#ffd9a0';
-    vejdi(ctx, 'Angmar ještě není hotový – je v procesu (grafika a nepřátelé se doplňují).', w / 2, h - 60, 14, w * 0.8);
-    ctx.globalAlpha = 1;
-  }
-  // chladná mlha okrajů podle mrazu + info o teple
-  if (A.mraz > 60) {
-    const g = ctx.createRadialGradient(w / 2, h / 2, h * 0.4, w / 2, h / 2, h * 0.9);
-    g.addColorStop(0, 'rgba(120,190,255,0)');
-    g.addColorStop(1, 'rgba(120,190,255,' + ((A.mraz - 60) / 40) * 0.35 + ')');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  }
-  if (A.teplo && !G.konec) {
-    ctx.fillStyle = '#ffb060';
-    vejdi(ctx, '🔥 U ohniště se zahřeješ', w / 2, h < 520 ? 74 : 100, 13, w * 0.8);
-  }
-  if (A.fade > 0) {
-    ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, A.fade) + ')';
-    ctx.fillRect(0, 0, w, h);
-  }
-  ctx.restore();
 }
 export const angNep = () => nep;

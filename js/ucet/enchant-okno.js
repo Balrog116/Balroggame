@@ -7,7 +7,8 @@ import { ctx } from '../zaklad/platno.js';
 import { sfx } from '../zaklad/zvuk.js';
 import { ENCH_MAX, blessedPocet, enchantuj, prevezmi, rizikoNa, svitky } from './predmety.js';
 
-import { K, R, kresliVec, ram, uvnitr, vlastni } from './inventar.js';
+import { K, R, uvnitr, vlastni } from './inventar.js';
+import { kresliVec, ram } from './inventar-kresba.js';
 
 let svitekObr = null;
 export const svitek = () => {

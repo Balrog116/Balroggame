@@ -1,7 +1,8 @@
 /* Moria: HUD (životy, skóre, schopnosti) pro jednoho i více hráčů. */
 import { S } from '../zaklad/stav.js';
 import { drawBars } from './coop.js';
-import { ENDW, endF, mult } from './hra.js';
+import { mult } from './hra.js';
+import { ENDW, endF } from './prubeh.js';
 import { BOSSW, wcfg } from './konfig.js';
 import { fireTxt } from './kresleni.js';
 import { txt } from '../zaklad/grafika.js';

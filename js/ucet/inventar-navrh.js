@@ -10,7 +10,8 @@ import { W, ctx } from '../zaklad/platno.js';
 import { UPG, bodyVolne, buyUpg, resetBody, upLvl, xpInfo } from './obchod.js';
 import { prepniPredmet } from './predmety.js';
 import { SKINS, VZHLEDY, vzhledIdx, vzhledNastav, vzhledOdemcen } from './skiny.js';
-import { invOpen, jeNasazen, kresliVec, nasazenaVec, nasazenyId, prstenNasazeny, ulozPrsten, vlastni } from './inventar.js';
+import { invOpen, jeNasazen, nasazenaVec, nasazenyId, prstenNasazeny, ulozPrsten, vlastni } from './inventar.js';
+import { kresliVec } from './inventar-kresba.js';
 
 // ---- dovednosti: pořadí, ikona, popis efektu pro daný stupeň ----
 const DOV = [
