@@ -1,7 +1,7 @@
 /* Bot: projde celou hru bez prohlížeče a hlídá chyby.
    Spuštění (z kořene repozitáře):  node --expose-gc testy/bot/bot.mjs [scénář …] [--rychle]
    Poprvé:                          (cd testy/bot && npm install)
-   Scénáře: uvod, moria, moria_test, khazad, erebor, angmar, mapa, inventar (bez jmen = všechny).
+   Scénáře: uvod, moria, moria_test, khazad, erebor, angmar, sablona, mapa, inventar (bez jmen = všechny).
    --rychle = méně snímků na scénář (rychlá kontrola před pushem).
    Bot mačká náhodné klávesy (seedovaná náhoda – průběh je pokaždé stejný), přeskakuje videa a po každém scénáři
    uloží snímek obrazovky do testy/vystup/<scénář>.png. Na konci vypíše chyby (console.error, varování varuj(),
@@ -191,6 +191,20 @@ const SCENARE = {
     if (!S.ereborOpen) throw new Error('Angmar se neotevřel');
     bota(N(1200), EREBOR);
     ulozSnimek('angmar', ereborPlatno());
+    ER.ereborClose();
+    kroky(10);
+  },
+  // šablona nového levelu (js/erebor/level-sablona.js) musí jít spustit – ať se nerozbije s enginem
+  async sablona() {
+    const { SABLONA } = await imp('js/erebor/level-sablona.js');
+    M.goTitle();
+    S.acct = TEST_UCET();
+    ER.otevriLevel(SABLONA);
+    await cekej();
+    kroky(120);
+    if (!S.ereborOpen) throw new Error('šablona levelu se neotevřela');
+    bota(N(400), EREBOR);
+    ulozSnimek('sablona', ereborPlatno());
     ER.ereborClose();
     kroky(10);
   },

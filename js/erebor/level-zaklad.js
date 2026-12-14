@@ -1,0 +1,42 @@
+/* Výchozí háčky levelu na enginu akčních levelů (js/erebor/engine.js). Level se zakládá přes
+   level({ … }): co v objektu chybí, doplní se odsud – nový level tak přepíše jen to, čím se liší.
+   Výchozí level je plochá aréna (2 obrazovky) bez protivníka: Balrog chodí, skáče, švihá bičem a chrlí oheň.
+   Popis všech háčků je v hlavičce engine.js, kostra nového levelu v level-sablona.js. */
+import { D, drakReset } from './drak.js';
+
+export const ZAKLAD = {
+  id: '',
+  nazev: 'Level',
+  nacitani: 'Načítám…',
+  nacti() {},
+  obrazky: () => [],
+  poNacteni() {},
+  otevri() {},
+  zavri() {},
+  // drak (protivník Ereboru) se drží mimo hru – souboj.js s ním počítá jako s mrtvým
+  predReset() {
+    drakReset(1.55);
+    Object.assign(D, { smrt: 9, telo: null, obal: null, tlamaBod: null, x: -9, vol: false });
+  },
+  reset() {},
+  svet: () => 2,
+  povrch: () => 0,
+  rizeni: () => 0,
+  kamera: (B, aktivni, hraje) => (hraje || aktivni === 'balrog' ? B.x : D.x) - 0.5,
+  cil: () => null,
+  pozadi({ ctx, w, h }) {
+    ctx.fillStyle = '#07060a';
+    ctx.fillRect(0, 0, w, h);
+  },
+  svetKresli() {},
+  popredi() {},
+  hud() {},
+  lanoCil: (ruka, dosah, B) => [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5],
+  krk: () => null,
+  lano: () => false,
+  bic: () => false,
+  vlna() {},
+  krok() {},
+  ukazka: null
+};
+export const level = def => ({ ...ZAKLAD, ...def });

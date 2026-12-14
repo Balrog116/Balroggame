@@ -8,6 +8,7 @@ import { auraEnchant } from '../zaklad/aura.js';
 import { loadBoard, submitErebor } from '../ucet/zebricek.js';
 import { dejDraciKridla, zapisDrop } from '../ucet/predmety.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
+import { level } from './level-zaklad.js';
 import { G, ZIVOT_D, drakRizeni, ohnivaVlna, zasahBicem, zasahLanem } from './souboj.js';
 
 // kontext kreslení aktuálního snímku (nastaví ho engine přes háčky)
@@ -198,7 +199,7 @@ const nastav = o => {
   t = o.t;
   sirka = o.w;
 };
-export const EREBOR = {
+export const EREBOR = level({
   id: 'erebor',
   nazev: 'Erebor',
   nacitani: 'Drak se probouzí…',
@@ -213,8 +214,6 @@ export const EREBOR = {
     G.pravy = null;
   },
   predReset: () => drakReset(1.55),
-  reset() {},
-  zavri() {},
   svet: () => 2,
   povrch,
   // AI draka v souboji (vrací jeho směr chůze)
@@ -310,10 +309,9 @@ export const EREBOR = {
       G.mapaBlesk = Math.max(0, G.mapaBlesk - dt * 1.1);
     }
   },
-  hud() {},
   // ukázka animací (TEST): klávesy ovládají draka
   ukazka: { akce: drakAkce, x: () => D.x }
-};
+});
 // konec souboje: skóre do žebříčku Ereboru
 function ulozKolo() {
   G.skoreOdeslano = true;

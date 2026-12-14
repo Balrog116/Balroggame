@@ -4,7 +4,8 @@
    Souboj (životy Balroga, nabíjení, skóre, ukazatele) je v souboj.js.
 
    Všechno, čím se levely liší, je v objektu levelu (L): js/erebor/level-erebor.js, js/angmar/level-angmar.js.
-   Nový level = nový objekt se stejnými háčky + funkce typu ereborOpen níže. Háčky (o = kontext snímku:
+   Nový level: zkopírovat js/erebor/level-sablona.js, otevřít ho přes otevriLevel(NOVY). Objekt se zakládá
+   přes level({ … }) – chybějící háčky doplní výchozí (js/erebor/level-zaklad.js). Háčky (o = kontext snímku:
    ctx, w, h, t, dt, zem, kam, SVET, B, castice, castice_, bTelo, smerD):
      id, nazev, nacitani        – jméno levelu a text obrazovky načítání
      nacti(), obrazky()         – začne načítat obrázky levelu / seznam, na který se čeká před startem
@@ -318,6 +319,8 @@ function dotykTlacitka() {
 export const ereborOpen = () => otevri(EREBOR);
 // Angmar: stejný engine a ovládání, jiný svět (js/angmar/)
 export const angmarOpen = () => otevri(ANGMAR);
+// libovolný level na tomto enginu (objekt z level({ … }), viz level-zaklad.js a level-sablona.js)
+export const otevriLevel = lv => otevri(lv);
 function otevri(lv) {
   L = lv;
   L.otevri();
