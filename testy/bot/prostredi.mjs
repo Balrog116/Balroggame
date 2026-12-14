@@ -12,7 +12,7 @@ export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const noop = () => {};
 
 /* ---- sběr chyb: console.error / console.warn (varuj) / nezachycené výjimky ---- */
-export const P = { chyby: [], faze: '', posluchaci: {}, platna: [], raf: [], cas: 0 };
+export const P = { chyby: [], faze: '', posluchaci: {}, platna: [], vlozena: new Set(), raf: [], cas: 0 };
 const zapis = (druh, a) => {
   const t = a.map(x => (x && x.stack) || String(x)).join(' ');
   P.chyby.push({ faze: P.faze, druh, text: t.slice(0, 1500) });
@@ -133,7 +133,11 @@ function platno() {
 }
 let hlavni = null;
 const telo = prvek('body');
-telo.appendChild = c => c;
+// plátna vložená do stránky (vlastní obrazovky jako Erebor) – bot z nich bere snímky
+telo.appendChild = c => {
+  if (c && c.getContext) P.vlozena.add(c);
+  return c;
+};
 globalThis.window = globalThis;
 globalThis.document = {
   createElement: t => (t === 'canvas' ? platno() : prvek(t)),
@@ -196,37 +200,63 @@ URL.revokeObjectURL = noop;
 globalThis.fetch = () => new Promise(() => {});
 
 /* ---- obrázky ze souborů repozitáře ---- */
+// @napi-rs/canvas dekóduje obrázek asynchronně (do té doby se kreslí prázdný) – jako v prohlížeči je obrázek
+// hotový (complete, naturalWidth) až po načtení; bot nechá načítání doběhnout přes await (cekej v bot.mjs)
+const nacitane = new Set();
+P.nacitani = () => Promise.all([...nacitane]);
 globalThis.Image = class {
   constructor() {
     this.complete = false;
     this.naturalWidth = this.naturalHeight = this.width = this.height = 0;
+    this._posl = { load: [], error: [] };
   }
   set src(v) {
     this._src = v;
+    this.complete = false;
     const p = REPO + decodeURIComponent(String(v).split('?')[0]).replace(/^\.\//, '');
-    let ok = false;
-    try {
-      const n = new NImage();
-      n.src = fs.readFileSync(p);
-      this.n = n;
-      this.naturalWidth = this.width = n.width;
-      this.naturalHeight = this.height = n.height;
-      ok = n.width > 0;
-    } catch (e) {}
-    this.complete = true;
-    setTimeout(() => (ok ? this.onload && this.onload() : this.onerror && this.onerror()), 0);
+    const hotovo = ok => {
+      this.complete = true;
+      if (ok) {
+        this.naturalWidth = this.width = this.n.width;
+        this.naturalHeight = this.height = this.n.height;
+      }
+      const f = ok ? this.onload : this.onerror;
+      if (f) f.call(this);
+      for (const g of this._posl[ok ? 'load' : 'error']) g.call(this);
+    };
+    const pr = new Promise(r => {
+      try {
+        const n = new NImage();
+        // data souboru držet: @napi-rs/canvas si je nekopíruje
+        this._data = fs.readFileSync(p);
+        n.onload = () => r(true);
+        n.onerror = () => r(false);
+        this.n = n;
+        n.src = this._data;
+      } catch (e) {
+        r(false);
+      }
+    }).then(ok => {
+      nacitane.delete(pr);
+      hotovo(ok && this.n.width > 0);
+    });
+    nacitane.add(pr);
+    this._pr = pr;
   }
   get src() {
     return this._src;
   }
   decode() {
-    return Promise.resolve();
+    return (this._pr || Promise.resolve()).then(() => {
+      if (!this.naturalWidth) throw new Error('obrázek se nenačetl: ' + this._src);
+    });
   }
   addEventListener(t, f) {
-    if (t === 'load') setTimeout(() => this.naturalWidth && f(), 0);
-    if (t === 'error') setTimeout(() => !this.naturalWidth && f(), 0);
+    if (this._posl[t]) this._posl[t].push(f);
   }
-  removeEventListener() {}
+  removeEventListener(t, f) {
+    if (this._posl[t]) this._posl[t] = this._posl[t].filter(g => g !== f);
+  }
 };
 const CTX = Object.getPrototypeOf(createCanvas(1, 1).getContext('2d'));
 const kresli = CTX.drawImage,

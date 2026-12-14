@@ -21,6 +21,7 @@ const { S } = await imp('js/zaklad/stav.js');
 await imp('js/main.js');
 // hra se rozběhne (obrázky úvodní obrazovky, první snímek)
 await new Promise(r => setTimeout(r, 300));
+await P.nacitani();
 const V = await imp('js/zaklad/video.js');
 const H = await imp('js/moria/hra.js');
 const K = await imp('js/khazad/khazad.js');
@@ -33,9 +34,14 @@ const PA = await imp('js/zaklad/pauza.js');
 // ostatní obrázky hry (načítají se až po úvodním videu – tady hned)
 window.dispatchEvent(new window.Event('balrog-video'));
 await new Promise(r => setTimeout(r, 300));
+await P.nacitani();
 
 // nechá doběhnout asynchronní práci hry (Promise, setTimeout) – smyčka bota jinak běží synchronně
-const cekej = (ms = 30) => new Promise(r => setTimeout(r, ms));
+const cekej = async (ms = 30) => {
+  await new Promise(r => setTimeout(r, ms));
+  await P.nacitani(); // obrázky, které hra mezitím začala načítat
+  await new Promise(r => setTimeout(r, 0));
+};
 const bezVidea = () => S.vDone && V.endVideo();
 // plátna @napi-rs/canvas drží nativní paměť, kterou garbage collector sám nevidí → uvolňovat ručně
 const gc = globalThis.gc || (() => {});
@@ -95,11 +101,8 @@ function ulozSnimek(nazev, platno) {
   }
 }
 // plátno Ereboru / Angmaru: největší plátno mimo hlavní
-const ereborPlatno = () =>
-  P.platna
-    .map(r => r.deref())
-    .filter(c => c && c !== hlavniPlatno())
-    .sort((a, b) => b.width * b.height - a.width * a.height)[0];
+// herní plátno Ereboru / Angmaru: vložené do stránky a viditelné
+const ereborPlatno = () => [...P.vlozena].find(c => c.style.display !== 'none');
 
 const SCENARE = {
   uvod() {
@@ -224,6 +227,7 @@ for (const j of jmena) {
     c0 = P.chyby.length;
   let pad = null;
   try {
+    await cekej(); // načtené obrázky z minulého scénáře / úvodu
     await SCENARE[j]();
   } catch (e) {
     pad = e;
