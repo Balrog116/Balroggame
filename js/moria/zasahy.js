@@ -13,6 +13,7 @@ import { playVideo } from '../zaklad/video.js';
 import { sfx } from '../zaklad/zvuk.js';
 import { mult } from './hra.js';
 import { saveBest } from './prubeh.js';
+import { vibruj } from '../zaklad/telefon.js';
 
 export function burst(x, y, n, cols, sp) {
   if (S.LQ) n = Math.ceil(n / 2);
@@ -45,6 +46,7 @@ export function hurt() {
   }
   S.lives--;
   S.hurtFlash = 14;
+  vibruj(S.lives > 0 ? 90 : [120, 60, 220]);
   loseCombo(cx(S.balrog), S.balrog.y);
   S.invuln = 100;
   S.shake = 22;

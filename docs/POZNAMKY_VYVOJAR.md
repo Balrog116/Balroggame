@@ -78,5 +78,10 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
 - 12/2026 (5): joystick a tlačítka schopností řídí třída `body.ovl` (`zaklad/smycka.js`) – jen při skutečném hraní,
   ne v menu/oknech/na konci kola; akční levely přes `S.ereborHraje` a nový háček `menu()`. Návrhy pro telefon:
   `docs/NAVRHY_MOBIL.md`.
+- 12/2026 (6): telefon podle `docs/NAVRHY_MOBIL.md` (bod 9): plovoucí joystick (`vstup-dotyk.js`), pauza akčních levelů
+  (`ES.pauza`, ⏸ / systémové Zpět / zamknutí telefonu), systémové Zpět = Esc (`zaklad/zpet.js`), užší okna na výšku
+  zvětšená (`S.vk` 1,45), Wake Lock + vibrace + vzhled ovládání (`zaklad/telefon.js`), Nastavení: Grafika, Joystick
+  vlevo/vpravo, velikost tlačítek; service worker `sw.js` + instalace (`zaklad/offline.js`); široké telefony na šířku:
+  obraz k okraji, joystick v pásu vedle.
 - 12/2026 (3): rozděleny i zbylé velké soubory (engine → `akce.js` + `snimek.js`, Moria, Khazad-dûm, Angmar,
   vstup, inventář, HUD souboje); žádný soubor v `js/` nad 570 ř. Ověřeno botem (`--porovnej`).

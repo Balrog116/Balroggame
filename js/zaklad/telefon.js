@@ -1,0 +1,52 @@
+/* Telefon: displej nezhasne během hry (Wake Lock), krátké vibrace (navigator.vibrate) a vzhled dotykového
+   ovládání podle Nastavení (joystick vpravo pro leváky, velikost tlačítek). */
+import { SET } from './nastaveni.js';
+
+const N = typeof navigator !== 'undefined' ? navigator : {};
+let zamek = null,
+  chciZamek = false;
+async function zamkni() {
+  if (!chciZamek || zamek || !N.wakeLock || document.hidden) return;
+  try {
+    zamek = await N.wakeLock.request('screen');
+    zamek.addEventListener('release', () => (zamek = null));
+    if (!chciZamek) pust();
+  } catch (e) {
+    zamek = null; // prohlížeč odmítl (úsporný režim baterie apod.) – nevadí
+  }
+}
+function pust() {
+  const z = zamek;
+  zamek = null;
+  if (z) z.release().catch(() => {});
+}
+// volá hlavní smyčka při začátku / konci hraní (body.ovl)
+export function drzDisplej(on) {
+  chciZamek = on;
+  if (on) zamkni();
+  else pust();
+}
+// po návratu do aplikace se zámek obnoví (prohlížeč ho při skrytí uvolní sám)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) zamkni();
+});
+// krátká vibrace telefonu (ms nebo vzor); vypíná ji Nastavení → Vibrace
+let poslVib = 0;
+export function vibruj(v) {
+  if (!SET.rum || !N.vibrate) return;
+  const t = performance.now();
+  if (t - poslVib < 120) return; // ne záplavu při sérii zásahů
+  poslVib = t;
+  try {
+    N.vibrate(v);
+  } catch (e) {
+    /* nepodporováno */
+  }
+}
+export function telefonVzhled() {
+  const b = document.body;
+  if (!b) return;
+  b.classList.toggle('lev', !!SET.lev);
+  b.style.setProperty('--tl', String((SET.tl || 100) / 100));
+}
+telefonVzhled();

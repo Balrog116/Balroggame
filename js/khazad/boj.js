@@ -12,6 +12,7 @@ import { di, fimg, img } from '../zaklad/grafika.js';
 import { ctx } from '../zaklad/platno.js';
 import { rnd, varuj } from '../zaklad/util.js';
 import { sfx } from '../zaklad/zvuk.js';
+import { vibruj } from '../zaklad/telefon.js';
 
 export function exHurt() {
   if (EX.inv > 0 || EX.dead || EX.out || EX.dT > 0) return;
@@ -23,6 +24,7 @@ export function exHurt() {
   }
   exLoseCombo();
   EX.hp--;
+  vibruj(EX.hp > 0 ? 90 : [120, 60, 220]);
   EX.inv = 80;
   EX.hfl = 14;
   exSfx('hit');

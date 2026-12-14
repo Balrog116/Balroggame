@@ -9,6 +9,7 @@ import { exSum } from './vlny.js';
 import { S } from '../zaklad/stav.js';
 import { ctx } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
+import { vibruj } from '../zaklad/telefon.js';
 
 export function exBoss() {
   let bi = 0,
@@ -102,6 +103,7 @@ export function exBossHit(a) {
         c: Math.random() < 0.5 ? '255,150,30' : '160,210,255'
       });
     EX.win = true;
+    vibruj([60, 40, 60, 40, 200]);
     exSubmitAll(true, true); // uloží skóre a prsten; hra pokračuje epilogem
     EX.wst = 'won';
   }

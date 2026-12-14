@@ -275,9 +275,9 @@ body.fsios #wrap {
     justify-content: flex-start !important;
   }
   #btns button {
-    width: min(16vw, 62px) !important;
-    height: min(16vw, 62px) !important;
-    font-size: min(7vw, 28px) !important;
+    width: calc(min(16vw, 62px) * var(--tl, 1)) !important;
+    height: calc(min(16vw, 62px) * var(--tl, 1)) !important;
+    font-size: calc(min(7vw, 28px) * var(--tl, 1)) !important;
   }
 }
 #joyk {
@@ -304,11 +304,11 @@ body.fsios #wrap {
   z-index: 4;
 }
 #btns button {
-  width: clamp(46px, 14vh, 64px);
-  height: clamp(46px, 14vh, 64px);
+  width: calc(clamp(46px, 14vh, 64px) * var(--tl, 1));
+  height: calc(clamp(46px, 14vh, 64px) * var(--tl, 1));
   padding: 0;
   border-radius: 50%;
-  font-size: clamp(20px, 6vh, 28px);
+  font-size: calc(clamp(20px, 6vh, 28px) * var(--tl, 1));
   background: conic-gradient(rgba(255, 210, 60, 0.65) calc(var(--r, 1) * 360deg), rgba(0, 0, 0, 0.65) 0);
   border: 2px solid #fff5;
   color: #fff;
@@ -361,6 +361,13 @@ body.paused #btns {
 @media (pointer: coarse) {
   body.inplay #pause {
     display: block;
+    min-width: 46px;
+    min-height: 40px;
+    font-size: 22px;
+  }
+  /* při hraní stránka nikam neujíždí – tah prstem kdekoli je joystick (plovoucí, viz vstup-dotyk.js) */
+  body.ovl {
+    touch-action: none;
   }
   body.inplay #mute,
   body.inplay #fs {
@@ -444,9 +451,9 @@ body.paused #btns {
     opacity: 0.85;
   }
   body.erebor #btns button {
-    width: min(50px, 15vh) !important;
-    height: min(50px, 15vh) !important;
-    font-size: min(22px, 7vh) !important;
+    width: calc(min(50px, 15vh) * var(--tl, 1)) !important;
+    height: calc(min(50px, 15vh) * var(--tl, 1)) !important;
+    font-size: calc(min(22px, 7vh) * var(--tl, 1)) !important;
   }
   body.erebor #pause {
     position: fixed;
@@ -454,5 +461,56 @@ body.paused #btns {
     top: 40px;
     padding: 0 8px;
     font-size: 16px;
+  }
+}
+
+/* Nastavení „Joystick: vpravo“ (leváci): joystick vpravo, tlačítka schopností vlevo (#wrap kvůli síle pravidla) */
+body.lev #wrap #joy {
+  left: auto !important;
+  right: max(18px, env(safe-area-inset-right, 0px)) !important;
+}
+body.lev #wrap #btns {
+  right: auto !important;
+  left: max(14px, env(safe-area-inset-left, 0px)) !important;
+  align-items: flex-start;
+}
+
+/* „Nainstalovat hru“ (js/zaklad/offline.js) – jen na úvodní obrazovce, když to prohlížeč nabídne */
+#instaluj {
+  display: none;
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left, 0px));
+  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  z-index: 8;
+  min-height: 40px;
+  padding: 6px 14px;
+  font: 15px Georgia, serif;
+  color: #ffd9a0;
+  background: #3a1a08e6;
+  border: 1px solid #8a4a14;
+  border-radius: 10px;
+}
+
+/* Široký telefon na šířku (2:1 a víc), Moria a Khazad-dûm: obraz 16:9 přisunout k pravému okraji a joystick dát do
+   uvolněného pásu vlevo, ať nezakrývá hru (u leváka naopak). Akční levely mají obraz přes celou obrazovku. */
+@media (pointer: coarse) and (orientation: landscape) and (min-aspect-ratio: 2/1) {
+  body.inplay:not(.erebor) #wrap {
+    align-self: flex-end;
+  }
+  body.inplay.lev:not(.erebor) #wrap {
+    align-self: flex-start;
+  }
+  body.inplay:not(.erebor) #wrap #joy {
+    position: fixed !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important;
+    width: clamp(70px, calc(100vw - 100dvh * 1.7778 - 20px), 130px) !important;
+    height: clamp(70px, calc(100vw - 100dvh * 1.7778 - 20px), 130px) !important;
+  }
+  body.inplay.lev:not(.erebor) #wrap #joy {
+    left: auto !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
   }
 }

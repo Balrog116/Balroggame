@@ -12,26 +12,26 @@ akční levely `js/erebor/ovladani.js`, plátno `js/zaklad/platno.js`). Seřazen
   mapa, Levely, nastavení, nápověda, skiny, přihlášení, město). `inplay` dál řídí rozložení stránky a ⏸.
 
 ## 1. Ovládání ve hře (největší dopad)
-1. **Plovoucí joystick** – střed joysticku tam, kam palec poprvé sáhne v levé polovině obrazovky (teď pevné místo
+1. ✅ **Plovoucí joystick** – střed joysticku tam, kam palec poprvé sáhne v levé polovině obrazovky (teď pevné místo
    vlevo dole; na výšku dokonce pod herním rámečkem). Méně „minutí“ a pohodlnější hra jednou rukou.
-2. **Mrtvá zóna a citlivost** v Nastavení (malá/střední/velká), volba „joystick vlevo/vpravo“ pro leváky.
-3. **Velikost a průhlednost tlačítek** v Nastavení (posuvník 80–130 %), případně „rozložení tlačítek“ tažením.
+2. ✅ (část) **Joystick vlevo/vpravo** pro leváky v Nastavení. Zbývá: mrtvá zóna a citlivost.
+3. ✅ (část) **Velikost tlačítek** 80–140 % v Nastavení. Zbývá: průhlednost a rozložení tlačítek tažením.
 4. **Popisky schopností** – při prvním hraní krátká bublina u každého tlačítka (🔥 oheň, ➰ bič, 💨 úskok, 🪢 lano);
    emoji se na některých Androidech kreslí jinak → nahradit vlastními ikonami (SVG/WebP) se stejným stylem.
-5. **Haptika** (`navigator.vibrate`) – krátké cvrnknutí při zásahu, delší při zranění a smrti bosse; vypínatelné.
+5. ✅ **Haptika** (`navigator.vibrate`) – krátké cvrnknutí při zásahu, delší při zranění a smrti bosse; vypínatelné.
 6. **Nabíjené útoky podržením** – ukázat kolem tlačítka i stav „drž pro silnější“ (prstenec už existuje, chybí legenda).
 7. **Gesto skoku** – v akčních levelech švih joystickem nahoru = skok (teď jen tlačítko 💨), méně prstů naráz.
-8. **Pauza dvěma prsty / tlačítko ⏸ větší** – ⏸ má na telefonu ~28 px, doporučené minimum je 44×44 px.
-9. **Ochrana proti omylu**: ⏸ v akčním levelu hned vrací na mapu – přidat potvrzení „Opravdu odejít? Kolo se
+8. ✅ (větší ⏸) **Pauza dvěma prsty / tlačítko ⏸ větší** – ⏸ má na telefonu ~28 px, doporučené minimum je 44×44 px.
+9. ✅ **Ochrana proti omylu** (pauza „Pokračovat / Odejít na mapu“, sama i při zamknutí telefonu): ⏸ v akčním levelu hned vrací na mapu – přidat potvrzení „Opravdu odejít? Kolo se
    nezapočítá“ nebo skutečnou pauzu jako v Morii.
-10. **Wake Lock** (`navigator.wakeLock.request('screen')`) během hry – displej nezhasne při dlouhém souboji s bossem.
+10. ✅ **Wake Lock** (`navigator.wakeLock.request('screen')`) během hry – displej nezhasne při dlouhém souboji s bossem.
 
 ## 2. Rozložení obrazovky
 1. **Na výšku je herní obraz malý** (16:9 rámeček nahoře, pod ním prázdno s ovladači). Varianty:
    a) doporučit otočení (jemná hláška „Pro nejlepší zážitek otoč telefon“ při prvním spuštění levelu),
    b) v Morii/Khazadu na výšku přiblížit kameru (výřez 4:3) a ovladače dát přes spodní část obrazu.
-2. **Akční levely na šířku** běží přes celou obrazovku – stejné chování dát i Morii a Khazad-dûmu
-   (teď rámeček s černými pruhy po stranách na širokých telefonech 19,5:9).
+2. ✅ (část) **Široké telefony na šířku**: v Morii a Khazad-dûmu se obraz 16:9 přisune k okraji a joystick je v uvolněném
+   pásu vedle hry. Zbývá: skutečně širší výřez světa (hra počítá s pevnými 1422×800).
 3. **Výřez a zaoblené rohy**: `env(safe-area-inset-*)` se používá jen u části prvků – projít i HUD kreslený
    na plátně (životy, skóre, ukazatele vlevo nahoře mohou zajet pod výřez kamery na šířku).
 4. **Prohlížečové lišty**: použít `visualViewport` / `100dvh` všude místo `100vh` (teď jen na jednom místě),
@@ -40,14 +40,14 @@ akční levely `js/erebor/ovladani.js`, plátno `js/zaklad/platno.js`). Seřazen
    jen v PWA/celé obrazovce, jinak prohlížeč odmítne).
 
 ## 3. Menu, mapy, okna
-1. **Velikost písma** – plátno 1422×800 se na telefonu na výšku zmenší asi na 27 %; 18–20px texty na plátně
+1. ✅ (část: Levely, žebříček, obchod, skiny, nastavení zvětšené o 45 %) **Velikost písma** – plátno 1422×800 se na telefonu na výšku zmenší asi na 27 %; 18–20px texty na plátně
    (popisky na mapě světa, popisy předmětů v inventáři, řádky žebříčku) mají na displeji ~5–6 px.
    Pro dotyk zvětšit písmo okenních textů (koeficient podle `touch`) nebo kreslit okna do čtverce bez zmenšení.
 2. **Velikost klikacích ploch** – položky menu, karty v Levelech a křížky zavření mít aspoň 44 px skutečné výšky
    (po zmenšení plátna). Křížek ✕ dát do pravého horního rohu každého okna a zvětšit.
 3. **Tah prstem** – posouvání seznamů (žebříček, inventář, obchod, Levely) tahem s setrvačností; mapy světa
    ovládat štípnutím (zoom) a tažením.
-4. **Zpět systémovým gestem** – tlačítko/gesto Zpět na Androidu (`popstate` + `history.pushState` při otevření
+4. ✅ **Zpět systémovým gestem** – tlačítko/gesto Zpět na Androidu (`popstate` + `history.pushState` při otevření
    okna) má zavřít okno nebo vrátit menu o úroveň, ne odejít ze stránky.
 5. **Dlouhé podržení = nápověda** – na předmětu v inventáři/obchodě, na místě na mapě (náhrada za `hover` z PC).
 6. **Přihlašovací okno** – na telefonu po otevření klávesnice se okno posune; použít `visualViewport.resize`
@@ -67,11 +67,11 @@ akční levely `js/erebor/ovladani.js`, plátno `js/zaklad/platno.js`). Seřazen
 5. **Režim pro barvoslepé** – lávu/oheň/jed odlišit i tvarem nebo vzorem, ne jen barvou.
 
 ## 5. Výkon a baterie na telefonu
-1. **Kvalita grafiky** v Nastavení (auto/nízká/vysoká): méně částic, nižší rozlišení plátna (`cv.width` je pevně
+1. ✅ (auto/úsporná/plná; pevné rozlišení hlavního plátna zůstává) **Kvalita grafiky** v Nastavení (auto/nízká/vysoká): méně částic, nižší rozlišení plátna (`cv.width` je pevně
    1920×1080 – na slabém telefonu stačí 1280×720), vypnout záře/rozmazání.
 2. **Omezit snímkovou frekvenci v menu** (30 fps nebo kreslit jen při změně) – hlavní smyčka běží i v menu naplno.
-3. **Pauza při skrytí** – Moria a Khazad pauzují, ověřit totéž u akčních levelů a vypnout jejich `requestAnimationFrame`.
-4. **Service worker** (offline cache obrázků, zvuků a modulů) – rychlé druhé spuštění, hra i bez signálu
+3. ✅ **Pauza při skrytí** – Moria a Khazad pauzují, nově i akční levely a vypnout jejich `requestAnimationFrame`.
+4. ✅ **Service worker** (`sw.js`, `js/zaklad/offline.js`; tlačítko „⬇ Nainstalovat hru“ na úvodní obrazovce) (offline cache obrázků, zvuků a modulů) – rychlé druhé spuštění, hra i bez signálu
    (bez žebříčku). Ke stávajícímu `manifest.webmanifest` chybí; s ním jde i instalace „Přidat na plochu“ na Androidu
    s vlastní výzvou (`beforeinstallprompt`).
 6. **Postupné načítání zvuku** – hudbu levelu stahovat až při vstupu (jako moduly), na mobilních datech úspora.
@@ -94,7 +94,7 @@ akční levely `js/erebor/ovladani.js`, plátno `js/zaklad/platno.js`). Seřazen
 6. **Sdílení výsledku** (`navigator.share`) – obrázek z konce kola se skóre a odkazem.
 7. **Statistiky hráče** – odehraná kola, nejlepší kombo, zabití podle nepřátel (data už se počítají při skóre).
 
-## 9. Doporučené pořadí
+## 9. Doporučené pořadí (kroky 1–5 hotové v buildu 20261214-1610)
 1. Plovoucí joystick + větší ⏸ + potvrzení odchodu (1.1, 1.8, 1.9).
 2. Písmo a klikací plochy v oknech (3.1, 3.2) a systémové Zpět (3.4).
 3. Wake Lock, haptika, kvalita grafiky (1.10, 1.5, 5.1).

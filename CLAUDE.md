@@ -17,6 +17,7 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
 ## Kde co je
 - `js/main.js` vstup · `js/config.js` BUILD + CFG · `js/zaklad/stav.js` sdílený stav `S`
 - `js/zaklad/` jádro: plátno, grafika, zvuk, video, vstup, menu, pauza, mapa světa, výběr levelů (`levely.js`)
+  telefon: `telefon.js` (Wake Lock, vibrace, vzhled ovládání), `zpet.js` (systémové Zpět), `offline.js` + `/sw.js` (offline, instalace)
 - `js/ucet/` Supabase (`rpc`), účet (nick+PIN), žebříček a ukládání skóre (`zebricek.js`), inventář, předměty/dropy
 - `js/moria/` level Moria (vlny, Gandalf) · `js/khazad/` Khazad-dûm (mapa, Durin, editor) · `js/sit/` online/coop
 - `js/mesto/` strategické město (HTML vrstva) – viz `docs/STINY_STREDOZEME.md`

@@ -26,6 +26,7 @@ import { cv, touch, W } from './platno.js';
 import { cx, cy } from './util.js';
 import { ac } from './zvuk.js';
 import { grab } from './vstup.js';
+import { SET } from './nastaveni.js';
 
 function setT(e) {
   const r = cv.getBoundingClientRect();
@@ -271,7 +272,42 @@ function joyEnd() {
   joyId = null;
   S.joyX = S.joyY = 0;
   joyk.style.transform = '';
+  joy.style.transform = ''; // plovoucí joystick se vrátí na své místo
 }
+/* Plovoucí joystick: palec nemusí trefit kroužek – stačí sáhnout do volné plochy vlevo dole (na výšku pod herním
+   rámečkem, na šířku levá dolní část obrazovky) a joystick se přesune pod prst. Jen při hraní (body.ovl). */
+function joyZona(x, y) {
+  const wr = document.getElementById('wrap');
+  if (!wr) return false;
+  const r = wr.getBoundingClientRect(),
+    vw = innerWidth,
+    vh = innerHeight;
+  const xx = SET.lev ? vw - x : x; // leváci: joystick vpravo (Nastavení)
+  if (vh > vw) return y > r.bottom + 8 && xx < vw * 0.55; // na výšku: pod hrou, levá půlka
+  return xx < vw * 0.4 && y > vh * 0.45; // na šířku: levý dolní roh
+}
+addEventListener(
+  'pointerdown',
+  e => {
+    if (!touch || joyId !== null || !document.body.classList.contains('ovl')) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('#joy,#btns,button,input,#nickbox')) return;
+    if (!joyZona(e.clientX, e.clientY)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    ac();
+    joy.style.transform = '';
+    const r = joy.getBoundingClientRect();
+    joy.style.transform =
+      'translate(' + (e.clientX - r.left - r.width / 2) + 'px,' + (e.clientY - r.top - r.height / 2) + 'px)';
+    joyId = e.pointerId;
+    try {
+      joy.setPointerCapture(e.pointerId);
+    } catch (x) {}
+    joyMove(e);
+  },
+  true
+);
 joy.addEventListener('pointerdown', e => {
   e.preventDefault();
   ac();
@@ -286,6 +322,15 @@ joy.addEventListener('pointermove', e => {
 });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t =>
   joy.addEventListener(t, e => {
+    if (e.pointerId === joyId) joyEnd();
+  })
+);
+// pojistka pro plovoucí joystick, kdyby prohlížeč nepřesměroval prst na #joy (setPointerCapture)
+addEventListener('pointermove', e => {
+  if (e.pointerId === joyId && e.target !== joy) joyMove(e);
+});
+['pointerup', 'pointercancel'].forEach(t =>
+  addEventListener(t, e => {
     if (e.pointerId === joyId) joyEnd();
   })
 );

@@ -109,7 +109,7 @@ function postavDotyk(A) {
     if (!S.ereborOpen || !e.target || !e.target.closest || !e.target.closest('#pause')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (e.type === 'click') A.zavri();
+    if (e.type === 'click') A.pauza();
   };
   addEventListener('pointerdown', zpet, true);
   addEventListener('click', zpet, true);

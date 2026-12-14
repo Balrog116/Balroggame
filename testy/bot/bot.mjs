@@ -216,6 +216,12 @@ const SCENARE = {
     if (!S.ereborOpen) throw new Error('Erebor se neotevřel');
     bota(N(800), EREBOR);
     ulozSnimek('erebor', ereborPlatno());
+    // pauza na dotyku (⏸): překryv dokreslený přímo na poslední snímek – bez dalších kroků, ať se nemění náhoda
+    {
+      const c = ereborPlatno();
+      (await imp('js/erebor/hud.js')).kresliPauzu(c.getContext('2d'), ER.ES.VW, ER.ES.VH);
+      ulozSnimek('erebor_pauza', c);
+    }
     ER.ereborClose();
     kroky(10);
   },

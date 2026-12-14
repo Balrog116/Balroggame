@@ -1,6 +1,7 @@
 /* Akční levely – jeden snímek: smyčka, logika pohybu, kamera a vykreslení scény (volá háčky levelu L). */
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
+import { SET } from '../zaklad/nastaveni.js';
 import { varuj } from '../zaklad/util.js';
 import { EXTR1 } from '../khazad/balrog-kresleni.js';
 import { DOTYK, dotykTlacitka } from './ovladani.js';
@@ -19,7 +20,7 @@ import {
 } from './balrog-kresba.js';
 import { castice, castice_, kresliCastice, krokCastic, mihot, zare, zareSprite } from './castice.js';
 import { G, soubojKrok } from './souboj.js';
-import { hud, hudPanel, hudSvet } from './hud.js';
+import { hud, hudPanel, hudSvet, kresliPauzu } from './hud.js';
 import {
   B,
   BIC,
@@ -132,11 +133,12 @@ export function smycka(now) {
   }
 }
 function snimek(now) {
-  const dt = ES.posl ? Math.min(0.05, (now - ES.posl) / 1000) : 1 / 60;
+  const dt = ES.pauza ? 0 : ES.posl ? Math.min(0.05, (now - ES.posl) / 1000) : 1 / 60;
   ES.posl = now;
   ES.t += dt;
   KR.t = ES.t;
-  const dpr = Math.min(DOTYK ? 1.5 : 2, devicePixelRatio || 1); // na telefonu menší rozlišení – plynulejší
+  // na telefonu menší rozlišení – plynulejší; Nastavení → Grafika: úsporná = 1×, plná = až 2×
+  const dpr = Math.min(SET.gr === 1 ? 1 : DOTYK && SET.gr !== 2 ? 1.5 : 2, devicePixelRatio || 1);
   if (DOTYK) {
     ES.VW = cv.clientWidth || innerWidth;
     ES.VH = cv.clientHeight || ES.VW;
@@ -168,7 +170,7 @@ function snimek(now) {
     vpravo = klavesy.ArrowRight || klavesy.KeyD || S.joyX > 0.3,
     smer = (vpravo ? 1 : 0) - (vlevo ? 1 : 0);
   const hraje = G.rezim === 'hra';
-  S.ereborHraje = hraje && !G.konec && !ES.nacitani && !L.menu(); // joystick a tlačítka (zaklad/smycka.js)
+  S.ereborHraje = hraje && !G.konec && !ES.nacitani && !ES.pauza && !L.menu(); // joystick a tlačítka (zaklad/smycka.js)
   if (hraje) ES.aktivni = 'balrog';
   const smerB = ES.aktivni === 'balrog' && muze() ? smer : 0,
     smerD = hraje ? L.rizeni(dt, B, w, h, ES.SVET) : ES.aktivni === 'drak' ? smer : 0;
@@ -582,6 +584,7 @@ function snimek(now) {
   L.hud(ctx, w, h);
   if (L.editor) L.editor.kresliHud(ctx, w, h, dt);
   hud(ctx, w, h, DOTYK); // na dotyku jen jeden pruh ukazatelů (nad hrou / v horním okraji), ne velké pruhy
+  if (ES.pauza) kresliPauzu(ctx, w, h);
   if (DOTYK) {
     if (!pruhNad) {
       // na šířku: jen tenký pruh se životy přímo v horním okraji hry

@@ -7,6 +7,7 @@ import { sfx } from '../zaklad/zvuk.js';
 import { burst } from './zasahy.js';
 import { mult } from './hra.js';
 import { saveBest } from './prubeh.js';
+import { vibruj } from '../zaklad/telefon.js';
 
 // zásah do štítu: jen jiskry a záblesk, žádné poškození
 export function gOdraz() {
@@ -28,6 +29,7 @@ export function hitBoss(touch) {
   burst(cx(S.g), cy(S.g), 40, ['#fff', '#6cf', '#ffd23a'], 8);
   S.bolts = [];
   if (S.g.hp <= 0) {
+    vibruj([60, 40, 60, 40, 200]);
     S.score += 100 * mult();
     saveBest();
     endAll(true);

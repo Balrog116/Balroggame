@@ -16,6 +16,7 @@ import { D, drakSrazit } from './drak.js';
 import { UTOKY } from './drak-data.js';
 import { rekni } from './hlasky.js';
 import './hud.js';
+import { vibruj } from '../zaklad/telefon.js';
 
 export const ZIVOT_B = 100, // základ (staré jednotky); skutečné životy Balroga: srdíčko = 1000 (viz zBmax)
   ZIVOT_D = 50000,
@@ -137,6 +138,7 @@ function zranDraka(n, x, y, jistyKrit = false) {
   if (G.zD <= 0) {
     D.smrt = 0;
     G.konec = 'vyhra';
+    vibruj([60, 40, 60, 40, 200]);
     jednou('konec', 'b_zlato', 0.8);
   }
 }
@@ -153,6 +155,7 @@ export function zranBalroga(n, bTelo, nezr = 0.7) {
   if (nezr) komboKonec('Kombo přerušeno', bTelo); // útok draka přeruší kombo
   G.zB = Math.max(0, G.zB - n);
   if (nezr) hrej('hit'); // zásah Balroga (jako v Morii)
+  if (nezr) vibruj(G.zB > 0 ? 70 : [120, 60, 220]);
   if (nezr) G.nezr = nezr;
   G.bolest = Math.max(G.bolest, Math.min(0.6, n / 25));
   if (n >= 1) text(bTelo[0], bTelo[1] - 40, '−' + Math.round(n), '#ff5a3a');

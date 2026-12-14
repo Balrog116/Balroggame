@@ -29,6 +29,9 @@ import { RS, W, ctx, cv, vOff, virt } from './platno.js';
 import { pollPad } from './vstup.js';
 import { menuTik } from './zvuk.js';
 import { varuj } from './util.js';
+import { zpetTik } from './zpet.js';
+import { drzDisplej } from './telefon.js';
+import { instalTik } from './offline.js';
 
 let last = performance.now(),
   inPlayCls = false,
@@ -69,6 +72,11 @@ let pfA = 16,
   pfHi = 0,
   pfLo = 0;
 function perfTick(ms) {
+  // Nastavení → Grafika: úsporná / plná vynutí režim, automaticky ho řídí délka snímků
+  if (SET.gr) {
+    S.LQ = SET.gr === 1;
+    return;
+  }
   if (!(ms > 0 && ms < 250)) return;
   pfA += (ms - pfA) * 0.08;
   if (!S.LQ) {
@@ -94,13 +102,11 @@ function syncAR() {
   const sq = !!(mqPort.matches && (EX.on || S.ereborOpen || S.mapOpen || S.state === 'title'));
   S.sqUI = sq && !EX.on && !S.ereborOpen;
   // na čtverci zvětšit úvodní obrazovku a menu (okna nad menu zůstávají v původní velikosti)
-  S.vk =
-    S.sqUI &&
-    S.state === 'title' &&
-    !S.mapOpen &&
-    !(S.shopOpen || S.invOpen || S.lvlOpen || S.setOpen || S.skinOpen || S.boardOpen || S.helpOpen || NET.stage || LOC.stage || LB.open)
-      ? 1.7
-      : 1;
+  // užší okna (Levely, žebříček, obchod, skiny, nastavení) zvětšit o 45 % – na telefonu na výšku čitelnější písmo
+  // a větší plochy pro prst; inventář, nápověda a okna sítě jsou přes celou šířku, ty zůstávají
+  const siroke = S.invOpen || S.helpOpen || NET.stage || LOC.stage || LB.open,
+    uzke = S.shopOpen || S.lvlOpen || S.setOpen || S.skinOpen || S.boardOpen;
+  S.vk = !S.sqUI || S.state !== 'title' || S.mapOpen || siroke ? 1 : uzke ? 1.45 : 1.7;
   if (sq === SQAR) return;
   SQAR = sq;
   S.H = sq ? W : 800;
@@ -142,9 +148,12 @@ export function loop(now) {
     !okno &&
     !S.paused &&
     (S.ereborOpen ? !!S.ereborHraje : S.state === 'play' || (EX.on && !EX.dead && !EX.win));
+  zpetTik();
+  instalTik();
   if (ovl !== ovlCls) {
     ovlCls = ovl;
     document.body.classList.toggle('ovl', ovl);
+    drzDisplej(ovl);
   }
   // Erebor má vlastní smyčku a plátno: hlavní hra pod ním nic nepočítá ani nekreslí (jinak by na telefonu
   // brzdila a každý snímek by vynulovala joystick)
@@ -193,7 +202,7 @@ export function loop(now) {
     drawInv();
     drawNavrh();
     drawLevely();
-  });
+  }, S.vk);
   drawMap();
   drawMapFade();
   drawEx();

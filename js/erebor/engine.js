@@ -79,6 +79,7 @@ export const ES = {
   nacitaniT: 0,
   rafE: 0,
   bicTrefa: false, // už tento švih zasáhl draka
+  pauza: false, // pauza na dotyku (⏸): svět stojí, ťuknutí vlevo = pokračovat, vpravo = odejít na mapu
   lanoBuf: 0 // stisknuté Q během švihu bičem se krátce pamatuje a provede se po jeho dojezdu
 };
 export let cv = null,
@@ -206,6 +207,7 @@ function postav() {
     novaHra,
     rezim,
     zavri: ereborClose,
+    pauza,
     mys: (typ, e) => {
       if (L.editor && L.editor.on()) L.editor.mys(typ, e.clientX + ES.kam, e.clientY, ES.VH);
       else if (typ === 'pointerdown') klik(e);
@@ -219,6 +221,11 @@ function postav() {
 // kliknutí / ťuknutí do hry (souřadnice plátna v CSS px) – level si ho může vzít (např. nabídka vylepšení)
 function klik(e) {
   const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+  if (ES.pauza) {
+    if (e.clientX - r.left < ES.VW / 2) ES.pauza = false;
+    else ereborClose();
+    return true;
+  }
   return !!L.klik(e.clientX - r.left, e.clientY - r.top);
 }
 // libovolný level na tomto enginu (objekt z level({ … }), viz level-zaklad.js a level-sablona.js);
@@ -238,6 +245,7 @@ function otevri(lv) {
   for (const b of jenTest) if (b && b.style) b.style.display = jeTest() ? '' : 'none';
   if (!jeTest()) G.rezim = 'hra';
   S.ereborOpen = true;
+  S.ereborZpet = () => (ES.pauza ? null : pauza()); // systémové Zpět (zaklad/zpet.js)
   ES.nacitani = !pripraveno(); // souboj (a úvodní hlášky) začne, až je všechno načtené
   ES.nacitaniT = 0;
   if (!ES.nacitani) novaHra();
@@ -247,7 +255,17 @@ function otevri(lv) {
   ES.rafE = requestAnimationFrame(smycka);
 }
 
+// ⏸ na dotyku: během souboje pauza (odchod až potvrzením), po konci kola rovnou na mapu
+function pauza() {
+  if (G.konec || ES.nacitani) ereborClose();
+  else ES.pauza = !ES.pauza;
+}
+// telefon zamknutý / přepnutá aplikace uprostřed souboje → pauza
+addEventListener('visibilitychange', () => {
+  if (document.hidden && S.ereborOpen && DOTYK && !G.konec) ES.pauza = true;
+});
 export function novaHra() {
+  ES.pauza = false;
   ES.aktivni = 'balrog';
   L.predReset();
   try {

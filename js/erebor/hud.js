@@ -251,3 +251,34 @@ function konecKresli(ctx, w, h) {
     ctx.globalAlpha = 1;
   }
 }
+
+// pauza na dotyku (⏸): dvě velká tlačítka přes celou polovinu obrazovky – vlevo pokračovat, vpravo odejít na mapu
+export function kresliPauzu(ctx, w, h) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.6)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const f = Math.max(16, Math.min(34, h * 0.07));
+  ctx.font = 'bold ' + Math.round(f * 1.3) + 'px Georgia,serif';
+  ohFill(ctx, 'Pauza', w / 2, h * 0.22);
+  const bw = Math.min(w * 0.4, 320),
+    bh = Math.max(56, h * 0.2);
+  [
+    [w * 0.27, '▶ Pokračovat', '#ffd23a'],
+    [w * 0.73, '✕ Odejít na mapu', '#ff9a7a']
+  ].forEach(([x, t, c]) => {
+    ctx.fillStyle = 'rgba(40,24,14,.92)';
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 2;
+    ctx.fillRect(x - bw / 2, h * 0.55 - bh / 2, bw, bh);
+    ctx.strokeRect(x - bw / 2, h * 0.55 - bh / 2, bw, bh);
+    ctx.font = 'bold ' + Math.round(f * 0.8) + 'px Georgia,serif';
+    ctx.fillStyle = c;
+    ctx.fillText(t, x, h * 0.55);
+  });
+  ctx.font = Math.round(f * 0.55) + 'px Georgia,serif';
+  ctx.fillStyle = '#f3e6cf';
+  ctx.fillText('Ťukni kamkoli do levé / pravé poloviny', w / 2, h * 0.82);
+  ctx.restore();
+}

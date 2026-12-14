@@ -22,6 +22,7 @@ import { mestoOdemceno, mestoOpen } from './mapa-sveta.js';
 import { invOpen } from '../ucet/inventar.js';
 import { navrhOpen } from '../ucet/inventar-navrh.js';
 import { varuj } from './util.js';
+import { telefonVzhled } from './telefon.js';
 
 export function tryStart() {
   if (S.nickOpen || S.boardOpen || S.helpOpen || (NET.on && !NET.host)) return;
@@ -70,9 +71,12 @@ export const OO = v => (v ? 'on' : 'off'),
   SITEMS = [
     () => 'Hudba: ' + SET.mv + ' %',
     () => 'Efekty: ' + LVN[SET.sfx],
-    () => 'Vibrace ovladače: ' + OO(SET.rum),
+    () => 'Vibrace: ' + OO(SET.rum),
     () => 'Otřesy obrazovky: ' + OO(SET.shk),
     () => 'Zobrazit FPS: ' + OO(SET.fps),
+    () => 'Grafika: ' + ['automaticky', 'úsporná', 'plná'][SET.gr | 0],
+    () => 'Joystick: ' + (SET.lev ? 'vpravo' : 'vlevo'),
+    () => 'Dotyková tlačítka: ' + (SET.tl || 100) + ' %',
     () => 'Zpět'
   ],
   TWOITEMS = [
@@ -141,6 +145,18 @@ export function setAct(i) {
   } else if (i === 4) {
     SET.fps = SET.fps ? 0 : 1;
     saveSet();
+  } else if (i === 5) {
+    SET.gr = ((SET.gr | 0) + 1) % 3;
+    saveSet();
+  } else if (i === 6) {
+    SET.lev = SET.lev ? 0 : 1;
+    saveSet();
+    telefonVzhled();
+  } else if (i === 7) {
+    const k = [80, 100, 120, 140];
+    SET.tl = k[(k.indexOf(SET.tl || 100) + 1) % k.length];
+    saveSet();
+    telefonVzhled();
   } else S.setOpen = false;
 }
 // posuvník hlasitosti hudby (Nastavení): změna o d procent, nebo nastavení podle polohy ukazatele
