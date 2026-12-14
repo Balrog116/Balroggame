@@ -310,6 +310,9 @@ synth.enchRup = () => {
 // drop: třpytivé zazvonění nahoru (dokud chybí soubor drop_padl.mp3 / drop_sebran.mp3)
 synth.dropPadl = () => [880, 1318.5, 1760].forEach((f, i) => tone(f, 0.5, 'triangle', 0.05, 0, i * 0.08));
 synth.dropSebran = () => [1046.5, 1568].forEach((f, i) => tone(f, 0.35, 'sine', 0.06, 0, i * 0.07));
+synth.angVlk = () => tone(420, 1.2, 'sine', 0.04, 260);
+synth.angVitr = () => praskot(0, 0.6, 0.05, 300);
+synth.angBoss = () => tone(90, 0.9, 'sawtooth', 0.08, -40);
 synth.menu = synth.eat; // původní pípnutí v menu (stejné jako dřív u sežrání skřeta)
 synth.comboLost = () => tone(220, 0.35, 'sawtooth', 0.07, -140);
 // názvy souborů ve složce zvuky/ (přípona mp3, ogg, wav nebo m4a)
@@ -339,7 +342,10 @@ export const SFX_SOUBORY = {
   soulCast: 'soul_shot_cast', // nasazení předmětu v Inventáři
   drakOhen: 'drak_ohen', // Erebor: drak schytává Balrogův oheň
   dropPadl: 'drop_padl', // vzácný předmět vypadl z nepřítele
-  dropSebran: 'drop_sebran' // vzácný předmět sebrán ze země
+  dropSebran: 'drop_sebran', // vzácný předmět sebrán ze země
+  angVlk: 'angmar_vlk', // Angmar: vlčí vytí (začátek jednání)
+  angVitr: 'angmar_vitr', // Angmar: vichřice (přechod, silný mráz)
+  angBoss: 'angmar_boss' // Angmar: řev Čaroděje
 };
 export const sfx = {};
 // původní zvuk efektu: soubor ze zvuky/efekty/, když existuje, jinak syntetický zvuk

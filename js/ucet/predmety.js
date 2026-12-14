@@ -4,7 +4,7 @@
    přejitím se seberou do Inventáře. Přihlášený hráč má vše na serveru (hraci.inventar), jinak jen v prohlížeči.
    Enchant (náhoda) losuje jen server: +1 až +3 bez rizika, pak roste šance, že věc rupne (zmizí). */
 import { S } from '../zaklad/stav.js';
-import { ctx } from '../zaklad/platno.js';
+import { ctx as ctxHlavni } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 import { sfx } from '../zaklad/zvuk.js';
 import { rpc } from './supabase.js';
@@ -301,7 +301,7 @@ export function dropyKrok(dt) {
   dropy.forEach(d => (d.t += dt));
 }
 // vykreslí dropy dané hry; poz(d) → [sx, sy, velikost] na obrazovce
-export function kresliDropy(hra, poz) {
+export function kresliDropy(hra, poz, ctx = ctxHlavni) {
   dropy.forEach(d => {
     if (d.hra !== hra) return;
     const m = predmetObr(d.id),

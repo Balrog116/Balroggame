@@ -60,7 +60,9 @@ export const G = {
   mapa2: false, // pod 50 % životů draka se síň promění (druhá mapa)
   mapaBlesk: 0,
   rage: 0, // zuřivost draka 0–3 (pod 50 / 30 / 10 % životů)
-  rekl: {} // které jednorázové hlášky už v tomto souboji zazněly
+  rekl: {}, // které jednorázové hlášky už v tomto souboji zazněly
+  angmar: false, // běží level Angmar (jiné ukazatele a závěr)
+  pravy: null // Angmar: pravý ukazatel místo životů draka {podil, barva, text}
 };
 export function soubojReset() {
   Object.assign(G, {
@@ -102,7 +104,7 @@ export function soubojReset() {
 }
 // úvod souboje: Balrog provokuje, drak odpoví
 export function soubojUvod() {
-  if (G.rezim !== 'hra') return;
+  if (G.rezim !== 'hra' || G.angmar) return;
   rekni('b_melkor', 1);
   rekni('d_morgoth', 0.4);
 }
@@ -137,7 +139,7 @@ function zranDraka(n, x, y, jistyKrit = false) {
     jednou('konec', 'b_zlato', 0.8);
   }
 }
-function zranBalroga(n, bTelo, nezr = 0.7) {
+export function zranBalroga(n, bTelo, nezr = 0.7) {
   if (!hra()) return;
   if (nezr && G.nezr > 0) return;
   // vylepšení Obrana: šance vykrýt jednotlivý zásah
@@ -155,7 +157,7 @@ function zranBalroga(n, bTelo, nezr = 0.7) {
   if (n >= 1) text(bTelo[0], bTelo[1] - 40, '−' + Math.round(n), '#ff5a3a');
   if (G.zB <= 0) {
     G.konec = 'prohra';
-    jednou('konec', 'd_trpaslici', 0.6);
+    if (!G.angmar) jednou('konec', 'd_trpaslici', 0.6);
   }
 }
 // je bod (x, y) v elipse těla draka? (rozměry podle výšky obrazovky h)
@@ -697,9 +699,12 @@ export function hud(ctx, w, h, bezPruhu = false) {
   const sw = Math.min(360, w * 0.36),
     y = 14;
   pruh(ctx, 20, y, sw, 16, G.zB / (G.zBmax || SRDCE), '#e0401a', false, Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE));
-  pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', true, Math.ceil(G.zD) + ' / ' + ZIVOT_D);
+  if (G.angmar) {
+    const p = G.pravy;
+    if (p) pruh(ctx, w - 20 - sw, y, sw, 16, p.podil, p.barva, true, p.text);
+  } else pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', true, Math.ceil(G.zD) + ' / ' + ZIVOT_D);
   // rozžhavení draka pod jeho životy; plné = drak žhne, dokud ho nepraštíš bičem (jistý kritický zásah)
-  pruh(ctx, w - 20 - sw * 0.7, y + 24, sw * 0.7, 8, G.zarD / 100, G.drakZhav ? (Date.now() % 400 < 200 ? '#ff3a1a' : '#ff9a60') : '#d8431f', true);
+  if (!G.angmar) pruh(ctx, w - 20 - sw * 0.7, y + 24, sw * 0.7, 8, G.zarD / 100, G.drakZhav ? (Date.now() % 400 < 200 ? '#ff3a1a' : '#ff9a60') : '#d8431f', true);
   // ohnivý měřič (nabíjí ho dračí oheň) pod životy Balroga; plný = ohnivá vlna
   pruh(ctx, 20, y + 24, sw * 0.7, 8, G.zar / 100, G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20');
   ctx.textAlign = 'left';
@@ -754,17 +759,19 @@ export function hudPanel(ctx, w, h, prekryv = false) {
       ctx.fillRect(vpravo ? x + sw - d : x, yb, d, vb);
     };
   lista(m, G.zB / (G.zBmax || SRDCE), '#e0401a', false);
-  lista(w - m - sw, G.zD / ZIVOT_D, '#8a2be2', true);
+  lista(w - m - sw, G.angmar ? (G.pravy ? G.pravy.podil : 0) : G.zD / ZIVOT_D, G.angmar && G.pravy ? G.pravy.barva : '#8a2be2', true);
   ctx.font = 'bold ' + Math.max(8, vb) + 'px Georgia,serif';
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ohFill(ctx, Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE), m + sw / 2, yb + vb - 1);
-  ohFill(ctx, Math.ceil(G.zD) + ' / ' + ZIVOT_D, w - m - sw / 2, yb + vb - 1);
-  ctx.fillStyle = '#2a0d05';
-  ctx.fillRect(w - m - sw * 0.7, yb + vb + 4, sw * 0.7, Math.max(4, h * 0.11));
-  ctx.fillStyle = G.drakZhav ? '#ff3a1a' : '#d8431f';
-  const dz = (sw * 0.7 * G.zarD) / 100;
-  ctx.fillRect(w - m - dz, yb + vb + 4, dz, Math.max(4, h * 0.11));
+  ohFill(ctx, G.angmar ? (G.pravy ? G.pravy.text : '') : Math.ceil(G.zD) + ' / ' + ZIVOT_D, w - m - sw / 2, yb + vb - 1);
+  if (!G.angmar) {
+    ctx.fillStyle = '#2a0d05';
+    ctx.fillRect(w - m - sw * 0.7, yb + vb + 4, sw * 0.7, Math.max(4, h * 0.11));
+    ctx.fillStyle = G.drakZhav ? '#ff3a1a' : '#d8431f';
+    const dz = (sw * 0.7 * G.zarD) / 100;
+    ctx.fillRect(w - m - dz, yb + vb + 4, dz, Math.max(4, h * 0.11));
+  }
   // ohnivý měřič pod životy Balroga
   const ym = yb + vb + 4,
     vm = Math.max(4, h * 0.11);
@@ -783,13 +790,13 @@ function konecKresli(ctx, w, h) {
     ctx.textAlign = 'center';
     ctx.font = `bold ${Math.round(64 * Math.max(0.55, fk))}px Georgia,serif`;
     ctx.fillStyle = G.konec === 'vyhra' ? '#ffd23a' : '#ff5a3a';
-    ohFill(ctx, G.konec === 'vyhra' ? 'Drak padl!' : 'Balrog padl…', w / 2, h * 0.42);
+    ohFill(ctx, G.konec === 'vyhra' ? (G.angmar ? 'Angmar padl!' : 'Drak padl!') : 'Balrog padl…', w / 2, h * 0.42);
     ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';
     const fy = Math.max(0.6, fk);
     ohFill(
       ctx,
-      'Skóre: ' + Math.round(G.skore) + '  ·  Rekord: ' + rekord('erebor', G.skore) + '  ·  nejvyšší kombo ×' + G.bicKomboMax,
+      'Skóre: ' + Math.round(G.skore) + '  ·  Rekord: ' + rekord(G.angmar ? 'angmar' : 'erebor', G.skore) + '  ·  nejvyšší kombo ×' + G.bicKomboMax + (G.angmar && G.pravy && G.pravy.konecInfo ? '  ·  ' + G.pravy.konecInfo : ''),
       w / 2,
       h * 0.42 + 26 * fy
     );
@@ -812,12 +819,13 @@ function konecKresli(ctx, w, h) {
     ctx.font = `bold ${f}px Georgia,serif`;
     ctx.fillStyle = '#ffb060';
     ctx.textAlign = 'center';
-    ohFill(ctx, 'Žebříček Ereboru', w / 2, y0);
-    const rad = (S.boardFor === 'erebor' && S.board) || [];
+    const bid = G.angmar ? 'angmar' : 'erebor';
+    ohFill(ctx, G.angmar ? 'Žebříček Angmaru' : 'Žebříček Ereboru', w / 2, y0);
+    const rad = (S.boardFor === bid && S.board) || [];
     if (!rad.length) {
       ctx.font = `${f}px Georgia,serif`;
       ctx.fillStyle = '#ffd9a0';
-      ohFill(ctx, (S.boardFor === 'erebor' && S.boardMsg) || '', w / 2, y0 + lh);
+      ohFill(ctx, (S.boardFor === bid && S.boardMsg) || '', w / 2, y0 + lh);
     }
     ctx.font = `${f}px Georgia,serif`;
     rad.slice(0, 10).forEach((r, i) => {

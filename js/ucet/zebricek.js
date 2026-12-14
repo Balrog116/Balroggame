@@ -147,6 +147,29 @@ export async function submitErebor(skore, vyhra, kombo) {
     return false;
   }
 }
+// Angmar: skóre levelu; tokeny = jen přírůstek skóre od posledního odeslání (nekonečný režim po bossovi se posílá zvlášť)
+export async function submitAngmar(skore, vyhra, kombo, tokeny) {
+  const a = S.acct;
+  if (!a || !a.pin || !(skore > 0)) return false;
+  try {
+    const r = await rpc('ulozit_angmar', {
+      p_nick: a.nick,
+      p_pin: a.pin,
+      p_skore: Math.min(50000, Math.round(skore)),
+      p_dokonceno: !!vyhra,
+      p_kombo: Math.max(1, Math.min(99, kombo | 0)),
+      p_tokeny: Math.max(0, Math.min(50000, Math.round(tokeny)))
+    });
+    if (r && r.ok) {
+      prevezmi(r);
+      return r.novy_predmet ? 'predmet' : true;
+    }
+    return false;
+  } catch (e) {
+    varuj('ucet/zebricek', e);
+    return false;
+  }
+}
 S.boardPending = false;
 export function openBoard(m) {
   if (S.state === 'play' && !S.paused) return; // z pauzy kola jde žebříček otevřít

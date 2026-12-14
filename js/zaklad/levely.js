@@ -2,7 +2,7 @@
 import { S } from './stav.js';
 import { exOpen } from '../khazad/khazad.js';
 import { startGame } from '../moria/hra.js';
-import { ereborOpen } from '../erebor/erebor.js';
+import { angmarOpen, ereborOpen } from '../erebor/erebor.js';
 import { fbtn, img } from './grafika.js';
 import { cpos, txtStin } from './menu.js';
 import { ereborOdemcen } from './mapa-sveta.js';
@@ -10,6 +10,7 @@ import { W, ctx, touch } from './platno.js';
 import { playVideo } from './video.js';
 import { ac } from './zvuk.js';
 
+let angmarObr = null;
 let ereborObr = null; // fotka Ereboru se načte až při prvním otevření Levelů
 const LEVELY = [
   {
@@ -44,13 +45,21 @@ const LEVELY = [
     obr: () => ereborObr,
     jde: () => ereborOdemcen(),
     go: () => ereborOpen()
+  },
+  {
+    n: 'Angmar',
+    d: 'Ledová říše Čaroděje · jeskyně, mráz a boss · ještě není hotovo (v procesu)',
+    zam: 'Nejdřív se přihlas',
+    obr: () => angmarObr,
+    jde: () => ereborOdemcen(),
+    go: () => angmarOpen()
   }
 ];
 S.lvlOpen = false;
 S.lvlSel = 0;
 let lvlMsg = '',
   lvlMsgT = 0;
-const KARTA = i => ({ x: W / 2 - 440, y: 112 + i * 196, w: 880, h: 176 }),
+const KARTA = i => ({ x: W / 2 - 440, y: 96 + i * 150, w: 880, h: 138 }),
   ZPET = () => ({ x: W / 2 - 110, y: 718, w: 220, h: 50 }),
   uvnitr = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
@@ -58,6 +67,10 @@ export function levelyOpen() {
   if (!ereborObr) {
     ereborObr = new Image();
     ereborObr.src = 'obrazky/mesto/mesta/erebor.webp';
+  }
+  if (!angmarObr) {
+    angmarObr = new Image();
+    angmarObr.src = 'obrazky/mesto/mesta/angmar.webp';
   }
   S.lvlOpen = true;
   S.lvlSel = 0;
@@ -164,12 +177,12 @@ export function drawLevely() {
     }
     ctx.stroke();
     ctx.restore();
-    txtStin(i + 1 + '. ' + l.n, b.x + 36, b.y + 78, 44, jde ? '#ffd58a' : '#aaa', 'left', 1);
-    txtStin(l.d, b.x + 38, b.y + 118, 21, jde ? '#ffe9c8' : '#999', 'left');
+    txtStin(i + 1 + '. ' + l.n, b.x + 36, b.y + 52, 38, jde ? '#ffd58a' : '#aaa', 'left', 1);
+    txtStin(l.d, b.x + 38, b.y + 86, 19, jde ? '#ffe9c8' : '#999', 'left');
     txtStin(
       jde ? (sel ? 'Hrát ▶' : '') : '🔒 ' + l.zam,
       b.x + 38,
-      b.y + 154,
+      b.y + 120,
       jde ? 24 : 18,
       jde ? '#fff' : '#d99',
       'left',

@@ -13,7 +13,7 @@ import { mestoOpen } from '../mesto/mesto.js';
 import { misto } from './mista.js';
 import { MED, medDraw, medPtr } from './mapa-editor.js';
 import { BUILD } from '../config.js';
-import { ereborOpen, ereborPredNacti } from '../erebor/erebor.js';
+import { angmarOpen, ereborOpen, ereborPredNacti } from '../erebor/erebor.js';
 
 // ---- mapa Středozemě ----
 S.mapOpen = false;
@@ -79,7 +79,18 @@ export const MAPS = [
       }),
       // hlavní města říší (souboj Balroga se strážcem se připravuje) a doplňková kola
       mesto('mithlond', 'Šedé přístavy', 'Lindonu'),
-      mesto('angmar', 'Angmar', 'Arnoru'),
+      // Angmar: hratelný, ale ještě rozpracovaný (grafika nepřátel a boss se doplňují)
+      poloha('angmar', {
+        n: 'Angmar',
+        kruh: 'mesto/mesta/angmar.webp',
+        get wip() {
+          return !ereborOdemcen();
+        },
+        go: () => {
+          if (!ereborOdemcen()) return zprava('Angmar – nejdřív se přihlas')();
+          angmarOpen();
+        }
+      }),
       mesto('roklinka', 'Roklinka', 'Eriadoru'),
       // Erebor (souboj s drakem) – po dokončení Morie i Khazad-dûmu
       poloha('erebor', {

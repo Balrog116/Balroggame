@@ -46,6 +46,15 @@ export const PRSTENY = [
     sur: 10,
     f: 'hue-rotate(200deg)',
     ma: () => jeTest() || !!(S.acct && S.acct.dokoncilK)
+  },
+  {
+    id: 'angmar',
+    n: 'Prsten Angmaru',
+    d: ['Prsten zmrzlého Čaroděje z Angmaru', 'za jeho porážku.'],
+    mraz: 0.5, // v Angmaru mráz roste o 50 % pomaleji (−3 % za každý enchant) a Balrog dává o 10 % větší poškození
+    f: 'hue-rotate(120deg) saturate(1.4)',
+    ma: () =>
+      jeTest() || !!(S.acct && S.acct.inventar && S.acct.inventar.prsteny && S.acct.inventar.prsteny.angmar)
   }
 ];
 const SL = 6,
@@ -1024,7 +1033,9 @@ export function drawInv() {
               ].slice(0, 3)
             : [
                 ...q.d,
-                q.zk
+                q.mraz
+                  ? 'Angmar: mráz −' + Math.round((q.mraz + 0.03 * q.en) * 100) + ' %, poškození +10 %'
+                  : q.zk
                   ? 'Oheň: přebíjení −' +
                     Math.round((q.zk + 0.03 * q.en) * 100) +
                     ' %' +

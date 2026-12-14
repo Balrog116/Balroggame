@@ -14,6 +14,7 @@ import { dejDraciKridla, dropLogReset, nasazenyEnchant, zapisDrop } from '../uce
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
 import { hlaskyNacti, hlaskyStop } from './hlasky.js';
+import { A, angBic, angHud, angKrok, angLano, angLanoCil, angPovrch, angPozadi, angReset, angSvet, angSvetKresli, angVlna } from '../angmar/angmar.js';
 import {
   G,
   drakRizeni,
@@ -95,7 +96,8 @@ const LANO_HOD = 0.3,
 let mSvet = null; // transformace světa (pro převod cíle lana do souřadnic vrstev)
 /* aréna: SVET obrazovek široká, kamera (kam, v pixelech) jede za ovládanou postavou;
    pozadí z vrstev s parallaxou (síň vzadu se posouvá pomaleji, siluety vpředu rychleji) */
-const SVET = 2,
+let SVET = 2;
+const
   ZEM = 0.86, // výška podlahy (podíl výšky obrazovky)
   TELO_B = 0.25, // výška těla Balroga (hlava–chodidla) = polovina draka
   VYS_SKOK = 0.26, // výška skoku (podíl výšky obrazovky) – stačí na plošiny
@@ -186,6 +188,7 @@ const PLOSINY2 = [
 ];
 const plosiny = () => (G.mapa2 ? PLOSINY2 : PLOSINY);
 function povrch(x, alt, w, h) {
+  if (A.on) return angPovrch(x, alt, w, h);
   let g = 0;
   for (const p of plosiny()) {
     const top = p.v + HL;
@@ -194,6 +197,7 @@ function povrch(x, alt, w, h) {
   return g;
 }
 function kresliPlosiny(w, h) {
+  if (A.on) return;
   const zem = h * ZEM;
   for (const p of plosiny()) {
     const cx = p.x * w,
@@ -391,6 +395,19 @@ function dotykTlacitka() {
   n('bQ', 1 - G.lanoCd / (G.lanoMax || 5), B.lano >= 0);
 }
 export function ereborOpen() {
+  A.on = false;
+  G.angmar = false;
+  G.pravy = null;
+  otevri();
+}
+// Angmar: stejný engine a ovládání, jiný svět (js/angmar/angmar.js)
+export function angmarOpen() {
+  otevri();
+  A.on = true;
+  G.angmar = true;
+  if (!nacitani) novaHra();
+}
+function otevri() {
   ac();
   ereborPredNacti();
   if (!cv) postav();
@@ -412,6 +429,7 @@ let rafE = 0;
 function novaHra() {
   aktivni = 'balrog';
   drakReset(1.55);
+  if (A.on) Object.assign(D, { smrt: 9, telo: null, obal: null, tlamaBod: null, x: -9, vol: false });
   try {
     applyUpg(); // vylepšení účtu (Životy, Poškození, Obrana…) platí i tady
   } catch (e) {
@@ -420,6 +438,7 @@ function novaHra() {
   soubojReset();
   dropLogReset();
   hlaskyStop();
+  if (A.on) angReset();
   soubojUvod();
   kam = 0;
   if (prepinac) prepinac.textContent = G.rezim === 'hra' ? 'Režim: souboj' : 'Ovládáš: Balrog';
@@ -1196,6 +1215,7 @@ function kresliOvinuti(k, prog, alfa) {
   // jen přední části – co je za krkem, z našeho pohledu vidět není
   for (let i = 0; i < N; i++) if (body[i][2] + body[i + 1][2] > -0.1) usek(body[i], body[i + 1], i, false);
 }
+const zasB = (b, h) => (A.on ? angBic(b, h) : zasahBicem(b, h));
 function smycka(now) {
   if (!S.ereborOpen) return;
   rafE = requestAnimationFrame(smycka);
@@ -1221,6 +1241,7 @@ function snimek(now) {
   }
   const w = VW,
     h = VH;
+  SVET = A.on ? angSvet(w, h) : 2;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
@@ -1242,7 +1263,7 @@ function snimek(now) {
   const hraje = G.rezim === 'hra';
   if (hraje) aktivni = 'balrog';
   const smerB = aktivni === 'balrog' && muze() ? smer : 0,
-    smerD = hraje ? drakRizeni(dt, B, w, h, SVET) : aktivni === 'drak' ? smer : 0;
+    smerD = hraje ? (A.on ? 0 : drakRizeni(dt, B, w, h, SVET)) : aktivni === 'drak' ? smer : 0;
   B.jde += ((smerB ? 1 : 0) - B.jde) * Math.min(1, dt * 6);
   /* otočení (0,2 s): v první půlce se zúží na třetinu šířky, v půlce se převrátí na druhou stranu
      a v druhé půlce se zase roztáhne; během otáčení stojí na místě */
@@ -1343,7 +1364,8 @@ function snimek(now) {
   if (ot) ctx.translate((Math.random() - 0.5) * ot, (Math.random() - 0.5) * ot);
   // kamera za ovládanou postavou
   let cx = (aktivni === 'balrog' ? B.x : D.x) - 0.5;
-  if (hraje) {
+  if (hraje && A.on) cx = B.x - 0.5;
+  else if (hraje) {
     // v souboji drží v záběru oba, Balrog ale nesmí utéct z obrazovky
     cx = D.vol && D.z > 0.4 ? B.x - 0.5 : (B.x + D.x) / 2 - 0.5;
     cx = Math.max(B.x - 0.85, Math.min(B.x - 0.15, cx));
@@ -1355,6 +1377,7 @@ function snimek(now) {
   const drakVzadu = D.vol && D.z > 0.45,
     kresliDraka = () => {
       drakNakreslen = true;
+      if (A.on) return;
       B.otres = Math.max(
         B.otres,
         drakKresli({ ctx, w, h, t, dt, smer: smerD, castice: castice_, zem, svet: SVET, kam })
@@ -1369,7 +1392,8 @@ function snimek(now) {
           sila: 1
         });
     };
-  if (hotovo(vr('sin')) && hotovo(vr('zlato')) && hotovo(vr('podlaha'))) {
+  if (A.on) angPozadi(ctx, w, h, kam);
+  else if (hotovo(vr('sin')) && hotovo(vr('zlato')) && hotovo(vr('podlaha'))) {
     // síň vzadu: přes celou výšku, posun 0,25×
     pas(vr('sin'), h, h, kam * 0.25);
     // ztmavení horní části síně, ať vyniknou postavy a světlo ohně
@@ -1398,6 +1422,7 @@ function snimek(now) {
   ctx.translate(-kam, 0); // svět (postavy, částice, světlo) v souřadnicích arény
   mSvet = ctx.getTransform ? ctx.getTransform() : null;
   kresliPlosiny(w, h);
+  if (A.on) angSvetKresli(ctx, w, h, dt, t, zem, kam);
   // drak vepředu (za Balrogem)
   if (!drakNakreslen) kresliDraka();
 
@@ -1420,6 +1445,7 @@ function snimek(now) {
       dosah = (hotovo(obr.bic_rovny) ? obr.bic_rovny.naturalWidth : 4850) * k;
     lanoRuka = ruka;
     const cilD = () => {
+      if (A.on) return angLanoCil(ruka, dosah, B) || [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5];
       if (!D.telo) return [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5];
       const z0 = smyckyZacatek(); // bič míří na krk – připne se k horní části první smyčky
       if (z0) return z0;
@@ -1436,7 +1462,7 @@ function snimek(now) {
       B.lanoCil = [cx, cy];
     }
     if (B.lano >= LANO_HOD && B.lano - dt < LANO_HOD) {
-      B.lanoChyt = zasahLanem(B.lanoCil[0], B.lanoCil[1], h, B.zak > 0.01 || G.rezim !== 'hra');
+      B.lanoChyt = (A.on ? angLano : zasahLanem)(B.lanoCil[0], B.lanoCil[1], h, B.zak > 0.01 || G.rezim !== 'hra');
       if (B.lanoChyt) B.otres = Math.max(B.otres, 0.5);
     }
     if (B.lanoChyt) B.lanoCil = cilD(); // drží draka a jede s ním
@@ -1561,16 +1587,18 @@ function snimek(now) {
         'v'
       );
     }
-    ohnivaVlna(bTelo, h);
+    if (A.on) angVlna(bTelo, h);
+    else ohnivaVlna(bTelo, h);
   }
   soubojKrok(dt, { B, w, h, castice, bTelo, zem });
+  if (A.on) angKrok(dt, { B, w, h, castice, bTelo, zem, kam });
   if (G.rezim === 'hra' && !G.mapa2 && !G.konec && G.zD <= ZIVOT_D * 0.5) {
     // drak pod polovinou životů: síň se promění (druhá mapa)
     G.mapa2 = true;
     G.mapaBlesk = 1;
     B.otres = Math.max(B.otres, 1);
   }
-  if (G.konec && G.rezim === 'hra' && !G.skoreOdeslano) {
+  if (G.konec && G.rezim === 'hra' && !G.skoreOdeslano && !A.on) {
     // konec souboje: skóre do žebříčku Ereboru
     G.skoreOdeslano = true;
     S.board = null;
@@ -1660,7 +1688,7 @@ function snimek(now) {
   // lusknutí na špičce (fáze 0,4 každého švihu): jiskry a lehký otřes
   // bič zasáhne i když drak přijde do dosahu chvíli po lusknutí (po přitažení lanem se hýbe/zvedá)
   if (B.bic >= 0 && B.bic % 1 >= 0.4 && B.bic % 1 < 0.75 && !bicTrefa && (B.bic % 1) - dt * 1.5 >= 0.4)
-    bicTrefa = zasahBicem(naObr(900, 820), h);
+    bicTrefa = zasB(naObr(900, 820), h);
   if (B.bic < 0 || B.bic % 1 < 0.3) bicTrefa = false;
   if (B.bic >= 0 && B.bic % 1 >= 0.4 && (B.bic % 1) - dt * 1.5 < 0.4) {
     B.otres = Math.max(B.otres, 0.5);
@@ -1673,7 +1701,7 @@ function snimek(now) {
         kx + (px - kx) * Math.cos(u) - (py - ky) * Math.sin(u),
         ky + (px - kx) * Math.sin(u) + (py - ky) * Math.cos(u)
       );
-    const trefa = (bicTrefa = zasahBicem(naObr(900, 820), h));
+    const trefa = (bicTrefa = zasB(naObr(900, 820), h));
     for (let i = 0; i < (trefa ? 60 : 30); i++) {
       const a = Math.random() * Math.PI * 2,
         r = 80 + Math.random() * 260;
@@ -1804,7 +1832,7 @@ function snimek(now) {
   ctx.restore(); // svět
   // siluety v popředí jen na krajích arény (levá polovina obrázku na začátku, pravá na konci), posun 1,2×
   const pp = vr('popredi');
-  if (hotovo(pp)) {
+  if (hotovo(pp) && !A.on) {
     const vy = h * 0.5,
       sw = (pp.naturalWidth * vy) / pp.naturalHeight,
       pw = pp.naturalWidth / 2,
@@ -1822,6 +1850,7 @@ function snimek(now) {
   ctx.restore(); // otřes
 
   const pruhNad = DOTYK && panel.clientHeight > 0; // na výšku: ukazatele v pruhu nad hrou
+  if (A.on) angHud(ctx, w, h);
   hud(ctx, w, h, DOTYK); // na dotyku jen jeden pruh ukazatelů (nad hrou / v horním okraji), ne velké pruhy
   if (DOTYK) {
     if (!pruhNad) {
