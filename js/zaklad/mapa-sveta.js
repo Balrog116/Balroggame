@@ -161,6 +161,17 @@ export const MAPS = [
           S.mapOpen = false;
           startGame(false); // level Moria má vlastní úvod (krátké video uvod_morie)
         }
+      }),
+      // Hlubiny pod světem: Útěk z hlubin (akční level na enginu; Pád do hlubin přibude)
+      poloha('lvl_hlubiny', {
+        n: 'Hlubiny',
+        get wip() {
+          return !ereborOdemcen();
+        },
+        go: () => {
+          if (!ereborOdemcen()) return zprava('Hlubiny – nejdřív se přihlas')();
+          spustLevel('hlubiny').catch(e => varuj('zaklad/mapa-sveta', e));
+        }
       })
     ]
   }
@@ -556,7 +567,7 @@ export function drawMap() {
   }
   txt(
     (S.mapLvl
-      ? 'Vyber: Khazad-dûm (trpaslíci) nebo Moria (skřeti a Gandalf)'
+      ? 'Vyber: Khazad-dûm (trpaslíci), Moria (skřeti a Gandalf) nebo Hlubiny (útěk před závalem)'
       : 'Vyber Moriu (ostatní místa jsou ve vývoji)') +
       (touch ? '' : '   ·   WASD / šipky – výběr, Enter – vstoupit'),
     W / 2,

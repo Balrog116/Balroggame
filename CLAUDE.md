@@ -29,6 +29,8 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
   `js/angmar/level-angmar.js` (data Angmaru: `js/angmar/data.js`); výchozí háčky `level-zaklad.js` (i `uvolni`).
   **Nový level: zkopírovat `js/erebor/level-sablona.js`** (postup v hlavičce) + řádek v registru + řádek v tabulce
   `levely` na serveru; skóre ukládá společné RPC `ulozit_level` (`submitLevel(id, …)` v `js/ucet/zebricek.js`).
+  Hlubiny (Útěk z hlubin, mapa Mlžných hor): `js/hlubiny/` – `hlubiny.js` (trať, zával, nepřátelé, truhly),
+  `boj.js`, `cerv.js` (boss), `kresba.js`, data `data.js`; grafika `obrazky/Hlubiny/`.
   Editor Angmaru (klávesa O, TEST): `js/angmar/editor.js`, data levelů na serveru přes `js/erebor/level-mapy.js`.
 - `supabase/` SQL (RPC funkce, SECURITY DEFINER, ověření nick+PIN) · `tools/` skripty · `testy/` (README)
 - `docs/ARCHITEKTURA.md` architektura · `docs/PLAN_DALSI_KROKY.md` plán optimalizací a budoucích levelů

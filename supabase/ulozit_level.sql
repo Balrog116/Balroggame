@@ -7,7 +7,7 @@ create table if not exists public.levely (
 );
 alter table public.levely enable row level security;
 revoke all on public.levely from anon, authenticated;
-insert into public.levely (id, nazev) values ('erebor', 'Erebor'), ('angmar', 'Angmar') on conflict do nothing;
+insert into public.levely (id, nazev) values ('erebor', 'Erebor'), ('angmar', 'Angmar'), ('hlubiny', 'Hlubiny') on conflict do nothing;
 
 create or replace function public.ulozit_level(p_nick text, p_pin text, p_level text, p_skore integer, p_dokonceno boolean,
   p_kombo integer default 1, p_tokeny integer default null)

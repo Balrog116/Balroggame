@@ -128,6 +128,11 @@ addEventListener(
       klavesy[e.code] = 0;
       return;
     }
+    // level si klávesu může vzít sám (např. výběr vylepšení z truhly)
+    if (L.klavesa(e)) {
+      klavesy[e.code] = 0;
+      return;
+    }
     // stejné klávesy jako v ostatních kolech: WSAD chůze, mezerník oheň, E bič, Q natažený bič, Shift skok
     if (e.code === 'Escape') ereborClose();
     else if (e.code === 'Space') ohen();

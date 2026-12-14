@@ -21,6 +21,8 @@ import { ANG_EDITOR } from './editor.js';
 export const ANGMAR = level({
   id: 'angmar',
   nazev: 'Angmar',
+  nazev2: 'Angmaru',
+  vyhra: 'Angmar padl!',
   nacitani: 'Ledový vítr burácí…',
   nacti: angNacti, // malby a nepřátelé se stahují až při vstupu do Angmaru
   obrazky: angObrazky,

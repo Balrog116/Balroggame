@@ -38,6 +38,8 @@ export const ZAKLAD = {
   bic: () => false,
   vlna() {},
   krok() {},
+  klavesa: () => false, // klávesa pro level (true = spotřebováno)
+  klik: () => false, // kliknutí do hry v CSS px plátna (true = spotřebováno)
   ukazka: null,
   editor: null
 };

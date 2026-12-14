@@ -196,7 +196,7 @@ function konecKresli(ctx, w, h) {
     ctx.fillStyle = G.konec === 'vyhra' ? '#ffd23a' : '#ff5a3a';
     ohFill(
       ctx,
-      G.konec === 'vyhra' ? (G.angmar ? 'Angmar padl!' : 'Drak padl!') : 'Balrog padl…',
+      G.konec === 'vyhra' ? (G.lv && G.lv.vyhra) || (G.angmar ? 'Angmar padl!' : 'Drak padl!') : 'Balrog padl…',
       w / 2,
       h * 0.42
     );
@@ -208,7 +208,7 @@ function konecKresli(ctx, w, h) {
       'Skóre: ' +
         Math.round(G.skore) +
         '  ·  Rekord: ' +
-        rekord(G.angmar ? 'angmar' : 'erebor', G.skore) +
+        rekord((G.lv && G.lv.id) || 'erebor', G.skore) +
         '  ·  nejvyšší kombo ×' +
         G.bicKomboMax +
         (G.angmar && G.pravy && G.pravy.konecInfo ? '  ·  ' + G.pravy.konecInfo : ''),
@@ -229,8 +229,8 @@ function konecKresli(ctx, w, h) {
     ctx.font = `bold ${f}px Georgia,serif`;
     ctx.fillStyle = '#ffb060';
     ctx.textAlign = 'center';
-    const bid = G.angmar ? 'angmar' : 'erebor';
-    ohFill(ctx, G.angmar ? 'Žebříček Angmaru' : 'Žebříček Ereboru', w / 2, y0);
+    const bid = (G.lv && G.lv.id) || 'erebor';
+    ohFill(ctx, 'Žebříček ' + ((G.lv && G.lv.nazev2) || 'Ereboru'), w / 2, y0);
     const rad = (S.boardFor === bid && S.board) || [];
     if (!rad.length) {
       ctx.font = `${f}px Georgia,serif`;

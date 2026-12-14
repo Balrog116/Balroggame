@@ -24,6 +24,16 @@ export const REGISTR = [
     zebricek: true
   },
   { id: 'moria', n: 'Moria', d: 'Vlny skřetů a trollů · Gandalf na mostě', karta: 2, zebricek: true },
+  {
+    id: 'hlubiny',
+    n: 'Hlubiny',
+    d: 'Útěk z hlubin · zával, láva, truhly s vylepšením a lávový červ',
+    karta: 5,
+    zebricek: true,
+    prihlasit: true,
+    obrazek: 'obrazky/Hlubiny/vstup.webp',
+    modul: () => import('../hlubiny/level-hlubiny.js')
+  },
   { n: 'Šedé přístavy', zebricek: true },
   {
     id: 'angmar',

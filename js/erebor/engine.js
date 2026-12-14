@@ -23,6 +23,8 @@
      lano(x, y, h, zKamene), bic(bod, h), vlna(bTelo, h) – zásahy lanem, bičem, ohnivou vlnou
      krok(dt, o)                – logika levelu po kroku souboje (vlny, konec, uložení skóre)
      ukazka                     – {akce, x} ovládání protivníka v ukázce animací (TEST), nebo null
+     klavesa(e), klik(x, y)     – klávesa / kliknutí do hry; vrátí true = spotřebováno (nejde do ovládání)
+     nazev2, vyhra              – 2. pád jména („Žebříček Ereboru“) a nápis po vítězství
      editor                     – editor levelu (TEST), nebo null: on(), klavesa(e) → spotřebováno?,
                                   mys(typ, x, y, h) v px světa, kresliSvet(o), kresliHud(ctx, w, h, dt)
    Ovládání: A/D chůze, Shift skok, E bič, Q natažený bič, mezerník oheň, F křídla, Esc zpět na mapu. */
@@ -205,17 +207,25 @@ function postav() {
     zavri: ereborClose,
     mys: (typ, e) => {
       if (L.editor && L.editor.on()) L.editor.mys(typ, e.clientX + ES.kam, e.clientY, ES.VH);
-    }
+      else if (typ === 'pointerdown') klik(e);
+    },
+    klik
   });
   ({ cv, ctx, panel, pctx, pomoc, prepinac } = ui);
   KR.ctx = ctx;
   jenTest.push(...ui.jenTest);
+}
+// kliknutí / ťuknutí do hry (souřadnice plátna v CSS px) – level si ho může vzít (např. nabídka vylepšení)
+function klik(e) {
+  const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+  return !!L.klik(e.clientX - r.left, e.clientY - r.top);
 }
 // libovolný level na tomto enginu (objekt z level({ … }), viz level-zaklad.js a level-sablona.js);
 // hra ho otevírá přes spustLevel(id) z js/zaklad/registr-levelu.js (engine i level se stáhnou až tehdy)
 export const otevriLevel = lv => otevri(lv);
 function otevri(lv) {
   L = lv;
+  G.lv = L; // ukazatele a závěrečná obrazovka (jméno levelu, žebříček)
   L.otevri();
   ac();
   priprav(L);

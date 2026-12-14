@@ -45,7 +45,9 @@ S.lvlOpen = false;
 S.lvlSel = 0;
 let lvlMsg = '',
   lvlMsgT = 0;
-const KARTA = i => ({ x: W / 2 - 440, y: 96 + i * 150, w: 880, h: 138 }),
+// karty se vejdou mezi nadpis a Zpět: při víc levelech jsou nižší
+const KROK = () => Math.min(150, 606 / Math.max(1, LEVELY.length)),
+  KARTA = i => ({ x: W / 2 - 440, y: 96 + i * KROK(), w: 880, h: KROK() - 12 }),
   ZPET = () => ({ x: W / 2 - 110, y: 718, w: 220, h: 50 }),
   uvnitr = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
@@ -160,13 +162,14 @@ export function drawLevely() {
     }
     ctx.stroke();
     ctx.restore();
-    txtStin(i + 1 + '. ' + l.n, b.x + 36, b.y + 52, 38, jde ? '#ffd58a' : '#aaa', 'left', 1);
-    txtStin(l.d, b.x + 38, b.y + 86, 19, jde ? '#ffe9c8' : '#999', 'left');
+    const f = b.h / 138; // nižší karta = menší písmo
+    txtStin(i + 1 + '. ' + l.n, b.x + 36, b.y + 52 * f, Math.round(38 * f), jde ? '#ffd58a' : '#aaa', 'left', 1);
+    txtStin(l.d, b.x + 38, b.y + 86 * f, Math.round(19 * Math.max(0.85, f)), jde ? '#ffe9c8' : '#999', 'left');
     txtStin(
       jde ? (sel ? 'Hrát ▶' : '') : '🔒 ' + l.zam,
       b.x + 38,
-      b.y + 120,
-      jde ? 24 : 18,
+      b.y + 120 * f,
+      Math.round((jde ? 24 : 18) * f),
       jde ? '#fff' : '#d99',
       'left',
       jde ? 1 : 0

@@ -27,7 +27,8 @@ export const MISTA0 = {
   // mapa Mlžných hor
   lvl_khazad: M(300, 250),
   mesto_khazad: M(690, 360),
-  lvl_moria: M(1000, 390)
+  lvl_moria: M(1000, 390),
+  lvl_hlubiny: M(640, 610)
 };
 export const MISTA = {}; // úpravy z databáze / editoru
 

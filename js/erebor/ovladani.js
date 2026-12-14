@@ -115,6 +115,7 @@ function postavDotyk(A) {
   addEventListener('click', zpet, true);
   cv.addEventListener('pointerdown', e => {
     e.preventDefault();
+    if (A.klik(e)) return;
     if (G.konec && G.konecT > 1) A.novaHra();
   });
   return { cv, ctx, pomoc, prepinac: null, panel, pctx, jenTest: [] };

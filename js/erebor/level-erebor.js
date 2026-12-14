@@ -218,6 +218,8 @@ const nastav = o => {
 export const EREBOR = level({
   id: 'erebor',
   nazev: 'Erebor',
+  nazev2: 'Ereboru',
+  vyhra: 'Drak padl!',
   nacitani: 'Drak se probouzí…',
   nacti() {
     nactiVrstvy();

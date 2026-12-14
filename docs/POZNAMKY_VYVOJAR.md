@@ -71,5 +71,9 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
   po odchodu z levelu (háček `uvolni`); rozdělení `engine.js`, `souboj.js`, `mesto.js`, `inventar.js`; data
   Angmaru a draka mimo logiku; WebP přes `sharp` v `tools/`. Ověřeno botem (`--porovnej`): Moria, Khazad-dûm,
   mapa, inventář pixelově shodné; akční levely liší se jen o ≤ 5/255 (záře ze sprajtů); město porovnáním DOM.
+- 12/2026 (4): nový level **Hlubiny – Útěk z hlubin** (`js/hlubiny/`, místo na mapě Mlžných hor + karta v Levelech,
+  žebříček `hlubiny`): zával za Balrogem, láva, valící se balvany, brány k rozbití, truhly s výběrem 1 ze 3
+  vylepšení (klávesy 1–3 / klik – nové obecné háčky enginu `klavesa`, `klik`), boss lávový červ. Režim „Pád do
+  hlubin“ čeká na grafiku. Prompty nepřátel Angmaru: `docs/PROMPTY_ANGMAR_NEPRATELE.md`.
 - 12/2026 (3): rozděleny i zbylé velké soubory (engine → `akce.js` + `snimek.js`, Moria, Khazad-dûm, Angmar,
   vstup, inventář, HUD souboje); žádný soubor v `js/` nad 570 ř. Ověřeno botem (`--porovnej`).

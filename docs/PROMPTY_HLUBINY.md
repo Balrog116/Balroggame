@@ -21,7 +21,7 @@ Jeden dungeon **Hlubiny** se dvěma režimy, které si hráč vybere u vstupu:
 > painterly detailed texture, cinematic, consistent palette of charcoal black, ember orange and cold steel blue,
 > no text, no characters, no frame, no watermark
 
-Složky: `obrazky/Hlubiny/spolecne/`, `obrazky/Hlubiny/utek/`, `obrazky/Hlubiny/pad/`, `obrazky/Hlubiny/nepratele/`.
+Složka: všechno přímo do `obrazky/Hlubiny/` (tak už jsou nahrané obrázky Útěku); názvy podle tohoto souboru.
 
 ---
 

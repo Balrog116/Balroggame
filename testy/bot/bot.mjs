@@ -232,6 +232,77 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
   },
+  // Hlubiny – Útěk z hlubin: běh doprava s útoky, volba z truhly, pak zkratka k lávovému červovi až do vítězství
+  async hlubiny() {
+    M.goTitle();
+    S.acct = TEST_UCET();
+    await R.spustLevel('hlubiny');
+    await cekej();
+    kroky(240);
+    if (!S.ereborOpen) throw new Error('Hlubiny se neotevřely');
+    const HL = await imp('js/hlubiny/hlubiny.js'),
+      CV = await imp('js/hlubiny/cerv.js'),
+      { G } = await imp('js/erebor/souboj.js');
+    const BEH = ['ArrowRight', 'ArrowRight', 'ArrowRight', 'KeyE', 'Space', 'ShiftLeft', 'KeyQ', 'ArrowLeft'];
+    let truhly = 0;
+    for (let k = 0; k < 10; k++) {
+      bota(N(120), BEH);
+      if (HL.H.volba) {
+        klavesa('Digit1');
+        kroky(2);
+        klavesa('Digit1', 'keyup');
+        if (HL.H.volba) throw new Error('Hlubiny: klávesa 1 nevybrala vylepšení z truhly');
+        truhly++;
+      }
+      G.zB = G.zBmax; // bot nemá umřít dřív, než projde celý level
+    }
+    ulozSnimek('hlubiny', ereborPlatno());
+    const w = ER.ES.VW,
+      h = ER.ES.VH,
+      skoc = xh => {
+        ER.B.x = (xh * h) / w;
+        HL.H.zaval = Math.min(HL.H.zaval, xh - 3);
+      };
+    // truhla: nabídka vylepšení
+    const tr = HL.TRAT.truhly.find(t => t.t < 0);
+    skoc(tr.x - 0.1);
+    kroky(30);
+    if (!HL.H.volba) throw new Error('Hlubiny: truhla nenabídla vylepšení');
+    ulozSnimek('hlubiny_truhla', ereborPlatno());
+    klik(...HL.H.karty[1].slice(0, 2).map(v => v + 20));
+    if (HL.H.volba) throw new Error('Hlubiny: kliknutí nevybralo vylepšení');
+    // láva, římsa a valící se balvan
+    skoc(HL.TRAT.balv[0].x - 2.2);
+    kroky(70);
+    ulozSnimek('hlubiny_balvan', ereborPlatno());
+    // zavřená brána
+    const g0 = HL.TRAT.mrize[0];
+    skoc(g0.x - 0.6);
+    bota(N(60), ['KeyE', 'Space', 'ArrowRight']);
+    ulozSnimek('hlubiny_brana', ereborPlatno());
+    // zkratka: brány otevřené, Balrog u doupěte červa
+    for (const g of HL.TRAT.mrize) g.hp = 0;
+    skoc(HL.TRAT.bossX + 1.5);
+    for (let i = 0; i < 400 && HL.H.stav !== 'boss'; i++) kroky(2);
+    if (HL.H.stav !== 'boss') throw new Error('Hlubiny: souboj s červem nezačal (' + HL.H.stav + ')');
+    let fotka = 0;
+    for (let i = 0; i < 3000 && !G.konec; i++) {
+      G.zB = G.zBmax;
+      if (!fotka && HL.H.boss && HL.H.boss.stav === 'venku' && HL.H.boss.t < 2) {
+        fotka = 1;
+        ulozSnimek('hlubiny_cerv', ereborPlatno());
+      }
+      if (fotka && CV.cervBod()) CV.cervZasah(700, 0, 0);
+      if (HL.H.volba) HL.hlVyber(0);
+      kroky(2);
+    }
+    if (G.konec !== 'vyhra') throw new Error('Hlubiny: červ nepadl / konec = ' + G.konec);
+    kroky(120);
+    ulozSnimek('hlubiny_konec', ereborPlatno());
+    ER.ereborClose();
+    kroky(10);
+    if (!truhly) console.log('  (Hlubiny: bot nedošel k truhle)');
+  },
   // editor Angmaru (klávesa O, účet TEST): chodník tažením, ohniště, vlny, zpět, výchozí
   async editor() {
     const AN = await imp('js/angmar/mapa-akty.js');
