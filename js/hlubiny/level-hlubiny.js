@@ -43,6 +43,7 @@ export const HLUBINY = level({
     if (i != null) hlVyber(i);
     return e.code !== 'Escape' && !/^(Key[AD]|Arrow)/.test(e.code);
   },
+  menu: () => !!(H.volba && H.karty),
   klik(x, y) {
     if (!H.volba || !H.karty) return false;
     H.karty.forEach(([kx, ky, kw, kh], i) => {

@@ -31,7 +31,8 @@ import { menuTik } from './zvuk.js';
 import { varuj } from './util.js';
 
 let last = performance.now(),
-  inPlayCls = false;
+  inPlayCls = false,
+  ovlCls = false;
 let mtk = '';
 // zvuk při přejetí výběru v menu (stejný jako zabití skřeta)
 function menuTick() {
@@ -132,6 +133,18 @@ export function loop(now) {
   if (ip !== inPlayCls) {
     inPlayCls = ip;
     document.body.classList.toggle('inplay', ip);
+  }
+  // joystick a tlačítka schopností jen při skutečném hraní: ne v menu, na konci kola, při načítání ani nad nabídkou
+  const okno =
+    S.boardOpen || S.helpOpen || S.setOpen || S.invOpen || S.shopOpen || S.nickOpen || S.skinOpen || S.mapOpen ||
+    S.lvlOpen || S.navrhOpen || S.mestoOpen;
+  const ovl =
+    !okno &&
+    !S.paused &&
+    (S.ereborOpen ? !!S.ereborHraje : S.state === 'play' || (EX.on && !EX.dead && !EX.win));
+  if (ovl !== ovlCls) {
+    ovlCls = ovl;
+    document.body.classList.toggle('ovl', ovl);
   }
   // Erebor má vlastní smyčku a plátno: hlavní hra pod ním nic nepočítá ani nekreslí (jinak by na telefonu
   // brzdila a každý snímek by vynulovala joystick)

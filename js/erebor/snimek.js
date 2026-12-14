@@ -168,6 +168,7 @@ function snimek(now) {
     vpravo = klavesy.ArrowRight || klavesy.KeyD || S.joyX > 0.3,
     smer = (vpravo ? 1 : 0) - (vlevo ? 1 : 0);
   const hraje = G.rezim === 'hra';
+  S.ereborHraje = hraje && !G.konec && !ES.nacitani && !L.menu(); // joystick a tlačítka (zaklad/smycka.js)
   if (hraje) ES.aktivni = 'balrog';
   const smerB = ES.aktivni === 'balrog' && muze() ? smer : 0,
     smerD = hraje ? L.rizeni(dt, B, w, h, ES.SVET) : ES.aktivni === 'drak' ? smer : 0;

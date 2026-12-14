@@ -75,5 +75,8 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
   žebříček `hlubiny`): zával za Balrogem, láva, valící se balvany, brány k rozbití, truhly s výběrem 1 ze 3
   vylepšení (klávesy 1–3 / klik – nové obecné háčky enginu `klavesa`, `klik`), boss lávový červ. Režim „Pád do
   hlubin“ čeká na grafiku. Prompty nepřátel Angmaru: `docs/PROMPTY_ANGMAR_NEPRATELE.md`.
+- 12/2026 (5): joystick a tlačítka schopností řídí třída `body.ovl` (`zaklad/smycka.js`) – jen při skutečném hraní,
+  ne v menu/oknech/na konci kola; akční levely přes `S.ereborHraje` a nový háček `menu()`. Návrhy pro telefon:
+  `docs/NAVRHY_MOBIL.md`.
 - 12/2026 (3): rozděleny i zbylé velké soubory (engine → `akce.js` + `snimek.js`, Moria, Khazad-dûm, Angmar,
   vstup, inventář, HUD souboje); žádný soubor v `js/` nad 570 ř. Ověřeno botem (`--porovnej`).

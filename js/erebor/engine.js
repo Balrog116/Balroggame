@@ -24,6 +24,7 @@
      krok(dt, o)                – logika levelu po kroku souboje (vlny, konec, uložení skóre)
      ukazka                     – {akce, x} ovládání protivníka v ukázce animací (TEST), nebo null
      klavesa(e), klik(x, y)     – klávesa / kliknutí do hry; vrátí true = spotřebováno (nejde do ovládání)
+     menu()                     – level ukazuje nabídku (true = na dotyku schovat joystick a tlačítka)
      nazev2, vyhra              – 2. pád jména („Žebříček Ereboru“) a nápis po vítězství
      editor                     – editor levelu (TEST), nebo null: on(), klavesa(e) → spotřebováno?,
                                   mys(typ, x, y, h) v px světa, kresliSvet(o), kresliHud(ctx, w, h, dt)

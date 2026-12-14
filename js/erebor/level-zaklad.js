@@ -40,6 +40,7 @@ export const ZAKLAD = {
   krok() {},
   klavesa: () => false, // klávesa pro level (true = spotřebováno)
   klik: () => false, // kliknutí do hry v CSS px plátna (true = spotřebováno)
+  menu: () => false, // level ukazuje nabídku: skryje joystick a tlačítka na dotyku
   ukazka: null,
   editor: null
 };

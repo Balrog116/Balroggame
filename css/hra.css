@@ -320,10 +320,10 @@ body.fsios #wrap {
   box-shadow: 0 0 12px #ffd23a;
 }
 @media (pointer: coarse) {
-  body.inplay #joy {
+  body.ovl #joy {
     display: block;
   }
-  body.inplay #btns {
+  body.ovl #btns {
     display: flex;
   }
 }
