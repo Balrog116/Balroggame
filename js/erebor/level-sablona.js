@@ -8,7 +8,9 @@
    4. skóre do žebříčku: RPC na serveru (vzor ulozit_angmar) + funkce v js/ucet/zebricek.js (vzor submitAngmar,
       sdílená submitLevel) + záložka v BLOCS (js/ucet/ucet.js);
    5. bot: scénář v testy/bot/bot.mjs (vzor angmar) – před pushem `node --expose-gc testy/bot/bot.mjs --rychle`;
-   6. až toho bude víc než ~600 řádků, logiku levelu rozdělit: svet.js (aréna, povrch, kreslení),
+   6. editor (volitelné): háček editor jako v js/angmar/editor.js, data ukládat přes js/erebor/level-mapy.js
+      (nactiMapu / ulozMapu – tabulka level_mapy je společná pro všechny levely);
+   7. až toho bude víc než ~600 řádků, logiku levelu rozdělit: svet.js (aréna, povrch, kreslení),
       nepratele.js (typy, AI, zásahy), vlny.js (data vln) – level-mordor.js je pak jen propojuje.
 
    Háčky, které tu nejsou, doplní výchozí (js/erebor/level-zaklad.js): plochá aréna, drak mimo hru, kamera

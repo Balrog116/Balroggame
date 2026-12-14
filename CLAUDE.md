@@ -21,6 +21,7 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
   seznam háčků levelu v hlavičce), `js/erebor/souboj.js` (životy, nabíjení, skóre, HUD; zatím i AI draka),
   level = objekt háčků: `level-erebor.js`, `js/angmar/level-angmar.js`; výchozí háčky `level-zaklad.js`;
   **nový level: zkopírovat `js/erebor/level-sablona.js`** (postup v její hlavičce), otevřít `otevriLevel(…)`.
+  Editor Angmaru (klávesa O, TEST): `js/angmar/editor.js`, data levelů na serveru přes `js/erebor/level-mapy.js`.
 - `supabase/` SQL (RPC funkce, SECURITY DEFINER, ověření nick+PIN) · `tools/` skripty · `testy/` (README)
 - `docs/ARCHITEKTURA.md` architektura · `docs/PLAN_DALSI_KROKY.md` plán optimalizací a budoucích levelů
 - `docs/POZNAMKY_VYVOJAR.md` je dlouhá historie (~100 kB) – číst jen hledanou část (grep), ne celou.

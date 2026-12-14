@@ -37,6 +37,7 @@ export const ZAKLAD = {
   bic: () => false,
   vlna() {},
   krok() {},
-  ukazka: null
+  ukazka: null,
+  editor: null
 };
 export const level = def => ({ ...ZAKLAD, ...def });

@@ -20,6 +20,7 @@ import {
   angVlna,
   angZavri
 } from './angmar.js';
+import { ANG_EDITOR } from './editor.js';
 
 export const ANGMAR = level({
   id: 'angmar',
@@ -45,5 +46,6 @@ export const ANGMAR = level({
   bic: angBic,
   vlna: angVlna,
   krok: (dt, o) => angKrok(dt, { B: o.B, w: o.w, h: o.h, castice: o.castice, bTelo: o.bTelo, zem: o.zem, kam: o.kam }),
-  hud: (ctx, w, h) => angHud(ctx, w, h)
+  hud: (ctx, w, h) => angHud(ctx, w, h),
+  editor: ANG_EDITOR // chodníky, ohniště a vlny (klávesa O, účet TEST)
 });

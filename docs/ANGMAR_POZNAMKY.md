@@ -48,3 +48,15 @@
 - Odchod uprostřed hry (Esc) uloží dosažené skóre (tokeny jen za přírůstek od posledního odeslání).
 - Mučírna (město): kořist z výprav +4 % za úroveň (`supabase/mesto_mucirna.sql`).
 - Zvuky: `angmar_brana`, `angmar_led`, `angmar_mraz`, `drak_ohen` (nový zvuk draka schytávajícího oheň).
+
+## Editor chodníků, ohnišť a vln (účet TEST)
+- Ve hře klávesa **O** (jen přihlášený TEST, na počítači). Hra se zastaví (nepřátelé stojí), Balrog chodí a skáče,
+  takže chodníky jdou hned vyzkoušet.
+- **1 chodníky**: táhni myší = nový úsek (rovný, nebo šikmý/schody podle výšky konců), klik = výběr, táhni úsek
+  nebo žlutý konec = posun, Delete = smazat. **2 ohniště**: klik = nové, táhni = posun, kruh = dosah tepla.
+  **3 vlny**: ↑↓ vlna, ←→ typ nepřítele, + − počet, N = kopie vlny, Delete = smazat vlnu.
+- **[ ]** předchozí/další jednání · **Z** zpět · **U** uložit (platí pro všechny hráče) · **R** výchozí data z kódu ·
+  **H** skrýt nápovědu · **O / Esc** konec.
+- Uložení: tabulka `level_mapy` (`supabase/level_mapy.sql`, RPC `uloz_mapu_levelu` jen pro TEST, `nacti_mapu_levelu`).
+  Hra si úpravy stáhne při prvním vstupu do Angmaru a mají přednost před `AKTY` v `angmar.js` (kontrola v `angMapa`).
+  Kód: `js/angmar/editor.js`; engine volá háček `editor` levelu (lze použít i pro další levely).

@@ -383,6 +383,11 @@ const udalost = (typ, o) => ({ type: typ, preventDefault: noop, repeat: false, t
 export function klavesa(code, typ = 'keydown') {
   rozesli(udalost(typ, { code, key: code.replace(/^Key/, '').toLowerCase() }), ['win:', 'doc:']);
 }
+// jedna událost myši (pointerdown / pointermove / pointerup) na plátna
+export function mys(typ, x, y) {
+  const z = { clientX: x, clientY: y, pointerId: 1, button: 0, pointerType: 'mouse', isPrimary: true, target: hlavni };
+  rozesli(udalost(typ, z), ['win:', 'doc:', 'cv:']);
+}
 export function klik(x, y) {
   const z = { clientX: x, clientY: y, pointerId: 1, button: 0, pointerType: 'mouse', isPrimary: true, target: hlavni };
   for (const t of ['pointerdown', 'pointerup', 'click']) rozesli(udalost(t, z), ['win:', 'doc:', 'cv:']);

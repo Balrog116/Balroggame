@@ -23,6 +23,8 @@
      lano(x, y, h, zKamene), bic(bod, h), vlna(bTelo, h) – zásahy lanem, bičem, ohnivou vlnou
      krok(dt, o)                – logika levelu po kroku souboje (vlny, konec, uložení skóre)
      ukazka                     – {akce, x} ovládání protivníka v ukázce animací (TEST), nebo null
+     editor                     – editor levelu (TEST), nebo null: on(), klavesa(e) → spotřebováno?,
+                                  mys(typ, x, y, h) v px světa, kresliSvet(o), kresliHud(ctx, w, h, dt)
    Ovládání: A/D chůze, Shift skok, E bič, Q natažený bič, mezerník oheň, F křídla, Esc zpět na mapu. */
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
@@ -179,6 +181,11 @@ function postav() {
   );
   ctx = cv.getContext('2d');
   document.body.appendChild(cv);
+  // myš pro editor levelu: souřadnice světa = obrazovka + posun kamery
+  for (const typ of ['pointerdown', 'pointermove', 'pointerup'])
+    cv.addEventListener(typ, e => {
+      if (L.editor && L.editor.on()) L.editor.mys(typ, e.clientX + kam, e.clientY, VH);
+    });
   // tlačítka (hlavně pro dotyk)
   pomoc = el(
     'div',
@@ -511,6 +518,11 @@ addEventListener(
     e.preventDefault();
     klavesy[e.code] = 1;
     if (e.repeat) return;
+    // editor levelu (jen TEST): klávesy, které si vezme, do hry nejdou
+    if (L.editor && L.editor.klavesa(e)) {
+      klavesy[e.code] = 0;
+      return;
+    }
     // stejné klávesy jako v ostatních kolech: WSAD chůze, mezerník oheň, E bič, Q natažený bič, Shift skok
     if (e.code === 'Escape') ereborClose();
     else if (e.code === 'Space') ohen();
@@ -1380,7 +1392,8 @@ function snimek(now) {
   }
   soubojKrok(dt, { B, w, h, castice, bTelo, zem });
   o.bTelo = bTelo;
-  L.krok(dt, o);
+  const edituje = !!(L.editor && L.editor.on());
+  if (!edituje) L.krok(dt, o); // při editaci hra stojí (Balrog chodí a zkouší chodníky)
 
   // částice: žhavé uhlíky z ohně na hlavě
   const hlavaBod = naObr(KLOUB.ohen[0], KLOUB.ohen[1] - 160);
@@ -1585,12 +1598,14 @@ function snimek(now) {
   }
   ctx.restore();
   hudSvet(ctx);
+  if (L.editor) L.editor.kresliSvet(o);
   ctx.restore(); // svět
   L.popredi(o);
   ctx.restore(); // otřes
 
   const pruhNad = DOTYK && panel.clientHeight > 0; // na výšku: ukazatele v pruhu nad hrou
   L.hud(ctx, w, h);
+  if (L.editor) L.editor.kresliHud(ctx, w, h, dt);
   hud(ctx, w, h, DOTYK); // na dotyku jen jeden pruh ukazatelů (nad hrou / v horním okraji), ne velké pruhy
   if (DOTYK) {
     if (!pruhNad) {

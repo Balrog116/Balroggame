@@ -1,13 +1,13 @@
 /* Bot: projde celou hru bez prohlížeče a hlídá chyby.
    Spuštění (z kořene repozitáře):  node --expose-gc testy/bot/bot.mjs [scénář …] [--rychle]
    Poprvé:                          (cd testy/bot && npm install)
-   Scénáře: uvod, moria, moria_test, khazad, erebor, angmar, sablona, mapa, inventar (bez jmen = všechny).
+   Scénáře: uvod, moria, moria_test, khazad, erebor, angmar, editor, sablona, mapa, inventar (bez jmen = všechny).
    --rychle = méně snímků na scénář (rychlá kontrola před pushem).
    Bot mačká náhodné klávesy (seedovaná náhoda – průběh je pokaždé stejný), přeskakuje videa a po každém scénáři
    uloží snímek obrazovky do testy/vystup/<scénář>.png. Na konci vypíše chyby (console.error, varování varuj(),
    výjimky ve smyčce); když nějaká je, skončí kódem 1. */
 import fs from 'fs';
-import { P, REPO, hlavniPlatno, klavesa, klik, snimek } from './prostredi.mjs';
+import { P, REPO, hlavniPlatno, klavesa, klik, mys, snimek } from './prostredi.mjs';
 
 const argv = process.argv.slice(2);
 const RYCHLE = argv.includes('--rychle');
@@ -191,6 +191,56 @@ const SCENARE = {
     if (!S.ereborOpen) throw new Error('Angmar se neotevřel');
     bota(N(1200), EREBOR);
     ulozSnimek('angmar', ereborPlatno());
+    ER.ereborClose();
+    kroky(10);
+  },
+  // editor Angmaru (klávesa O, účet TEST): chodník tažením, ohniště, vlny, zpět, výchozí
+  async editor() {
+    const AN = await imp('js/angmar/angmar.js');
+    M.goTitle();
+    S.acct = TEST_UCET();
+    ER.angmarOpen();
+    await cekej();
+    kroky(60);
+    const zmackni = k => {
+      klavesa(k);
+      kroky(2);
+      klavesa(k, 'keyup');
+    };
+    const a = () => AN.angAkty()[AN.angAktIndex()],
+      pl0 = a().pl.length,
+      br0 = a().braz.length;
+    zmackni('KeyO');
+    zmackni('Digit1');
+    // nový chodník tažením přes prázdné místo nahoře
+    mys('pointerdown', 300, 120);
+    for (let x = 320; x <= 700; x += 40) mys('pointermove', x, 130);
+    mys('pointerup', 700, 130);
+    kroky(5);
+    if (a().pl.length !== pl0 + 1) throw new Error('editor: tažením nevznikl chodník (' + a().pl.length + ')');
+    // posun nového chodníku za střed
+    mys('pointerdown', 500, 125);
+    mys('pointermove', 520, 165);
+    mys('pointerup', 520, 165);
+    zmackni('Digit2');
+    klik(900, 300);
+    if (a().braz.length !== br0 + 1) throw new Error('editor: klikem nevzniklo ohniště');
+    zmackni('Digit3');
+    const v0 = a().vlny[0][0];
+    zmackni('Equal');
+    zmackni('Equal');
+    if (a().vlny[0][0] !== v0 + 2) throw new Error('editor: + nepřidalo nepřítele do vlny');
+    zmackni('KeyN');
+    zmackni('BracketRight');
+    zmackni('BracketLeft');
+    kroky(20);
+    ulozSnimek('editor', ereborPlatno());
+    for (let i = 0; i < 6; i++) zmackni('KeyZ');
+    if (a().pl.length !== pl0 || a().braz.length !== br0 || a().vlny[0][0] !== v0)
+      throw new Error('editor: Z nevrátilo změny');
+    zmackni('KeyR');
+    zmackni('KeyO');
+    bota(N(200), EREBOR); // hra po editaci běží dál
     ER.ereborClose();
     kroky(10);
   },
