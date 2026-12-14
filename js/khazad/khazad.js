@@ -31,7 +31,7 @@ import { CDM, SHSZ } from '../moria/schopnosti.js';
 import { NET, netLeave } from '../sit/sit.js';
 import { applyUpg } from '../ucet/obchod.js';
 import { dropyKrok, dropyReset, predmetCD } from '../ucet/predmety.js';
-import { rpc } from '../ucet/supabase.js';
+import { ulozSkore } from '../ucet/zebricek.js';
 import { saveAcct } from '../ucet/ucet.js';
 import { asP, eachAll } from '../zaklad/hraci.js';
 import { goTitle } from '../zaklad/menu.js';
@@ -151,28 +151,8 @@ export async function exSubmit(won, partial) {
   EX.tok = 'Ukládám skóre…';
   const ulozit = async () => {
     const sid = sidP ? await sidP : null;
-    if (sid)
-      return rpc('navysit_skore', {
-        p_nick: acct.nick,
-        p_pin: acct.pin,
-        p_id: sid,
-        p_skore: celk,
-        p_vlna: vlna,
-        p_skret: skret,
-        p_troll: 0,
-        p_skurut: 0
-      });
-    return rpc('ulozit_skore', {
-      p_nick: acct.nick,
-      p_pin: acct.pin,
-      p_skore: s,
-      p_dokonceno: !!won,
-      p_vlna: vlna,
-      p_skret: skret,
-      p_troll: 0,
-      p_skurut: 0,
-      p_mapa: 'khazad'
-    });
+    // navýšení posílá celkové skóre kola, nový řádek jen tento díl
+    return ulozSkore(acct, { id: sid, skore: sid ? celk : s, dokonceno: won, vlna, skret, mapa: 'khazad' });
   };
   const pr = ulozit();
   if (partial) EX.sidP = pr.then(r => (r && r.ok && r.id) || null).catch(() => null);

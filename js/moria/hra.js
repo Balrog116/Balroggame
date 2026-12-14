@@ -84,6 +84,16 @@ export function saveBest() {
     }
   }
 }
+// odchod z rozehraného kola (pauza → menu, opuštění online hry): každý hráč uloží skóre, pokud ještě neuložil
+export function ulozRozehrane() {
+  eachAll(() => {
+    if (!S.subd && S.score > 0) {
+      saveBest();
+      S.subd = true;
+      submitScore(false);
+    }
+  });
+}
 // ---- Nekonečný boj po porážce Gandalfa ----
 export const ENDW = 12;
 S.ENDL = false;

@@ -2,11 +2,10 @@
 import { S } from './stav.js';
 import { exClose } from '../khazad/khazad.js';
 import { EX } from '../khazad/svet.js';
-import { saveBest } from '../moria/hra.js';
+import { ulozRozehrane } from '../moria/hra.js';
 import { NET } from '../sit/sit.js';
-import { openBoard, submitScore } from '../ucet/zebricek.js';
+import { openBoard } from '../ucet/zebricek.js';
 import { txt } from './grafika.js';
-import { eachAll } from './hraci.js';
 import { goTitle } from './menu.js';
 import { toggleFS } from './obrazovka.js';
 import { W, ctx, cv, touch } from './platno.js';
@@ -73,13 +72,7 @@ export function pauseAct(i) {
     S.pc = false;
     setPause(false);
     try {
-      eachAll(() => {
-        if (!S.subd && S.score > 0) {
-          saveBest();
-          S.subd = true;
-          submitScore(false);
-        }
-      });
+      ulozRozehrane();
     } catch (e) {
       varuj('zaklad/pauza', e);
     }

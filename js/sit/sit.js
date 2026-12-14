@@ -5,14 +5,13 @@ import { exOpen } from '../khazad/khazad.js';
 import { exApply } from '../khazad/sit.js';
 import { EX } from '../khazad/svet.js';
 import { reviveKey } from '../moria/coop.js';
-import { saveBest, startGame } from '../moria/hra.js';
+import { startGame, ulozRozehrane } from '../moria/hra.js';
 import { doDash, doShrink, doWhip } from '../moria/schopnosti.js';
 import { netApply } from './moria-sit.js';
 import { lbHostStart, lbStopHost } from './seznam-her.js';
 import { SB_KEY, SB_URL } from '../ucet/supabase.js';
 import { cleanNick, saveAcct } from '../ucet/ucet.js';
-import { submitScore } from '../ucet/zebricek.js';
-import { PL, asP, assignCols, eachAll } from '../zaklad/hraci.js';
+import { PL, asP, assignCols } from '../zaklad/hraci.js';
 import { goTitle } from '../zaklad/menu.js';
 import { fitFS } from '../zaklad/obrazovka.js';
 import { W } from '../zaklad/platno.js';
@@ -252,13 +251,7 @@ export function netLost(msg) {
 }
 export function leaveOnline() {
   try {
-    eachAll(() => {
-      if (!S.subd && S.score > 0) {
-        saveBest();
-        S.subd = true;
-        submitScore(false);
-      }
-    });
+    ulozRozehrane();
   } catch (e) {
     varuj('sit/sit', e);
   }
