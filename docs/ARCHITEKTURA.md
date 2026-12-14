@@ -16,10 +16,17 @@ js/
   sit/                online multiplayer, seznam her, lokální coop
   moria/              úroveň Moria (vlny skřetů, Gandalf)
   khazad/             úroveň Khazad-dûm (trpaslíci, ložiska, vozíky, věž, Durin, editor mapy)
-  erebor/             engine akčních levelů (engine.js: Balrog, ovládání, částice, kamera; souboj.js: životy,
-                      nabíjení, skóre, ukazatele) + level Erebor (level-erebor.js, drak.js, hlasky.js)
-  angmar/             level Angmar na tomtéž enginu (level-angmar.js = háčky pro engine, angmar.js = svět a vlny)
-  mesto/              strategická část: město Khazad-dûm (HTML vrstva, data a ikony) – viz níže
+  zaklad/registr-levelu.js  JEDEN seznam levelů (karty Levelů, mapa světa, záložky žebříčku, bot); akční levely,
+                      engine i město se stahují až při vstupu (dynamický import), ne při startu stránky
+  erebor/             engine akčních levelů: engine.js (smyčka, pohyb, kamera, háčky), ovladani.js (tlačítka,
+                      dotyk), balrog-kresba.js (bič, oheň na hlavě, lano, díly), castice.js (částice, záře),
+                      souboj.js (životy, nabíjení, skóre, ukazatele), level-zaklad.js / level-sablona.js
+                      + level Erebor: level-erebor.js, drak.js (kreslení), drak-ai.js (AI), drak-data.js (útoky)
+  angmar/             level Angmar na tomtéž enginu (level-angmar.js = háčky, angmar.js = svět a vlny,
+                      data.js = akty, chodníky, vlny a statistiky nepřátel, editor.js = editor TEST)
+  mesto/              strategická část: mesto.js (otevření, server, vykreslení) + jadro.js (sdílený stav M,
+                      výpočty), stavby.js, obchody.js, armada.js, oznameni.js, tutorial.js, zebricek.js,
+                      vypravy.js, data.js, kraje.js – viz níže
 obrazky/              spolecne/ balrog/ moria/ khazad/          (viz obrazky/CO_SEM_PATRI.txt)
                       web/ = automaticky vytvořené menší WebP verze (tools/obrazky.js), neupravovat ručně
 zvuky/                hudba/ efekty/                             (viz zvuky/CO_SEM_PATRI.txt)
@@ -28,7 +35,7 @@ hodnoty.json          herní hodnoty pro ladění bez zásahu do kódu (generuje
 supabase/             SQL skripty databáze (tabulky, RPC funkce)
 testy/                automatické deterministické testy (viz testy/README.md)
 tools/                novy_build.py (verze + importmapa), rozdel_bic.py, tabulka_na_json.py, obrazky.js (WebP)
-docs/                 ARCHITEKTURA.md (tento soubor), POZNAMKY_VYVOJAR.md (historie změn), NAVOD.txt
+docs/                 ARCHITEKTURA.md (tento soubor), POZNAMKY_VYVOJAR.md (aktuální stav), archiv/ (stará historie), NAVOD.txt
 ```
 
 Ikony (`ikona-*.png`, `ikonka-funko*`) a `manifest.webmanifest` zůstávají v kořeni – prohlížeče a
@@ -64,6 +71,10 @@ Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/k
 ## Jak přidat…
 
 ### Novou úroveň
+**Akční level (doporučeno):** zkopírovat `js/erebor/level-sablona.js` (postup v hlavičce) + jeden řádek
+v `js/zaklad/registr-levelu.js` + řádek v tabulce `levely` na serveru. Následující postup je pro úroveň
+s vlastní smyčkou (jako Khazad-dûm):
+
 1. Vytvoř složku `js/<uroven>/` s moduly podle vzoru Khazad-dûmu: stav úrovně (jako `svet.js`),
    `otevri/zavri` + krok simulace (jako `khazad.js`), kreslení (jako `kresleni.js`).
 2. V `zaklad/smycka.js` přidej větev simulace a kreslení (podle vzoru `EX.on` → `exStep` / `drawEx`).
@@ -135,7 +146,12 @@ Moria startuje `startGame()` (`moria/hra.js`), Khazad-dûm `exOpen()` (`khazad/k
   Nové video před nahráním: `ffmpeg -i vstup.mp4 -c copy -movflags +faststart videa/<úroveň>/jmeno.mp4`.
 * **Kreslení:** Balrog v Khazad-dûmu se kreslí jako deformovaná síť dílků (animace) – nejdražší část snímku.
   Při nízkém FPS se hra sama přepne do úsporného režimu (`S.LQ`, `zaklad/smycka.js`), kde se kreslí bez sítě.
-* Při spuštění hra stáhne ~8,7 MB (dřív 22,6 MB).
+* Při spuštění hra stáhne ~8,7 MB (dřív 22,6 MB). Erebor, Angmar a město se nestahují při startu
+  (`registr-levelu.js`, `import()`); Erebor se začne stahovat už na mapě světa (`predNactiLevel`).
+* **Paměť:** po odchodu z akčního levelu engine volá háček `uvolni()` – level zahodí obrázky, engine díly
+  Balroga, zmenšené kopie a pomocná plátna, plátno se zmenší na 1 × 1 (mobil po několika levelech nepadá).
+* **Částice a záře:** dohořelé částice se vyřazují jedním průchodem bez `splice` (`pohniCastice` v `util.js`,
+  `castice.js`), záře jsou předkreslené sprajty (`zareSprite`) místo gradientu v každém snímku.
 
 ## Verze a cache
 

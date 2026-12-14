@@ -1,11 +1,12 @@
-/* Erebor – souboj Balroga s drakem: rozhodování draka (AI), zásahy, životy, ohnivý měřič a ukazatele.
+/* Erebor – souboj Balroga s drakem: zásahy, životy, ohnivý měřič a ukazatele.
    Polohy postav: B.x a D.x v šířkách obrazovky, tělo a tlama v pixelech arény (erebor.js kreslí svět
    posunutý o kameru). Drak je ohnivzdorný – Balrogův oheň ho skoro nebolí; dračí oheň Balroga
-   jen málo pálí a hlavně mu plní ohnivý měřič. Plný měřič = ohnivá vlna (F). */
+   jen málo pálí a hlavně mu plní ohnivý měřič. Plný měřič = ohnivá vlna (F).
+   Rozhodování draka (AI) je v drak-ai.js, jeho útoky a komba v drak-data.js. */
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
 import { sfx } from '../zaklad/zvuk.js';
-const hrej = k => {
+export const hrej = k => {
   try {
     sfx[k]();
   } catch (e) {}
@@ -13,7 +14,8 @@ const hrej = k => {
 import { CFG, CL } from '../config.js';
 import { dropZaKolo, predmetCD } from '../ucet/predmety.js';
 import { rekord } from '../zaklad/souhrn.js';
-import { D, drakAkce, drakSrazit } from './drak.js';
+import { D, drakSrazit } from './drak.js';
+import { UTOKY } from './drak-data.js';
 import { rekni } from './hlasky.js';
 
 export const ZIVOT_B = 100, // základ (staré jednotky); skutečné životy Balroga: srdíčko = 1000 (viz zBmax)
@@ -22,7 +24,7 @@ export const ZIVOT_B = 100, // základ (staré jednotky); skutečné životy Bal
   ZMENA = SRDCE / ZIVOT_B, // zranění Balroga se přepočítává ze starých jednotek
   ZMENA_D = 25; // poškození draka: jednotka ×25 (bič 4 → 100, kritický 500), drak má 50 000 životů
 // maximum životů Balroga: 1 srdíčko ze začátku + srdíčka z vylepšení Životy (max 5 = 5000)
-export const zBmax = () => (1 + (((S.UP && S.UP.zivot) | 0) || 0)) * SRDCE;
+export const zBmax = () => (1 + ((S.UP && S.UP.zivot) | 0 || 0)) * SRDCE;
 export const G = {
   rezim: 'hra', // 'hra' = souboj s AI drakem, 'ukazka' = volné ovládání obou postav
   zB: SRDCE,
@@ -113,8 +115,8 @@ function jednou(k, hlaska, pauza) {
   G.rekl[k] = 1;
   rekni(hlaska, pauza);
 }
-const hra = () => G.rezim === 'hra' && !G.konec;
-function text(x, y, s, barva = '#ffd23a') {
+export const hra = () => G.rezim === 'hra' && !G.konec;
+export function text(x, y, s, barva = '#ffd23a') {
   G.texty.push({ x, y, s, barva, t: 0 });
 }
 function zranDraka(n, x, y, jistyKrit = false) {
@@ -176,7 +178,8 @@ function vDrakovi(x, y, h, rez = 1, pridej = 0) {
 /* ---- Balrogovy útoky ---- */
 // lusknutí biče: bič opisuje kruh kolem Balroga (střed těla bTelo) – zasáhne, co je v jeho dosahu
 // sjednocené přebíjecí doby: základ × Přebíjecí doby × nasazený předmět
-export const cdE = (zakl, typ) => zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S.UP && S.UP.ohen) | 0)) * predmetCD(typ);
+export const cdE = (zakl, typ) =>
+  zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S.UP && S.UP.ohen) | 0)) * predmetCD(typ);
 // dosah úskoku 80–120 % a biče 80–120 % podle stupně
 export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0, 4);
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
@@ -185,15 +188,24 @@ export const bicSerie = () => CL((S.UP && S.UP.bic) | 0, 1, 5);
 // kombo skončí: útok draka zasáhl Balroga, nebo 5 s bez zásahu draka (série biče se tím nijak neruší)
 export function komboKonec(zprava = '', poz = D.telo) {
   if (G.bicKombo <= 0) return;
-  if (zprava && poz && G.bicKombo > 1) text(poz[0], poz[1] - 60, zprava + ' (' + G.bicKombo + '×)', '#ffd24a');
+  if (zprava && poz && G.bicKombo > 1)
+    text(poz[0], poz[1] - 60, zprava + ' (' + G.bicKombo + '×)', '#ffd24a');
   G.bicKombo = 0;
 }
 export function zasahBicem(bTelo, h) {
   const dr = h * 0.2 * dosahBice(), // zásah = překryv viditelného kruhu biče (~0,2 h) s drakem
     vObalu =
-      D.obal && bTelo[0] > D.obal[0] - dr && bTelo[0] < D.obal[2] + dr && bTelo[1] > D.obal[1] - dr && bTelo[1] < D.obal[3] + dr;
+      D.obal &&
+      bTelo[0] > D.obal[0] - dr &&
+      bTelo[0] < D.obal[2] + dr &&
+      bTelo[1] > D.obal[1] - dr &&
+      bTelo[1] < D.obal[3] + dr;
   // bič zasáhne kdekoli na drakovi (křídla, nohy, ocas, hlava…), ne jen v těle a tlamě
-  if (D.smrt < 0 && (!D.vol || D.z < 0.35) && (vObalu || vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.2 * dosahBice()))) {
+  if (
+    D.smrt < 0 &&
+    (!D.vol || D.z < 0.35) &&
+    (vObalu || vDrakovi(bTelo[0], bTelo[1], h, 1, h * 0.2 * dosahBice()))
+  ) {
     // rozžhavený drak (nabitý Balrogovým ohněm): zásah bičem je jistý kritický a rozžhavení končí
     const zhav = G.drakZhav;
     if (zhav) {
@@ -270,262 +282,7 @@ export function ohnivaVlna(bTelo, h) {
    Každý útok má nápřah (~0,5 s) a na zemi se ukáže rudá značka, kam dopadne – hráč musí uskočit
    (ocasu se dá i přeskočit). Vepředu ho jde chytit lanem (Q) – spadne na zem a chvíli leží.
    Polohu (D.x, D.y, D.z) řídí přímo AI; vrací směr, kterým se má drak dívat (−1/1). ---- */
-const hladk = x => x * x * (3 - 2 * x);
-function presun(ai, x1, y1, z1, T) {
-  ai.od = [D.x, D.y, D.z];
-  ai.k = [x1, y1, z1];
-  ai.T = T;
-  ai.u = 0;
-}
-function pohyb(ai, dt, oblouk = 0) {
-  ai.u = Math.min(ai.T, ai.u + dt);
-  const p = hladk(ai.u / ai.T);
-  D.x = ai.od[0] + (ai.k[0] - ai.od[0]) * p;
-  D.y = ai.od[1] + (ai.k[1] - ai.od[1]) * p + Math.sin(p * Math.PI) * oblouk;
-  D.z = ai.od[2] + (ai.k[2] - ai.od[2]) * p;
-  return ai.u >= ai.T;
-}
-/* útoky: odstup od Balroga (podíl h), zda se drak dívá k Balrogovi (ocas: zády), výška letu,
-   délka animace, poloměr zasažené oblasti, do jaké výšky nohou zasahuje (přeskočit), poškození */
-const UTOKY = {
-  drap: { odstup: 0.3, cela: true, y: 0.01, T: 1.15, r: 0.28, vys: 9, dmg: 12, hod: 0.04 },
-  ocas: { odstup: 0.44, cela: false, y: 0.03, T: 1.2, r: 0.32, vys: 0.12, dmg: 15, hod: 0.07 },
-  kous: { odstup: 0.27, cela: true, y: 0, T: 1, r: 0.24, vys: 0.25, dmg: 14, hod: 0.05 },
-  // střemhlavý nálet shora: zavisí vysoko nad Balrogem, 0,6 s se napřahuje (celý zrudne), pak se
-  // vrhne dolů a dopadne na místo, kde Balrog stál; po dopadu chvíli zůstane dole (dá se trefit)
-  strmhlav: { odstup: 0, cela: true, y: 0.62, T: 1.35, r: 0.3, vys: 0.14, dmg: 18, hod: 0.08 },
-  ohen: { odstup: 0.6, cela: true, y: 0.3, T: 2.05 }
-};
-const KOMBA = [
-  ['drap', 'ocas'],
-  ['drap', 'kous'],
-  ['ohen', 'drap'],
-  ['kous', 'ocas'],
-  ['drap', 'ocas', 'kous'],
-  ['ocas', 'drap'],
-  ['strmhlav', 'drap'],
-  ['ocas', 'strmhlav'],
-  ['strmhlav', 'ocas', 'kous']
-];
-const STRM_N = 0.6, // nápřah nad Balrogem
-  STRM_D = 0.85; // dopad
-export function drakNaLet() {
-  // začátek souboje: drak krouží vzadu
-  Object.assign(D, { vol: true, y: 0.45, z: 0.85, mir: null, ocas: -1, drap: -1 });
-  G.ai = { stav: 'kruh', t: 2.2, vx: -0.25, smer: -1 };
-}
-// kam se má drak postavit pro útok (D.x), ze které strany a kam se dívat
-function cilUtoku(ai, B, w, h, svet) {
-  const U = UTOKY[ai.utok],
-    hk = h / w,
-    d = U.odstup * hk,
-    min = 0.25,
-    max = svet - 0.25;
-  let strana = ai.strana || Math.sign(D.x - B.x) || 1;
-  // u kraje arény se postaví z druhé strany
-  if (B.x + strana * d < min || B.x + strana * d > max) strana = -strana;
-  ai.strana = strana;
-  ai.smerU = U.cela ? -strana : strana; // ocas: zády k Balrogovi
-  return Math.max(min, Math.min(max, B.x + strana * d));
-}
-function zacniNalet(ai, B, w, h, svet, T) {
-  const U = UTOKY[ai.utok],
-    y = ai.utok === 'kous' ? Math.max(0, B.alt - 0.12) : ai.utok === 'ohen' ? U.y + B.zak : U.y;
-  presun(ai, cilUtoku(ai, B, w, h, svet), y, 0, T);
-  ai.stav = 'nalet';
-}
-// zuřivost draka: 1 = pod 50 % životů, 2 = pod 30 %, 3 = pod 10 % (rychlejší a delší série útoků, kratší pauzy)
-const RAGE_NALET = [1, 0.8, 0.62, 0.45],
-  RAGE_DALSI = [0.55, 0.4, 0.3, 0.22];
-const ragePodle = () => (G.zD <= ZIVOT_D * 0.1 ? 3 : G.zD <= ZIVOT_D * 0.3 ? 2 : G.zD <= ZIVOT_D * 0.5 ? 1 : 0);
-function seriePro(rage) {
-  const k = KOMBA[Math.floor(Math.random() * KOMBA.length)].slice(),
-    nah = a => a[Math.floor(Math.random() * a.length)];
-  if (rage >= 1) k.push(nah(['drap', 'ocas']));
-  if (rage >= 2) k.push(nah(['kous', 'strmhlav']));
-  if (rage >= 3) k.push(nah(['ohen', 'strmhlav', 'drap']));
-  return k;
-}
-// po omráčení (přitažení / stržení lanem) drak hned zaútočí: nápřah z blízka, bez odletu
-function odveta(ai, B, w, h, svet) {
-  ai.kombo = seriePro(Math.max(1, G.rage || 0)); // po omráčení vždy aspoň rozzuřená série
-  ai.krok = 0;
-  ai.strana = 0;
-  ai.utok = ai.kombo[0];
-  ai.imunita = 3; // další lano ho hned nechytí (ať se omráčení nezřetězí donekonečna)
-  D.vol = true;
-  zacniNalet(ai, B, w, h, svet, 0.35);
-}
-export function drakRizeni(dt, B, w, h, svet) {
-  const ai = G.ai;
-  if (!hra() || D.smrt >= 0) return D.smer;
-  if (!ai.stav) drakNaLet();
-  const rage = ragePodle(),
-    kBal = (B.x - D.x) * w; // + = Balrog vpravo
-  if (rage > (G.rage || 0) && D.telo) {
-    // práh 50 / 30 / 10 % životů: drak zuří
-    text(D.telo[0], D.telo[1] - h * 0.2, rage === 3 ? 'DRAK ZUŘÍ NAPLNO!' : 'DRAK ZUŘÍ!', '#ff3a1a');
-    hrej('drakOhen');
-  }
-  G.rage = rage;
-  // přitažený lanem z pozadí: přiletí před Balroga a tam leží omráčený (dá se zbičovat)
-  if (ai.pritah) {
-    const hk = h / w;
-    if (ai.pritah === 1) {
-      ai.pritah = 2;
-      const strana = Math.sign(D.x - B.x) || 1;
-      ai.strana = strana;
-      ai.smer = -strana;
-      presun(ai, Math.max(0.25, Math.min(svet - 0.25, B.x + strana * 0.3 * hk)), 0.1, 0, 0.6);
-    }
-    ai.zona = null;
-    if (pohyb(ai, dt)) {
-      ai.pritah = 0;
-      ai.stav = 'odveta'; // po omráčení hned agresivně zaútočí
-      ai.t = 0;
-    }
-    return ai.smer;
-  }
-  // omráčený u země (lanem): visí na místě a jen klesá, útok se nedokončí; pak pokračuje dál
-  if (D.omr > 0 && D.vol && D.pad < 0) {
-    D.y = Math.max(0, D.y - dt * 0.3);
-    ai.zona = null;
-    if (ai.stav === 'utok') ai.t = Math.min(ai.t, 0.01);
-    return ai.smer || D.smer;
-  }
-  ai.t -= dt;
-  ai.imunita = Math.max(0, (ai.imunita || 0) - dt);
-  if (ai.zona) ai.zona.t += dt;
-  switch (ai.stav) {
-    case 'kruh': {
-      // krátce krouží vzadu, mírně se vlní
-      D.x += ai.vx * dt;
-      if (D.x < 0.25 || D.x > svet - 0.25) ai.vx = -ai.vx;
-      D.x = Math.max(0.2, Math.min(svet - 0.2, D.x));
-      D.y += (0.42 + 0.08 * Math.sin(ai.t * 1.7) - D.y) * Math.min(1, dt * 2);
-      D.z += (0.85 - D.z) * Math.min(1, dt * 1.5);
-      ai.smer = Math.sign(ai.vx);
-      if (ai.t <= 0) {
-        // vybere sérii útoků; rozzuřený přidá ještě jeden
-        ai.kombo = seriePro(rage);
-        ai.krok = 0;
-        ai.strana = 0;
-        ai.utok = ai.kombo[0];
-        zacniNalet(ai, B, w, h, svet, RAGE_NALET[rage]);
-      }
-      break;
-    }
-    case 'nalet': {
-      // přilétá a cestou se navádí na Balroga (dokud nezačne nápřah)
-      ai.k[0] = cilUtoku(ai, B, w, h, svet);
-      if (ai.utok === 'kous') ai.k[1] = Math.max(0, B.alt - 0.12);
-      const hotovo = pohyb(ai, dt, ai.krok ? 0.03 : 0.12);
-      ai.smer = ai.u > ai.T * 0.5 ? ai.smerU : Math.sign(ai.k[0] - ai.od[0]) || ai.smerU;
-      if (hotovo) {
-        ai.smer = ai.smerU;
-        drakAkce(ai.utok);
-        const U = UTOKY[ai.utok];
-        ai.t = U.T;
-        ai.stav = 'utok';
-        // místo, kam útok dopadne (svět v šířkách obrazovky); u náletu se určí až při nápřahu
-        if (U.r && ai.utok !== 'strmhlav')
-          ai.zona = {
-            x: D.x - ai.strana * U.odstup * (h / w), // před tlamou / drápy, u ocasu za zády
-            r: U.r,
-            t: 0,
-            utok: ai.utok
-          };
-        ai.mirOd = 0.2;
-      }
-      break;
-    }
-    case 'utok': {
-      if (ai.utok === 'ohen') {
-        // plamen nejdřív míří nad Balroga a pak se táhne po zemi přes něj
-        const tb = D.tlamaBod || [D.x * w, 0],
-          bx = B.x * w,
-          by = o.zem - (B.zak + 0.12) * h,
-          cil = Math.atan2(by - tb[1], Math.abs(bx - tb[0])),
-          p = Math.max(0, Math.min(1, (UTOKY.ohen.T - ai.t - 0.45) / 1.2));
-        D.mir = Math.max(0.05, Math.min(1.25, cil - 0.35 + p * 0.75));
-      }
-      if (ai.utok === 'strmhlav') {
-        const e = UTOKY.strmhlav.T - ai.t, // čas od začátku útoku
-          y0 = UTOKY.strmhlav.y;
-        if (e < STRM_N) {
-          // visí nad Balrogem a sleduje ho; těsně před vrhem si cíl zamkne
-          if (e < STRM_N - 0.12) ai.cx = B.x;
-          D.x += (ai.cx - D.x) * Math.min(1, dt * 4);
-          D.y = y0 + 0.03 * Math.sin(e * 9);
-          ai.smer = Math.sign(kBal) || ai.smer;
-        } else if (e < STRM_D) {
-          if (!ai.zona) {
-            ai.zona = { x: ai.cx, r: UTOKY.strmhlav.r, t: 0, utok: 'strmhlav' };
-            ai.vrhOd = [D.x, D.y];
-          }
-          const p = (e - STRM_N) / (STRM_D - STRM_N);
-          D.x = ai.vrhOd[0] + (ai.cx - ai.vrhOd[0]) * p;
-          D.y = ai.vrhOd[1] * (1 - p * p); // zrychluje k zemi
-        } else {
-          if (!ai.dopadl) {
-            ai.dopadl = true;
-            D.y = 0;
-            D.udalosti.push('strmhlav');
-          }
-          D.y = Math.min(0.1, D.y + dt * 0.15);
-        }
-      }
-      if (ai.t <= 0) {
-        D.mir = null;
-        ai.zona = null;
-        ai.dopadl = false;
-        ai.krok++;
-        if (ai.krok < ai.kombo.length) {
-          // hned další útok – rychlé přemístění
-          ai.utok = ai.kombo[ai.krok];
-          if (ai.utok !== 'ocas' && Math.random() < 0.5) ai.strana = -ai.strana; // přeletí na druhou stranu
-          zacniNalet(ai, B, w, h, svet, RAGE_DALSI[rage]);
-        } else {
-          // po sérii na chvíli odletí
-          ai.stav = 'odlet';
-          const pryc = D.x < svet / 2 ? svet - 0.4 : 0.4;
-          presun(ai, pryc, 0.45, 0.85, 1.1);
-        }
-      }
-      break;
-    }
-    case 'odlet': {
-      ai.smer = Math.sign(ai.k[0] - ai.od[0]) || ai.smer;
-      if (pohyb(ai, dt, 0.1)) {
-        ai.stav = 'kruh';
-        ai.vx = 0.25 * (Math.sign(ai.k[0] - ai.od[0]) || 1);
-        ai.t = [0.9, 0.5, 0.3, 0.1][rage] + Math.random() * [1, 0.6, 0.4, 0.2][rage];
-      }
-      break;
-    }
-    case 'odveta': {
-      odveta(ai, B, w, h, svet); // (běží až po skončení omráčení)
-      break;
-    }
-    case 'lezi': {
-      // po stržení leží na zemi; až se probere, vzlétne zpátky na pozadí
-      if (D.omr <= 0 && D.pad < 0) {
-        D.y = 0;
-        odveta(ai, B, w, h, svet); // probere se a hned zaútočí (neodletí)
-      }
-      break;
-    }
-  }
-  // drak stržený lanem padá (řeší drak.js); po dopadu leží
-  if (D.pad >= 0 || (!D.vol && ai.stav !== 'lezi')) {
-    ai.stav = 'lezi';
-    ai.zona = null;
-    D.mir = null;
-  }
-  if (D.omr > 0) ai.zona = null; // omráčený útok nedokončí
-  return ai.smer || Math.sign(kBal) || D.smer;
-}
-const o = { zem: 0, w: 1, h: 1, dotyk: matchMedia('(pointer:coarse)').matches }; // rozměry a výška podlahy (px) – nastavuje soubojKrok
+export const o = { zem: 0, w: 1, h: 1, dotyk: matchMedia('(pointer:coarse)').matches }; // rozměry a výška podlahy (px) – nastavuje soubojKrok
 
 /* ---- jeden krok souboje: události draka, oheň, časovače ---- */
 export function soubojKrok(dt, o_) {
@@ -693,26 +450,65 @@ export function hud(ctx, w, h, bezPruhu = false) {
     ctx.textAlign = 'center';
     ctx.font = 'bold 18px Georgia,serif';
     ctx.fillStyle = '#ffd9a0';
-    ohFill(ctx, 'Skóre ' + Math.round(G.skore) + (G.bicKombo > 1 ? '  ·  Kombo ×' + G.bicKombo : ''), w / 2, 56);
+    ohFill(
+      ctx,
+      'Skóre ' + Math.round(G.skore) + (G.bicKombo > 1 ? '  ·  Kombo ×' + G.bicKombo : ''),
+      w / 2,
+      56
+    );
   }
   // jen životy: Balrog vlevo nahoře, drak vpravo nahoře (úplně nahoře)
   const sw = Math.min(360, w * 0.36),
     y = 14;
-  pruh(ctx, 20, y, sw, 16, G.zB / (G.zBmax || SRDCE), '#e0401a', false, Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE));
+  pruh(
+    ctx,
+    20,
+    y,
+    sw,
+    16,
+    G.zB / (G.zBmax || SRDCE),
+    '#e0401a',
+    false,
+    Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE)
+  );
   if (G.angmar) {
     const p = G.pravy;
     if (p) pruh(ctx, w - 20 - sw, y, sw, 16, p.podil, p.barva, true, p.text);
-  } else pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', true, Math.ceil(G.zD) + ' / ' + ZIVOT_D);
+  } else
+    pruh(ctx, w - 20 - sw, y, sw, 16, G.zD / ZIVOT_D, '#8a2be2', true, Math.ceil(G.zD) + ' / ' + ZIVOT_D);
   // rozžhavení draka pod jeho životy; plné = drak žhne, dokud ho nepraštíš bičem (jistý kritický zásah)
-  if (!G.angmar) pruh(ctx, w - 20 - sw * 0.7, y + 24, sw * 0.7, 8, G.zarD / 100, G.drakZhav ? (Date.now() % 400 < 200 ? '#ff3a1a' : '#ff9a60') : '#d8431f', true);
+  if (!G.angmar)
+    pruh(
+      ctx,
+      w - 20 - sw * 0.7,
+      y + 24,
+      sw * 0.7,
+      8,
+      G.zarD / 100,
+      G.drakZhav ? (Date.now() % 400 < 200 ? '#ff3a1a' : '#ff9a60') : '#d8431f',
+      true
+    );
   // ohnivý měřič (nabíjí ho dračí oheň) pod životy Balroga; plný = ohnivá vlna
-  pruh(ctx, 20, y + 24, sw * 0.7, 8, G.zar / 100, G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20');
+  pruh(
+    ctx,
+    20,
+    y + 24,
+    sw * 0.7,
+    8,
+    G.zar / 100,
+    G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20'
+  );
   ctx.textAlign = 'left';
   // lišta schopností vlevo dole (jako v Morii)
   const BW = 150,
     by = h - 34;
   [
-    [G.stit > 0 ? G.stit / 1.6 : 1 - G.ohenCd / (G.ohenMax || 8), '#ff8a20', 'Mezerník – oheň', G.ohenCd <= 0 && G.stit <= 0],
+    [
+      G.stit > 0 ? G.stit / 1.6 : 1 - G.ohenCd / (G.ohenMax || 8),
+      '#ff8a20',
+      'Mezerník – oheň',
+      G.ohenCd <= 0 && G.stit <= 0
+    ],
     [
       (G.bicNab + G.bicProg) / bicSerie(),
       '#ffd23a',
@@ -759,12 +555,22 @@ export function hudPanel(ctx, w, h, prekryv = false) {
       ctx.fillRect(vpravo ? x + sw - d : x, yb, d, vb);
     };
   lista(m, G.zB / (G.zBmax || SRDCE), '#e0401a', false);
-  lista(w - m - sw, G.angmar ? (G.pravy ? G.pravy.podil : 0) : G.zD / ZIVOT_D, G.angmar && G.pravy ? G.pravy.barva : '#8a2be2', true);
+  lista(
+    w - m - sw,
+    G.angmar ? (G.pravy ? G.pravy.podil : 0) : G.zD / ZIVOT_D,
+    G.angmar && G.pravy ? G.pravy.barva : '#8a2be2',
+    true
+  );
   ctx.font = 'bold ' + Math.max(8, vb) + 'px Georgia,serif';
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ohFill(ctx, Math.ceil(G.zB) + ' / ' + (G.zBmax || SRDCE), m + sw / 2, yb + vb - 1);
-  ohFill(ctx, G.angmar ? (G.pravy ? G.pravy.text : '') : Math.ceil(G.zD) + ' / ' + ZIVOT_D, w - m - sw / 2, yb + vb - 1);
+  ohFill(
+    ctx,
+    G.angmar ? (G.pravy ? G.pravy.text : '') : Math.ceil(G.zD) + ' / ' + ZIVOT_D,
+    w - m - sw / 2,
+    yb + vb - 1
+  );
   if (!G.angmar) {
     ctx.fillStyle = '#2a0d05';
     ctx.fillRect(w - m - sw * 0.7, yb + vb + 4, sw * 0.7, Math.max(4, h * 0.11));
@@ -790,13 +596,24 @@ function konecKresli(ctx, w, h) {
     ctx.textAlign = 'center';
     ctx.font = `bold ${Math.round(64 * Math.max(0.55, fk))}px Georgia,serif`;
     ctx.fillStyle = G.konec === 'vyhra' ? '#ffd23a' : '#ff5a3a';
-    ohFill(ctx, G.konec === 'vyhra' ? (G.angmar ? 'Angmar padl!' : 'Drak padl!') : 'Balrog padl…', w / 2, h * 0.42);
+    ohFill(
+      ctx,
+      G.konec === 'vyhra' ? (G.angmar ? 'Angmar padl!' : 'Drak padl!') : 'Balrog padl…',
+      w / 2,
+      h * 0.42
+    );
     ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';
     const fy = Math.max(0.6, fk);
     ohFill(
       ctx,
-      'Skóre: ' + Math.round(G.skore) + '  ·  Rekord: ' + rekord(G.angmar ? 'angmar' : 'erebor', G.skore) + '  ·  nejvyšší kombo ×' + G.bicKomboMax + (G.angmar && G.pravy && G.pravy.konecInfo ? '  ·  ' + G.pravy.konecInfo : ''),
+      'Skóre: ' +
+        Math.round(G.skore) +
+        '  ·  Rekord: ' +
+        rekord(G.angmar ? 'angmar' : 'erebor', G.skore) +
+        '  ·  nejvyšší kombo ×' +
+        G.bicKomboMax +
+        (G.angmar && G.pravy && G.pravy.konecInfo ? '  ·  ' + G.pravy.konecInfo : ''),
       w / 2,
       h * 0.42 + 26 * fy
     );
@@ -804,12 +621,7 @@ function konecKresli(ctx, w, h) {
     ohFill(ctx, G.tokMsg || 'Tokeny: …', w / 2, h * 0.42 + 50 * fy);
     ohFill(ctx, 'Drop: ' + dropZaKolo(), w / 2, h * 0.42 + 74 * fy);
     ctx.fillStyle = '#ffd9a0';
-    ohFill(
-      ctx,
-      o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'Esc – mapa',
-      w / 2,
-      h * 0.42 + 98 * fy
-    );
+    ohFill(ctx, o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'Esc – mapa', w / 2, h * 0.42 + 98 * fy);
     // žebříček Ereboru pod nápisem (top 10; načte se po odeslání skóre)
     const y0 = h * 0.42 + 128 * Math.max(0.6, fk),
       lh = Math.max(18, Math.min(30, (h - y0 - 10) / 11)),

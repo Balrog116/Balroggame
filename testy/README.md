@@ -41,6 +41,9 @@ Promise. Po každém scénáři uloží snímek do `testy/vystup/<scénář>.png
 * Poprvé: `cd testy/bot && npm install`
 * Před pushem stačí `--rychle` (asi 5 minut), bez něj je průchod delší a důkladnější.
 * Jen vybrané: `node --expose-gc testy/bot/bot.mjs erebor angmar --rychle`
+* **Ověření úpravy bez čtení kódu:** před změnou `… --rychle --zaklad` (snímky se uloží jako základ do
+  `testy/vystup/zaklad-<scénáře>-rychle/`), po změně `… --rychle --porovnej` → u každého snímku „shodné“, nebo
+  počet odlišných pixelů. Základ platí jen pro stejné scénáře ve stejném pořadí. Refaktoring má dát 0 rozdílů.
 * Scénáře jsou funkce v `SCENARE` (bot.mjs); nový level = nový scénář. Když hra čeká na Promise
   (např. dekódování obrázků), scénář musí `await cekej()` – smyčka bota jinak běží synchronně.
 * Emoji se ve snímcích zobrazují jako čtverečky (Node nemá emoji písmo) – to není chyba hry.

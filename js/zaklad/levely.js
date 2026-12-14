@@ -1,8 +1,9 @@
-/* Levely: výběr úrovně v kartách pod sebou (Hra → Levely): Khazad-dûm, Moria, Erebor. */
+/* Levely: výběr úrovně v kartách pod sebou (Hra → Levely); seznam karet je v registr-levelu.js. */
 import { S } from './stav.js';
 import { exOpen } from '../khazad/khazad.js';
 import { startGame } from '../moria/hra.js';
-import { angmarOpen, ereborOpen } from '../erebor/engine.js';
+import { KARTY, spustLevel } from './registr-levelu.js';
+import { varuj } from './util.js';
 import { fbtn, img } from './grafika.js';
 import { cpos, txtStin } from './menu.js';
 import { ereborOdemcen } from './mapa-sveta.js';
@@ -10,14 +11,11 @@ import { W, ctx, touch } from './platno.js';
 import { playVideo } from './video.js';
 import { ac } from './zvuk.js';
 
-let angmarObr = null;
-let ereborObr = null; // fotka Ereboru se načte až při prvním otevření Levelů
-const LEVELY = [
-  {
-    n: 'Khazad-dûm',
-    d: 'Trpasličí říše pod horami · souboj s Durinem',
+// karty z registru levelů (js/zaklad/registr-levelu.js); Khazad-dûm a Moria mají vlastní start a obrázek,
+// akční levely se stáhnou až při spuštění (spustLevel)
+const VLASTNI = {
+  khazad: {
     obr: () => img.khaz,
-    jde: () => true,
     go: () => {
       S.coop = false;
       S.exPend = true;
@@ -31,30 +29,18 @@ const LEVELY = [
       );
     }
   },
-  {
-    n: 'Moria',
-    d: 'Vlny skřetů a trollů · Gandalf na mostě',
-    obr: () => img.bgg,
-    jde: () => true,
-    go: () => startGame(false) // vlastní úvod: krátké video uvod_morie
-  },
-  {
-    n: 'Erebor',
-    d: 'Osamělá hora · souboj s drakem',
-    zam: 'Nejdřív se přihlas',
-    obr: () => ereborObr,
-    jde: () => ereborOdemcen(),
-    go: () => ereborOpen()
-  },
-  {
-    n: 'Angmar',
-    d: 'Ledová říše Čaroděje · jeskyně, mráz a boss · ještě není hotovo (v procesu)',
-    zam: 'Nejdřív se přihlas',
-    obr: () => angmarObr,
-    jde: () => ereborOdemcen(),
-    go: () => angmarOpen()
-  }
-];
+  moria: { obr: () => img.bgg, go: () => startGame(false) } // vlastní úvod: krátké video uvod_morie
+};
+const obrKarty = {}; // fotky akčních levelů se načtou až při prvním otevření Levelů
+const LEVELY = KARTY.map(r => ({
+  n: r.n,
+  d: r.d,
+  zam: 'Nejdřív se přihlas',
+  obr: () => obrKarty[r.id],
+  jde: () => !r.prihlasit || ereborOdemcen(),
+  go: () => spustLevel(r.id).catch(e => varuj('zaklad/levely', e)),
+  ...VLASTNI[r.id]
+}));
 S.lvlOpen = false;
 S.lvlSel = 0;
 let lvlMsg = '',
@@ -64,14 +50,11 @@ const KARTA = i => ({ x: W / 2 - 440, y: 96 + i * 150, w: 880, h: 138 }),
   uvnitr = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
 export function levelyOpen() {
-  if (!ereborObr) {
-    ereborObr = new Image();
-    ereborObr.src = 'obrazky/mesto/mesta/erebor.webp';
-  }
-  if (!angmarObr) {
-    angmarObr = new Image();
-    angmarObr.src = 'obrazky/mesto/mesta/angmar.webp';
-  }
+  for (const r of KARTY)
+    if (r.obrazek && !obrKarty[r.id]) {
+      obrKarty[r.id] = new Image();
+      obrKarty[r.id].src = r.obrazek;
+    }
   S.lvlOpen = true;
   S.lvlSel = 0;
   lvlMsg = '';

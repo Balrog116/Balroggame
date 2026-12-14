@@ -1,5 +1,6 @@
 /* Účet hráče: přihlášení nickem a PINem, tokeny, obnovení účtu. */
 import { S } from '../zaklad/stav.js';
+import { REGISTR } from '../zaklad/registr-levelu.js';
 import { rpc } from './supabase.js';
 import { PL } from '../zaklad/hraci.js';
 import { grab } from '../zaklad/vstup.js';
@@ -14,20 +15,11 @@ S.boardMap = null;
 S.boardDirect = false;
 S.bsel = 0;
 S.boardFor = '';
-// první je strategie Stíny Středozemě (body za všechna města), pak úrovně a hlavní města z mapy světa
+// záložky žebříčku: úrovně hráčů, strategie Stíny Středozemě, pak levely z registru (js/zaklad/registr-levelu.js)
 export const BLOCS = [
   { id: 'urovne', n: 'Úrovně hráčů' },
   { id: 'stiny', n: 'Stíny Středozemě' },
-  { id: 'khazad', n: 'Khazad-dûm' },
-  { id: 'moria', n: 'Moria' },
-  { n: 'Šedé přístavy' },
-  { id: 'angmar', n: 'Angmar' },
-  { n: 'Roklinka' },
-  { id: 'erebor', n: 'Erebor' },
-  { n: 'Železný pas' },
-  { n: 'Minas Tirith' },
-  { n: 'Minas Morgul' },
-  { n: 'Barad-dûr' }
+  ...REGISTR.filter(l => l.zebricek).map(l => ({ id: l.id, n: l.n }))
 ];
 try {
   S.nick = localStorage.getItem('balrog_nick') || '';

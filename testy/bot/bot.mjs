@@ -3,6 +3,8 @@
    Poprvé:                          (cd testy/bot && npm install)
    Scénáře: uvod, moria, moria_test, khazad, erebor, angmar, editor, sablona, mapa, inventar (bez jmen = všechny).
    --rychle = méně snímků na scénář (rychlá kontrola před pushem).
+   --zaklad = snímky uložit i jako základ; --porovnej = porovnat je se základem pixel po pixelu (refaktoring:
+   základ před změnou, porovnání po ní – se stejnými scénáři a stejným --rychle).
    Bot mačká náhodné klávesy (seedovaná náhoda – průběh je pokaždé stejný), přeskakuje videa a po každém scénáři
    uloží snímek obrazovky do testy/vystup/<scénář>.png. Na konci vypíše chyby (console.error, varování varuj(),
    výjimky ve smyčce); když nějaká je, skončí kódem 1. */
@@ -26,6 +28,7 @@ const V = await imp('js/zaklad/video.js');
 const H = await imp('js/moria/hra.js');
 const K = await imp('js/khazad/khazad.js');
 const { EX } = await imp('js/khazad/svet.js');
+const R = await imp('js/zaklad/registr-levelu.js');
 const ER = await imp('js/erebor/engine.js');
 const M = await imp('js/zaklad/menu.js');
 const MS = await imp('js/zaklad/mapa-sveta.js');
@@ -92,13 +95,48 @@ const TEST_UCET = () => ({
   }
 });
 
+/* porovnání s uloženým základem: --zaklad uloží snímky jako základ, --porovnej je porovná pixel po pixelu
+   (refaktoring nemá měnit obraz). Základ platí jen pro stejné scénáře ve stejném pořadí a stejný --rychle. */
+const ZAKLAD = argv.includes('--zaklad'),
+  POROVNEJ = argv.includes('--porovnej'),
+  ZDIR = VYSTUP + 'zaklad-' + (VYBER.join('_') || 'vse') + (RYCHLE ? '-rychle' : '') + '/',
+  porovnani = [];
+if (ZAKLAD) fs.mkdirSync(ZDIR, { recursive: true });
 function ulozSnimek(nazev, platno) {
   const c = platno || hlavniPlatno();
   try {
-    if (c && c.width > 0) fs.writeFileSync(VYSTUP + nazev + '.png', c.toBuffer('image/png'));
+    if (!c || !(c.width > 0)) return;
+    const png = c.toBuffer('image/png');
+    fs.writeFileSync(VYSTUP + nazev + '.png', png);
+    if (ZAKLAD) fs.writeFileSync(ZDIR + nazev + '.png', png);
+    if (POROVNEJ) porovnani.push({ nazev, data: c.getContext('2d').getImageData(0, 0, c.width, c.height).data });
   } catch (e) {
     P.chyby.push({ faze: nazev, druh: 'snimek', text: String(e) });
   }
+}
+async function vyhodnotPorovnani() {
+  const { loadImage, createCanvas } = (await import('module')).createRequire(import.meta.url)('@napi-rs/canvas');
+  let rozdil = 0;
+  console.log('\nPorovnání se základem (' + ZDIR.replace(REPO, '') + '):');
+  for (const { nazev, data } of porovnani) {
+    const f = ZDIR + nazev + '.png';
+    if (!fs.existsSync(f)) {
+      console.log('  ? ' + nazev + ' – základ chybí (spusť nejdřív se stejnými scénáři a --zaklad)');
+      rozdil++;
+      continue;
+    }
+    const im = await loadImage(fs.readFileSync(f)),
+      c = createCanvas(im.width, im.height),
+      x = c.getContext('2d');
+    x.drawImage(im, 0, 0);
+    const z = x.getImageData(0, 0, im.width, im.height).data;
+    let n = 0;
+    if (z.length !== data.length) n = -1;
+    else for (let i = 0; i < z.length; i += 4) if (z[i] !== data[i] || z[i + 1] !== data[i + 1] || z[i + 2] !== data[i + 2]) n++;
+    console.log('  ' + (n ? '✗ ' : '✓ ') + nazev + (n ? (n < 0 ? ' – jiný rozměr' : ' – liší se ' + n + ' px') : ' – shodné'));
+    if (n) rozdil++;
+  }
+  return rozdil;
 }
 // plátno Ereboru / Angmaru: největší plátno mimo hlavní
 // herní plátno Ereboru / Angmaru: vložené do stránky a viditelné
@@ -171,7 +209,7 @@ const SCENARE = {
   async erebor() {
     M.goTitle();
     S.acct = TEST_UCET();
-    ER.ereborOpen();
+    await R.spustLevel('erebor');
     // obrázky se dekódují přes Promise (decode) – bez čekání by zůstala obrazovka načítání
     await cekej();
     kroky(240);
@@ -184,7 +222,7 @@ const SCENARE = {
   async angmar() {
     M.goTitle();
     S.acct = TEST_UCET();
-    ER.angmarOpen();
+    await R.spustLevel('angmar');
     // obrázky se dekódují přes Promise (decode) – bez čekání by zůstala obrazovka načítání
     await cekej();
     kroky(240);
@@ -199,7 +237,7 @@ const SCENARE = {
     const AN = await imp('js/angmar/angmar.js');
     M.goTitle();
     S.acct = TEST_UCET();
-    ER.angmarOpen();
+    await R.spustLevel('angmar');
     await cekej();
     kroky(60);
     const zmackni = k => {
@@ -325,5 +363,6 @@ if (unik.length) {
   console.log('\nCHYBY (' + unik.length + '):');
   for (const c of unik) console.log('\n[' + c.faze + ' · ' + c.druh + ']\n' + c.text);
 }
-console.log('\nSnímky obrazovky: testy/vystup/');
-process.exit(unik.length ? 1 : 0);
+console.log('\nSnímky obrazovky: testy/vystup/' + (ZAKLAD ? '  (uloženy i jako základ: ' + ZDIR.replace(REPO, '') + ')' : ''));
+if (POROVNEJ && (await vyhodnotPorovnani())) process.exitCode = 1;
+process.exit(unik.length || process.exitCode ? 1 : 0);

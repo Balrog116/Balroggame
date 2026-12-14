@@ -15,7 +15,7 @@ import { submitScore } from '../ucet/zebricek.js';
 import { img } from '../zaklad/grafika.js';
 import { PL, anyOther, eachAll, eachP, scl } from '../zaklad/hraci.js';
 import { W } from '../zaklad/platno.js';
-import { clamp, cx, cy, hb, hit, rnd, varuj } from '../zaklad/util.js';
+import { clamp, cx, cy, hb, hit, pohniCastice, rnd, varuj } from '../zaklad/util.js';
 import { playVideo } from '../zaklad/video.js';
 import { inputDir, syncAbilBtns } from '../zaklad/vstup.js';
 import { ac, sfx } from '../zaklad/zvuk.js';
@@ -464,13 +464,7 @@ export function killEnemy(e, pts) {
 
 // ---- logika ----
 export function updateParts(dt) {
-  for (let i = S.parts.length - 1; i >= 0; i--) {
-    const p = S.parts[i];
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.l -= dt;
-    if (p.l <= 0) S.parts.splice(i, 1);
-  }
+  pohniCastice(S.parts, dt);
 }
 export function update(dt) {
   syncAbilBtns();

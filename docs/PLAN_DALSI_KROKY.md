@@ -10,6 +10,15 @@ Sepsáno 14. 12. 2026 po rozdělení Ereboru na engine + levely. Pořadí v kaž
   obecné `otevriLevel(…)`. Bot má scénář `sablona`, takže šablona se s enginem nerozbije.
 - **`CLAUDE.md`** v kořeni: pravidla a mapa projektu, kterou si každá session načte sama.
 
+## Stav 14. 12. 2026 (odpoledne) – hotovo z tohoto plánu
+- A2 rozdělení: `engine.js` 1691 → ~1020 ř. (+ `ovladani.js`, `balrog-kresba.js`, `castice.js`), `souboj.js` → +
+  `drak-ai.js`, `drak-data.js`; `mesto.js` 1628 → 8 souborů do 470 ř.; `inventar.js` → + `enchant-okno.js`.
+  Zbývá nad 600 ř.: `khazad/kresleni.js`, `zaklad/vstup.js`, `angmar.js`, `moria/hra.js`, `inventar.js`, `souboj.js`,
+  `khazad/khazad.js`, `moria/kresleni.js`.
+- A3 `POZNAMKY_VYVOJAR.md` zkráceno, historie v `docs/archiv/`. A4 data: `js/angmar/data.js`, `js/erebor/drak-data.js`.
+- A5 bot: `--zaklad` / `--porovnej` (pixelové porovnání snímků). B1 lazy loading, B2 částice, B3 záře,
+  B5 WebP (sharp v `tools/`), B6 uvolnění paměti. C1 registr levelů, C2 RPC `ulozit_level`.
+
 ## A. Menší spotřeba paměti (kontextu) Clauda
 
 Claude „platí“ za každý přečtený řádek. Velký soubor = velká část paměti pryč, ještě než začne práce.

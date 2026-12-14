@@ -9,11 +9,14 @@ import { img, txt } from './grafika.js';
 import { cpos } from './menu.js';
 import { W, ctx, cv, touch } from './platno.js';
 import { playVideo } from './video.js';
-import { mestoOpen } from '../mesto/mesto.js';
 import { misto } from './mista.js';
 import { MED, medDraw, medPtr } from './mapa-editor.js';
 import { BUILD } from '../config.js';
-import { angmarOpen, ereborOpen, ereborPredNacti } from '../erebor/engine.js';
+import { predNactiLevel, spustLevel } from './registr-levelu.js';
+
+// město (Stíny Středozemě) se stáhne až při prvním otevření
+export const mestoOpen = () =>
+  import('../mesto/mesto.js').then(m => m.mestoOpen()).catch(e => varuj('mesto', e));
 
 // ---- mapa Středozemě ----
 S.mapOpen = false;
@@ -88,7 +91,7 @@ export const MAPS = [
         },
         go: () => {
           if (!ereborOdemcen()) return zprava('Angmar – nejdřív se přihlas')();
-          angmarOpen();
+          spustLevel('angmar').catch(e => varuj('zaklad/mapa-sveta', e));
         }
       }),
       mesto('roklinka', 'Roklinka', 'Eriadoru'),
@@ -100,9 +103,8 @@ export const MAPS = [
           return !ereborOdemcen();
         },
         go: () => {
-          if (!ereborOdemcen())
-            return zprava('Erebor – souboj s drakem. Nejdřív se přihlas')();
-          ereborOpen();
+          if (!ereborOdemcen()) return zprava('Erebor – souboj s drakem. Nejdřív se přihlas')();
+          spustLevel('erebor').catch(e => varuj('zaklad/mapa-sveta', e));
         }
       }),
       mesto('zelezny_pas', 'Železný pas', 'Rohanu'),
@@ -145,9 +147,7 @@ export const MAPS = [
         },
         go: () => {
           if (!mestoOdemceno()) {
-            mapMsg = S.acct
-              ? 'Pro město se nejdřív přihlas'
-              : 'Pro město se nejdřív přihlas a poraz Durina';
+            mapMsg = S.acct ? 'Pro město se nejdřív přihlas' : 'Pro město se nejdřív přihlas a poraz Durina';
             mapMsgT = 220;
             return;
           }
@@ -248,8 +248,7 @@ addEventListener('pointerup', e => {
   if (t.posun) posledniTah = Date.now();
   else if (S.mapOpen && S.sqUI && !MED.on) mapClick(e, true);
 });
-export const mestoOdemceno = () =>
-  !!(S.acct && S.acct.pin);
+export const mestoOdemceno = () => !!(S.acct && S.acct.pin);
 const MAPB = { x: 16, y: 16, w: 200, h: 48 };
 const MAPX = { x: 16, y: 72, w: 200, h: 48 }; // tlačítko Interaktivní mapa Středozemě (jen počítač)
 /* Interaktivní mapa Středozemě: cizí web vložený přes iframe do okna hry (jen na počítači, Esc nebo Zavřít). */
@@ -437,11 +436,7 @@ export function drawMap() {
   // Erebor: obrázky kola se začnou stahovat už na mapě, aby se kolo otevřelo hned načtené
   if (S.mapOpen && !ereborNacten && ereborOdemcen()) {
     ereborNacten = true;
-    try {
-      ereborPredNacti();
-    } catch (e) {
-      varuj('zaklad/mapa-sveta', e);
-    }
+    predNactiLevel('erebor').catch(e => varuj('zaklad/mapa-sveta', e));
   }
   if (!S.mapOpen) return;
   ctx.save();

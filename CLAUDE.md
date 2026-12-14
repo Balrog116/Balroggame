@@ -9,6 +9,9 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
   pokračovat v řadě z `js/config.js`, krok 10). Skript přegeneruje importmapu a modulepreload v `index.html` – ty ručně neupravovat.
 - Kontrola: `npx --no-install eslint js` a bot `node --expose-gc testy/bot/bot.mjs --rychle` (poprvé `cd testy/bot && npm install`).
   Jen část: `node --expose-gc testy/bot/bot.mjs erebor angmar --rychle`. Snímky v `testy/vystup/` (necommitovat).
+- **Úpravy ověřovat botem, ne čtením souvisejícího kódu**: před změnou `… --rychle --zaklad`, po ní `… --rychle --porovnej`
+  (stejné scénáře) → pixelové porovnání snímků; refaktoring má dát 0 rozdílů, jinak prohlédnout snímek v `testy/vystup/`.
+- WebP obrázky: `tools/obrazky.js` (volá ho `novy_build.py`) potřebuje `sharp` – poprvé `cd tools && npm install`.
 - Testy v prohlížeči (Playwright) nepoužívat. Nemazat, o co uživatel nežádal (PSD soubory v `obrazky/` zůstávají).
 
 ## Kde co je
@@ -17,11 +20,15 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
 - `js/ucet/` Supabase (`rpc`), účet (nick+PIN), žebříček a ukládání skóre (`zebricek.js`), inventář, předměty/dropy
 - `js/moria/` level Moria (vlny, Gandalf) · `js/khazad/` Khazad-dûm (mapa, Durin, editor) · `js/sit/` online/coop
 - `js/mesto/` strategické město (HTML vrstva) – viz `docs/STINY_STREDOZEME.md`
-- **Akční levely** (Erebor, Angmar, budoucí): engine `js/erebor/engine.js` (Balrog, ovládání, částice, kamera;
-  seznam háčků levelu v hlavičce), `js/erebor/souboj.js` (životy, nabíjení, skóre, HUD; zatím i AI draka),
-  level = objekt háčků: `level-erebor.js`, `js/angmar/level-angmar.js`; výchozí háčky `level-zaklad.js`;
-  **nový level: zkopírovat `js/erebor/level-sablona.js`** (postup v její hlavičce), otevřít `otevriLevel(…)`.
+- **Registr levelů** `js/zaklad/registr-levelu.js`: jeden seznam pro karty Levelů, mapu světa, záložky žebříčku a bota.
+  Akční levely, engine i město se stahují až při vstupu (dynamický `import()`; `spustLevel(id)`), ne při startu.
+- **Akční levely** (Erebor, Angmar, budoucí): engine `js/erebor/engine.js` (Balrog, ovládání, kamera; seznam háčků
+  levelu v hlavičce), `castice.js` (částice, záře), `souboj.js` (životy, nabíjení, skóre, HUD), drak: `drak.js`
+  (kreslení), `drak-ai.js` (AI), `drak-data.js` (útoky – ladění obtížnosti). Level = objekt háčků: `level-erebor.js`,
+  `js/angmar/level-angmar.js` (data Angmaru: `js/angmar/data.js`); výchozí háčky `level-zaklad.js` (i `uvolni`).
+  **Nový level: zkopírovat `js/erebor/level-sablona.js`** (postup v hlavičce) + řádek v registru + řádek v tabulce
+  `levely` na serveru; skóre ukládá společné RPC `ulozit_level` (`submitLevel(id, …)` v `js/ucet/zebricek.js`).
   Editor Angmaru (klávesa O, TEST): `js/angmar/editor.js`, data levelů na serveru přes `js/erebor/level-mapy.js`.
 - `supabase/` SQL (RPC funkce, SECURITY DEFINER, ověření nick+PIN) · `tools/` skripty · `testy/` (README)
 - `docs/ARCHITEKTURA.md` architektura · `docs/PLAN_DALSI_KROKY.md` plán optimalizací a budoucích levelů
-- `docs/POZNAMKY_VYVOJAR.md` je dlouhá historie (~100 kB) – číst jen hledanou část (grep), ne celou.
+- `docs/POZNAMKY_VYVOJAR.md` aktuální stav (krátký); stará historie `docs/archiv/POZNAMKY_VYVOJAR_historie.md` – jen grep.

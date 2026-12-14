@@ -30,6 +30,11 @@ export function drakNacti() {
   });
 }
 export const drakObrazky = () => Object.values(obr);
+// po odchodu z Ereboru: zahodit díly draka a jejich rudé / zmenšené kopie (znovu se načtou při dalším vstupu)
+export function drakUvolni() {
+  for (const o of [obr, RUDA]) for (const k of Object.keys(o)) delete o[k];
+  MALE.clear();
+}
 // předem připraví rudé kopie dílů (jinak by se tvořily až při prvním útoku a hra by škubla)
 export function drakPriprav() {
   for (const [n, i] of Object.entries(obr)) if (i.complete && i.naturalWidth) rudaKopie(n, i);

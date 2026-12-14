@@ -1,0 +1,384 @@
+/* Kreslení Balroga v akčních levelech: síť biče (švih jako v Morii a Khazad-dûmu), oheň na hlavě, natažený bič
+   (lano), díly těla kolem kloubů a aura enchantu. Engine nastavuje KR (kontext, čas, transformace světa,
+   zmenšení předloh na mobilu, poloha Balroga v obrázku). */
+import { DILY } from './dily.js';
+import { DOTYK } from './ovladani.js';
+import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
+import { auraNaBalrogovi } from '../zaklad/aura.js';
+import { nasazenyEnchant } from '../ucet/predmety.js';
+import { B, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad, obr } from './engine.js';
+
+export const KR = { ctx: null, t: 0, mSvet: null, FJ: 1, mapa: null };
+// po odchodu z levelu: zahodit zmenšené kopie a pomocné plátno ohně
+export function kresbaUvolni() {
+  MALE.clear();
+  ohenPl = null;
+}
+/* ---- bič: stejný švih jako v Morii a Khazad-dûmu (js/khazad/balrog-kresleni.js) ----
+   Obrázek biče se kreslí jako deformovaná síť; každý bod sítě má „vzdálenost od ruky“ s (0 ruka … 1 špička)
+   podle trasy EXTR1 a exSwing(s, P) mu dá natočení a roztažení kolem středu – po biči tak běží vlna
+   od ruky ke špičce, na špičce lusknutí a pak doznívání. Dva švihy za sebou (fáze wph 0 → 1, každý 1 s). */
+const BIC_N = DOTYK ? 20 : 30, // síť biče (na telefonu hrubší – méně kreslení, na malém obrazu stejné)
+  BIC_C = [0.5, 0.52];
+let bicS = null,
+  bicKryti = null;
+function bicPokryti(im, n = BIC_N) {
+  // které buňky sítě obsahují něco z obrázku (prázdné se nekreslí)
+  const R = 64,
+    c = document.createElement('canvas');
+  c.width = c.height = R;
+  const x = c.getContext('2d');
+  x.drawImage(im, 0, 0, R, R);
+  const d = x.getImageData(0, 0, R, R).data,
+    k = new Uint8Array(n * n);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x0 = Math.max(0, Math.floor((i * R) / n) - 1),
+        x1 = Math.min(R, Math.ceil(((i + 1) * R) / n) + 1),
+        y0 = Math.max(0, Math.floor((j * R) / n) - 1),
+        y1 = Math.min(R, Math.ceil(((j + 1) * R) / n) + 1);
+      for (let yy = y0; yy < y1 && !k[j * n + i]; yy++)
+        for (let xx = x0; xx < x1; xx++)
+          if (d[(yy * R + xx) * 4 + 3] > 6) {
+            k[j * n + i] = 1;
+            break;
+          }
+    }
+  return k;
+}
+// bod biče (u, v v poměrech obrázku) po švihu → souřadnice plátna vrstev
+export function bicBod(u, v, s, P) {
+  const d = DILY.bic,
+    sw = exSwing(s, P),
+    c = Math.cos(sw[0]),
+    sn = Math.sin(sw[0]),
+    dx = (u - BIC_C[0]) * sw[1],
+    dy = (v - BIC_C[1]) * sw[1];
+  return [d[0] + (BIC_C[0] + dx * c - dy * sn) * d[2], d[1] + (BIC_C[1] + dx * sn + dy * c) * d[3]];
+}
+export function bicSit(P, lano = null) {
+  const im = obr.bic;
+  if (!im || !im.complete || !im.naturalWidth) return;
+  const n = BIC_N;
+  if (!bicS) bicS = exWhipS(n, EXTR1);
+  if (!bicKryti)
+    try {
+      bicKryti = bicPokryti(im);
+    } catch (e) {
+      bicKryti = new Uint8Array(n * n).fill(1);
+    }
+  const V = new Float32Array((n + 1) * (n + 1) * 2);
+  // lano: rovná poloha (od ruky k cíli T) a míra narovnání každého bodu
+  let rov = null;
+  if (lano && lano.T) {
+    if (!bicOds) bicOds = spoctiOdsazeni(n);
+    const P0 = bicOds.P0,
+      dx = lano.T[0] - P0[0],
+      dy = lano.T[1] - P0[1],
+      Ls = Math.hypot(dx, dy) || 1;
+    rov = { P0, ux: dx / Ls, uy: dy / Ls, Ls };
+  }
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) {
+      const id = j * (n + 1) + i,
+        sv = bicS[id],
+        q = bicBod(i / n, j / n, sv, P);
+      if (rov) {
+        // špička se připne první (a1·s³), pak se narovná celý bič (a2)
+        const b = Math.max(lano.a1 * sv * sv * sv, lano.a2),
+          d = bicOds.d[id],
+          rx = rov.P0[0] + rov.ux * sv * rov.Ls - rov.uy * d,
+          ry = rov.P0[1] + rov.uy * sv * rov.Ls + rov.ux * d;
+        q[0] += (rx - q[0]) * b;
+        q[1] += (ry - q[1]) * b;
+      }
+      V[id * 2] = q[0];
+      V[id * 2 + 1] = q[1];
+    }
+  let bunka = null;
+  const s4 = (i, j) => {
+    const a = j * (n + 1) + i;
+    return [bicS[a], bicS[a + 1], bicS[a + n + 1], bicS[a + n + 2]];
+  };
+  if (rov && (lano.a1 > 0.02 || lano.a2 > 0.02))
+    // buňky, kde se bič kříží sám se sebou (rohy z různých míst biče), by se při narovnání roztrhly
+    bunka = (i, j) => {
+      const q = s4(i, j);
+      return Math.max(...q) - Math.min(...q) > 0.12 ? 0 : (lano.alfa ?? 1);
+    };
+  else if (lano && lano.celo !== undefined)
+    // odhalování: vidět jen část biče, kam už doběhla tlaková vlna
+    bunka = (i, j) => {
+      const q = s4(i, j),
+        sp = (q[0] + q[1] + q[2] + q[3]) / 4;
+      return Math.max(0, Math.min(1, (lano.celo - sp) / 0.05));
+    };
+  sit(im, n, bicKryti, V, bunka);
+}
+/* pro každý bod sítě biče: kolmá vzdálenost od trasy biče (souřadnice vrstev) – aby měl narovnaný bič
+   stejnou tloušťku a tvar */
+let bicOds = null;
+function spoctiOdsazeni(n) {
+  const [x0, y0, W, H] = DILY.bic,
+    tr = EXTR1.map(q => [x0 + q[0] * W, y0 + q[1] * H]),
+    cum = [0];
+  for (let i = 1; i < tr.length; i++)
+    cum.push(cum[i - 1] + Math.hypot(tr[i][0] - tr[i - 1][0], tr[i][1] - tr[i - 1][1]));
+  const L = cum[cum.length - 1],
+    SP = [];
+  for (let k = 1; k < tr.length; k++) {
+    const p = tr[k - 1],
+      q = tr[k],
+      l = cum[k] - cum[k - 1],
+      tx = (q[0] - p[0]) / (l || 1),
+      ty = (q[1] - p[1]) / (l || 1);
+    for (let m = 0; m < 12; m++) {
+      const f = m / 12;
+      SP.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, (cum[k - 1] + l * f) / L, tx, ty]);
+    }
+  }
+  const d = new Float32Array((n + 1) * (n + 1));
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) {
+      const id = j * (n + 1) + i,
+        vx = x0 + (i / n) * W,
+        vy = y0 + (j / n) * H,
+        sv = bicS[id];
+      let nej = null,
+        nc = Infinity;
+      for (const q of SP) {
+        const ds = (q[2] - sv) * L,
+          c = (vx - q[0]) ** 2 + (vy - q[1]) ** 2 + ds * ds * 0.5;
+        if (c < nc) {
+          nc = c;
+          nej = q;
+        }
+      }
+      d[id] = Math.max(-110, Math.min(110, (vx - nej[0]) * -nej[4] + (vy - nej[1]) * nej[3]));
+    }
+  return { d, P0: tr[0] };
+}
+/* vykreslení obrázku deformovaného sítí: V = vrcholy (n+1)×(n+1) v souřadnicích plátna vrstev */
+function sit(im, n, kryti, V, bunka) {
+  const W0 = im.naturalWidth,
+    H0 = im.naturalHeight,
+    sw = W0 / n,
+    sh = H0 / n,
+    ex = 1.6,
+    [src, q] = male(im);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      if (!kryti[j * n + i]) continue;
+      const al = bunka ? bunka(i, j) : 1;
+      if (al <= 0.003) continue;
+      const a = (j * (n + 1) + i) * 2,
+        b = a + 2,
+        c = a + (n + 1) * 2,
+        X0 = i * sw,
+        Y0 = j * sh,
+        ax = (V[b] - V[a]) / sw,
+        ay = (V[b + 1] - V[a + 1]) / sw,
+        cx = (V[c] - V[a]) / sh,
+        cy = (V[c + 1] - V[a + 1]) / sh;
+      KR.ctx.save();
+      if (al < 1) KR.ctx.globalAlpha *= al;
+      KR.ctx.transform(ax, ay, cx, cy, V[a] - ax * X0 - cx * Y0, V[a + 1] - ay * X0 - cy * Y0);
+      KR.ctx.drawImage(
+        src,
+        (X0 - ex) * q,
+        (Y0 - ex) * q,
+        (sw + 2 * ex) * q,
+        (sh + 2 * ex) * q,
+        X0 - ex,
+        Y0 - ex,
+        sw + 2 * ex,
+        sh + 2 * ex
+      );
+      KR.ctx.restore();
+    }
+}
+/* ---- oheň na hlavě: obrázek se překreslí po tenkých vodorovných proužcích do pomocného plátna –
+   každý proužek se posune do strany a natáhne, spodek drží na temeni, špičky se kroutí a šlehají.
+   Proužky na sebe přesně navazují (celé pixely), takže nevzniká žádná viditelná mřížka. ---- */
+let ohenPl = null;
+function ohenVrstva(fo, faze) {
+  const im = male(obr.ohen)[0],
+    Wi = im.width || im.naturalWidth,
+    Hi = im.height || im.naturalHeight,
+    padX = Math.round(Wi * 0.25),
+    padY = Math.round(Hi * 0.5);
+  if (!ohenPl) ohenPl = document.createElement('canvas');
+  if (ohenPl.width !== Wi + 2 * padX || ohenPl.height !== Hi + padY) {
+    ohenPl.width = Wi + 2 * padX;
+    ohenPl.height = Hi + padY;
+  }
+  const o = ohenPl.getContext('2d'),
+    tt = KR.t + faze,
+    vitr = -B.jde * 0.1 - B.nakl * 0.02, // při chůzi plameny vlají dozadu
+    n = Math.ceil(Hi / 3),
+    hs = Hi / n,
+    hf = v => Math.pow(1 - v, 1.5), // nahoře se hýbe nejvíc, u kořene nic
+    Y = new Array(n + 1);
+  for (let j = 0; j <= n; j++) {
+    const v = j / n,
+      nat = 0.05 * (0.5 + 0.5 * Math.sin(tt * 6.1)) + 0.02 * Math.sin(tt * 11.7 - v * 4) + fo * 0.25; // natažení nahoru
+    Y[j] = Math.round(padY + v * Hi - hf(v) * Hi * nat);
+  }
+  o.clearRect(0, 0, ohenPl.width, ohenPl.height);
+  for (let j = 0; j < n; j++) {
+    const y0 = Math.max(Y[j], j ? Y[j - 1] : 0),
+      y1 = Y[j + 1];
+    if (y1 <= y0) continue;
+    const v = (j + 0.5) / n,
+      f = hf(v),
+      dx =
+        f *
+        Wi *
+        (0.05 * Math.sin(tt * 4.7 + v * 8) +
+          0.03 * Math.sin(tt * 7.9 - v * 13) +
+          0.015 * Math.sin(tt * 13.3 + v * 21) +
+          vitr),
+      ws = 1 + f * (0.08 * Math.sin(tt * 6.3 + v * 10) + 0.04 * Math.sin(tt * 9.1 - v * 17));
+    o.drawImage(im, 0, j * hs, Wi, hs, padX + (Wi * (1 - ws)) / 2 + dx, y0, Wi * ws, y1 - y0);
+  }
+  return [ohenPl, padX, padY];
+}
+export function ohenKresli(pl, fo, faze) {
+  const im = obr.ohen;
+  if (!im || !im.complete || !im.naturalWidth) return;
+  const [pc, padX, padY] = ohenVrstva(fo, faze),
+    [x0, y0, W, H] = DILY.ohen,
+    [kx, ky] = KLOUB.ohen,
+    mx = W / (male(im)[0].width || im.naturalWidth),
+    my = H / (male(im)[0].height || im.naturalHeight);
+  KR.ctx.save();
+  KR.ctx.translate(kx, ky);
+  KR.ctx.scale(pl, pl);
+  KR.ctx.translate(-kx, -ky);
+  KR.ctx.drawImage(pc, x0 - padX * mx, y0 - padY * my, pc.width * mx, pc.height * my);
+  KR.ctx.restore();
+}
+
+/* bič během nataženého biče (kreslí se v souřadnicích vrstev uvnitř kloubu levé ruky) */
+export function lanoSit(tt) {
+  const f = B.lano,
+    klid = { t: tt * 60, wph: -1 };
+  if (f >= LANO_HOD + LANO_ROV + LANO_DRZ) {
+    // znovu se objeví švihem: tlaková vlna od ruky, bič vidět jen za ní
+    const wph = Math.min(1, (f - LANO_HOD - LANO_ROV - LANO_DRZ) / LANO_ODHAL),
+      cs = Math.min(1, Math.max(0, wph / 0.42)),
+      cel = cs * cs * (3 - 2 * cs) * 1.3;
+    bicSit({ t: tt * 60, wph }, { celo: cel });
+    return;
+  }
+  if (!B.lanoCil || !KR.mSvet || !KR.ctx.getTransform) return;
+  // cíl ze světa do souřadnic vrstev (inverze aktuální transformace)
+  const m0 = KR.ctx.getTransform();
+  if (!m0.invertSelf) return;
+  const inv = m0.invertSelf(),
+    sx = B.lanoCil[0],
+    sy2 = B.lanoCil[1],
+    dx = KR.mSvet.a * sx + KR.mSvet.c * sy2 + KR.mSvet.e,
+    dy = KR.mSvet.b * sx + KR.mSvet.d * sy2 + KR.mSvet.f,
+    T = [inv.a * dx + inv.c * dy + inv.e, inv.b * dx + inv.d * dy + inv.f];
+  let a1, a2;
+  if (f < LANO_HOD) {
+    a1 = hlad(f / LANO_HOD);
+    a2 = 0;
+  } else if (B.lanoChyt) {
+    a1 = 1;
+    a2 = hlad(Math.min(1, (f - LANO_HOD) / LANO_ROV));
+  } else {
+    a1 = 1 - hlad(Math.min(1, (f - LANO_HOD) / LANO_ROV)); // minul: bič se stáhne zpátky
+    a2 = 0;
+  }
+  if (f >= LANO_HOD + LANO_ROV && B.lanoChyt) return; // napnutý – kreslí se rovným pruhem ve světě
+  bicSit(klid, { T, a1, a2, alfa: 1 - Math.max(0, (a2 - 0.7) / 0.3) });
+}
+/* natočení ruky při švihu (jako P.tw v exPose): nápřah, švih, návrat */
+export function bicTw(ph) {
+  if (ph < 0) return 0;
+  if (ph < 0.18) return -1 + 2.4 * Math.pow(ph / 0.18, 1.6);
+  if (ph < 0.55) return 1.4 * Math.cos(((ph - 0.18) / 0.37) * 1.57);
+  return -0.5 * hlad(Math.min(1, (ph - 0.55) / 0.45));
+}
+
+export function naObr(px, py) {
+  const [ox, oy, k, sx, sy] = KR.mapa;
+  return [ox + (px - SPR_W / 2) * k * sx, oy + (py - SPR_H) * k * sy];
+}
+
+/* ---- kreslení dílu kolem kloubu ---- */
+/* telefon: obrázky Balroga se kreslí z předem zmenšených kopií (na velikost, v jaké jsou na displeji) –
+   kreslení z velkých předloh do malého obrazu je na mobilu pomalé, vzhled zůstává stejný */
+const MALE = new Map();
+function male(im, f = KR.FJ) {
+  if (f >= 0.9 || !im || !im.naturalWidth) return [im, 1];
+  f = Math.max(0.15, Math.round(f * 20) / 20);
+  const c = MALE.get(im);
+  if (c && c.f === f) return [c.c, c.q];
+  const cc = document.createElement('canvas');
+  cc.width = Math.max(1, Math.round(im.naturalWidth * f));
+  cc.height = Math.max(1, Math.round(im.naturalHeight * f));
+  const x = cc.getContext('2d');
+  if (!x) return [im, 1];
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(im, 0, 0, cc.width, cc.height);
+  const q = cc.width / im.naturalWidth;
+  MALE.set(im, { c: cc, f, q });
+  return [cc, q];
+}
+export function dil(n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
+  const i = obr[n],
+    d = DILY[n],
+    [kx, ky] = KLOUB[n];
+  if (!i || !i.complete || !i.naturalWidth) return;
+  KR.ctx.save();
+  KR.ctx.translate(kx + dx, ky + dy);
+  KR.ctx.rotate(uhel);
+  KR.ctx.scale(sx, sy);
+  KR.ctx.translate(-kx, -ky);
+  KR.ctx.drawImage(male(i)[0], d[0], d[1], d[2], d[3]);
+  KR.ctx.restore();
+}
+/* svítící enchant nasazených křídel (vrstva dílu = maska) – stejná poloha jako dil(n, uhel) */
+export function auraDil(n, uhel, vpredu) {
+  const en = nasazenyEnchant('kridla'),
+    i = obr[n],
+    d = DILY[n],
+    [kx, ky] = KLOUB[n];
+  if (en < 4 || !i || !i.complete || !i.naturalWidth) return;
+  KR.ctx.save();
+  KR.ctx.translate(kx, ky);
+  KR.ctx.rotate(uhel);
+  KR.ctx.translate(-kx, -ky);
+  auraNaBalrogovi(KR.ctx, i, { x: d[0], y: d[1], w: d[2], h: d[3] }, en, vpredu, {
+    n: Math.round((22 * d[2]) / 520),
+    tl: SPR_W / 430,
+    mer: SPR_W / d[2]
+  });
+  KR.ctx.restore();
+}
+/* plameny (a u +11 blesky) ze švihajícího biče – body přes stejnou síť jako bicSit */
+export function auraBic(P) {
+  const en = nasazenyEnchant('bic'),
+    im = obr.bic;
+  if (en < 4 || !bicS || !im || !im.complete || !im.naturalWidth) return;
+  const n = BIC_N;
+  auraNaBalrogovi(KR.ctx, im, { x: 0, y: 0, w: SPR_W, h: SPR_H }, en, true, {
+    pt: (u, v) => bicBod(u, v, bicS[Math.round(v * n) * (n + 1) + Math.round(u * n)], P),
+    sil: () => {},
+    bic: true,
+    n: 26,
+    tl: SPR_W / 430
+  });
+}
+export function vKloubu(n, uhel, fn) {
+  const [kx, ky] = KLOUB[n];
+  KR.ctx.save();
+  KR.ctx.translate(kx, ky);
+  KR.ctx.rotate(uhel);
+  KR.ctx.translate(-kx, -ky);
+  fn();
+  KR.ctx.restore();
+}

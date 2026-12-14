@@ -72,7 +72,10 @@ export async function loadBoard(m) {
   }
 }
 // řádek žebříčku Morie / Khazad-dûm: nový (ulozit_skore), nebo navýšení existujícího (navysit_skore, id řádku)
-export function ulozSkore(a, { id = null, skore, dokonceno = false, vlna, skret = 0, troll = 0, skurut = 0, mapa = null }) {
+export function ulozSkore(
+  a,
+  { id = null, skore, dokonceno = false, vlna, skret = 0, troll = 0, skurut = 0, mapa = null }
+) {
   const spol = {
     p_nick: a.nick,
     p_pin: a.pin,
@@ -127,18 +130,21 @@ export async function submitScore(won) {
   }
   return false;
 }
-// Erebor a Angmar: vlastní RPC levelu; vrací 'predmet' (padl nový předmět), true (uloženo) nebo false
-async function submitLevel(fn, skore, vyhra, kombo, navic) {
+// akční levely (Erebor, Angmar, další): jedno RPC ulozit_level, server podle p_level předá odměny levelu
+// (supabase/ulozit_level.sql). tokeny = kolik z skóre přičíst (null = celé skóre).
+// Vrací 'predmet' (padl nový předmět), true (uloženo) nebo false.
+export async function submitLevel(level, skore, vyhra, kombo, tokeny = null) {
   const a = S.acct;
   if (!a || !a.pin || !(skore > 0)) return false;
   try {
-    const r = await rpc(fn, {
+    const r = await rpc('ulozit_level', {
       p_nick: a.nick,
       p_pin: a.pin,
+      p_level: level,
       p_skore: Math.min(50000, Math.round(skore)),
       p_dokonceno: !!vyhra,
       p_kombo: Math.max(1, Math.min(99, kombo | 0)),
-      ...navic
+      p_tokeny: tokeny == null ? null : Math.max(0, Math.min(50000, Math.round(tokeny)))
     });
     if (r && r.ok) {
       prevezmi(r); // tokeny a inventář (Dračí křídla, Prsten Angmaru)
@@ -150,11 +156,10 @@ async function submitLevel(fn, skore, vyhra, kombo, navic) {
     return false;
   }
 }
-// Erebor: skóre souboje s drakem (přičte se i do temné energie); vlna = nejvyšší kombo
-export const submitErebor = (skore, vyhra, kombo) => submitLevel('ulozit_erebor', skore, vyhra, kombo, {});
-// Angmar: skóre levelu; tokeny = jen přírůstek skóre od posledního odeslání (nekonečný režim po bossovi se posílá zvlášť)
+export const submitErebor = (skore, vyhra, kombo) => submitLevel('erebor', skore, vyhra, kombo);
+// Angmar: tokeny = jen přírůstek skóre od posledního odeslání (nekonečný režim po bossovi se posílá zvlášť)
 export const submitAngmar = (skore, vyhra, kombo, tokeny) =>
-  submitLevel('ulozit_angmar', skore, vyhra, kombo, { p_tokeny: Math.max(0, Math.min(50000, Math.round(tokeny))) });
+  submitLevel('angmar', skore, vyhra, kombo, tokeny);
 S.boardPending = false;
 export function openBoard(m) {
   if (S.state === 'play' && !S.paused) return; // z pauzy kola jde žebříček otevřít
@@ -264,7 +269,14 @@ export function drawBoard() {
       txt(String(i + 1), x0 + 30, y, 26, c, 'center');
       txt(String(r.nick), x0 + cw[0], y, 26, c, 'left');
       txt(String(r.skore), x0 + 390, y, 26, c, 'right');
-      txt(r.vlna ? (ER ? '×' + r.vlna : !KH && r.vlna >= 12 ? '∞' : String(r.vlna)) : '–', x0 + 460, y, 26, c, 'right');
+      txt(
+        r.vlna ? (ER ? '×' + r.vlna : !KH && r.vlna >= 12 ? '∞' : String(r.vlna)) : '–',
+        x0 + 460,
+        y,
+        26,
+        c,
+        'right'
+      );
       const zb = KH
         ? r.zabito_skret | 0
         : (r.zabito_skret | 0) + (r.zabito_troll | 0) * 3 + (r.zabito_skurut | 0) * 5;

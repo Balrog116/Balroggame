@@ -21,3 +21,15 @@ export function varuj(kde, e) {
   varovano.add(k);
   console.warn('[' + kde + ']', e);
 }
+// částice {x, y, vx, vy, l}: posun o dt a vyřazení dohořelých na místě (bez splice a bez nového pole každý snímek)
+export function pohniCastice(a, dt) {
+  let n = 0;
+  for (let i = 0; i < a.length; i++) {
+    const p = a[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.l -= dt;
+    if (p.l > 0) a[n++] = p;
+  }
+  a.length = n;
+}

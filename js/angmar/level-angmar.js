@@ -17,6 +17,7 @@ import {
   angReset,
   angSvet,
   angSvetKresli,
+  angUvolni,
   angVlna,
   angZavri
 } from './angmar.js';
@@ -37,15 +38,20 @@ export const ANGMAR = level({
     angZavri(); // odchod uprostřed hry: uloží dosažené skóre
     A.on = false;
   },
+  uvolni: angUvolni,
   svet: angSvet,
   povrch: angPovrch,
   pozadi: o => angPozadi(o.ctx, o.w, o.h, o.kam),
   svetKresli: o => angSvetKresli(o.ctx, o.w, o.h, o.dt, o.t, o.zem, o.kam),
-  lanoCil: (ruka, dosah, B) => angLanoCil(ruka, dosah, B) || [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5],
+  lanoCil: (ruka, dosah, B) =>
+    angLanoCil(ruka, dosah, B) || [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5],
   lano: angLano,
   bic: angBic,
   vlna: angVlna,
-  krok: (dt, o) => angKrok(dt, { B: o.B, w: o.w, h: o.h, castice: o.castice, bTelo: o.bTelo, zem: o.zem, kam: o.kam }),
+  krok: (dt, o) =>
+    angKrok(dt, { B: o.B, w: o.w, h: o.h, castice: o.castice, bTelo: o.bTelo, zem: o.zem, kam: o.kam }),
   hud: (ctx, w, h) => angHud(ctx, w, h),
   editor: ANG_EDITOR // chodníky, ohniště a vlny (klávesa O, účet TEST)
 });
+
+export default ANGMAR;

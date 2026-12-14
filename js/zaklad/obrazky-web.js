@@ -1,6 +1,9 @@
 /* Vygenerováno nástrojem tools/obrazky.js – neupravuj ručně.
  * Obrázky, které mají menší WebP verzi v obrazky/web/ (klíč = cesta zdroje, hodnota = otisk zdroje). */
 export const OBR_WEB = {
+ "spolecne/balrog_nahled_novy.jpg": "2769280486f4",
+ "spolecne/logo_balrog.png": "7391d111d2bb",
+ "spolecne/menu_top.jpg": "529403437456",
  "spolecne/mlzne_hory.jpg": "1ba48d2f4a63",
  "spolecne/nazev.png": "6a0a53dc9027",
  "spolecne/tlacitko.png": "2289683f855c",

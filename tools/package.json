@@ -1,0 +1,8 @@
+{
+  "name": "balrog-nastroje",
+  "private": true,
+  "description": "Pomocné nástroje hry Balrog (tools/obrazky.js – převod obrázků do WebP)",
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

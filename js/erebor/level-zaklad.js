@@ -13,6 +13,7 @@ export const ZAKLAD = {
   poNacteni() {},
   otevri() {},
   zavri() {},
+  uvolni() {}, // po odchodu: zahodit obrázky a předkreslená plátna levelu (paměť mobilu)
   // drak (protivník Ereboru) se drží mimo hru – souboj.js s ním počítá jako s mrtvým
   predReset() {
     drakReset(1.55);

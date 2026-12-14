@@ -3,13 +3,19 @@
    Jak založit nový level (např. „Mordor“):
    1. zkopírovat tento soubor do js/mordor/level-mordor.js, přejmenovat SABLONA → MORDOR, doplnit id a nazev;
    2. obrázky do obrazky/Mordor/ (pozadí ve WebP, nepřátelé s průhledností), načítat v nacti() – až při vstupu;
-   3. otevření: v js/zaklad/levely.js přidat kartu s go: () => otevriLevel(MORDOR)
-      (otevriLevel z js/erebor/engine.js), případně místo na mapě světa (js/zaklad/mapa-sveta.js);
-   4. skóre do žebříčku: RPC na serveru (vzor ulozit_angmar) + funkce v js/ucet/zebricek.js (vzor submitAngmar,
-      sdílená submitLevel) + záložka v BLOCS (js/ucet/ucet.js);
-   5. bot: scénář v testy/bot/bot.mjs (vzor angmar) – před pushem `node --expose-gc testy/bot/bot.mjs --rychle`;
+   3. otevření: jeden řádek v js/zaklad/registr-levelu.js – { id: 'mordor', n, d, karta, zebricek: true,
+      prihlasit: true, obrazek, modul: () => import('../mordor/level-mordor.js') }; level exportovat i jako
+      `export default MORDOR`. Karta v Levelech, záložka žebříčku i stažení až při vstupu jsou pak hotové;
+      místo na mapě světa (js/zaklad/mapa-sveta.js) volá spustLevel('mordor');
+   4. skóre: na serveru řádek do tabulky levely (insert into public.levely values ('mordor', 'Mordor')),
+      v levelu submitLevel('mordor', skore, vyhra, kombo) z js/ucet/zebricek.js (společné RPC ulozit_level);
+      zvláštní odměna (předmět) = vlastní funkce na serveru, na kterou ulozit_level předá (vzor ulozit_angmar);
+   5. bot: scénář v testy/bot/bot.mjs (vzor angmar: await R.spustLevel('mordor')) – před pushem
+      `node --expose-gc testy/bot/bot.mjs --rychle --porovnej`;
    6. editor (volitelné): háček editor jako v js/angmar/editor.js, data ukládat přes js/erebor/level-mapy.js
       (nactiMapu / ulozMapu – tabulka level_mapy je společná pro všechny levely);
+   6b. data (vlny, nepřátelé, plošiny) do js/mordor/data.js (vzor js/angmar/data.js), ať se ladí bez čtení logiky;
+      paměť: v háčku uvolni() zahodit obrázky levelu (engine ho volá po odchodu);
    7. až toho bude víc než ~600 řádků, logiku levelu rozdělit: svet.js (aréna, povrch, kreslení),
       nepratele.js (typy, AI, zásahy), vlny.js (data vln) – level-mordor.js je pak jen propojuje.
 

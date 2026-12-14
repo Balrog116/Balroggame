@@ -7,9 +7,19 @@ import { varuj } from '../zaklad/util.js';
 import { auraEnchant } from '../zaklad/aura.js';
 import { loadBoard, submitErebor } from '../ucet/zebricek.js';
 import { dejDraciKridla, zapisDrop } from '../ucet/predmety.js';
-import { D, drakAkce, drakKresli, drakNacti, drakObrazky, drakPriprav, drakReset } from './drak.js';
+import {
+  D,
+  drakAkce,
+  drakKresli,
+  drakNacti,
+  drakObrazky,
+  drakPriprav,
+  drakReset,
+  drakUvolni
+} from './drak.js';
 import { level } from './level-zaklad.js';
-import { G, ZIVOT_D, drakRizeni, ohnivaVlna, zasahBicem, zasahLanem } from './souboj.js';
+import { G, ZIVOT_D, ohnivaVlna, zasahBicem, zasahLanem } from './souboj.js';
+import { drakRizeni } from './drak-ai.js';
 
 // kontext kreslení aktuálního snímku (nastaví ho engine přes háčky)
 let ctx = null,
@@ -186,13 +196,19 @@ function kresliDraka(o) {
   );
   // rozžhavený drak: ohnivá animace jako u předmětů +10, dokud ho Balrog nepraští bičem
   if (G.drakZhav && D.telo && D.smrt < 0)
-    auraEnchant(ctx, 10, { x: D.telo[0] - h * 0.45, y: D.telo[1] - h * 0.42, w: h * 0.9, h: h * 0.84 }, false, {
-      h: 4,
-      s: 100,
-      l: 52,
-      a: 0.7,
-      sila: 1
-    });
+    auraEnchant(
+      ctx,
+      10,
+      { x: D.telo[0] - h * 0.45, y: D.telo[1] - h * 0.42, w: h * 0.9, h: h * 0.84 },
+      false,
+      {
+        h: 4,
+        s: 100,
+        l: 52,
+        a: 0.7,
+        sila: 1
+      }
+    );
 }
 const nastav = o => {
   ctx = o.ctx;
@@ -209,6 +225,10 @@ export const EREBOR = level({
   },
   obrazky: () => [...Object.values(vrstvy), ...drakObrazky()],
   poNacteni: () => drakPriprav(), // rudé kopie dílů pro nápřah útoků
+  uvolni() {
+    for (const k of Object.keys(vrstvy)) delete vrstvy[k];
+    drakUvolni();
+  },
   otevri() {
     G.angmar = false;
     G.pravy = null;
@@ -335,8 +355,11 @@ function ulozKolo() {
         zapisDrop('Dračí křídla');
       }
       if (r && S.acct)
-        G.tokMsg = 'Tokeny: +' + Math.min(50000, Math.round(G.skore)) + '  (celkem ' + (S.acct.tokeny | 0) + ')';
+        G.tokMsg =
+          'Tokeny: +' + Math.min(50000, Math.round(G.skore)) + '  (celkem ' + (S.acct.tokeny | 0) + ')';
       else if (S.acct && S.acct.pin) G.tokMsg = 'Tokeny: skóre se nepodařilo uložit';
       return loadBoard('erebor'); // po konci kola se ukáže žebříček Ereboru
     });
 }
+
+export default EREBOR;

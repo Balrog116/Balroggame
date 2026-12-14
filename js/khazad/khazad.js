@@ -36,7 +36,7 @@ import { saveAcct } from '../ucet/ucet.js';
 import { asP, eachAll } from '../zaklad/hraci.js';
 import { goTitle } from '../zaklad/menu.js';
 import { W } from '../zaklad/platno.js';
-import { rnd, varuj } from '../zaklad/util.js';
+import { pohniCastice, rnd, varuj } from '../zaklad/util.js';
 import { playVideo } from '../zaklad/video.js';
 import { TP, exSyncBtns } from '../zaklad/vstup.js';
 import { sfx } from '../zaklad/zvuk.js';
@@ -330,12 +330,7 @@ export function exStep(dt) {
     const again = S.keys.Enter || (S.keys.Space && EX.endT > 40);
     if (again && !pv.en && S.state !== 'video' && (!EX.win || EX.vd) && !EX.gst) exOpen();
     pv.en = !!again;
-    EX.pt.forEach(p => {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.l -= dt;
-    });
-    EX.pt = EX.pt.filter(p => p.l > 0);
+    pohniCastice(EX.pt, dt);
     exFxStep(dt);
     return;
   }
@@ -652,12 +647,7 @@ export function exStep(dt) {
   EX.sl.forEach(r => (r.t += dt));
   EX.sl = EX.sl.filter(r => r.t < 24);
   EX.dw = EX.dw.filter(d => !d.dead);
-  EX.pt.forEach(p => {
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.l -= dt;
-  });
-  EX.pt = EX.pt.filter(p => p.l > 0);
+  pohniCastice(EX.pt, dt);
   exFxStep(dt);
   exCam(dt);
 }
