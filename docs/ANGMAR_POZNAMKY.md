@@ -41,3 +41,10 @@
 - Skóre: body za zabití × kombo, bonusy za vlny a „bez zásahu“; tokeny = skóre (max 50 000). Server: `ulozit_angmar` (tabulka `skore`, mapa `angmar`), `supabase/angmar.sql`. Odměna za bosse: **Prsten Angmaru** (`inventar.prsteny.angmar`, enchantovatelný, v Angmaru mráz −50 % a +10 % poškození).
 - Zvuky: `zvuky/efekty/angmar_vlk.mp3`, `angmar_vitr.mp3`, `angmar_boss.mp3`.
 - Otevřeno všem přihlášeným, s upozorněním „ještě není hotovo“.
+
+### Doplňky (build 20261214-1200)
+- Vlk a přízrak jsou ve hře (`TYPY.vlk`, `TYPY.privid`) se zástupnou grafikou; vlastní obrázky stačí vložit do `obrazky/Angmar/nepratele/` (`vlk.webp`, `privid.webp`, `carodej.webp`, volitelně `skret.webp`, `troll.webp`, postava čelem doleva) – načtou se samy.
+- Zaseknutý nepřítel (hráč je na jiném patře) se po ~5 s objeví u hráče, vlna tedy nikdy neuvízne.
+- Odchod uprostřed hry (Esc) uloží dosažené skóre (tokeny jen za přírůstek od posledního odeslání).
+- Mučírna (město): kořist z výprav +4 % za úroveň (`supabase/mesto_mucirna.sql`).
+- Zvuky: `angmar_brana`, `angmar_led`, `angmar_mraz`, `drak_ohen` (nový zvuk draka schytávajícího oheň).

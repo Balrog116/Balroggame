@@ -581,6 +581,15 @@ export function angKrok(dt, o) {
         ng = pov(nx, e.g, h);
       if (ng >= e.g - 0.05 || (B.alt || 0) < e.g - 0.05) {
         e.x = Math.max(60, Math.min(worldW - 60, nx));
+        e.zasekT = 0;
+      } else e.zasekT = (e.zasekT || 0) + dt;
+      // zaseknutý nepřítel (hráč je na jiném patře) se po chvíli objeví u hráče, ať vlna nikdy neuvízne
+      if (Math.abs(dgy) > 0.1) e.zasekT = (e.zasekT || 0) + dt * 0.5;
+      if ((e.zasekT || 0) > 5 || Math.abs(dx) > w * 2.2) {
+        const vpravo = bx < worldW / 2 || Math.random() < 0.5;
+        e.x = Math.max(80, Math.min(worldW - 80, bx + (vpravo ? 1 : -1) * w * 0.55));
+        e.g = pov(e.x, (B.alt || 0) + 0.05, h);
+        e.zasekT = 0;
       }
     } else if (e.cd <= 0 && Math.abs(dgy) < 0.13) {
       e.utok = 0;
