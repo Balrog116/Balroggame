@@ -552,3 +552,9 @@ body.vmenu #mute {
 body:not(.inplay) #pause {
   display: none !important; /* v menu pauza nedává smysl */
 }
+
+html,
+body,
+button {
+  touch-action: manipulation; /* žádné přibližování dvojitým klepnutím */
+}

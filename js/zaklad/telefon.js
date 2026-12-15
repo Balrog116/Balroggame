@@ -50,3 +50,18 @@ export function telefonVzhled() {
   b.style.setProperty('--tl', String((SET.tl || 100) / 100));
 }
 telefonVzhled();
+
+/* Dvojité rychlé klepnutí (na tlačítko schopnosti) ani štípnutí nesmí přiblížit stránku (iOS Safari to jinak dělá i přes viewport) */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+let poslTouch = 0;
+document.addEventListener(
+  'touchend',
+  e => {
+    const t = e.target,
+      pole = t && t.closest && t.closest('input, textarea, select');
+    const n = Date.now();
+    if (!pole && n - poslTouch < 400 && e.cancelable) e.preventDefault();
+    poslTouch = n;
+  },
+  { passive: false }
+);
