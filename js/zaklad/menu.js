@@ -360,7 +360,9 @@ export function drawMenu() {
 const ucetY = () => (S.sqUI && S.vk !== 1 ? S.H - 70 - 44 * kUcet() - (S.safeBot || 0) : 0);
 const kUcet = () => (S.sqUI && S.vk !== 1 ? S.vk : 1);
 function verzeTxt() {
-  txt('verze ' + BUILD, W - 14, S.H + S.vo - 12, 18, '#a89070', 'right'); // ať je poznat, jestli je hra aktuální
+  // telefon na výšku: větší písmo, ať se dá přečíst (jinak asi 5 px); nad spodní lištou telefonu
+  const k = kUcet() > 1 ? kUcet() * 0.85 : 1;
+  txt('verze ' + BUILD, W - 14 * k, S.H + S.vo - 12 * k - (k > 1 ? S.safeBot || 0 : 0), 18 * k, '#a89070', 'right'); // ať je poznat, jestli je hra aktuální
 }
 // kreslí fn do souřadnic celé obrazovky: zruší zvětšení a posun pásu z virt() (S.vk)
 function rohy(fn) {
