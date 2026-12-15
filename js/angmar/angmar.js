@@ -83,6 +83,12 @@ function nejvyssi(xpx, h) {
   return best;
 }
 // Balrog: A.pod = propadl se pod mapu (padá mimo obraz), A.propad = výška plochy, kterou propadává o patro níž
+// svislá kamera: když je Balrog vysoko, svět se posune dolů (nejvýš po horní okraj malby)
+export function angKameraY(B, h) {
+  const a = akt(),
+    kmax = Math.max(0, -((a.vrch || 0) * a.sc) / 100 - a.dy) * h;
+  return Math.max(0, Math.min(kmax, (B.zak - 0.26) * h));
+}
 export const angPovrch = (x, alt, w, h) => (A.pod ? -0.7 : pov(x * w, alt, h, A.propad == null ? 9 : A.propad - 0.01));
 // šipka dolu / S + skok: propadnutí o úroveň níž; na nejnižší úrovni pod mapu (objeví se nahoře, -1000 životů)
 export function angPropad() {

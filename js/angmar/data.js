@@ -7,8 +7,8 @@
 export const AKTY = [
   {
     n: 'I. Propast Čaroděje',
-    sc: 1.35, // přiblíženo: svět je širší a kamera jezdí s Balrogem
-    dy: -0.288,
+    sc: 1.9, // přiblíženo: svět je širší, kamera jezdí s Balrogem vodorovně i svisle
+    dy: -0.772,
     pl: [
       [0, 100, 88],
       [0, 14, 73],
@@ -31,8 +31,8 @@ export const AKTY = [
   },
   {
     n: 'II. Ledová jeskyně',
-    sc: 1.35,
-    dy: -0.275,
+    sc: 1.9,
+    dy: -0.753,
     pl: [
       [0, 100, 87],
       [0, 19, 83],
@@ -56,8 +56,9 @@ export const AKTY = [
   },
   {
     n: 'III. Hradba Angmaru',
-    sc: 2.178, // malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): zvětšení a posun je ořízne, pás s hradbou vyplní celou obrazovku
-    dy: -0.49,
+    sc: 3, // malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): zvětšení a posun je ořízne, pás s hradbou vyplní celou obrazovku
+    dy: -0.885,
+    vrch: 22.5, // první řádek kresby (%): výš se kamera nedívá
     pl: [
       [0, 100, 59.5],
       [14, 17.5, 52],

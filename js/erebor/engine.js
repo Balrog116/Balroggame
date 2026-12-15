@@ -66,6 +66,7 @@ S.ereborOpen = false;
 export const obr = {};
 // proměnné enginu zapisované i z dalších souborů (akce.js, snimek.js)
 export const ES = {
+  kamY: 0, // svislý posun kamery (px, kladný = svět posunut dolů); řídí ho háček levelu kameraY
   lanoRuka: null,
   kridloLposl: 0, // poslední natočení levého křídla (s rukou a bičem) – pro jiskry ze špičky
   VW: 1, // šířka a výška herního plátna (CSS px)
@@ -282,6 +283,7 @@ export function novaHra() {
   L.reset();
   soubojUvod();
   ES.kam = 0;
+  ES.kamY = 0;
   if (prepinac) prepinac.textContent = G.rezim === 'hra' ? 'Režim: souboj' : 'Ovládáš: Balrog';
   Object.assign(B, {
     x: 0.3,

@@ -5,6 +5,7 @@ import { level } from '../erebor/level-zaklad.js';
 import { G } from '../erebor/souboj.js';
 import {
   A,
+  angKameraY,
   angKrok,
   angNacti,
   angObrazky,
@@ -45,7 +46,8 @@ export const ANGMAR = level({
   povrch: angPovrch,
   propad: angPropad,
   dopad: angDopad,
-  pozadi: o => angPozadi(o.ctx, o.w, o.h, o.kam),
+  kameraY: (B, h) => (ANG_EDITOR.on() ? 0 : angKameraY(B, h)),
+  pozadi: o => angPozadi(o.ctx, o.w, o.h, o.kam, o.kamY),
   svetKresli: o => angSvetKresli(o.ctx, o.w, o.h, o.dt, o.t, o.zem, o.kam),
   lanoCil: (ruka, dosah, B) =>
     angLanoCil(ruka, dosah, B) || [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5],

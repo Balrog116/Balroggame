@@ -28,6 +28,7 @@ export const ZAKLAD = {
   svet: () => 2,
   povrch: () => 0,
   rizeni: () => 0,
+  kameraY: () => 0, // svislý posun kamery v px (kladný = svět dolů, Balrog nahoře je vidět); engine ho plynule dotahuje
   kamera: (B, aktivni, hraje) => (hraje || aktivni === 'balrog' ? B.x : D.x) - 0.5,
   cil: () => null,
   pozadi({ ctx, w, h }) {

@@ -244,7 +244,7 @@ function snimek(now) {
     // levitace: každé mávnutí zvedne, mezi mávnutími pomalu klesá; po dosednutí na plochu přistane
     dopadl = false;
     B.ltV -= 2.6 * dt; // bez plachtění: rychlý pád, každé mávnutí ho jen na chvilku zadrží
-    B.zak = Math.min(0.95, B.zak + B.ltV * dt);
+    B.zak = Math.min(2, B.zak + B.ltV * dt);
     if (B.zak <= g && B.ltV <= 0) {
       B.zak = g;
       B.lt = false;
@@ -294,6 +294,7 @@ function snimek(now) {
   const cx = L.kamera(B, ES.aktivni, hraje);
   const cil = Math.max(0, Math.min(ES.SVET - 1, cx)) * w;
   ES.kam += (cil - ES.kam) * Math.min(1, dt * 4);
+  ES.kamY += (L.kameraY(B, h, ES.aktivni === 'balrog' && hraje) - ES.kamY) * Math.min(1, dt * 4);
   const zem = h * ZEM;
   const o = {
     ctx,
@@ -303,6 +304,7 @@ function snimek(now) {
     dt,
     zem,
     kam: ES.kam,
+    kamY: ES.kamY,
     SVET: ES.SVET,
     B,
     castice,
@@ -312,7 +314,7 @@ function snimek(now) {
   };
   L.pozadi(o);
   ctx.save();
-  ctx.translate(-ES.kam, 0); // svět (postavy, částice, světlo) v souřadnicích arény
+  ctx.translate(-ES.kam, ES.kamY); // svět (postavy, částice, světlo) v souřadnicích arény
   KR.mSvet = ctx.getTransform ? ctx.getTransform() : null;
   L.svetKresli(o);
 

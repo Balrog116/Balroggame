@@ -8,7 +8,7 @@ import { A, akt, hotovo, ledy, nep, NOVE, OBR, sirkaSvetaPx } from './angmar.js'
 import { MER, OHNISTE } from './data.js';
 
 /* ---- kreslení ---- */
-export function angPozadi(ctx, w, h, kam) {
+export function angPozadi(ctx, w, h, kam, kamY = 0) {
   const a = akt(),
     im = OBR[Math.min(A.akt | 0, 2)];
   ctx.fillStyle = '#05080d';
@@ -18,7 +18,7 @@ export function angPozadi(ctx, w, h, kam) {
     ih = a.sc * h,
     // malba se posouvá s kamerou 1:1 (po cestičkách se chodí, takže musí sedět přesně)
     x0 = -kam,
-    y0 = a.dy * h;
+    y0 = a.dy * h + kamY;
   ctx.drawImage(im, x0, y0, sw, ih);
   if (a.sc > 1 && a.dy > -0.2) {
     // nad oříznutým pásem hradby: temné nebe

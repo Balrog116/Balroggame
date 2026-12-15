@@ -388,6 +388,28 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
   },
+  // Angmar: svislá kamera – Balrog na nejvyšší plošině prvního kola musí být vidět
+  async kamera() {
+    const AN = await imp('js/angmar/angmar.js');
+    M.goTitle();
+    S.acct = TEST_UCET();
+    await R.spustLevel('angmar');
+    await cekej();
+    kroky(60);
+    AN.A.stav = 'vlna';
+    const w = ER.ES.VW,
+      h = ER.ES.VH;
+    ER.B.x = (AN.sirkaSvetaPx(h) * 0.93) / w;
+    ER.B.zak = 1.15;
+    kroky(200);
+    console.log('  kamera: kamY', Math.round(ER.ES.kamY), 'zak', ER.B.zak.toFixed(2));
+    ulozSnimek('kamera_nahore', ereborPlatno());
+    ER.B.x = 0.3;
+    kroky(200);
+    ulozSnimek('kamera_dole', ereborPlatno());
+    ER.ereborClose();
+    kroky(10);
+  },
   // editor Angmaru (klávesa O, účet TEST): chodník tažením, ohniště, vlny, zpět, výchozí
   async editor() {
     const AN = await imp('js/angmar/mapa-akty.js');
