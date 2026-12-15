@@ -78,7 +78,7 @@ export const AKTY = [
 /* nepřátelé: hp, rychlost v (šířky obrazovky / s), výška vys (výšky obrazovky), dosah, poškození dmg, body,
    obr (zástupná grafika), cd (s mezi útoky), chlad (zchlazení Balroga), filtr/pruhl (vzhled) */
 // velikost Balroga v Angmaru (násobek výchozí); nepřátelé a dosahy se škálují stejně
-export const MER = 0.45;
+export const MER = 0.5;
 // rozsah ohniště (teplo i záře) oproti původnímu: o 70 % menší
 export const OHNISTE = 0.3;
 // dosah úskoku (Shift + směr) v Angmaru oproti ostatním levelům
