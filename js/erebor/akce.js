@@ -90,7 +90,7 @@ export function skok() {
     }
     B.ltV = 0.7;
     B.mav = 0;
-    zvuk('whipKratky');
+    zvuk('kridlaMavnuti');
     return;
   }
   if (B.skok >= 0 || !muze()) return;

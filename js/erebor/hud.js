@@ -1,9 +1,10 @@
 /* Akční levely – HUD souboje: čísla ve světě, pruhy životů a měřičů, panel nad hrou, konec hry. */
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
-import { dropZaKolo } from '../ucet/predmety.js';
+import { dropZaKolo, maKridla } from '../ucet/predmety.js';
 import { rekord } from '../zaklad/souhrn.js';
-import { bicSerie, G, o, SRDCE, ZIVOT_D } from './souboj.js';
+import { bicSerie, G, letSerie, o, SRDCE, ZIVOT_D } from './souboj.js';
+import { B } from './engine.js';
 
 /* ---- kreslení: vyskakující čísla ve světě a ukazatele na obrazovce ---- */
 export function hudSvet(ctx) {
@@ -114,7 +115,9 @@ export function hud(ctx, w, h, bezPruhu = false) {
       G.bicNab > 0 && !G.bicDobij
     ],
     [1 - G.lanoCd / (G.lanoMax || 5), '#ffb347', 'Q – přitažení', G.lanoCd <= 0],
-    [1 - G.skokCd / (G.skokMax || 1), '#4cc8ff', 'Shift – skok', G.skokCd <= 0]
+    maKridla() && (B.lt || B.skok >= 0 || B.pada)
+      ? [G.letNab / letSerie(), '#8fe8ff', 'Shift – křídla ' + G.letNab + '/' + letSerie(), G.letNab > 0]
+      : [1 - G.skokCd / (G.skokMax || 1), '#4cc8ff', maKridla() ? 'Shift – skok (křídla ' + letSerie() + '×)' : 'Shift – skok', G.skokCd <= 0]
   ].forEach((q, i) => {
     const x = 12 + i * (BW + 14),
       f = Math.max(0, Math.min(1, q[0]));

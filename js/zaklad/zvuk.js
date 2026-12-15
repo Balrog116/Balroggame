@@ -316,6 +316,7 @@ synth.angBoss = () => tone(90, 0.9, 'sawtooth', 0.08, -40);
 synth.angBrana = () => tone(70, 1.2, 'sawtooth', 0.06, 20);
 synth.angLed = () => praskot(0, 0.3, 0.05, 2500);
 synth.angSkret = () => praskot(0, 0.15, 0.06, 900);
+synth.kridlaMavnuti = () => praskot(0, 0.3, 0.05, 700);
 synth.angMraz = () => praskot(0, 0.2, 0.04, 3500);
 synth.menu = synth.eat; // původní pípnutí v menu (stejné jako dřív u sežrání skřeta)
 synth.comboLost = () => tone(220, 0.35, 'sawtooth', 0.07, -140);
@@ -352,6 +353,7 @@ export const SFX_SOUBORY = {
   angBoss: 'angmar_boss', // Angmar: řev Čaroděje
   angBrana: 'angmar_brana', // Angmar: otevírá se brána
   angLed: 'angmar_led', // Angmar: roztavil se ledový krunýř
+  kridlaMavnuti: 'kridla_mavnuti', // mávnutí křídel při levitaci (všechny levely enginu)
   angSkret: 'skret_zasah', // Angmar: skřet zasáhl Balroga (tupý úder, ne prásknutí biče)
   angMraz: 'angmar_mraz' // Angmar: mráz přes 70 %
 };
