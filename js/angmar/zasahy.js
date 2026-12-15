@@ -125,3 +125,18 @@ export function angLanoCil(ruka, dosah, B) {
   if (nej) return [nej.x, A.zemY - nej.g * A.hh - nej.t.vys * A.hh * 0.55];
   return null;
 }
+
+// dopad Balroga z výšky: nepřátelé pod ním (na stejné úrovni) dostanou poškození podle výšky pádu
+export function angDopad(vyska, { B, w, h }) {
+  const n = (vyska - 0.04) * 1500;
+  if (n < 5) return;
+  const bx = B.x * w;
+  let trefa = false;
+  for (const e of nep) {
+    if (e.hp <= 0 || Math.abs(e.g - B.zak) > 0.12 || Math.abs(e.x - bx) > h * 0.3 * MER + e.t.vys * h * 0.2) continue;
+    zranE(e, n, e.x, A.zemY - e.g * h - e.t.vys * h);
+    e.stun = Math.max(e.stun, 0.5);
+    trefa = true;
+  }
+  if (trefa) B.otres = Math.max(B.otres, 0.8);
+}

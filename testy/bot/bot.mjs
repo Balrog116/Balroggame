@@ -368,6 +368,26 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
   },
+  // Angmar: dopad z výšky zraní nepřátele pod Balrogem
+  async dopad() {
+    const AN = await imp('js/angmar/angmar.js');
+    const ZA = await imp('js/angmar/zasahy.js');
+    M.goTitle();
+    S.acct = TEST_UCET();
+    await R.spustLevel('angmar');
+    await cekej();
+    kroky(60);
+    AN.A.stav = 'vlna';
+    const w = 1280,
+      h = 720,
+      e = { hp: 700, hpMax: 700, x: ER.B.x * w, g: ER.B.zak, t: { vys: 0.2, body: 0 }, led: 0, hit: 0, stun: 0, typ: 'troll', smer: 1 };
+    AN.nep.push(e);
+    ZA.angDopad(0.3, { B: ER.B, w, h });
+    console.log('  dopad: hp po dopadu z 0,3 h:', Math.round(e.hp), 'z 700');
+    if (e.hp >= 700) throw new Error('dopad nezranil nepřítele');
+    ER.ereborClose();
+    kroky(10);
+  },
   // editor Angmaru (klávesa O, účet TEST): chodník tažením, ohniště, vlny, zpět, výchozí
   async editor() {
     const AN = await imp('js/angmar/mapa-akty.js');

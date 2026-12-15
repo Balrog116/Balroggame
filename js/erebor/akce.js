@@ -83,12 +83,13 @@ export function skok() {
     if (!muze() || !maKridla() || G.letNab <= 0) return;
     G.letNab--;
     if (!B.lt) {
+      B.zak = B.alt || B.zak; // první mávnutí navazuje na skok z místa, kde Balrog právě je
       B.lt = true;
       B.skok = -1;
       B.pada = false;
       B.uskok = 0;
     }
-    B.ltV = 0.7;
+    B.ltV = 0.55; // jen kousek nahoru a zadržení pádu
     B.mav = 0;
     zvuk('kridlaMavnuti');
     return;

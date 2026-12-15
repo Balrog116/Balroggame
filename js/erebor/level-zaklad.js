@@ -6,6 +6,7 @@ import { D, drakReset } from './drak.js';
 
 export const ZAKLAD = {
   id: '',
+  dopad: () => {}, // dopad Balroga z výšky (výška pádu v podílu h, { B, w, h }): level může zranit nepřátele pod ním
   propad: () => false, // šipka dolu + skok: propadnutí o patro níž (level vrátí true, když ho zpracoval)
   rychlost: 1, // násobek rychlosti chůze
   skok: 1, // násobek dosahu úskoku

@@ -15,7 +15,7 @@ import {
   angUvolni,
   angZavri
 } from './angmar.js';
-import { angBic, angLano, angLanoCil, angVlna } from './zasahy.js';
+import { angBic, angDopad, angLano, angLanoCil, angVlna } from './zasahy.js';
 import { angHud, angPozadi, angSvetKresli } from './kresba.js';
 import { ANG_EDITOR } from './editor.js';
 import { MER, RYCH, SKOK } from './data.js';
@@ -44,6 +44,7 @@ export const ANGMAR = level({
   svet: angSvet,
   povrch: angPovrch,
   propad: angPropad,
+  dopad: angDopad,
   pozadi: o => angPozadi(o.ctx, o.w, o.h, o.kam),
   svetKresli: o => angSvetKresli(o.ctx, o.w, o.h, o.dt, o.t, o.zem, o.kam),
   lanoCil: (ruka, dosah, B) =>

@@ -222,6 +222,8 @@ function snimek(now) {
   B.altPred = altNyni;
   if (B.lt) B.skok = -1;
   B.alt = altNyni; // výška nohou nad podlahou – souboj podle ní pozná přeskočení útoku
+  // nejvyšší bod od odlepení od země (výška pádu pro poškození při dopadu)
+  B.vrchol = B.skok >= 0 || B.pada || B.lt ? Math.max(B.vrchol || 0, altNyni) : B.zak;
   let dopadl = predSkokem >= 0 && predSkokem < DOPAD && B.skok >= DOPAD;
   if (veSkoku) {
     const alt = altNyni;
@@ -241,9 +243,9 @@ function snimek(now) {
   if (B.lt) {
     // levitace: každé mávnutí zvedne, mezi mávnutími pomalu klesá; po dosednutí na plochu přistane
     dopadl = false;
-    B.ltV += (-0.07 - B.ltV) * Math.min(1, dt * 1.6);
-    B.zak = Math.min(0.85, B.zak + B.ltV * dt);
-    if (B.zak <= g + 0.005 && B.ltV <= 0.001) {
+    B.ltV -= 2.6 * dt; // bez plachtění: rychlý pád, každé mávnutí ho jen na chvilku zadrží
+    B.zak = Math.min(0.95, B.zak + B.ltV * dt);
+    if (B.zak <= g && B.ltV <= 0) {
       B.zak = g;
       B.lt = false;
       B.ltV = 0;
@@ -522,6 +524,8 @@ function snimek(now) {
   // dopad po skoku: otřes a jiskry od nohou
   if (dopadl) {
     B.otres = Math.max(B.otres, 0.6);
+    L.dopad(Math.max(0, (B.vrchol || 0) - B.zak), { B, w, h });
+    B.vrchol = B.zak;
     const [nx, ny] = naObr(SPR_W / 2, SPR_H - 40);
     for (let i = 0; i < 30; i++)
       castice_(
