@@ -15,7 +15,7 @@ export const touch = matchMedia('(pointer:coarse)').matches;
    a vOff() opraví souřadnice kliknutí. Mapy si čtverec řeší samy (posouvání do stran). */
 S.sqUI = false;
 S.vo = 0; // posun pásu 16:9 během virt() (aby šlo ztmavit celé plátno: fillRect(0, -S.vo, W, S.H + 2 * S.vo))
-export const vOff = () => (S.sqUI && !S.mapOpen ? (S.H - 800) / 2 : 0);
+export const vOff = () => (S.sqUI && !S.mapOpen ? (S.H - 800) / 2 : S.oy ? ((S.CH || S.H) - 800) / 2 : 0); // S.oy: hra na výšku (zaklad/pv.js)
 S.vk = 1; // zvětšení úvodní obrazovky a menu na čtvercovém plátně (nastavuje smycka.js; okna mají 1)
 export function virt(fn, k = 1) {
   const off = vOff();
@@ -44,5 +44,5 @@ export function virt(fn, k = 1) {
 export function cvY(e) {
   const r = cv.getBoundingClientRect(),
     oy = S.oy || 0;
-  return ((e.clientY - r.top) * (S.H + oy)) / r.height - oy;
+  return ((e.clientY - r.top) * ((S.CH || S.H) + oy)) / r.height - oy;
 }

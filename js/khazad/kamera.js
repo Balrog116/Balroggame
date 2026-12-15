@@ -5,6 +5,7 @@ import { exPl } from './hraci.js';
 import { EX, EXH, EXH0, EXOV, EXW, EXX0, EXX1, EXZ0, exK, exZy } from './svet.js';
 import { NET } from '../sit/sit.js';
 import { W } from '../zaklad/platno.js';
+import { pvK } from '../zaklad/pv.js';
 
 // kamera: jeden hráč / online = vlastní Balrog; lokálně více hráčů = oddálí se, aby byli vidět všichni
 export const EXZI = 180;
@@ -26,7 +27,7 @@ export function exCam(dt, snap) {
       IW = (3840 * EXW) / 1672,
       IH = (2160 * EXH0) / 941,
       zF = Math.min(W / IW, S.H / IH),
-      zN = EXZ0;
+      zN = EXZ0 * pvK();
     let px = 0,
       py = 0,
       n = 0;

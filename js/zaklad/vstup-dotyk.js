@@ -23,6 +23,7 @@ import { cpos, goTitle, menuAct, menuHit, musAt, setAct, setHit, tryStart, ucetK
 import { helpNext } from './napoveda.js';
 import { pauseClick } from './pauza.js';
 import { cv, cvY, touch, W } from './platno.js';
+import { PV } from './pv.js';
 import { cx, cy } from './util.js';
 import { ac } from './zvuk.js';
 import { grab } from './vstup.js';
@@ -30,7 +31,9 @@ import { SET } from './nastaveni.js';
 
 function setT(e) {
   const r = cv.getBoundingClientRect();
-  S.target = { x: ((e.clientX - r.left) * W) / r.width, y: cvY(e) };
+  const x = ((e.clientX - r.left) * W) / r.width;
+  // hra na výšku (Moria): okno ukazuje část světa přiblíženou kamerou
+  S.target = PV.on && !EX.on ? { x: PV.cam + x / PV.k, y: cvY(e) / PV.k } : { x, y: cvY(e) };
 }
 cv.addEventListener('pointerdown', e => {
   if (EX.on && S.boardOpen) {

@@ -17,6 +17,7 @@ import { drawHelp } from '../zaklad/napoveda.js';
 import { SET } from '../zaklad/nastaveni.js';
 import { W, ctx, touch, virt } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
+import { PV } from '../zaklad/pv.js';
 import { drawMenuFade } from '../zaklad/uvod.js';
 import { drawBalrog, drawBg, drawBoss, drawDying, drawEnemy, drawFx, drawPops } from './kresleni-postavy.js';
 
@@ -114,6 +115,13 @@ export function fireTxtX(ctx, s, x, y, z, a, t, al, big) {
   ctx.fillText(s, cx0, y);
   ctx.restore();
 }
+// kamera hry na výšku: plynule za Balrogem doleva a doprava
+function pvKamera() {
+  const vw = W / PV.k,
+    b = S.balrog,
+    t = b ? Math.max(0, Math.min(W - vw, b.x + b.w / 2 - vw / 2)) : PV.cam;
+  PV.cam = Math.abs(t - PV.cam) > vw ? t : PV.cam + (t - PV.cam) * 0.22;
+}
 export function draw() {
   if (S.exPend && !EX.on) {
     ctx.fillStyle = '#000';
@@ -122,6 +130,14 @@ export function draw() {
   }
   ctx.save();
   if (S.shake > 0 && SET.shk) ctx.translate(rnd(-S.shake, S.shake) * 0.5, rnd(-S.shake, S.shake) * 0.5);
+  // telefon na výšku: okno 3:4 ukazuje 600 jednotek šířky světa, kamera sleduje Balroga (hra je jinak beze změny)
+  let kam = PV.on && !EX.on && S.state !== 'title';
+  if (kam) {
+    pvKamera();
+    ctx.save();
+    ctx.scale(PV.k, PV.k);
+    ctx.translate(-PV.cam, 0);
+  }
   drawBg();
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -181,7 +197,24 @@ export function draw() {
       di(img.boom, S.boom.x, S.boom.y, 180, 180 * (img.boom.naturalHeight / img.boom.naturalWidth || 1));
       ctx.globalAlpha = 1;
     }
+    if (kam) {
+      ctx.restore();
+      kam = false;
+    }
     hud();
+  }
+  if (kam) ctx.restore();
+  // telefon na výšku: nabídky a hlášky (ne svět) se kreslí do středu okna, jako 16:9 pás
+  const pvUI = PV.on && !EX.on,
+    pvOff = (PV.mapH - 800) / 2;
+  if (pvUI) {
+    ctx.save();
+    ctx.translate(0, pvOff);
+    S.vo = pvOff;
+    if (S.state === 'over' || S.state === 'win' || S.state === 'prolog') {
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillRect(0, -pvOff, W, PV.mapH);
+    }
   }
   if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash, S.vk);
   else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu, S.vk);
@@ -306,6 +339,10 @@ export function draw() {
     ctx.fillStyle = 'rgba(0,0,0,.6)';
     ctx.fillRect(0, S.H - 70, W, 40);
     txt('Klikni do hry, aby fungovala klávesnice', W / 2, S.H - 42, 24, '#ffd23a');
+  }
+  if (pvUI) {
+    S.vo = 0;
+    ctx.restore();
   }
   ctx.restore();
 }

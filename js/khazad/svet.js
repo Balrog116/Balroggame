@@ -1,4 +1,5 @@
 /* Khazad-dûm: rozměry světa, centrální stav EX, perspektiva. */
+import { pvK } from '../zaklad/pv.js';
 import { S } from '../zaklad/stav.js';
 import { W } from '../zaklad/platno.js';
 
@@ -70,7 +71,7 @@ export const EX = {
 };
 export const EXZ0 = 0.56,
   EXOV = 300,
-  exZy = y => EXZ0 * (1 - 0.2 * Math.max(0, Math.min(1, (y / EXH0 - 0.4) / 0.5)));
+  exZy = y => EXZ0 * pvK() * (1 - 0.2 * Math.max(0, Math.min(1, (y / EXH0 - 0.4) / 0.5)));
 S.EXZ = EXZ0;
 S.VW = W / S.EXZ;
 S.VH = S.H / S.EXZ;

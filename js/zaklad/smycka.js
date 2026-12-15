@@ -124,16 +124,18 @@ function syncAR() {
   const siroke = S.invOpen || S.helpOpen || NET.stage || LOC.stage || LB.open,
     uzke = S.shopOpen || S.lvlOpen || S.setOpen || S.skinOpen || S.boardOpen;
   S.vk = !S.sqUI || S.state !== 'title' || S.mapOpen || siroke ? 1 : uzke ? 1.45 : S.launched ? Math.min(2.9, (vyskaMenu() - 100) / 730) : 1.7;
-  const H = pv ? PV.mapH : menu ? vyskaMenu() : 800,
+  const H = pv && EX.on ? PV.mapH : menu ? vyskaMenu() : 800, // výška světa hry (Moria zůstává 800, Khazad ji má celou)
+    CH = pv ? PV.mapH : H,
     oy = pv ? PV.strip : 0;
   document.body.classList.toggle('v916', menu);
   document.body.classList.toggle('pv', pv);
   PV.on = pv;
-  if (H + oy === SQAR) return;
-  SQAR = H + oy;
+  if (H + CH + oy === SQAR) return;
+  SQAR = H + CH + oy;
   S.H = H;
+  S.CH = CH;
   S.oy = oy;
-  cv.height = Math.round((S.H + oy) * RS);
+  cv.height = Math.round((CH + oy) * RS);
   try {
     fitFS();
   } catch (e) {
@@ -244,7 +246,7 @@ export function loop(now) {
   ) {
     ctx.fillStyle = 'rgba(8,4,2,.8)';
     ctx.fillRect(0, 0, W, vOff());
-    ctx.fillRect(0, S.H - vOff(), W, vOff());
+    ctx.fillRect(0, S.CH - vOff(), W, vOff());
   }
   virt(() => {
     drawMenuBtn();

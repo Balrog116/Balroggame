@@ -4,7 +4,15 @@
 import { S } from './stav.js';
 import { W, ctx } from './platno.js';
 
-export const PV = { on: false, strip: 270, mapH: Math.round((W * 4) / 3) };
+export const PV = {
+  on: false,
+  strip: 240,
+  mapH: Math.round((W * 4) / 3), // výška plátna s mapou: poměr 3:4
+  k: W / 600, // přiblížení hry: okno ukazuje jen 600 jednotek šířky světa (3:4 při výšce 800), kamera sleduje Balroga
+  cam: 0 // Moria: levý okraj okna ve světě
+};
+export const pvK = () => (PV.on ? PV.k : 1);
+S.CH = 800; // výška plátna bez pruhu (mimo pv = S.H)
 S.oy = 0; // výška pruhu nad mapou v jednotkách plátna (0 mimo pv)
 const FONT = 'bold 46px Georgia,serif';
 /* rows: pole řádků, řádek = pole buněk { s: text, col, bar: 0–1, barCol }. Buňky se rozloží přes šířku (vpravo zůstane místo na ⏸). */
