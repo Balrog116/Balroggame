@@ -40,8 +40,15 @@ function pickTrack() {
 S.paused = false;
 S.psel = 0;
 S.pc = false;
+// hra na pozadí (minimalizovaná, přepnutá aplikace, zamčený telefon): zvuk nehraje a neplýtvá baterií
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (S.AC && S.AC.state === 'running') S.AC.suspend().catch(() => {});
+    if (S.curM && !snd[S.curM].buf) snd[S.curM].a.pause();
+  } else if (!S.paused && S.AC) S.AC.resume().catch(() => {}); // přehrávač skladby se obnoví níže (interval)
+});
 setInterval(() => {
-  if (S.paused) return;
+  if (S.paused || document.hidden) return;
   const use = pickTrack();
   if (use !== S.curM) {
     if (S.curM) {

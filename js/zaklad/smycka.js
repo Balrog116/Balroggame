@@ -97,7 +97,9 @@ function perfTick(ms) {
   }
 }
 /* Telefon na výšku: čtvercové plátno 1:1 v Khazad-dûmu (větší výřez mapy), v menu a na mapách; jinde 16:9 */
-let SQAR = 0;
+let SQAR = 0,
+  safeT = 0;
+S.safeTop = 0;
 const mqPort = matchMedia('(pointer:coarse) and (orientation:portrait)');
 // výška plátna menu na telefonu na výšku: poměr skutečné obrazovky (typicky 9:16 až 9:20), zaokrouhleno, ať se plátno nepřealokovává při každé změně lišty
 function vyskaMenu() {
@@ -109,6 +111,10 @@ function syncAR() {
     kh = por && (EX.on || S.ereborOpen), // Khazad-dûm a Erebor: čtverec 1:1 jako dřív
     menu = por && !kh && (S.mapOpen || S.state === 'title' || S.uvodBezi);
   S.sqUI = menu;
+  if (!(safeT++ % 30)) {
+    const q = getComputedStyle(document.getElementById('safe'));
+    S.safeTop = ((parseFloat(q.paddingTop) || 0) * W) / Math.max(1, innerWidth); // výřez / hodiny nahoře, v jednotkách plátna
+  }
   // menu a úvod zabírají celou obrazovku 9:16; prvky navržené pro 16:9 (výška 800) se kreslí do pásu uprostřed (virt)
   // užší okna (Levely, žebříček, obchod, skiny, nastavení) zvětšit o 45 % – na telefonu na výšku čitelnější písmo
   // a větší plochy pro prst; inventář, nápověda a okna sítě jsou přes celou šířku, ty zůstávají
@@ -140,7 +146,7 @@ function cernaTik(now) {
     return;
   }
   const doba = now - cernaStart;
-  if ((S.uvodObr && snimku > 25 && doba > 900) || doba > 7000) {
+  if ((S.uvodObr && snimku > 8 && doba > 350) || doba > 1400 || now > 2300) {
     cernaPryc = true;
     el.style.pointerEvents = 'none';
     el.style.opacity = '0';

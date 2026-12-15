@@ -335,6 +335,7 @@ export function drawMenu() {
   // zvětšené menu (telefon na výšku): jméno hráče a verze se kreslí v rohu obrazovky, ne ve zvětšeném pásu
   rohy(() => {
     ctx.save();
+    ctx.translate(0, S.safeTop || 0); // pod hodinami a výřezem telefonu
     ctx.scale(kUcet(), kUcet()); // jméno hráče stejně velké jako texty tlačítek menu
     drawUcet();
     ctx.restore();
@@ -397,14 +398,16 @@ let jmenoW = 160; // šířka jména vlevo nahoře (pro klik), měří se při k
 // klik na jméno vlevo nahoře otevře okno přihlášení (v něm je i Odhlásit se); true = klik vyřízen
 export function ucetKlik(e) {
   let [x, y] = cpos(e),
-    k = 1;
+    k = 1,
+    st = 0;
   if (S.vo === 0 && S.sqUI && S.vk !== 1 && S.state === 'title' && S.launched) {
     const r = cv.getBoundingClientRect();
     x = ((e.clientX - r.left) * W) / r.width;
     y = ((e.clientY - r.top) * S.H) / r.height;
     k = kUcet();
+    st = S.safeTop || 0;
   }
-  if (x < 14 * k || x > (34 + jmenoW) * k || y < 8 * k || y > 56 * k) return false;
+  if (x < 14 * k || x > (34 + jmenoW) * k || y < 8 * k + st || y > 56 * k + st) return false;
   ac();
   askNick();
   return true;

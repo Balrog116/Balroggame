@@ -165,3 +165,9 @@ vid.addEventListener('pointerdown', e => {
   }
   skipVideo();
 });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (S.vDone && !vid.paused) vid.pause();
+  } else if (S.vDone && vid.paused && vShown && !vid.ended) vid.play().catch(() => {});
+});
