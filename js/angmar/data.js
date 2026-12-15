@@ -7,8 +7,8 @@
 export const AKTY = [
   {
     n: 'I. Propast Čaroděje',
-    sc: 1.9, // přiblíženo: svět je širší, kamera jezdí s Balrogem vodorovně i svisle
-    dy: -0.772,
+    sc: 2.3, // přiblíženo: svět je širší, kamera jezdí s Balrogem vodorovně i svisle
+    dy: -1.124,
     pl: [
       [0, 100, 88],
       [0, 14, 73],
@@ -31,8 +31,8 @@ export const AKTY = [
   },
   {
     n: 'II. Ledová jeskyně',
-    sc: 1.9,
-    dy: -0.753,
+    sc: 2.3,
+    dy: -1.101,
     pl: [
       [0, 100, 87],
       [0, 19, 83],
@@ -56,8 +56,8 @@ export const AKTY = [
   },
   {
     n: 'III. Hradba Angmaru',
-    sc: 3, // malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): zvětšení a posun je ořízne, pás s hradbou vyplní celou obrazovku
-    dy: -0.885,
+    sc: 3.6, // malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): zvětšení a posun je ořízne, pás s hradbou vyplní celou obrazovku
+    dy: -1.242,
     vrch: 22.5, // první řádek kresby (%): výš se kamera nedívá
     pl: [
       [0, 100, 59.5],
@@ -78,7 +78,7 @@ export const AKTY = [
 /* nepřátelé: hp, rychlost v (šířky obrazovky / s), výška vys (výšky obrazovky), dosah, poškození dmg, body,
    obr (zástupná grafika), cd (s mezi útoky), chlad (zchlazení Balroga), filtr/pruhl (vzhled) */
 // velikost Balroga v Angmaru (násobek výchozí); nepřátelé a dosahy se škálují stejně
-export const MER = 0.5;
+export const MER = 0.6;
 // rozsah ohniště (teplo i záře) oproti původnímu: o 70 % menší
 export const OHNISTE = 0.3;
 // dosah úskoku (Shift + směr) v Angmaru oproti ostatním levelům

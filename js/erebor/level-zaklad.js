@@ -28,6 +28,8 @@ export const ZAKLAD = {
   svet: () => 2,
   povrch: () => 0,
   rizeni: () => 0,
+  uvodRam: null, // (w, h) → { x, y, w, h } celá mapa ve světových px: úvod ji ukáže celou a přiblíží k Balrogovi; stejný pohled má editor
+  nahled: null, // (ctx, w, h) → kreslí celou mapu už během načítání dílů Balroga (místo černé obrazovky)
   kameraY: () => 0, // svislý posun kamery v px (kladný = svět dolů, Balrog nahoře je vidět); engine ho plynule dotahuje
   kamera: (B, aktivni, hraje) => (hraje || aktivni === 'balrog' ? B.x : D.x) - 0.5,
   cil: () => null,

@@ -66,6 +66,9 @@ S.ereborOpen = false;
 export const obr = {};
 // proměnné enginu zapisované i z dalších souborů (akce.js, snimek.js)
 export const ES = {
+  uvodT: 0, // s od začátku kola (úvodní přiblížení)
+  pohE: 1, // 0 = celá mapa, 1 = běžná kamera
+  T: null, // aktuální pohled { z, x, y } (úvod / editor)
   kamY: 0, // svislý posun kamery (px, kladný = svět posunut dolů); řídí ho háček levelu kameraY
   lanoRuka: null,
   kridloLposl: 0, // poslední natočení levého křídla (s rukou a bičem) – pro jiskry ze špičky
@@ -213,7 +216,10 @@ function postav() {
     zavri: ereborClose,
     pauza,
     mys: (typ, e) => {
-      if (L.editor && L.editor.on()) L.editor.mys(typ, e.clientX + ES.kam, e.clientY, ES.VH);
+      if (L.editor && L.editor.on()) {
+        const T = ES.T || { z: 1, x: 0, y: 0 };
+        L.editor.mys(typ, (e.clientX - T.x) / T.z + ES.kam, (e.clientY - T.y) / T.z, ES.VH);
+      }
       else if (typ === 'pointerdown') klik(e);
     },
     klik
@@ -252,6 +258,8 @@ function otevri(lv) {
   S.ereborZpet = () => (ES.pauza ? null : pauza()); // systémové Zpět (zaklad/zpet.js)
   ES.nacitani = !pripraveno(); // souboj (a úvodní hlášky) začne, až je všechno načtené
   ES.nacitaniT = 0;
+  ES.uvodT = 0;
+  ES.pohE = 0;
   if (!ES.nacitani) novaHra();
   ES.posl = 0;
   // rychlé zavření a znovuotevření: stará smyčka ještě čeká na snímek – zrušit ji, ať neběží dvě najednou

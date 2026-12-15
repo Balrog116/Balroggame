@@ -5,6 +5,8 @@ import { level } from '../erebor/level-zaklad.js';
 import { G } from '../erebor/souboj.js';
 import {
   A,
+  akt,
+  sirkaSvetaPx,
   angKameraY,
   angKrok,
   angNacti,
@@ -17,7 +19,7 @@ import {
   angZavri
 } from './angmar.js';
 import { angBic, angDopad, angLano, angLanoCil, angVlna } from './zasahy.js';
-import { angHud, angPozadi, angSvetKresli } from './kresba.js';
+import { angHud, angNahled, angPozadi, angSvetKresli } from './kresba.js';
 import { ANG_EDITOR } from './editor.js';
 import { MER, RYCH, SKOK } from './data.js';
 
@@ -46,6 +48,8 @@ export const ANGMAR = level({
   povrch: angPovrch,
   propad: angPropad,
   dopad: angDopad,
+  uvodRam: (w, h) => ({ x: 0, y: akt().dy * h, w: sirkaSvetaPx(h), h: akt().sc * h }),
+  nahled: angNahled,
   kameraY: (B, h) => (ANG_EDITOR.on() ? 0 : angKameraY(B, h)),
   pozadi: o => angPozadi(o.ctx, o.w, o.h, o.kam, o.kamY),
   svetKresli: o => angSvetKresli(o.ctx, o.w, o.h, o.dt, o.t, o.zem, o.kam),

@@ -388,6 +388,24 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
   },
+  // Angmar: úvod (celá mapa → přiblížení k Balrogovi) a editor s celou mapou
+  async uvod() {
+    M.goTitle();
+    S.acct = TEST_UCET();
+    await R.spustLevel('angmar');
+    await cekej();
+    for (let i = 0; i < 5; i++) {
+      kroky(i === 0 ? 20 : 30);
+      ulozSnimek('uvod_' + i, ereborPlatno());
+    }
+    klavesa('KeyO');
+    kroky(2);
+    klavesa('KeyO', 'keyup');
+    kroky(60);
+    ulozSnimek('uvod_editor', ereborPlatno());
+    ER.ereborClose();
+    kroky(10);
+  },
   // Angmar: svislá kamera – Balrog na nejvyšší plošině prvního kola musí být vidět
   async kamera() {
     const AN = await imp('js/angmar/angmar.js');

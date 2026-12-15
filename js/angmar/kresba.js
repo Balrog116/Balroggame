@@ -204,3 +204,11 @@ export function angHud(ctx, w, h) {
   }
   ctx.restore();
 }
+
+// náhled během načítání Balroga: celá malba prvního jednání (stejný pohled jako začátek úvodního přiblížení)
+export function angNahled(ctx, w, h) {
+  const im = OBR[0];
+  if (!hotovo(im)) return;
+  const ih = (w * im.naturalHeight) / im.naturalWidth;
+  ctx.drawImage(im, 0, (h - ih) / 2, w, ih);
+}

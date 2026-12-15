@@ -56,6 +56,8 @@ import {
   ZEM
 } from './engine.js';
 import { jeTest, lano, muze, zvuk } from './akce.js';
+const UVOD_DRZ = 1, // s celá mapa, pak se přiblíží
+  UVOD_ZOOM = 1; // s přiblížení
 const MAV = 0.32; // trvání jednoho mávnutí křídel při levitaci (s)
 
 /* ---- jeden snímek ---- */
@@ -161,10 +163,26 @@ function snimek(now) {
   KR.FJ = DOTYK ? Math.min(1, ((h * TELO_B * L.telo) / 964) * dpr * 1.6) : 1;
   if (ES.nacitani) {
     ES.nacitaniT += dt;
-    if (!pripraveno && ES.nacitaniT < 12) return kresliNacitani(w, h);
+    if (!pripraveno && ES.nacitaniT < 12) {
+      // mapa levelu je už načtená: ukázat ji celou, díly Balroga se dotahují (potom se přiblíží k Balrogovi)
+      if (L.nahled && L.obrazky().every(hotovo)) {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, h);
+        L.nahled(ctx, w, h);
+        ctx.textAlign = 'center';
+        ctx.font = '16px Georgia,serif';
+        ctx.fillStyle = '#c9b090';
+        ohFill(ctx, L.nacitani, w / 2, h - 28);
+        return;
+      }
+      return kresliNacitani(w, h);
+    }
     ES.nacitani = false;
+    ES.uvodT = 0;
+    ES.pohE = 0;
     novaHra();
   }
+  ES.uvodT += dt;
 
   // pohyb
   const vlevo = klavesy.ArrowLeft || klavesy.KeyA || S.joyX < -0.3, // joystick na dotyku
@@ -296,6 +314,30 @@ function snimek(now) {
   ES.kam += (cil - ES.kam) * Math.min(1, dt * 4);
   ES.kamY += (L.kameraY(B, h, ES.aktivni === 'balrog' && hraje) - ES.kamY) * Math.min(1, dt * 4);
   const zem = h * ZEM;
+  // úvod: celá mapa, po 1 s se za další sekundu přiblíží k Balrogovi; editor vždy vidí celou mapu
+  ES.T = null;
+  const ram = L.uvodRam ? L.uvodRam(w, h) : null;
+  if (ram) {
+    const edit = !!(L.editor && L.editor.on()),
+      u = Math.max(0, Math.min(1, (ES.uvodT - UVOD_DRZ) / UVOD_ZOOM)),
+      ei = u * u * (3 - 2 * u),
+      cilE = edit ? 0 : ei;
+    ES.pohE = ES.uvodT < UVOD_DRZ + UVOD_ZOOM ? cilE : ES.pohE + (cilE - ES.pohE) * Math.min(1, dt * 6);
+    if (ES.pohE < 0.999) {
+      const z0 = Math.min(w / ram.w, h / ram.h),
+        px = ram.x - ES.kam,
+        py = ram.y + ES.kamY,
+        e = ES.pohE,
+        z = Math.pow(z0, 1 - e),
+        tx = ((w - ram.w * z0) / 2 - z0 * px) * (1 - e),
+        ty = ((h - ram.h * z0) / 2 - z0 * py) * (1 - e);
+      ES.T = { z, x: tx, y: ty };
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+      ctx.translate(tx, ty);
+      ctx.scale(z, z);
+    }
+  }
   const o = {
     ctx,
     w,
