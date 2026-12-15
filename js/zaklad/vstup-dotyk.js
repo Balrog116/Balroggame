@@ -22,7 +22,7 @@ import { invClick, invHover } from '../ucet/inventar.js';
 import { cpos, goTitle, menuAct, menuHit, musAt, setAct, setHit, tryStart, ucetKlik } from './menu.js';
 import { helpNext } from './napoveda.js';
 import { pauseClick } from './pauza.js';
-import { cv, touch, W } from './platno.js';
+import { cv, cvY, touch, W } from './platno.js';
 import { cx, cy } from './util.js';
 import { ac } from './zvuk.js';
 import { grab } from './vstup.js';
@@ -30,7 +30,7 @@ import { SET } from './nastaveni.js';
 
 function setT(e) {
   const r = cv.getBoundingClientRect();
-  S.target = { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * S.H) / r.height };
+  S.target = { x: ((e.clientX - r.left) * W) / r.width, y: cvY(e) };
 }
 cv.addEventListener('pointerdown', e => {
   if (EX.on && S.boardOpen) {

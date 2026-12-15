@@ -402,7 +402,7 @@ body.paused #btns {
 }
 @media (pointer: coarse) and (orientation: portrait) {
   .erebor-c {
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 3 / 4;
   }
   body.erebor #ereborPanel {
     display: block;
@@ -557,4 +557,36 @@ html,
 body,
 button {
   touch-action: manipulation; /* žádné přibližování dvojitým klepnutím */
+}
+
+/* ---- Hry na telefonu na výšku (společné rozhraní, js/zaklad/pv.js): nahoře ukazatele, pod nimi mapa 3:4, dole joystick a schopnosti.
+   body.pv = Moria a Khazad-dûm (pruh ukazatelů je součástí plátna), body.erebor = akční levely (panel ukazatelů nad plátnem) ---- */
+@media (pointer: coarse) and (orientation: portrait) {
+  body.pv #wrap,
+  body.fs.pv #wrap {
+    width: min(
+      calc(100vw - var(--sl, 0px) - var(--sr, 0px)),
+      calc((100dvh - var(--st, 0px) - var(--sb, 0px) - 215px) * var(--ar, 0.66))
+    );
+  }
+  body.erebor #wrap,
+  body.fs.erebor #wrap {
+    width: min(
+      calc(100vw - var(--sl, 0px) - var(--sr, 0px)),
+      calc((100dvh - var(--st, 0px) - var(--sb, 0px) - 46px - 215px) * 0.75)
+    );
+  }
+  body.pv #joy,
+  body.erebor #joy {
+    top: calc(100% + 16px) !important;
+    width: min(34vw, 150px) !important;
+    height: min(34vw, 150px) !important;
+  }
+  body.pv #btns,
+  body.erebor #btns {
+    top: calc(100% + 16px) !important;
+  }
+  body.erebor #pause {
+    top: -42px;
+  }
 }

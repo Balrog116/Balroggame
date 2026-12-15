@@ -14,7 +14,7 @@ export function fitFS() {
     r.setProperty('--st', f('paddingTop') + 'px');
     r.setProperty('--sb', f('paddingBottom') + 'px');
   }
-  r.setProperty('--ar', W / S.H);
+  r.setProperty('--ar', W / (S.H + (S.oy || 0)));
 }
 export function setFS(on) {
   document.body.classList.toggle('fs', on);

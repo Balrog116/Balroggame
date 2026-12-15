@@ -160,7 +160,9 @@ globalThis.innerWidth = 1280;
 globalThis.innerHeight = 720;
 globalThis.devicePixelRatio = 1;
 globalThis.getComputedStyle = () => ({});
-globalThis.matchMedia = () => ({ matches: false, addEventListener: noop, removeEventListener: noop });
+// --vyska: telefon na výšku (dotyk + portrait) – zkouška rozhraní pro výšku (zaklad/pv.js)
+const VYSKA = process.argv.includes('--vyska');
+globalThis.matchMedia = q => ({ matches: VYSKA && /coarse|portrait/.test(String(q)) && !/landscape/.test(String(q)), addEventListener: noop, removeEventListener: noop });
 globalThis.addEventListener = posluchac('win:');
 globalThis.removeEventListener = noop;
 globalThis.dispatchEvent = ev => (P.posluchaci['win:' + ev.type] || []).slice().forEach(p => p.f(ev));

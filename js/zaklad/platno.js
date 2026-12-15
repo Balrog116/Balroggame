@@ -39,3 +39,10 @@ export function virt(fn, k = 1) {
     ctx.restore();
   }
 }
+
+// svislá souřadnice kliknutí / dotyku na plátně (bez pruhu ukazatelů nad mapou na telefonu na výšku, S.oy)
+export function cvY(e) {
+  const r = cv.getBoundingClientRect(),
+    oy = S.oy || 0;
+  return ((e.clientY - r.top) * (S.H + oy)) / r.height - oy;
+}

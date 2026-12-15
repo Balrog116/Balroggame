@@ -26,6 +26,7 @@ import { SET } from './nastaveni.js';
 import { fitFS } from './obrazovka.js';
 import { drawMenuBtn, drawPause } from './pauza.js';
 import { RS, W, ctx, cv, vOff, virt } from './platno.js';
+import { PV } from './pv.js';
 import { pollPad } from './vstup.js';
 import { menuTik } from './zvuk.js';
 import { varuj } from './util.js';
@@ -108,8 +109,9 @@ function vyskaMenu() {
 }
 function syncAR() {
   const por = mqPort.matches,
-    kh = por && (EX.on || S.ereborOpen), // Khazad-dûm a Erebor: čtverec 1:1 jako dřív
-    menu = por && !kh && (S.mapOpen || S.state === 'title' || S.uvodBezi);
+    menu = por && !S.ereborOpen && !EX.on && (S.mapOpen || S.state === 'title' || S.uvodBezi),
+    // hra (Moria, Khazad-dûm) na výšku: pruh ukazatelů + mapa 3:4 (zaklad/pv.js); online Moria zůstává 16:9 (stejný svět pro všechny)
+    pv = por && !menu && !S.ereborOpen && (EX.on || (S.state !== 'title' && !NET.on));
   S.sqUI = menu;
   if (!(safeT++ % 30)) {
     const q = getComputedStyle(document.getElementById('safe'));
@@ -122,12 +124,16 @@ function syncAR() {
   const siroke = S.invOpen || S.helpOpen || NET.stage || LOC.stage || LB.open,
     uzke = S.shopOpen || S.lvlOpen || S.setOpen || S.skinOpen || S.boardOpen;
   S.vk = !S.sqUI || S.state !== 'title' || S.mapOpen || siroke ? 1 : uzke ? 1.45 : S.launched ? Math.min(2.9, (vyskaMenu() - 100) / 730) : 1.7;
-  const H = kh ? W : menu ? vyskaMenu() : 800;
+  const H = pv ? PV.mapH : menu ? vyskaMenu() : 800,
+    oy = pv ? PV.strip : 0;
   document.body.classList.toggle('v916', menu);
-  if (H === SQAR) return;
-  SQAR = H;
+  document.body.classList.toggle('pv', pv);
+  PV.on = pv;
+  if (H + oy === SQAR) return;
+  SQAR = H + oy;
   S.H = H;
-  cv.height = Math.round(S.H * RS);
+  S.oy = oy;
+  cv.height = Math.round((S.H + oy) * RS);
   try {
     fitFS();
   } catch (e) {
@@ -159,7 +165,11 @@ export function loop(now) {
   cernaTik(now);
   S.FSB = 4;
   menuTick();
-  ctx.setTransform(RS, 0, 0, RS, 0, 0);
+  ctx.setTransform(RS, 0, 0, RS, 0, S.oy * RS); // na výšku: hra pod pruhem ukazatelů (zaklad/pv.js)
+  if (S.oy) {
+    ctx.fillStyle = '#0a0503';
+    ctx.fillRect(0, -S.oy, W, S.oy); // pruh ukazatelů (vykreslí ho HUD hry)
+  }
   const rawMs = now - last,
     dt = Math.min(2.5, rawMs / 16.667);
   last = now;

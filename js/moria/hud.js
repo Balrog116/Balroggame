@@ -8,10 +8,51 @@ import { fireTxt } from './kresleni.js';
 import { txt } from '../zaklad/grafika.js';
 import { eachAll, pcol } from '../zaklad/hraci.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
+import { PV, pvHud } from '../zaklad/pv.js';
 
 export function hud() {
+  if (PV.on && !S.coop) return hudPv();
+  if (PV.on) {
+    // místní více hráčů na výšku: původní ukazatele do pruhu nad mapou
+    ctx.save();
+    ctx.translate(0, -S.oy);
+    hudC();
+    ctx.restore();
+    return;
+  }
   if (S.coop) hudC();
   else hud1();
+}
+// telefon na výšku: ukazatele v pruhu nad mapou
+function hudPv() {
+  const m = mult(),
+    boss = S.wave === BOSSW,
+    ENDm = S.wave === ENDW,
+    t = wcfg(Math.min(S.wave, BOSSW - 1)).target,
+    rows = [
+      [
+        { s: 'Skóre ' + Math.round(S.shownScore), col: '#fff' },
+        { s: '♥'.repeat(Math.max(0, S.lives)) || '✖', col: '#f33' },
+        { s: 'Rekord ' + Math.max(S.best, S.score), col: '#bbb' }
+      ],
+      [
+        {
+          s: boss
+            ? 'Vlna ' + BOSSW + ' – Gandalf'
+            : ENDm
+              ? 'Nekonečný boj  ' + Math.floor(S.endT / 60000) + ':' + String(Math.floor(S.endT / 1000) % 60).padStart(2, '0')
+              : 'Vlna ' + S.wave + '  (' + Math.min(S.kills, t) + '/' + t + ')',
+          col: ENDm ? '#ff8a4a' : '#ffd9a0',
+          bar: boss && S.g ? S.g.hp / S.g.max : ENDm ? Math.min(1, (endF() - 1) / 8) : Math.min(1, S.kills / t),
+          barCol: boss ? '#8cf' : '#ff7a00'
+        }
+      ]
+    ];
+  if (S.combo > 0)
+    rows.push([
+      { s: 'Combo ' + S.combo + '   ×' + m, col: m > 1 ? '#ffd23a' : '#fff', bar: m >= 11 ? 1 : (S.combo % 5) / 5, barCol: '#ff9a2e' }
+    ]);
+  pvHud(rows);
 }
 const SBY = [0, 0, 0, 0];
 function hudC() {

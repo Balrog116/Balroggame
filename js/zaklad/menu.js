@@ -15,7 +15,7 @@ import { ohnivyText } from './pismo.js';
 import { LOC } from './hraci.js';
 import { worldOpen } from './mapa-sveta.js';
 import { LVN, SET, saveSet } from './nastaveni.js';
-import { W, ctx, cv, touch, vOff } from './platno.js';
+import { W, ctx, cv, cvY, touch, vOff } from './platno.js';
 import { rumble } from './vstup.js';
 import { ac, menuTik } from './zvuk.js';
 import { mestoOdemceno, mestoOpen } from './mapa-sveta.js';
@@ -299,7 +299,7 @@ export function menuAct(i) {
 export function cpos(e) {
   const r = cv.getBoundingClientRect();
   let x = ((e.clientX - r.left) * W) / r.width,
-    y = ((e.clientY - r.top) * S.H) / r.height - vOff();
+    y = cvY(e) - vOff();
   if (S.vk !== 1 && vOff()) {
     x = (x - W / 2) / S.vk + W / 2;
     y = (y - 400) / S.vk + 400;
@@ -407,7 +407,7 @@ export function ucetKlik(e) {
   if (S.vo === 0 && S.sqUI && S.vk !== 1 && S.state === 'title' && S.launched) {
     const r = cv.getBoundingClientRect();
     x = ((e.clientX - r.left) * W) / r.width;
-    y = ((e.clientY - r.top) * S.H) / r.height;
+    y = cvY(e);
     k = kUcet();
     st = ucetY();
   }

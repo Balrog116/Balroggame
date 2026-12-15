@@ -4,6 +4,7 @@ import { EX, EXC } from './svet.js';
 import { logoTxt, txt } from '../zaklad/grafika.js';
 import { asP, pcol } from '../zaklad/hraci.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
+import { PV, pvHud } from '../zaklad/pv.js';
 import { S } from '../zaklad/stav.js';
 import { NET } from '../sit/sit.js';
 import { EXWC, exLk, exMult } from './khazad.js';
@@ -66,6 +67,39 @@ export function exMapBtn(m, act) {
     m === 'k' ? '#9cf' : '#ffd9a0'
   );
 }
+// telefon na výšku: ukazatele v pruhu nad mapou
+function exHudPv() {
+  const m = exMult(),
+    p = Math.max(0, EX.mit / EXC.max),
+    wd = exWd(),
+    need = 10 * wd,
+    have = Math.max(0, Math.min(need, (EX.wk | 0) - EXKQ(wd - 1))),
+    dur = EX.wave >= 11,
+    b = EX.bs,
+    rows = [
+      [
+        {
+          s: EX.out ? (EX.gone ? 'Mimo hru' : 'Padl ' + (EX.deadT / 60).toFixed(0) + ' s') : '♥'.repeat(Math.max(0, Math.min(7, EX.hp))) || '✖',
+          col: '#f33'
+        },
+        { s: 'Skóre ' + (EX.pts || 0), col: '#fff' },
+        { s: 'Trpaslíci ' + EX.sc, col: '#ffd9a0' }
+      ],
+      [
+        { s: 'Mithril ' + Math.ceil(p * 100) + ' %', col: '#cfe8ff', bar: p, barCol: p < 0.25 ? '#ff4a3a' : '#4a8cff' },
+        EX.epi
+          ? { s: 'Přežij! ' + exCas(EX.epiT), col: '#ff8a4a' }
+          : dur
+            ? { s: 'Vlna 11 – Durin', col: '#ff8a4a' }
+            : { s: 'Vlna ' + wd + ' (' + have + '/' + need + ')', col: '#ffd9a0', bar: have / need }
+      ]
+    ];
+  if (b && b.hp > 0)
+    rows.push([{ s: 'DURIN' + (b.sh > 0 ? ' (štít!)' : ''), col: '#fff', bar: b.hp / b.mx, barCol: b.sh > 0 ? '#7fb8ff' : '#d93a2a' }]);
+  else if (EX.cb > 0)
+    rows.push([{ s: 'Combo ' + EX.cb + '   ×' + m, col: m > 1 ? '#ffd23a' : '#fff', bar: m >= 11 ? 1 : (EX.cb % 5) / 5, barCol: '#ff9a2e' }]);
+  pvHud(rows);
+}
 // HUD nad scénou (ztmavení okrajů, životy, combo, mithril, schopnosti, konec hry) – volá drawEx
 export function exHud() {
   const g = ctx.createRadialGradient(W / 2, S.H / 2, S.H * 0.45, W / 2, S.H / 2, S.H * 1.0);
@@ -73,7 +107,17 @@ export function exHud() {
   g.addColorStop(1, 'rgba(0,0,0,.45)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, S.H);
-  const LM = EX.np > 1 && !NET.on;
+  const LM = EX.np > 1 && !NET.on,
+    skryt = PV.on && !LM; // na výšku se ukazatele kreslí do pruhu nad mapou (exHudPv); původní jen proběhnou „naslepo“ kvůli stavu
+  if (skryt) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, 0, 0);
+    ctx.clip();
+  } else if (PV.on) {
+    ctx.save();
+    ctx.translate(0, -S.oy); // místní více hráčů: původní ukazatele do pruhu
+  }
   if (EX.np > 1) exTeamHud(LM);
   if (!LM) {
     txt(
@@ -183,6 +227,10 @@ export function exHud() {
         ctx.stroke();
       }
       txt('DURIN – Král pod horou' + (b.sh > 0 ? '  (štít!)' : ''), W / 2, y2 + 16, 15, '#fff', 0, 1);
+    }
+    if (PV.on) {
+      ctx.restore();
+      if (skryt) exHudPv();
     }
     if (EX.bn > 0) {
       EX.bn--;

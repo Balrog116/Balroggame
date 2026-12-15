@@ -8,7 +8,7 @@ import { openBoard } from '../ucet/zebricek.js';
 import { txt } from './grafika.js';
 import { goTitle } from './menu.js';
 import { toggleFS } from './obrazovka.js';
-import { W, ctx, cv, touch } from './platno.js';
+import { W, ctx, cv, cvY, touch } from './platno.js';
 import { vid } from './video.js';
 import { setMute, snd } from './zvuk.js';
 import { varuj } from './util.js';
@@ -122,7 +122,7 @@ export function drawPause() {
 export function pauseClick(e) {
   const r = cv.getBoundingClientRect(),
     x = ((e.clientX - r.left) * W) / r.width,
-    y = ((e.clientY - r.top) * S.H) / r.height;
+    y = cvY(e);
   for (let i = 0; i < pItems().length; i++) {
     const b = PBOX(i);
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
