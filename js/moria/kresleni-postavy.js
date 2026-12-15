@@ -338,7 +338,7 @@ export function drawBg() {
   // úvodní snímek se ořezává stejně jako video (5 % zprava, viz #vid.uvod v hra.css), ať se při přechodu na video nezvětší
   const oz = uvod && !S.sqUI ? 0.95 : 1; // na výšku (cover) se video neořezává zprava
   // úvod na výšku: výřez posunutý doleva (UVOD_X < 0,5), stejně jako object-position videa v hra.css
-  const sx0 = uvod && S.sqUI ? (iw - sw) * 0.42 : (iw - sw) / 2;
+  const sx0 = uvod && S.sqUI ? (iw - sw) * 0.46 : (iw - sw) / 2;
   ctx.drawImage(im, sx0, (ih - sh) * (bs ? 0.75 : 0.5), sw * oz, sh, 0, 0, W, S.H);
   if (uvod) drawUvodOhen(sx0, (ih - sh) * 0.5, sw * oz, sh);
   if (bs) {

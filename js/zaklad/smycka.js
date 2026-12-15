@@ -113,6 +113,7 @@ function syncAR() {
   S.sqUI = menu;
   if (!(safeT++ % 30)) {
     const q = getComputedStyle(document.getElementById('safe'));
+    S.safeBot = ((parseFloat(q.paddingBottom) || 0) * W) / Math.max(1, innerWidth);
     S.safeTop = ((parseFloat(q.paddingTop) || 0) * W) / Math.max(1, innerWidth); // výřez / hodiny nahoře, v jednotkách plátna
   }
   // menu a úvod zabírají celou obrazovku 9:16; prvky navržené pro 16:9 (výška 800) se kreslí do pásu uprostřed (virt)

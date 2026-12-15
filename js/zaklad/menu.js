@@ -335,7 +335,7 @@ export function drawMenu() {
   // zvětšené menu (telefon na výšku): jméno hráče a verze se kreslí v rohu obrazovky, ne ve zvětšeném pásu
   rohy(() => {
     ctx.save();
-    ctx.translate(0, S.safeTop || 0); // pod hodinami a výřezem telefonu
+    ctx.translate(0, ucetY()); // vlevo dole nad spodním okrajem telefonu
     ctx.scale(kUcet(), kUcet()); // jméno hráče stejně velké jako texty tlačítek menu
     drawUcet();
     ctx.restore();
@@ -356,6 +356,8 @@ export function drawMenu() {
   ctx.restore();
 }
 // zvětšení jména hráče v rohu na telefonu na výšku (stejné jako zvětšení menu)
+// posun jména hráče svisle (telefon na výšku: levý spodní roh, nad lištou domů)
+const ucetY = () => (S.sqUI && S.vk !== 1 ? S.H - 70 - 44 * kUcet() - (S.safeBot || 0) : 0);
 const kUcet = () => (S.sqUI && S.vk !== 1 ? S.vk : 1);
 function verzeTxt() {
   txt('verze ' + BUILD, W - 14, S.H + S.vo - 12, 18, '#a89070', 'right'); // ať je poznat, jestli je hra aktuální
@@ -405,7 +407,7 @@ export function ucetKlik(e) {
     x = ((e.clientX - r.left) * W) / r.width;
     y = ((e.clientY - r.top) * S.H) / r.height;
     k = kUcet();
-    st = S.safeTop || 0;
+    st = ucetY();
   }
   if (x < 14 * k || x > (34 + jmenoW) * k || y < 8 * k + st || y > 56 * k + st) return false;
   ac();

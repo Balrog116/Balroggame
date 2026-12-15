@@ -521,7 +521,7 @@ body.lev #wrap #btns {
     transform: none;
     clip-path: none;
     object-fit: cover;
-    object-position: 42% 50%; /* výřez posunutý doleva (viz UVOD_X v kresleni-postavy.js) */
+    object-position: 46% 50%; /* výřez posunutý doleva (viz UVOD_X v kresleni-postavy.js) */
   }
   /* menu a úvod: plátno přesně přes celou obrazovku, bez černých okrajů */
   body.v916 #wrap {
@@ -538,7 +538,7 @@ body.lev #wrap #btns {
     border-radius: 0;
   }
   body.v916 #mute {
-    top: max(10px, env(safe-area-inset-top, 0px));
+    top: calc(max(10px, env(safe-area-inset-top, 0px)) + 14px);
     right: max(10px, env(safe-area-inset-right, 0px));
   }
 }
