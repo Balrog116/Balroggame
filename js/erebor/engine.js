@@ -31,7 +31,9 @@
    Ovládání: A/D chůze, Shift skok, E bič, Q natažený bič, mezerník oheň, F křídla, Esc zpět na mapu. */
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
-import { ac } from '../zaklad/zvuk.js';
+import { ac, setMute } from '../zaklad/zvuk.js';
+import { toggleFS } from '../zaklad/obrazovka.js';
+import { loadBoard } from '../ucet/zebricek.js';
 import { varuj } from '../zaklad/util.js';
 import { BUILD } from '../config.js';
 import { DILY } from './dily.js';
@@ -44,6 +46,7 @@ import { KR, kresbaUvolni } from './balrog-kresba.js';
 import { castice } from './castice.js';
 import { G, soubojReset, soubojUvod } from './souboj.js';
 import { smycka } from './snimek.js';
+import { pauzaBox, pauzaPolozky } from './hud.js';
 import { bic, jeTest, kridla, lano, ohen, prepni, rezim, skok } from './akce.js';
 
 export const SPR_W = 1610,
@@ -83,7 +86,10 @@ export const ES = {
   nacitaniT: 0,
   rafE: 0,
   bicTrefa: false, // už tento švih zasáhl draka
-  pauza: false, // pauza na dotyku (⏸): svět stojí, ťuknutí vlevo = pokračovat, vpravo = odejít na mapu
+  pauza: false, // pauza (Esc / P / ⏸): svět stojí, nabídka jako v ostatních kolech (hud.js: kresliPauzu)
+  psel: 0, // vybraná položka nabídky pauzy
+  pc: false, // „Zpět do menu“ čeká na potvrzení
+  pzeb: false, // v pauze je otevřený žebříček
   lanoBuf: 0 // stisknuté Q během švihu bičem se krátce pamatuje a provede se po jeho dojezdu
 };
 export let cv = null,
@@ -232,8 +238,18 @@ function postav() {
 function klik(e) {
   const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { left: 0, top: 0 };
   if (ES.pauza) {
-    if (e.clientX - r.left < ES.VW / 2) ES.pauza = false;
-    else ereborClose();
+    const x = e.clientX - r.left,
+      y = e.clientY - r.top;
+    if (ES.pzeb) ES.pzeb = false;
+    else
+      for (let i = 0; i < pauzaPolozky().length; i++) {
+        const b = pauzaBox(i, ES.VW, ES.VH);
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+          ES.psel = i;
+          pauzaAkce(i);
+          break;
+        }
+      }
     return true;
   }
   return !!L.klik(e.clientX - r.left, e.clientY - r.top);
@@ -255,7 +271,7 @@ function otevri(lv) {
   for (const b of jenTest) if (b && b.style) b.style.display = jeTest() ? '' : 'none';
   if (!jeTest()) G.rezim = 'hra';
   S.ereborOpen = true;
-  S.ereborZpet = () => (ES.pauza ? null : pauza()); // systémové Zpět (zaklad/zpet.js)
+  S.ereborZpet = () => (ES.pauza ? (nastavPauzu(false), null) : pauza()); // systémové Zpět (zaklad/zpet.js)
   ES.nacitani = !pripraveno(); // souboj (a úvodní hlášky) začne, až je všechno načtené
   ES.nacitaniT = 0;
   ES.uvodT = 0;
@@ -268,16 +284,38 @@ function otevri(lv) {
 }
 
 // ⏸ na dotyku: během souboje pauza (odchod až potvrzením), po konci kola rovnou na mapu
-function pauza() {
+export function pauza() {
   if (G.konec || ES.nacitani) ereborClose();
-  else ES.pauza = !ES.pauza;
+  else nastavPauzu(!ES.pauza);
+}
+export function nastavPauzu(on) {
+  ES.pauza = on;
+  ES.psel = 0;
+  ES.pc = false;
+  ES.pzeb = false;
+}
+// volba v nabídce pauzy (stejné položky jako v Moriji a Khazad-dûmu)
+export function pauzaAkce(i) {
+  if (i !== 4) ES.pc = false;
+  if (i === 0) nastavPauzu(false);
+  else if (i === 1) setMute(!S.muted);
+  else if (i === 2) toggleFS();
+  else if (i === 3) {
+    const id = (L && L.id) || 'erebor';
+    if (S.boardFor !== id) loadBoard(id);
+    ES.pzeb = true;
+  } else if (!ES.pc) ES.pc = true;
+  else {
+    nastavPauzu(false);
+    ereborClose();
+  }
 }
 // telefon zamknutý / přepnutá aplikace uprostřed souboje → pauza
 addEventListener('visibilitychange', () => {
-  if (document.hidden && S.ereborOpen && DOTYK && !G.konec) ES.pauza = true;
+  if (document.hidden && S.ereborOpen && !G.konec && !ES.nacitani) nastavPauzu(true);
 });
 export function novaHra() {
-  ES.pauza = false;
+  nastavPauzu(false);
   ES.aktivni = 'balrog';
   L.predReset();
   try {

@@ -5,7 +5,8 @@ import { varuj } from '../zaklad/util.js';
 import { CFG } from '../config.js';
 import { maKridla } from '../ucet/predmety.js';
 import { cdE, dosahSkoku, G } from './souboj.js';
-import { B, BIC_DAL, ODRAZ, ereborClose, ES, klavesy, L, LANO_HOD, LANO_ROV, novaHra, prepinac } from './engine.js';
+import { B, BIC_DAL, ODRAZ, ereborClose, ES, klavesy, L, LANO_HOD, LANO_ROV, nastavPauzu, novaHra, pauza, pauzaAkce, prepinac } from './engine.js';
+import { pauzaPolozky } from './hud.js';
 
 /* ---- akce ---- */
 export function prepni() {
@@ -151,8 +152,24 @@ addEventListener(
       klavesy[e.code] = 0;
       return;
     }
+    // nabídka pauzy: šipky + Enter, Esc / P = zpět
+    if (ES.pauza) {
+      klavesy[e.code] = 0;
+      const n = pauzaPolozky().length;
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (ES.pzeb) ES.pzeb = false;
+        else nastavPauzu(false);
+      } else if (ES.pzeb) ES.pzeb = false;
+      else if (e.code === 'ArrowUp' || e.code === 'KeyW') ES.psel = (ES.psel + n - 1) % n;
+      else if (e.code === 'ArrowDown' || e.code === 'KeyS') ES.psel = (ES.psel + 1) % n;
+      else if (e.code === 'Enter' || e.code === 'Space') pauzaAkce(ES.psel);
+      return;
+    }
     // stejné klávesy jako v ostatních kolech: WSAD chůze, mezerník oheň, E bič, Q natažený bič, Shift skok
-    if (e.code === 'Escape') ereborClose();
+    if (e.code === 'Escape') {
+      if (G.konec || ES.nacitani) ereborClose();
+      else pauza();
+    } else if (e.code === 'KeyP' && !jeTest()) pauza();
     else if (e.code === 'Space') ohen();
     else if (e.code === 'KeyE') bic();
     else if (e.code === 'KeyQ') lano();

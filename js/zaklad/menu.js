@@ -323,7 +323,7 @@ export function drawMenu() {
   if (logo && logo.naturalWidth) {
     const lw = 330,
       lh = (lw * logo.naturalHeight) / logo.naturalWidth;
-    ctx.drawImage(logo, (W - lw) / 2, 56 - lh / 2, lw, lh);
+    ctx.drawImage(logo, (W - lw) / 2, 30 - lh / 2, lw, lh);
   } else txt('Balrog', W / 2, 80, 64, '#ff9a2e', 0, 1);
   // zvětšené menu (telefon na výšku): jméno hráče a verze se kreslí v rohu obrazovky, ne ve zvětšeném pásu
   rohy(() => {

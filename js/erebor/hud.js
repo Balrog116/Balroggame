@@ -4,7 +4,7 @@ import { S } from '../zaklad/stav.js';
 import { dropZaKolo, maKridla } from '../ucet/predmety.js';
 import { rekord } from '../zaklad/souhrn.js';
 import { bicSerie, G, letSerie, o, SRDCE, ZIVOT_D } from './souboj.js';
-import { B } from './engine.js';
+import { B, ES } from './engine.js';
 
 /* ---- kreslení: vyskakující čísla ve světě a ukazatele na obrazovce ---- */
 export function hudSvet(ctx) {
@@ -187,6 +187,35 @@ export function hudPanel(ctx, w, h, prekryv = false) {
   ctx.fillStyle = G.zar >= 100 ? (Date.now() % 400 < 200 ? '#fff0a0' : '#ffb020') : '#ff8a20';
   ctx.fillRect(m, ym, (sw * 0.7 * Math.min(100, G.zar)) / 100, vm);
 }
+// žebříček levelu (top 10; načte se po odeslání skóre nebo z pauzy)
+function zebricekKresli(ctx, w, h, y0, fk) {
+    const lh = Math.max(18, Math.min(30, (h - y0 - 10) / 11)),
+      f = Math.round(lh * 0.72),
+      sx = Math.min(w - 20, 460 * Math.max(0.7, fk)),
+      x0 = w / 2 - sx / 2;
+    ctx.font = `bold ${f}px Georgia,serif`;
+    ctx.fillStyle = '#ffb060';
+    ctx.textAlign = 'center';
+    const bid = (G.lv && G.lv.id) || 'erebor';
+    ohFill(ctx, 'Žebříček ' + ((G.lv && G.lv.nazev2) || 'Ereboru'), w / 2, y0);
+    const rad = (S.boardFor === bid && S.board) || [];
+    if (!rad.length) {
+      ctx.font = `${f}px Georgia,serif`;
+      ctx.fillStyle = '#ffd9a0';
+      ohFill(ctx, (S.boardFor === bid && S.boardMsg) || '', w / 2, y0 + lh);
+    }
+    ctx.font = `${f}px Georgia,serif`;
+    rad.slice(0, 10).forEach((r, i) => {
+      const y = y0 + (i + 1) * lh,
+        me = S.nick && String(r.nick).toLowerCase() === String(S.nick).toLowerCase();
+      ctx.fillStyle = me ? '#ffd23a' : '#fff';
+      ctx.textAlign = 'left';
+      ohFill(ctx, i + 1 + '. ' + r.nick, x0, y);
+      ctx.textAlign = 'right';
+      ohFill(ctx, r.skore + (r.vlna ? '  ×' + r.vlna : ''), x0 + sx, y);
+    });
+  ctx.textAlign = 'center';
+}
 function konecKresli(ctx, w, h) {
   if (G.konec) {
     const a = Math.min(1, G.konecT / 1.5),
@@ -223,65 +252,61 @@ function konecKresli(ctx, w, h) {
     ohFill(ctx, 'Drop: ' + dropZaKolo(), w / 2, h * 0.42 + 74 * fy);
     ctx.fillStyle = '#ffd9a0';
     ohFill(ctx, o.dotyk ? 'Ťukni – znovu · ⏸ – mapa' : 'Esc – mapa', w / 2, h * 0.42 + 98 * fy);
-    // žebříček Ereboru pod nápisem (top 10; načte se po odeslání skóre)
-    const y0 = h * 0.42 + 128 * Math.max(0.6, fk),
-      lh = Math.max(18, Math.min(30, (h - y0 - 10) / 11)),
-      f = Math.round(lh * 0.72),
-      sx = Math.min(w - 20, 460 * Math.max(0.7, fk)),
-      x0 = w / 2 - sx / 2;
-    ctx.font = `bold ${f}px Georgia,serif`;
-    ctx.fillStyle = '#ffb060';
-    ctx.textAlign = 'center';
-    const bid = (G.lv && G.lv.id) || 'erebor';
-    ohFill(ctx, 'Žebříček ' + ((G.lv && G.lv.nazev2) || 'Ereboru'), w / 2, y0);
-    const rad = (S.boardFor === bid && S.board) || [];
-    if (!rad.length) {
-      ctx.font = `${f}px Georgia,serif`;
-      ctx.fillStyle = '#ffd9a0';
-      ohFill(ctx, (S.boardFor === bid && S.boardMsg) || '', w / 2, y0 + lh);
-    }
-    ctx.font = `${f}px Georgia,serif`;
-    rad.slice(0, 10).forEach((r, i) => {
-      const y = y0 + (i + 1) * lh,
-        me = S.nick && String(r.nick).toLowerCase() === String(S.nick).toLowerCase();
-      ctx.fillStyle = me ? '#ffd23a' : '#fff';
-      ctx.textAlign = 'left';
-      ohFill(ctx, i + 1 + '. ' + r.nick, x0, y);
-      ctx.textAlign = 'right';
-      ohFill(ctx, r.skore + (r.vlna ? '  ×' + r.vlna : ''), x0 + sx, y);
-    });
+    zebricekKresli(ctx, w, h, h * 0.42 + 128 * Math.max(0.6, fk), fk);
     ctx.textAlign = 'center';
     ctx.globalAlpha = 1;
   }
 }
 
-// pauza na dotyku (⏸): dvě velká tlačítka přes celou polovinu obrazovky – vlevo pokračovat, vpravo odejít na mapu
+// pauza (Esc / P / ⏸): stejná nabídka jako v Moriji a Khazad-dûmu – Pokračovat, Zvuk, Celá obrazovka, Žebříček, Zpět do menu
+export const pauzaPolozky = () => [
+  'Pokračovat',
+  'Zvuk: ' + (S.muted ? 'vypnutý' : 'zapnutý'),
+  'Celá obrazovka: ' + (document.body.classList.contains('fs') ? 'zapnutá' : 'vypnutá'),
+  'Žebříček ' + ((G.lv && G.lv.nazev2) || 'Ereboru'),
+  ES.pc ? 'Opravdu? Potvrď' : 'Zpět do menu'
+];
+export function pauzaBox(i, w, h) {
+  const bw = Math.min(w * 0.86, 440),
+    bh = Math.max(34, Math.min(60, h * 0.095)),
+    y0 = Math.max(bh * 1.2, h * 0.26);
+  return { x: w / 2 - bw / 2, y: y0 + i * (bh + 10), w: bw, h: bh };
+}
 export function kresliPauzu(ctx, w, h) {
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.6)';
+  ctx.fillStyle = 'rgba(6,3,2,.78)';
   ctx.fillRect(0, 0, w, h);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const f = Math.max(16, Math.min(34, h * 0.07));
   ctx.font = 'bold ' + Math.round(f * 1.3) + 'px Georgia,serif';
-  ohFill(ctx, 'Pauza', w / 2, h * 0.22);
-  const bw = Math.min(w * 0.4, 320),
-    bh = Math.max(56, h * 0.2);
-  [
-    [w * 0.27, '▶ Pokračovat', '#ffd23a'],
-    [w * 0.73, '✕ Odejít na mapu', '#ff9a7a']
-  ].forEach(([x, t, c]) => {
-    ctx.fillStyle = 'rgba(40,24,14,.92)';
-    ctx.strokeStyle = c;
+  ctx.fillStyle = '#ff9a2e';
+  ohFill(ctx, 'Pozastaveno', w / 2, pauzaBox(0, w, h).y - f * 1.1);
+  if (ES.pzeb) {
+    ctx.textBaseline = 'alphabetic';
+    zebricekKresli(ctx, w, h, h * 0.2, Math.min(1, w / 800));
+    ctx.textBaseline = 'middle';
+    ctx.font = Math.round(f * 0.6) + 'px Georgia,serif';
+    ctx.fillStyle = '#bbb';
+    ctx.fillText(o.dotyk ? 'Ťukni – zpět' : 'Esc – zpět', w / 2, h - f);
+    ctx.restore();
+    return;
+  }
+  pauzaPolozky().forEach((t, i) => {
+    const b = pauzaBox(i, w, h),
+      sel = i === ES.psel;
+    ctx.fillStyle = sel ? 'rgba(255,138,32,.9)' : 'rgba(40,24,14,.9)';
+    ctx.strokeStyle = sel ? '#ffd23a' : '#8a5a2a';
     ctx.lineWidth = 2;
-    ctx.fillRect(x - bw / 2, h * 0.55 - bh / 2, bw, bh);
-    ctx.strokeRect(x - bw / 2, h * 0.55 - bh / 2, bw, bh);
-    ctx.font = 'bold ' + Math.round(f * 0.8) + 'px Georgia,serif';
-    ctx.fillStyle = c;
-    ctx.fillText(t, x, h * 0.55);
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.font = 'bold ' + Math.round(Math.min(f * 0.8, b.h * 0.5)) + 'px Georgia,serif';
+    ctx.fillStyle = sel ? '#1a0d05' : '#ffd9a0';
+    ctx.fillText(t, w / 2, b.y + b.h / 2);
   });
   ctx.font = Math.round(f * 0.55) + 'px Georgia,serif';
-  ctx.fillStyle = '#f3e6cf';
-  ctx.fillText('Ťukni kamkoli do levé / pravé poloviny', w / 2, h * 0.82);
+  ctx.fillStyle = '#bbb';
+  const bl = pauzaBox(4, w, h);
+  ctx.fillText(o.dotyk ? 'Ťukni na volbu' : 'Esc / P = pokračovat   ↑↓ + Enter = výběr', w / 2, bl.y + bl.h + f);
   ctx.restore();
 }

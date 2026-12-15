@@ -223,7 +223,23 @@ const SCENARE = {
       (await imp('js/erebor/hud.js')).kresliPauzu(c.getContext('2d'), ER.ES.VW, ER.ES.VH);
       ulozSnimek('erebor_pauza', c);
     }
-    ER.ereborClose();
+    // Esc zapne pauzu (ne zavře level), Esc znovu ji vypne, v pauze projde nabídka až na „Zpět do menu“
+    klavesa('Escape');
+    kroky(3);
+    klavesa('Escape', 'keyup');
+    if (!ER.ES.pauza) throw new Error('Esc v Ereboru nezapnul pauzu');
+    ER.pauzaAkce(1);
+    ER.pauzaAkce(1);
+    ER.pauzaAkce(3);
+    kroky(3);
+    ER.ES.pzeb = false;
+    ER.pauzaAkce(0);
+    if (ER.ES.pauza) throw new Error('Pokračovat nevypnulo pauzu');
+    ER.nastavPauzu(true);
+    ER.pauzaAkce(4);
+    ER.pauzaAkce(4);
+    if (S.ereborOpen) throw new Error('Zpět do menu nezavřelo level');
+    if (S.ereborOpen) ER.ereborClose();
     kroky(10);
   },
   async angmar() {
