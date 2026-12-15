@@ -471,7 +471,7 @@ export function angKrok(dt, o) {
     } else if (e.cd <= 0 && Math.abs(dgy) < 0.13) {
       e.utok = 0;
       e.zasah = false;
-      zv(e.typ === 'skret' ? 'whipKratky' : 'troll');
+      zv(e.typ === 'skret' ? 'angSkret' : 'troll');
     }
     if (e.typ === 'boss') bossKrok(e, dt, B, bTelo, w, h);
   }
