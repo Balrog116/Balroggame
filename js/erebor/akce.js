@@ -81,6 +81,7 @@ export function skok() {
   const sm =
     (klavesy.ArrowRight || klavesy.KeyD || S.joyX > 0.3 ? 1 : 0) -
     (klavesy.ArrowLeft || klavesy.KeyA || S.joyX < -0.3 ? 1 : 0);
+  if ((klavesy.ArrowDown || klavesy.KeyS || S.joyY > 0.5) && L.propad()) return; // propadnutí o patro níž
   if (sm && G.skokCd > 0) return; // úskok se nabíjí
   B.skok = 0;
   B.uskok = sm * dosahSkoku() * L.skok;

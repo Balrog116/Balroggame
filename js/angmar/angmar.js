@@ -9,6 +9,7 @@ import { BUILD, CFG } from '../config.js';
 import { loadBoard, submitAngmar } from '../ucet/zebricek.js';
 import { dropLogReset, dropyKrok, dropyReset, seberDropy, zapisDrop } from '../ucet/predmety.js';
 import { G, zranBalroga } from '../erebor/souboj.js';
+import { B as B_ } from '../erebor/engine.js';
 import { nactiMapu } from '../erebor/level-mapy.js';
 import { AKTY, MER, OHNISTE, TYPY } from './data.js';
 import { prstenMraz, zranE } from './zasahy.js';
@@ -52,7 +53,7 @@ export const akt = () => AKTY[Math.min(A.akt | 0, AKTY.length - 1)];
 export const sirkaSvetaPx = h => akt().sc * 3 * h;
 export const angSvet = (w, h) => Math.max(1.2, sirkaSvetaPx(h) / w);
 // výška plochy pod nohama (podíl h nad podlahou) pro někoho ve výšce alt; x v pixelech světa
-function pov(xpx, alt, h) {
+function pov(xpx, alt, h, ignor = 9) {
   const a = akt(),
     u = (xpx / sirkaSvetaPx(h)) * 100;
   let best = null,
@@ -62,12 +63,46 @@ function pov(xpx, alt, h) {
     const y1 = s.length > 3 ? s[3] : s[2],
       y = s[2] + (y1 - s[2]) * ((u - s[0]) / Math.max(0.001, s[1] - s[0])),
       g = ZEM - (y * a.sc) / 100 - a.dy;
+    if (g >= ignor) continue; // propadnutí: přeskočená plocha
     low = Math.min(low, g);
     if (g <= alt + 0.025 && (best === null || g > best)) best = g;
   }
   return best === null ? (low === 9 ? 0 : low) : best;
 }
-export const angPovrch = (x, alt, w, h) => pov(x * w, alt, h);
+// nejvyšší plocha na daném x (px světa) nebo null
+function nejvyssi(xpx, h) {
+  const a = akt(),
+    u = (xpx / sirkaSvetaPx(h)) * 100;
+  let best = null;
+  for (const s of a.pl) {
+    if (u < s[0] || u > s[1]) continue;
+    const y1 = s.length > 3 ? s[3] : s[2],
+      g = ZEM - ((s[2] + (y1 - s[2]) * ((u - s[0]) / Math.max(0.001, s[1] - s[0]))) * a.sc) / 100 - a.dy;
+    if (best === null || g > best) best = g;
+  }
+  return best;
+}
+// Balrog: A.pod = propadl se pod mapu (padá mimo obraz), A.propad = výška plochy, kterou propadává o patro níž
+export const angPovrch = (x, alt, w, h) => (A.pod ? -0.7 : pov(x * w, alt, h, A.propad == null ? 9 : A.propad - 0.01));
+// šipka dolu / S + skok: propadnutí o úroveň níž; na nejnižší úrovni pod mapu (objeví se nahoře, -1000 životů)
+export function angPropad() {
+  if (!A.on || A.stav === 'prechod' || A.pod || A.propad != null || !A.ww) return false;
+  const xpx = B_.x * A.ww,
+    zde = pov(xpx, B_.zak, A.hh),
+    niz = pov(xpx, zde - 0.04, A.hh);
+  if (Math.abs(zde - B_.zak) > 0.03) return false; // ve vzduchu nic
+  if (niz < zde - 0.03) {
+    A.propad = zde;
+    A.propadT = 1.5;
+  } else {
+    A.pod = true;
+    B_.pada = true;
+    B_.skok = -1;
+    B_.vz = -0.4;
+    B_.padOd = B_.zak;
+  }
+  return true;
+}
 
 /* ---- stav ---- */
 /* Vlastní grafika nepřátel: stačí vložit soubor (průhledné pozadí, postava čelem doleva) a nahradí zástupný obrázek:
@@ -89,6 +124,8 @@ export function angReset() {
   Object.assign(A, {
     on: true,
     akt: 0,
+    propad: null,
+    pod: false,
     vlna: 0,
     stav: 'intro',
     t: 0,
@@ -176,9 +213,24 @@ export function angSkokNaAkt(i) {
   hlas(akt().n, 2);
 }
 /* ---- jeden snímek logiky (po soubojKrok) ---- */
+const worldW0 = h => sirkaSvetaPx(h);
 export function angKrok(dt, o) {
   const { B, w, h, castice, bTelo, zem, kam } = o;
   A.hh = h;
+  A.ww = w;
+  if (A.propad != null && (B.zak < A.propad - 0.04 || (A.propadT -= dt) <= 0)) A.propad = null;
+  if (A.pod && B.zak < -0.45) {
+    // spadl pod mapu: znovu se objeví nahoře na nejvyšší ploše, ztratí 1000 životů
+    A.pod = false;
+    let zg = null;
+    for (let d = 0; zg === null && d < worldW0(h); d += 16) zg = nejvyssi(B.x * w + d, h) ?? nejvyssi(B.x * w - d, h);
+    B.zak = zg === null ? 0 : zg;
+    B.pada = false;
+    B.skok = -1;
+    B.vz = 0;
+    zranBalroga(1000 / 10, bTelo, 0); // zranění se v souboji násobí ×10 (ZMENA) → skutečných 1000 životů
+    zv('angLed');
+  }
   A.zemY = zem;
   A.t += dt;
   G.angmar = true;

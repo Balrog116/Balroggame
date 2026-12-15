@@ -309,6 +309,37 @@ const SCENARE = {
     kroky(10);
     if (!truhly) console.log('  (Hlubiny: bot nedošel k truhle)');
   },
+  // Angmar: šipka dolů + Shift = propadnutí o patro níž; na nejnižší úrovni pod mapu (nahoře znovu, −1000 životů)
+  async propad() {
+    const AN = await imp('js/angmar/angmar.js');
+    const SO = await imp('js/erebor/souboj.js');
+    M.goTitle();
+    S.acct = TEST_UCET();
+    await R.spustLevel('angmar');
+    await cekej();
+    kroky(60);
+    const zmackni = (k, n = 2) => {
+      klavesa(k);
+      kroky(n);
+      klavesa(k, 'keyup');
+    };
+    // stav „intro“ přeskočit, nepřátelé nesmí rušit
+    AN.A.stav = 'vlna';
+    const log = [];
+    for (let i = 0; i < 6; i++) {
+      kroky(40);
+      const z0 = ER.B.zak,
+        hp0 = SO.G.zB;
+      klavesa('ArrowDown');
+      zmackni('ShiftLeft', 1);
+      kroky(60);
+      klavesa('ArrowDown', 'keyup');
+      log.push([z0.toFixed(2), ER.B.zak.toFixed(2), hp0 - SO.G.zB, AN.A.pod ? 'pod' : '', AN.A.propad, ER.B.x.toFixed(2)]);
+    }
+    console.log('  propad [zak před, po, ztráta hp]:', JSON.stringify(log));
+    ER.ereborClose();
+    kroky(10);
+  },
   // editor Angmaru (klávesa O, účet TEST): chodník tažením, ohniště, vlny, zpět, výchozí
   async editor() {
     const AN = await imp('js/angmar/mapa-akty.js');
