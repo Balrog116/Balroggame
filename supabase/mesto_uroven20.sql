@@ -32,9 +32,9 @@ select d || jsonb_build_object(
 from (select public.mesto_def_zaklad() as d) x
 $$;
 
--- Trůnní síň: −50 % času ostatních staveb na úrovni 10 (jako dosud), na úrovni 20 −80 %
+-- Trůnní síň: −50 % času ostatních staveb až na úrovni 20 (lineárně od úrovně 1)
 create or replace function public.mesto_trun_bonus(p_budovy jsonb) returns numeric
 language sql immutable set search_path = public as $$
-  select case when l <= 10 then 0.5 * (l - 1) / 9.0 else 0.5 + 0.3 * (l - 10) / 10.0 end
+  select 0.5 * (l - 1) / 19.0
   from (select greatest(1, least(20, coalesce((p_budovy->>'trunni_sin')::int, 1))) as l) x
 $$;

@@ -234,14 +234,11 @@ function info(b, lvl) {
     );
   }
   if (b.id === 'trunni_sin') {
-    const bon = l => {
-      l = Math.min(20, Math.max(1, l));
-      return Math.round(l <= 10 ? (50 * (l - 1)) / 9 : 50 + (30 * (l - 10)) / 10);
-    };
+    const bon = l => Math.round((50 * (Math.min(20, Math.max(1, l)) - 1)) / 19);
     return (
       'Stavby ostatních budov: −' +
       bon(lvl) +
-      ' % času (na úrovni 10 −50 %, na 20 −80 %)' +
+      ' % času (na úrovni 20 −50 %)' +
       (lvl < M.stav.def.max ? '  →  −' + bon(lvl + 1) + ' %' : '')
     );
   }
