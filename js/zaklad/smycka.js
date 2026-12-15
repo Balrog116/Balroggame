@@ -96,20 +96,29 @@ function perfTick(ms) {
   }
 }
 /* Telefon na výšku: čtvercové plátno 1:1 v Khazad-dûmu (větší výřez mapy), v menu a na mapách; jinde 16:9 */
-let SQAR = false;
+let SQAR = 0;
 const mqPort = matchMedia('(pointer:coarse) and (orientation:portrait)');
+// výška plátna menu na telefonu na výšku: poměr skutečné obrazovky (typicky 9:16 až 9:20), zaokrouhleno, ať se plátno nepřealokovává při každé změně lišty
+function vyskaMenu() {
+  const r = Math.max(1.6, Math.min(2.3, innerHeight / Math.max(1, innerWidth)));
+  return Math.round((W * r) / 10) * 10;
+}
 function syncAR() {
-  const sq = !!(mqPort.matches && (EX.on || S.ereborOpen || S.mapOpen || S.state === 'title'));
-  S.sqUI = sq && !EX.on && !S.ereborOpen;
-  // na čtverci zvětšit úvodní obrazovku a menu (okna nad menu zůstávají v původní velikosti)
+  const por = mqPort.matches,
+    kh = por && (EX.on || S.ereborOpen), // Khazad-dûm a Erebor: čtverec 1:1 jako dřív
+    menu = por && !kh && (S.mapOpen || S.state === 'title' || S.uvodBezi);
+  S.sqUI = menu;
+  // menu a úvod zabírají celou obrazovku 9:16; prvky navržené pro 16:9 (výška 800) se kreslí do pásu uprostřed (virt)
   // užší okna (Levely, žebříček, obchod, skiny, nastavení) zvětšit o 45 % – na telefonu na výšku čitelnější písmo
   // a větší plochy pro prst; inventář, nápověda a okna sítě jsou přes celou šířku, ty zůstávají
   const siroke = S.invOpen || S.helpOpen || NET.stage || LOC.stage || LB.open,
     uzke = S.shopOpen || S.lvlOpen || S.setOpen || S.skinOpen || S.boardOpen;
   S.vk = !S.sqUI || S.state !== 'title' || S.mapOpen || siroke ? 1 : uzke ? 1.45 : 1.7;
-  if (sq === SQAR) return;
-  SQAR = sq;
-  S.H = sq ? W : 800;
+  const H = kh ? W : menu ? vyskaMenu() : 800;
+  document.body.classList.toggle('v916', menu);
+  if (H === SQAR) return;
+  SQAR = H;
+  S.H = H;
   cv.height = Math.round(S.H * RS);
   try {
     fitFS();

@@ -514,3 +514,19 @@ body.lev #wrap #btns {
     right: max(8px, env(safe-area-inset-right, 0px)) !important;
   }
 }
+
+/* Telefon na výšku: úvod, video úvodu a menu přes celou obrazovku (plátno má poměr obrazovky, viz smycka.js) */
+@media (pointer: coarse) and (orientation: portrait) {
+  body.v916,
+  body.fs.v916,
+  body.fs.v916:not(.inplay) {
+    justify-content: center;
+    padding-top: var(--st, 0px);
+    padding-bottom: var(--sb, 0px);
+  }
+  #vid.uvod {
+    transform: none;
+    clip-path: none;
+    object-fit: cover;
+  }
+}
