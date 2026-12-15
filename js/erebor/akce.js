@@ -83,7 +83,7 @@ export function skok() {
     (klavesy.ArrowLeft || klavesy.KeyA || S.joyX < -0.3 ? 1 : 0);
   if (sm && G.skokCd > 0) return; // úskok se nabíjí
   B.skok = 0;
-  B.uskok = sm * dosahSkoku();
+  B.uskok = sm * dosahSkoku() * L.skok;
   if (sm) {
     G.skokMax = cdE(CFG.dashCd, 'kridla');
     G.skokCd = G.skokMax;

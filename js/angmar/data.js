@@ -6,22 +6,28 @@
 /* ---- jednání: obrázek, měřítko, chodníky (x %, y % obrázku; [x0,x1,y] rovně, [x0,x1,y0,y1] schody/šikmina) ---- */
 export const AKTY = [
   {
-    n: 'I. Hradba Angmaru',
-    sc: 2.178, // malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): zvětšení a posun je ořízne, pás s hradbou vyplní celou obrazovku
-    dy: -0.49,
+    n: 'I. Propast Čaroděje',
+    sc: 1,
+    dy: 0,
     pl: [
-      [0, 100, 59.5],
-      [14, 17.5, 52],
-      [17.5, 20, 52, 59.5],
-      [26, 28, 59.5, 54.5],
-      [28, 40, 54.5],
-      [41, 49, 47.5],
-      [58, 66, 50],
-      [74, 80, 52]
+      [0, 100, 88],
+      [0, 14, 73],
+      [11, 24, 72],
+      [22, 30, 88, 72],
+      [20, 31, 72, 62],
+      [29, 41, 62],
+      [41, 48, 61, 53],
+      [46, 52, 52],
+      [52, 58, 52, 43],
+      [58, 66, 43],
+      [60, 66, 43, 35],
+      [66, 77, 35],
+      [74, 80, 35, 27],
+      [80, 100, 25]
     ],
-    braz: [[4.5, 59], [13, 59], [25, 59], [68, 59], [77, 59], [97, 59]],
-    vlny: [[5, 0], [7, 1], [6, 1, 3], [8, 2, 3]],
-    mraz: 0.9
+    braz: [[1.5, 74], [7, 74], [13, 72], [26, 66], [36, 61], [48, 52], [57, 43], [70, 35], [78, 27], [90, 25], [95, 25]],
+    vlny: [[8, 3, 4, 2], [8, 4, 5, 3], [10, 5, 6, 4]],
+    mraz: 2.2
   },
   {
     n: 'II. Ledová jeskyně',
@@ -49,35 +55,33 @@ export const AKTY = [
     mraz: 1.6
   },
   {
-    n: 'III. Propast Čaroděje',
-    sc: 1,
-    dy: 0,
+    n: 'III. Hradba Angmaru',
+    sc: 2.178, // malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): zvětšení a posun je ořízne, pás s hradbou vyplní celou obrazovku
+    dy: -0.49,
     pl: [
-      [0, 100, 88],
-      [0, 14, 73],
-      [11, 24, 72],
-      [22, 30, 88, 72],
-      [20, 31, 72, 62],
-      [29, 41, 62],
-      [41, 48, 61, 53],
-      [46, 52, 52],
-      [52, 58, 52, 43],
-      [58, 66, 43],
-      [60, 66, 43, 35],
-      [66, 77, 35],
-      [74, 80, 35, 27],
-      [80, 100, 25]
+      [0, 100, 59.5],
+      [14, 17.5, 52],
+      [17.5, 20, 52, 59.5],
+      [26, 28, 59.5, 54.5],
+      [28, 40, 54.5],
+      [41, 49, 47.5],
+      [58, 66, 50],
+      [74, 80, 52]
     ],
-    braz: [[1.5, 74], [7, 74], [13, 72], [26, 66], [36, 61], [48, 52], [57, 43], [70, 35], [78, 27], [90, 25], [95, 25]],
-    vlny: [[8, 3, 4, 2], [8, 4, 5, 3], [10, 5, 6, 4]],
-    mraz: 2.2
+    braz: [[4.5, 59], [13, 59], [25, 59], [68, 59], [77, 59], [97, 59]],
+    vlny: [[5, 0], [7, 1], [6, 1, 3], [8, 2, 3]],
+    mraz: 0.9
   }
 ];
 
 /* nepřátelé: hp, rychlost v (šířky obrazovky / s), výška vys (výšky obrazovky), dosah, poškození dmg, body,
    obr (zástupná grafika), cd (s mezi útoky), chlad (zchlazení Balroga), filtr/pruhl (vzhled) */
 // velikost Balroga v Angmaru (násobek výchozí); nepřátelé a dosahy se škálují stejně
-export const MER = 0.6;
+export const MER = 0.45;
+// rozsah ohniště (teplo i záře) oproti původnímu: o 70 % menší
+export const OHNISTE = 0.3;
+// dosah úskoku (Shift + směr) v Angmaru oproti ostatním levelům
+export const SKOK = 0.45;
 export const TYPY = {
   skret: { hp: 100, v: 0.2, vys: 0.22, dosah: 0.075, dmg: 8, body: 100, obr: 'goblin', cd: 1.1, ruka: 0.5 },
   troll: { hp: 700, v: 0.09, vys: 0.4, dosah: 0.15, dmg: 20, body: 450, obr: 'troll', cd: 1.9, ruka: 0.8, chlad: 10 },

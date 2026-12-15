@@ -10,7 +10,7 @@ import { loadBoard, submitAngmar } from '../ucet/zebricek.js';
 import { dropLogReset, dropyKrok, dropyReset, seberDropy, zapisDrop } from '../ucet/predmety.js';
 import { G, zranBalroga } from '../erebor/souboj.js';
 import { nactiMapu } from '../erebor/level-mapy.js';
-import { AKTY, MER, TYPY } from './data.js';
+import { AKTY, MER, OHNISTE, TYPY } from './data.js';
 import { prstenMraz, zranE } from './zasahy.js';
 import { angMapa } from './mapa-akty.js';
 import './kresba.js';
@@ -23,7 +23,7 @@ let nacteno = false;
 function nacti() {
   if (nacteno) return;
   nacteno = true;
-  OBR.forEach((i, k) => (i.src = 'obrazky/Angmar/Angmar ' + (k + 1) + '.webp?v=' + BUILD));
+  OBR.forEach((i, k) => (i.src = 'obrazky/Angmar/Angmar ' + (3 - k) + '.webp?v=' + BUILD));
   // úpravy z editoru (chodníky, ohniště, vlny) – přednost před výchozími daty v data.js
   nactiMapu('angmar').then(d => d && angMapa(d));
   for (const [typ, n] of [['skret', 'skret'], ['troll', 'troll'], ['vlk', 'vlk'], ['privid', 'privid'], ['boss', 'carodej']]) {
@@ -197,7 +197,7 @@ export function angKrok(dt, o) {
   let teplo = 0;
   for (const [bxp, byp] of ra.braz) {
     const px = (bxp / 100) * sirkaSvetaPx(h);
-    if (Math.abs(px - bx) < h * 0.2 * MER * 1.6) teplo = 1;
+    if (Math.abs(px - bx) < h * 0.2 * MER * 1.6 * OHNISTE) teplo = 1;
     void byp;
   }
   if (!G.konec && A.stav !== 'prechod') {
@@ -321,7 +321,7 @@ export function angKrok(dt, o) {
           A.stav = 'intro';
           A.t = 0;
           hlas(akt().n, 3.2);
-          zv(A.akt === 2 ? 'angVitr' : 'angVlk');
+          zv(A.akt === 0 ? 'angVitr' : 'angVlk');
         } else if (A.fadeDo < 0 && A.fade <= 0) A.fade = 0;
         break;
       case 'boss':

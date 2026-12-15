@@ -1,10 +1,11 @@
 /* Angmar – kreslení: pozadí jednání, svět (nepřátelé, ledová pole, texty) a HUD. */
 import { img } from '../zaklad/grafika.js';
+import { auraEnchant } from '../zaklad/aura.js';
 import { ohFill } from '../zaklad/pismo.js';
 import { kresliDropy } from '../ucet/predmety.js';
 import { G } from '../erebor/souboj.js';
 import { A, akt, hotovo, ledy, nep, NOVE, OBR, sirkaSvetaPx } from './angmar.js';
-import { MER } from './data.js';
+import { MER, OHNISTE } from './data.js';
 
 /* ---- kreslení ---- */
 export function angPozadi(ctx, w, h, kam) {
@@ -57,12 +58,17 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
     const px = (bxp / 100) * sirkaSvetaPx(h),
       py = (byp * a.sc) / 100 + a.dy;
     if (px < kam - 300 || px > kam + w + 300) continue;
-    const r = h * 0.32 * (0.9 + 0.1 * Math.sin(t * 7 + px)),
+    const r = h * 0.32 * OHNISTE * (0.9 + 0.1 * Math.sin(t * 7 + px)),
       g = ctx.createRadialGradient(px, py * h, 0, px, py * h, r);
     g.addColorStop(0, 'rgba(255,150,40,.28)');
     g.addColorStop(1, 'rgba(255,100,10,0)');
     ctx.fillStyle = g;
     ctx.fillRect(px - r, py * h - r, r * 2, r * 2);
+    // malý plamen uprostřed ohniště (stejná animace jako oheň enchantu +10)
+    const sz = h * 0.06,
+      bb = { x: px - sz / 2, y: py * h - sz * 0.8, w: sz, h: sz };
+    auraEnchant(ctx, 10, bb, false);
+    auraEnchant(ctx, 10, bb, true);
   }
   ctx.restore();
   // ledová pole bosse

@@ -6,6 +6,7 @@ import { D, drakReset } from './drak.js';
 
 export const ZAKLAD = {
   id: '',
+  skok: 1, // násobek dosahu úskoku
   telo: 1, // měřítko těla Balroga (1 = výchozí velikost, menší číslo = menší Balrog)
   nazev: 'Level',
   nacitani: 'Načítám…',
