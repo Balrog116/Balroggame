@@ -10,8 +10,8 @@ import { barvaEnchantu, chuchvalec } from './aura.js';
 
 const HLASITOST = 0.5,
   PRECHOD = 0.7, // s před koncem videa, kdy se začne prolínat do menu (poslední snímek videa je černý)
-  LOGO_ZMIZENI = 0.3, // s, za jak dlouho logo BALROG po kliknutí zmizí
-  VYNORENI = 0.6; // s, za jak dlouho se video rozsvítí přes zahalený první snímek
+  LOGO_ZMIZENI = 0.7, // s, za jak dlouho logo BALROG zmizí (začne až s rozsvícením videa)
+  VYNORENI = 0.7; // s, za jak dlouho se video rozsvítí přes zahalený první snímek
 
 S.uvodBezi = false; // video úvodu se načítá nebo hraje
 S.menuFadeT = 0; // čas začátku prolnutí menu z černé (po přeskočení videa)
@@ -189,7 +189,13 @@ export function launchIntro() {
   // logo hned po kliknutí plynule zmizí (za LOGO_ZMIZENI); před playVideo – kdyby video hned selhalo,
   // done() logo schová úplně
   ukazLogoNadVidem();
-  schovejLogo(true);
+  let logoPryc = false;
+  const zhasniLogo = () => {
+    if (logoPryc) return;
+    logoPryc = true;
+    schovejLogo(true);
+  };
+  setTimeout(zhasniLogo, 2500); // kdyby se video dlouho nerozjelo
   playVideo(
     'menu_top',
     () => {
@@ -214,7 +220,8 @@ export function launchIntro() {
     'playing',
     () => {
       if (prechod) return;
-      vid.style.transition = 'opacity ' + VYNORENI + 's ease-in';
+      zhasniLogo(); // logo i plameny pod videem mizí současně s rozsvícením videa
+      vid.style.transition = 'opacity ' + VYNORENI + 's linear';
       vid.style.opacity = '1';
     },
     { once: true }

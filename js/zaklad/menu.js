@@ -325,7 +325,11 @@ export function drawMenu() {
       lh = (lw * logo.naturalHeight) / logo.naturalWidth;
     ctx.drawImage(logo, (W - lw) / 2, 56 - lh / 2, lw, lh);
   } else txt('Balrog', W / 2, 80, 64, '#ff9a2e', 0, 1);
-  drawUcet();
+  // zvětšené menu (telefon na výšku): jméno hráče a verze se kreslí v rohu obrazovky, ne ve zvětšeném pásu
+  rohy(() => {
+    drawUcet();
+    verzeTxt();
+  });
   menuItems().forEach((s, i) => {
     const b = MBOX(i),
       sel = i === S.msel;
@@ -338,8 +342,32 @@ export function drawMenu() {
     txt(S.menuMsg, W / 2, MBOX(mn() - 1).y + 100, 22, '#ffd23a');
     ctx.globalAlpha = 1;
   }
-  txt('verze ' + BUILD, W - 14, S.H - 12, 18, '#a89070', 'right'); // ať je poznat, jestli je hra aktuální
   ctx.restore();
+}
+function verzeTxt() {
+  txt('verze ' + BUILD, W - 14, S.H + S.vo - 12, 18, '#a89070', 'right'); // ať je poznat, jestli je hra aktuální
+}
+// kreslí fn do souřadnic celé obrazovky: zruší zvětšení a posun pásu z virt() (S.vk)
+function rohy(fn) {
+  if (!S.vo || S.vk === 1) {
+    fn();
+    return;
+  }
+  ctx.save();
+  ctx.translate(W / 2, 400);
+  ctx.scale(1 / S.vk, 1 / S.vk);
+  ctx.translate(-W / 2, -400 - S.vo);
+  const H0 = S.H;
+  S.H = H0 + 2 * S.vo;
+  const v0 = S.vo;
+  S.vo = 0;
+  try {
+    fn();
+  } finally {
+    S.H = H0;
+    S.vo = v0;
+    ctx.restore();
+  }
 }
 /* ---- účet vlevo nahoře: jméno hráče a tlačítka přihlásit / změnit / odhlásit ---- */
 // text se stínem a tmavým obrysem (čitelný na ohnivém pozadí)
@@ -356,7 +384,12 @@ function drawUcet() {
 let jmenoW = 160; // šířka jména vlevo nahoře (pro klik), měří se při kreslení
 // klik na jméno vlevo nahoře otevře okno přihlášení (v něm je i Odhlásit se); true = klik vyřízen
 export function ucetKlik(e) {
-  const [x, y] = cpos(e);
+  let [x, y] = cpos(e);
+  if (S.vo === 0 && S.sqUI && S.vk !== 1 && S.state === 'title' && S.launched) {
+    const r = cv.getBoundingClientRect();
+    x = ((e.clientX - r.left) * W) / r.width;
+    y = ((e.clientY - r.top) * S.H) / r.height;
+  }
   if (x < 14 || x > 34 + jmenoW || y < 8 || y > 56) return false;
   ac();
   askNick();
@@ -393,6 +426,6 @@ export function drawSplash() {
     );
   }
   ctx.globalAlpha = 1;
-  txt('verze ' + BUILD, W - 14, S.H - 12, 18, '#a89070', 'right');
+  rohy(verzeTxt);
   ctx.restore();
 }

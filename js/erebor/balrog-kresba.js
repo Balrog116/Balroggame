@@ -4,7 +4,7 @@
 import { DILY } from './dily.js';
 import { DOTYK } from './ovladani.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
-import { auraNaBalrogovi, zareVrstvy } from '../zaklad/aura.js';
+import { auraNaBalrogovi, barvaEnchantu } from '../zaklad/aura.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 import { B, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad, obr } from './engine.js';
 
@@ -359,28 +359,42 @@ export function auraDil(n, uhel, vpredu) {
   });
   KR.ctx.restore();
 }
-/* záře kolem biče (stejná jako v Inventáři: za bičem, u +11 tmavě modrá) – kreslí se stejnou sítí jako bič */
-const zareKryti = new WeakMap();
+/* záře kolem biče: měkké světelné body podél trasy biče (žádná síť přes celý bič – ta se na telefonu seká
+   a v překrytích buněk byla vidět mřížka). Sprite se vytvoří jednou pro barvu. */
+let zareSprite = null,
+  zareKlic = '';
 export function zareBic(P) {
-  if (globalThis.__botBezZare) return; // softwarové plátno testovacího bota je na to příliš pomalé (v prohlížeči jede na grafické kartě)
+  if (globalThis.__botBezZare) return; // softwarové plátno testovacího bota je na to příliš pomalé
   const en = nasazenyEnchant('bic'),
     im = obr.bic;
   if (en < 4 || !bicS || !im || !im.complete || !im.naturalWidth) return;
-  const z = zareVrstvy(im, en);
-  if (!z) return;
-  let kr = zareKryti.get(z.g);
-  if (!kr) {
-    try {
-      kr = bicPokryti(z.g);
-    } catch (e) {
-      kr = new Uint8Array(BIC_N * BIC_N).fill(1);
-    }
-    zareKryti.set(z.g, kr);
+  const c = barvaEnchantu(en),
+    klic = c.h + ':' + c.l + ':' + c.modra;
+  if (klic !== zareKlic) {
+    zareKlic = klic;
+    zareSprite = document.createElement('canvas');
+    zareSprite.width = zareSprite.height = 64;
+    const x = zareSprite.getContext('2d'),
+      g = x.createRadialGradient(32, 32, 0, 32, 32, 32),
+      hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')';
+    g.addColorStop(0, hsl(c.l + 10, 0.9));
+    g.addColorStop(0.45, hsl(c.l, 0.4));
+    g.addColorStop(1, hsl(c.l, 0));
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 64);
   }
+  const n = BIC_N,
+    r = (SPR_W / 430) * 26,
+    t = performance.now() / 1000;
   KR.ctx.save();
-  KR.ctx.globalCompositeOperation = z.c.modra ? 'source-over' : 'lighter';
-  KR.ctx.globalAlpha = Math.min(1, z.c.a * (z.c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin((performance.now() / 1000) * 1.2));
-  bicSit(P, null, z.g, kr);
+  KR.ctx.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
+  KR.ctx.globalAlpha = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin(t * 1.2));
+  for (let k = 0; k < EXTR1.length; k++) {
+    const [u, v] = EXTR1[k],
+      id = Math.max(0, Math.min(n, Math.round(v * n))) * (n + 1) + Math.max(0, Math.min(n, Math.round(u * n))),
+      q = bicBod(u, v, bicS[id], P);
+    KR.ctx.drawImage(zareSprite, q[0] - r, q[1] - r, 2 * r, 2 * r);
+  }
   KR.ctx.restore();
 }
 /* plameny (a u +11 blesky) ze švihajícího biče – body přes stejnou síť jako bicSit */

@@ -113,7 +113,7 @@ function syncAR() {
   // a větší plochy pro prst; inventář, nápověda a okna sítě jsou přes celou šířku, ty zůstávají
   const siroke = S.invOpen || S.helpOpen || NET.stage || LOC.stage || LB.open,
     uzke = S.shopOpen || S.lvlOpen || S.setOpen || S.skinOpen || S.boardOpen;
-  S.vk = !S.sqUI || S.state !== 'title' || S.mapOpen || siroke ? 1 : uzke ? 1.45 : 1.7;
+  S.vk = !S.sqUI || S.state !== 'title' || S.mapOpen || siroke ? 1 : uzke ? 1.45 : S.launched ? Math.min(2.9, (vyskaMenu() - 100) / 730) : 1.7;
   const H = kh ? W : menu ? vyskaMenu() : 800;
   document.body.classList.toggle('v916', menu);
   if (H === SQAR) return;
