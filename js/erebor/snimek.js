@@ -164,7 +164,7 @@ function snimek(now) {
   KR.FJ = DOTYK ? Math.min(1, ((h * TELO_B * L.telo) / 964) * dpr * 1.6) : 1;
   if (ES.nacitani) {
     ES.nacitaniT += dt;
-    if (!pripraveno && ES.nacitaniT < 12) {
+    if (!pripraveno() && ES.nacitaniT < 40) {
       // mapa levelu je už načtená: ukázat ji celou, díly Balroga se dotahují (potom se přiblíží k Balrogovi)
       if (L.nahled && L.obrazky().every(hotovo)) {
         ctx.fillStyle = '#000';
