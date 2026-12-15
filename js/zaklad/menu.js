@@ -327,7 +327,10 @@ export function drawMenu() {
   } else txt('Balrog', W / 2, 80, 64, '#ff9a2e', 0, 1);
   // zvětšené menu (telefon na výšku): jméno hráče a verze se kreslí v rohu obrazovky, ne ve zvětšeném pásu
   rohy(() => {
+    ctx.save();
+    ctx.scale(kUcet(), kUcet()); // jméno hráče stejně velké jako texty tlačítek menu
     drawUcet();
+    ctx.restore();
     verzeTxt();
   });
   menuItems().forEach((s, i) => {
@@ -344,6 +347,8 @@ export function drawMenu() {
   }
   ctx.restore();
 }
+// zvětšení jména hráče v rohu na telefonu na výšku (stejné jako zvětšení menu)
+const kUcet = () => (S.sqUI && S.vk !== 1 ? S.vk : 1);
 function verzeTxt() {
   txt('verze ' + BUILD, W - 14, S.H + S.vo - 12, 18, '#a89070', 'right'); // ať je poznat, jestli je hra aktuální
 }
@@ -384,13 +389,15 @@ function drawUcet() {
 let jmenoW = 160; // šířka jména vlevo nahoře (pro klik), měří se při kreslení
 // klik na jméno vlevo nahoře otevře okno přihlášení (v něm je i Odhlásit se); true = klik vyřízen
 export function ucetKlik(e) {
-  let [x, y] = cpos(e);
+  let [x, y] = cpos(e),
+    k = 1;
   if (S.vo === 0 && S.sqUI && S.vk !== 1 && S.state === 'title' && S.launched) {
     const r = cv.getBoundingClientRect();
     x = ((e.clientX - r.left) * W) / r.width;
     y = ((e.clientY - r.top) * S.H) / r.height;
+    k = kUcet();
   }
-  if (x < 14 || x > 34 + jmenoW || y < 8 || y > 56) return false;
+  if (x < 14 * k || x > (34 + jmenoW) * k || y < 8 * k || y > 56 * k) return false;
   ac();
   askNick();
   return true;

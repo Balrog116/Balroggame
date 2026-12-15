@@ -369,21 +369,17 @@ body.paused #btns {
   body.ovl {
     touch-action: none;
   }
+  /* telefon: v menu jen zvuk, ve hře jen pauza (obojí vpravo nahoře v rámečku hry); celá obrazovka je v nabídce pauzy */
   body.inplay #mute,
-  body.inplay #fs {
+  #fs {
     display: none;
   }
 }
 
 /* Telefon na výšku: ikonky (žebříček, celá obrazovka, zvuk, pauza) nad obrazem hry, ne přes něj */
 @media (pointer: coarse) and (orientation: portrait) {
-  #wrap {
-    margin-top: 46px;
-  }
-  #mute,
-  #fs,
-  #pause {
-    top: -42px;
+  body.erebor #wrap {
+    margin-top: 46px; /* panel ukazatelů nad hrou */
   }
 }
 
@@ -495,10 +491,7 @@ body.lev #wrap #btns {
    uvolněného pásu vlevo, ať nezakrývá hru (u leváka naopak). Akční levely mají obraz přes celou obrazovku. */
 @media (pointer: coarse) and (orientation: landscape) and (min-aspect-ratio: 2/1) {
   body.inplay:not(.erebor) #wrap {
-    align-self: flex-end;
-  }
-  body.inplay.lev:not(.erebor) #wrap {
-    align-self: flex-start;
+    align-self: center; /* hra na střed (dřív byla přisunutá doprava a vlevo zůstal černý pruh) */
   }
   body.inplay:not(.erebor) #wrap #joy {
     position: fixed !important;
@@ -506,8 +499,8 @@ body.lev #wrap #btns {
     right: auto !important;
     top: auto !important;
     bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important;
-    width: clamp(70px, calc(100vw - 100dvh * 1.7778 - 20px), 130px) !important;
-    height: clamp(70px, calc(100vw - 100dvh * 1.7778 - 20px), 130px) !important;
+    width: clamp(70px, calc((100vw - 100dvh * 1.7778) / 2 - 20px), 130px) !important;
+    height: clamp(70px, calc((100vw - 100dvh * 1.7778) / 2 - 20px), 130px) !important;
   }
   body.inplay.lev:not(.erebor) #wrap #joy {
     left: auto !important;
@@ -529,4 +522,8 @@ body.lev #wrap #btns {
     clip-path: none;
     object-fit: cover;
   }
+}
+
+body:not(.inplay) #pause {
+  display: none !important; /* v menu pauza nedává smysl */
 }
