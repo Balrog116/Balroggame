@@ -221,6 +221,27 @@ function siluety(m, o, c) {
   o.barvy.set(k, s);
   return s;
 }
+// záře kolem vrstvy v rozměrech obrázku (halo uvnitř obdélníku obrázku) – pro bič ve hře, kde se kreslí deformovanou sítí
+export function zareVrstvy(m, en) {
+  const o = maska(m);
+  if (!o) return null;
+  const c = barvaEnchantu(en),
+    s = siluety(m, o, c);
+  if (!s.zareV) {
+    const g = document.createElement('canvas');
+    g.width = s.ostra.width;
+    g.height = s.ostra.height;
+    const x = g.getContext('2d');
+    // měkké halo: silueta několikrát posunutá do kruhů (bez stínů – funguje všude a tvar se nemění)
+    x.globalAlpha = 0.1;
+    for (const r of [2, 4, 6, 8])
+      for (let k = 0; k < 18; k++) x.drawImage(s.ostra, Math.cos((k * Math.PI) / 9) * r, Math.sin((k * Math.PI) / 9) * r);
+    g.naturalWidth = g.width; // sít na biči čte rozměry jako u obrázku
+    g.naturalHeight = g.height;
+    s.zareV = g;
+  }
+  return { g: s.zareV, c };
+}
 /* aura vrstvy (křídla / bič) v místních souřadnicích, kde vrstva zabírá obdélník pb {x, y, w, h}.
    opt.pt(u, v) → [x, y]: poloha bodu vrstvy, když je vrstva deformovaná (síť ve hře); jinak obdélník
    opt.sil(platno, alfa): nakreslí obarvenou siluetu přes vrstvu (např. stejnou sítí); jinak do obdélníku

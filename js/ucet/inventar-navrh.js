@@ -32,8 +32,8 @@ const DOV = [
     ef: l => (l ? 'zmenšení na ' + Math.round(LRP(CFG.shrSize[0], CFG.shrSize[1], CL(l - 1, 0, 4) / 4)) + ' %' : 'zamčeno – 1. stupeň odemkne zmenšení')
   },
   { sk: 'Vlastnosti (trvalé)', id: 'zivot', ik: '❤️', ef: l => (1 + l) + ' ♥  (Erebor ' + (1 + l) * 1000 + ' HP)' },
-  { id: 'obrana', ik: '🛡️', ef: l => l + ' % šance vykrýt zásah' },
-  { id: 'poskozeni', ik: '⚔️', ef: l => '+' + 5 * l + ' % poškození bossům' },
+  { id: 'obrana', ik: '🛡️', ef: l => l + ' % šance vykrýt zásah · −' + 4 * l + ' % přijatého poškození' },
+  { id: 'poskozeni', ik: '⚔️', ef: l => '+' + 5 * l + ' % poškození bossům i nepřátelům s více životy' },
   { id: 'kriticky', ik: '💥', ef: l => l + ' % šance na kritický zásah' },
   { id: 'rychlost', ik: '👣', ef: l => '+' + CFG.speed * l + ' % rychlost' },
   { id: 'ohen', ik: '⏳', ef: l => '−' + CFG.cdm * l + ' % přebíjecí doby' }
@@ -238,8 +238,8 @@ export function drawNavrh() {
   const u = k => upLvl(k),
     sh = [
       ['Životy', '♥ ' + (1 + u('zivot')) + '  ·  Erebor ' + (1 + u('zivot')) * 1000 + ' HP'],
-      ['Obrana', u('obrana') + ' % vykrytí'],
-      ['Poškození bossům', '+' + 5 * u('poskozeni') + ' %'],
+      ['Obrana', u('obrana') + ' % vykrytí · −' + 4 * u('obrana') + ' % poškození'],
+      ['Poškození nepřátelům', '+' + 5 * u('poskozeni') + ' %'],
       ['Kritický zásah', u('kriticky') + ' %'],
       ['Rychlost', '+' + CFG.speed * u('rychlost') + ' %'],
       ['Přebíjecí doby', '−' + CFG.cdm * u('ohen') + ' %']

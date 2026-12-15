@@ -19,6 +19,7 @@ const VYSTUP = REPO + 'testy/vystup/';
 fs.mkdirSync(VYSTUP, { recursive: true });
 
 const imp = p => import(REPO + p);
+globalThis.__botBezZare = true; // záře biče je v softwarovém plátně bota příliš pomalá (jen scénář 'bic' ji zapne)
 const { S } = await imp('js/zaklad/stav.js');
 await imp('js/main.js');
 // hra se rozběhne (obrázky úvodní obrazovky, první snímek)
@@ -423,6 +424,31 @@ const SCENARE = {
     zkus('nepřítel na horní plošině → Balrog nahoře vlevo', 35, 60, 25);
     zkus('Balrog vysoko uprostřed, nepřítel vpravo nahoře', 60, 92, 25);
     zkus('Balrog vpravo nahoře, nepřítel uprostřed', 90, 40, 25);
+    ER.ereborClose();
+    kroky(10);
+  },
+  // záře +11 kolem biče ve hře
+  async bic() {
+    globalThis.__botBezZare = false;
+    M.goTitle();
+    S.acct = TEST_UCET();
+    await R.spustLevel('erebor');
+    await cekej();
+    kroky(120);
+    klavesa('KeyE');
+    kroky(2);
+    klavesa('KeyE', 'keyup');
+    kroky(14);
+    {
+      const AU = await imp('js/zaklad/aura.js');
+      const z = AU.zareVrstvy(ER.obr.bic, 11);
+      const d = z.g.getContext('2d').getImageData(0, 0, z.g.width, z.g.height).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 10) n++;
+      console.log('  bic záře: pixelů s alfa >10:', n, 'z', d.length / 4, 'rozměr', z.g.width + 'x' + z.g.height);
+    }
+    ulozSnimek('bic_zare', ereborPlatno());
+    globalThis.__botBezZare = true;
     ER.ereborClose();
     kroky(10);
   },

@@ -4,7 +4,7 @@
 import { DILY } from './dily.js';
 import { DOTYK } from './ovladani.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
-import { auraNaBalrogovi } from '../zaklad/aura.js';
+import { auraNaBalrogovi, zareVrstvy } from '../zaklad/aura.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 import { B, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad, obr } from './engine.js';
 
@@ -56,9 +56,9 @@ export function bicBod(u, v, s, P) {
     dy = (v - BIC_C[1]) * sw[1];
   return [d[0] + (BIC_C[0] + dx * c - dy * sn) * d[2], d[1] + (BIC_C[1] + dx * sn + dy * c) * d[3]];
 }
-export function bicSit(P, lano = null) {
-  const im = obr.bic;
-  if (!im || !im.complete || !im.naturalWidth) return;
+export function bicSit(P, lano = null, im0 = null, kryti0 = null) {
+  const im = im0 || obr.bic;
+  if (!im || (!im0 && !im.complete) || !im.naturalWidth) return;
   const n = BIC_N;
   if (!bicS) bicS = exWhipS(n, EXTR1);
   if (!bicKryti)
@@ -113,7 +113,7 @@ export function bicSit(P, lano = null) {
         sp = (q[0] + q[1] + q[2] + q[3]) / 4;
       return Math.max(0, Math.min(1, (lano.celo - sp) / 0.05));
     };
-  sit(im, n, bicKryti, V, bunka);
+  sit(im, n, kryti0 || bicKryti, V, bunka);
 }
 /* pro každý bod sítě biče: kolmá vzdálenost od trasy biče (souřadnice vrstev) – aby měl narovnaný bič
    stejnou tloušťku a tvar */
@@ -357,6 +357,30 @@ export function auraDil(n, uhel, vpredu) {
     tl: SPR_W / 430,
     mer: SPR_W / d[2]
   });
+  KR.ctx.restore();
+}
+/* záře kolem biče (stejná jako v Inventáři: za bičem, u +11 tmavě modrá) – kreslí se stejnou sítí jako bič */
+const zareKryti = new WeakMap();
+export function zareBic(P) {
+  if (globalThis.__botBezZare) return; // softwarové plátno testovacího bota je na to příliš pomalé (v prohlížeči jede na grafické kartě)
+  const en = nasazenyEnchant('bic'),
+    im = obr.bic;
+  if (en < 4 || !bicS || !im || !im.complete || !im.naturalWidth) return;
+  const z = zareVrstvy(im, en);
+  if (!z) return;
+  let kr = zareKryti.get(z.g);
+  if (!kr) {
+    try {
+      kr = bicPokryti(z.g);
+    } catch (e) {
+      kr = new Uint8Array(BIC_N * BIC_N).fill(1);
+    }
+    zareKryti.set(z.g, kr);
+  }
+  KR.ctx.save();
+  KR.ctx.globalCompositeOperation = z.c.modra ? 'source-over' : 'lighter';
+  KR.ctx.globalAlpha = Math.min(1, z.c.a * (z.c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin((performance.now() / 1000) * 1.2));
+  bicSit(P, null, z.g, kr);
   KR.ctx.restore();
 }
 /* plameny (a u +11 blesky) ze švihajícího biče – body přes stejnou síť jako bicSit */

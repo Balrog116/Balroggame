@@ -153,6 +153,7 @@ export function zranBalroga(n, bTelo, nezr = 0.7) {
     return;
   }
   n *= ZMENA;
+  if (nezr) n *= 1 - OBRANA_REZ * CL((S.UP && S.UP.obrana) | 0, 0, 5); // Obrana: rezistence, nepřátelé ubírají méně životů
   if (nezr) komboKonec('Kombo přerušeno', bTelo); // útok draka přeruší kombo
   G.zB = Math.max(0, G.zB - n);
   if (nezr) hrej('hit'); // zásah Balroga (jako v Morii)
@@ -189,6 +190,8 @@ export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4
 // série biče: 1–5 švihů podle stupně vylepšení Bič (nad 5 je to moc)
 // počet mávnutí křídel (opakovaných skoků ve vzduchu) s nasazenými křídly: 1–5 podle stupně vylepšení Skok
 export const letSerie = () => CL((S.UP && S.UP.dash) | 0, 1, 5);
+// Obrana: o kolik méně životů nepřátelé ubírají za každý stupeň (kromě šance zásah vykrýt)
+export const OBRANA_REZ = 0.04;
 export const bicSerie = () => CL((S.UP && S.UP.bic) | 0, 1, 5);
 // kombo skončí: útok draka zasáhl Balroga, nebo 5 s bez zásahu draka (série biče se tím nijak neruší)
 export function komboKonec(zprava = '', poz = D.telo) {

@@ -7,6 +7,7 @@ import { EXTR1 } from '../khazad/balrog-kresleni.js';
 import { DOTYK, dotykTlacitka } from './ovladani.js';
 import {
   auraBic,
+  zareBic,
   auraDil,
   bicBod,
   bicSit,
@@ -462,6 +463,7 @@ function snimek(now) {
     dil('kridlo_leve', 0);
     auraDil('kridlo_leve', 0, true);
     if (B.lano < 0) {
+      zareBic(bicP);
       bicSit(bicP);
       auraBic(bicP);
     } else lanoSit(ES.t);

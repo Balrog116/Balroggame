@@ -21,7 +21,7 @@ export const UPG = [
   {
     id: 'poskozeni',
     n: 'Poškození',
-    d: 'Bossové (Gandalf, Durin) dostávají o 5 % víc poškození za stupeň (max +25 %)',
+    d: 'O 5 % víc poškození za stupeň (max +25 %): bossové (Gandalf, Durin, drak) i ostatní nepřátelé s více životy (Angmar, Hlubiny)',
     mx: 5,
     bod: true
   },
@@ -35,7 +35,7 @@ export const UPG = [
   {
     id: 'obrana',
     n: 'Obrana',
-    d: 'Šance, že zásah vykryješ a o život nepřijdeš, +1 % za stupeň (max 5 %)',
+    d: 'Šance, že zásah vykryješ a o život nepřijdeš, +1 % za stupeň (max 5 %). Navíc −4 % přijatého poškození za stupeň (max −20 %) tam, kde se počítají životy (Erebor, Angmar, Hlubiny)',
     mx: 5,
     bod: true
   },
