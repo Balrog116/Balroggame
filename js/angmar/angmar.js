@@ -69,6 +69,92 @@ function pov(xpx, alt, h, ignor = 9) {
   }
   return best === null ? (low === 9 ? 0 : low) : best;
 }
+/* mapa plošin pro hledání cesty nepřátel: sloupce po ~0,8 % šířky světa, v každém seřazené výšky ploch (g) */
+const SL = 120;
+let graf = null,
+  grafT = -9;
+function stavGraf(h) {
+  if (graf && graf.akt === A.akt && graf.h === h && A.t - grafT < 1) return graf;
+  const a = akt(),
+    cols = [];
+  for (let c = 0; c < SL; c++) {
+    const u = (c * 100) / (SL - 1),
+      gs = [];
+    for (const s of a.pl) {
+      if (u < s[0] || u > s[1]) continue;
+      const y1 = s.length > 3 ? s[3] : s[2],
+        g = ZEM - ((s[2] + (y1 - s[2]) * ((u - s[0]) / Math.max(0.001, s[1] - s[0]))) * a.sc) / 100 - a.dy;
+      if (!gs.some(q => Math.abs(q - g) < 0.012)) gs.push(g);
+    }
+    cols.push(gs.sort((p, q) => p - q));
+  }
+  graf = { akt: A.akt, h, cols };
+  grafT = A.t;
+  return graf;
+}
+// nejbližší plocha ve sloupci k výšce g (index) nebo -1
+const nejblizsi = (gs, g, tol) => {
+  let b = -1;
+  gs.forEach((q, i) => {
+    if (Math.abs(q - g) <= tol && (b < 0 || Math.abs(q - g) < Math.abs(gs[b] - g))) b = i;
+  });
+  return b;
+};
+/* první krok nejkratší cesty (BFS) z plochy nepřítele k ploše Balroga: { druh: 'chuze' | 'skok' | 'pad' | 'propad', dc } nebo null */
+function hledejCestu(e, bx, balt, h) {
+  const { cols } = stavGraf(h),
+    W = sirkaSvetaPx(h),
+    col = x => Math.max(0, Math.min(SL - 1, Math.round((x / W) * (SL - 1)))),
+    c0 = col(e.x),
+    s0 = nejblizsi(cols[c0], e.g, 0.08),
+    c1 = col(bx);
+  if (s0 < 0) return null;
+  const s1 = nejblizsi(cols[c1], balt, 0.15);
+  if (s1 < 0) return null;
+  const id = (c, s) => c * 12 + s,
+    prev = new Map([[id(c0, s0), null]]);
+  let fr = [[c0, s0]],
+    cil = null;
+  while (fr.length && !cil) {
+    const dalsi = [];
+    for (const [c, s] of fr) {
+      if (Math.abs(c - c1) <= 2 && Math.abs(cols[c][s] - balt) < 0.12) {
+        cil = [c, s];
+        break;
+      }
+      const g = cols[c][s],
+        sus = [];
+      if (s > 0 && g - cols[c][s - 1] > 0.04) sus.push([c, s - 1, 'propad']);
+      for (const dc of [-2, -1, 1, 2]) {
+        const c2 = c + dc;
+        if (c2 < 0 || c2 >= SL) continue;
+        cols[c2].forEach((g2, s2) => {
+          const d = g2 - g;
+          if (Math.abs(dc) === 1 && Math.abs(d) <= 0.04) sus.push([c2, s2, 'chuze']);
+          else if (d > 0.04 && d <= 0.2) sus.push([c2, s2, 'skok']);
+          else if (Math.abs(dc) === 1 && d < -0.04 && !cols[c2].some(q => q < g - 0.04 && q > g2)) sus.push([c2, s2, 'pad']);
+        });
+      }
+      for (const [c2, s2, druh] of sus) {
+        const k = id(c2, s2);
+        if (!prev.has(k)) {
+          prev.set(k, { c, s, druh, c2 });
+          dalsi.push([c2, s2]);
+        }
+      }
+    }
+    fr = dalsi;
+  }
+  if (!cil) return null;
+  // zpět na první krok
+  let k = id(cil[0], cil[1]),
+    krok = null;
+  while (prev.get(k)) {
+    krok = prev.get(k);
+    k = id(krok.c, krok.s);
+  }
+  return krok ? { druh: krok.druh, dc: krok.c2 - krok.c } : { druh: 'chuze', dc: Math.sign(c1 - c0) };
+}
 // nejvyšší plocha na daném x (px světa) nebo null
 function nejvyssi(xpx, h) {
   const a = akt(),
@@ -114,6 +200,7 @@ export function angPropad() {
 /* Vlastní grafika nepřátel: stačí vložit soubor (průhledné pozadí, postava čelem doleva) a nahradí zástupný obrázek:
    obrazky/Angmar/nepratele/vlk.webp · privid.webp · carodej.webp · (skret.webp, troll.webp) */
 export const NOVE = {};
+export const TYPY_ = TYPY; // pro testy
 export let nep = [], // nepřátelé
   ledy = [], // ledová pole bosse
   vlnaFr = [], // fronta k vyvolání v aktuální vlně
@@ -415,8 +502,9 @@ export function angKrok(dt, o) {
       continue;
     }
     // šikmé svislé: stoupá po schodech, ze hran padá
-    const gg = pov(e.x, e.g, h);
-    if (gg >= e.g - 0.02) {
+    if (e.propad != null && (e.g < e.propad - 0.04 || (e.propT -= dt) <= 0)) e.propad = null;
+    const gg = pov(e.x, e.g, h, e.propad == null ? 9 : e.propad - 0.01);
+    if (gg >= e.g - 0.02 && e.vz <= 0) {
       e.g = gg;
       e.vz = 0;
     } else {
@@ -456,13 +544,42 @@ export function angKrok(dt, o) {
       }
       continue;
     }
+    // mezi patry: nepřítel hledá cestu k Balrogovi po plošinách (chůze, skok nahoru, seskok, propadnutí)
+    let sm = smer,
+      pruh = false;
+    if (e.typ !== 'boss' && (Math.abs(dgy) > 0.1 || (e.zasekT || 0) > 1)) {
+      if ((e.cestaT = (e.cestaT || 0) - dt) <= 0) {
+        e.cestaT = 0.35;
+        e.cesta = hledejCestu(e, bx, B.alt || 0, h);
+      }
+      const c = e.cesta;
+      if (c) {
+        pruh = true;
+        if (c.druh === 'propad') {
+          sm = 0;
+          if (e.vz === 0) {
+            e.propad = e.g;
+            e.propT = 0.5;
+          }
+        } else {
+          sm = Math.sign(c.dc) || smer;
+          if (c.druh === 'skok' && e.vz === 0) {
+            e.vz = 2.4; // skok (výška ~0,24 h)
+            e.g += 0.03;
+            e.skokSm = sm;
+          }
+        }
+      }
+    } else e.cesta = null;
     e.cd -= dt;
     const rychl = e.t.v * h * (A.boss && e.typ === 'boss' && A.boss.hp < A.boss.hpMax * 0.33 ? 1.5 : 1);
-    if (Math.abs(dx) > dosahPx * 0.8) {
-      // nesejde z útesu, když hráč není níž
-      const nx = e.x + smer * rychl * dt,
+    if (e.vz !== 0 && e.skokSm) e.x = Math.max(60, Math.min(worldW - 60, e.x + e.skokSm * rychl * 2.5 * dt)); // ve skoku rychleji vpřed
+    else if (e.vz === 0) e.skokSm = 0;
+    if (pruh || Math.abs(dx) > dosahPx * 0.8) {
+      // nesejde z útesu, když hráč není níž (po cestě mezi patry ano)
+      const nx = e.x + sm * rychl * dt,
         ng = pov(nx, e.g, h);
-      if (ng >= e.g - 0.05 || (B.alt || 0) < e.g - 0.05) {
+      if (pruh || ng >= e.g - 0.05 || (B.alt || 0) < e.g - 0.05) {
         e.x = Math.max(60, Math.min(worldW - 60, nx));
         e.zasekT = 0;
       } else e.zasekT = (e.zasekT || 0) + dt;

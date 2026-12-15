@@ -388,6 +388,44 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
   },
+  // Angmar: nepřátelé se dostanou k Balrogovi i na jiném patře (skok nahoru, propadnutí dolů)
+  async patra() {
+    const AN = await imp('js/angmar/angmar.js');
+    const SO = await imp('js/erebor/souboj.js');
+    M.goTitle();
+    S.acct = TEST_UCET();
+    await R.spustLevel('angmar');
+    await cekej();
+    kroky(240);
+    const w = ER.ES.VW,
+      h = ER.ES.VH,
+      W = AN.sirkaSvetaPx(h);
+    const zkus = (nazev, bxp, exp, vteriny) => {
+      AN.nep.length = 0;
+      AN.A.stav = 'vlna';
+      ER.B.x = (W * bxp) / 100 / w;
+      ER.B.zak = AN.angPovrch(ER.B.x, 9, w, h);
+      kroky(5);
+      const t = AN.TYPY_.skret,
+        x = (W * exp) / 100,
+        e = { typ: 'skret', t, x, g: AN.angPovrch(x / w, 9, w, h), hp: 1e6, hpMax: 1e6, smer: 1, vz: 0, stun: 0, utok: -1, cd: 9, led: 0, tavT: 0, hit: 0, ph: 0 };
+      AN.nep.push(e);
+      let dosel = -1;
+      for (let i = 0; i < vteriny * 60; i++) {
+        SO.G.nezr = 5;
+        SO.G.zB = 4000;
+        kroky(1);
+        if (dosel < 0 && Math.abs(e.x - ER.B.x * w) < h * 0.2 && Math.abs(e.g - ER.B.zak) < 0.1) dosel = i / 60;
+        ER.B.x = (W * bxp) / 100 / w;
+      }
+      console.log('  patra', nazev + ': k Balrogovi došel za', dosel < 0 ? 'NEDOŠEL (g ' + e.g.toFixed(2) + ' vs ' + ER.B.zak.toFixed(2) + ')' : dosel.toFixed(1) + ' s');
+    };
+    zkus('nepřítel na horní plošině → Balrog nahoře vlevo', 35, 60, 25);
+    zkus('Balrog vysoko uprostřed, nepřítel vpravo nahoře', 60, 92, 25);
+    zkus('Balrog vpravo nahoře, nepřítel uprostřed', 90, 40, 25);
+    ER.ereborClose();
+    kroky(10);
+  },
   // Angmar: úvod (celá mapa → přiblížení k Balrogovi) a editor s celou mapou
   async uvod() {
     M.goTitle();
