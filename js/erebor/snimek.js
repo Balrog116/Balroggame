@@ -157,7 +157,7 @@ function snimek(now) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // telefon: předlohy Balroga zmenšit na ~1,6× velikosti na displeji (ostré, ale lehké na kreslení)
-  KR.FJ = DOTYK ? Math.min(1, ((h * TELO_B) / 964) * dpr * 1.6) : 1;
+  KR.FJ = DOTYK ? Math.min(1, ((h * TELO_B * L.telo) / 964) * dpr * 1.6) : 1;
   if (ES.nacitani) {
     ES.nacitaniT += dt;
     if (!pripraveno && ES.nacitaniT < 12) return kresliNacitani(w, h);
@@ -299,7 +299,7 @@ function snimek(now) {
   L.svetKresli(o);
 
   // Balrog
-  const k = ((h * TELO_B) / 964) * (1 - 0.15 * B.hl), // tělo na vrstvách: hlava (y 568) až chodidla (~1532)
+  const k = ((h * TELO_B * L.telo) / 964) * (1 - 0.15 * B.hl), // tělo na vrstvách: hlava (y 568) až chodidla (~1532)
     dech = Math.sin(ES.t * 1.7),
     sk = B.pada ? { drep: 0, vyska: 0, let: 1, kr: 0.5 } : skokStav(B.skok),
     hup = Math.abs(Math.sin(B.krok)) * B.jde * (1 - sk.let),

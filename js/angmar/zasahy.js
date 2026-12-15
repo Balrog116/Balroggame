@@ -3,6 +3,7 @@ import { S } from '../zaklad/stav.js';
 import { zkusDrop } from '../ucet/predmety.js';
 import { dosahBice, G, ZMENA_D } from '../erebor/souboj.js';
 import { A, hlas, nep, text, zv } from './angmar.js';
+import { MER } from './data.js';
 
 /* ---- zásahy ---- */
 export function zranE(e, n, x, y, krit = false) {
@@ -54,7 +55,7 @@ function blizko(e, bx, rozsah) {
 }
 // bič: kruh kolem těla Balroga (jako u draka)
 export function angBic(bTelo, h) {
-  const dr = h * 0.2 * dosahBice();
+  const dr = h * 0.2 * MER * dosahBice();
   let trefa = false;
   for (const e of nep) {
     if (e.hp <= 0) continue;
@@ -69,21 +70,21 @@ export function angBic(bTelo, h) {
       }
       trefa = true;
       zranE(e, 100, e.x, ey - vys / 2);
-      e.x += Math.sign(e.x - bTelo[0] || 1) * h * (e.typ === 'skret' ? 0.05 : 0.015);
+      e.x += Math.sign(e.x - bTelo[0] || 1) * h * MER * (e.typ === 'skret' ? 0.05 : 0.015);
       e.stun = Math.max(e.stun, 0.25);
       G.zar = Math.min(100, G.zar + 4);
-      if (G.bicKombo >= 2) text(bTelo[0], bTelo[1] - h * 0.2, 'Kombo ' + G.bicKombo + '×', '#ffd24a');
+      if (G.bicKombo >= 2) text(bTelo[0], bTelo[1] - h * 0.2 * MER, 'Kombo ' + G.bicKombo + '×', '#ffd24a');
     }
   }
   return trefa;
 }
 export function angVlna(bTelo, h) {
   for (const e of nep) {
-    if (e.hp <= 0 || Math.hypot(e.x - bTelo[0], A.zemY - e.g * h - bTelo[1]) > h * 0.95) continue;
+    if (e.hp <= 0 || Math.hypot(e.x - bTelo[0], A.zemY - e.g * h - bTelo[1]) > h * 0.95 * MER) continue;
     e.led = 0;
     zranE(e, e.typ === 'boss' ? 30 : 300, e.x, A.zemY - e.g * h - e.t.vys * h * 0.5);
     e.stun = Math.max(e.stun, 1.2);
-    e.x += Math.sign(e.x - bTelo[0] || 1) * h * 0.15;
+    e.x += Math.sign(e.x - bTelo[0] || 1) * h * 0.15 * MER;
   }
   A.mraz = Math.max(0, A.mraz - 40);
 }
@@ -95,7 +96,7 @@ export function angLano(x, y, h) {
     if (e.hp <= 0) continue;
     const ey = A.zemY - e.g * h - e.t.vys * h * 0.5,
       d = Math.hypot(e.x - x, ey - y);
-    if (d < h * 0.45 + e.t.vys * h * 0.3 && d < dn) {
+    if (d < h * 0.45 * MER + e.t.vys * h * 0.3 && d < dn) {
       dn = d;
       nej = e;
     }

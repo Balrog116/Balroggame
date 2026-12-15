@@ -7,8 +7,8 @@
 export const AKTY = [
   {
     n: 'I. Hradba Angmaru',
-    sc: 1.6, // malba 1 má černé pruhy: ořízneme je (zvětšení, aby pás s hradbou zaplnil výšku)
-    dy: -0.092,
+    sc: 2.178, // malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): zvětšení a posun je ořízne, pás s hradbou vyplní celou obrazovku
+    dy: -0.49,
     pl: [
       [0, 100, 59.5],
       [14, 17.5, 52],
@@ -76,6 +76,8 @@ export const AKTY = [
 
 /* nepřátelé: hp, rychlost v (šířky obrazovky / s), výška vys (výšky obrazovky), dosah, poškození dmg, body,
    obr (zástupná grafika), cd (s mezi útoky), chlad (zchlazení Balroga), filtr/pruhl (vzhled) */
+// velikost Balroga v Angmaru (násobek výchozí); nepřátelé a dosahy se škálují stejně
+export const MER = 0.6;
 export const TYPY = {
   skret: { hp: 100, v: 0.2, vys: 0.22, dosah: 0.075, dmg: 8, body: 100, obr: 'goblin', cd: 1.1, ruka: 0.5 },
   troll: { hp: 700, v: 0.09, vys: 0.4, dosah: 0.15, dmg: 20, body: 450, obr: 'troll', cd: 1.9, ruka: 0.8, chlad: 10 },
@@ -85,3 +87,7 @@ export const TYPY = {
   privid: { hp: 260, v: 0.12, vys: 0.3, dosah: 0.09, dmg: 10, body: 300, obr: 'skurut', cd: 1.4, ruka: 0.6, chlad: 16, filtr: 'hue-rotate(190deg) brightness(.8)', pruhl: 0.7 },
   boss: { hp: 30000, v: 0.1, vys: 0.5, dosah: 0.2, dmg: 28, body: 15000, obr: 'troll', cd: 1.5, ruka: 0.75, chlad: 10, filtr: 'hue-rotate(230deg) brightness(.75) saturate(1.3)' }
 };
+for (const t of Object.values(TYPY)) {
+  t.vys *= MER;
+  t.dosah *= MER;
+}

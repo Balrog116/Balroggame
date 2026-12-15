@@ -4,6 +4,7 @@ import { ohFill } from '../zaklad/pismo.js';
 import { kresliDropy } from '../ucet/predmety.js';
 import { G } from '../erebor/souboj.js';
 import { A, akt, hotovo, ledy, nep, NOVE, OBR, sirkaSvetaPx } from './angmar.js';
+import { MER } from './data.js';
 
 /* ---- kreslení ---- */
 export function angPozadi(ctx, w, h, kam) {
@@ -18,7 +19,7 @@ export function angPozadi(ctx, w, h, kam) {
     x0 = -kam,
     y0 = a.dy * h;
   ctx.drawImage(im, x0, y0, sw, ih);
-  if (a.sc > 1) {
+  if (a.sc > 1 && a.dy > -0.2) {
     // nad oříznutým pásem hradby: temné nebe
     const g = ctx.createLinearGradient(0, 0, 0, Math.max(1, y0 + 0.36 * ih));
     g.addColorStop(0, '#05080d');
@@ -72,7 +73,7 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
     ctx.globalAlpha = p.zasah ? Math.max(0, 1 - (p.t - p.d) / 0.6) : 0.25 + 0.35 * k;
     ctx.fillStyle = p.zasah ? '#bfe8ff' : '#5ab4ff';
     ctx.beginPath();
-    ctx.ellipse(p.x, y, h * 0.26, h * 0.05, 0, 0, 6.2832);
+    ctx.ellipse(p.x, y, h * 0.26 * MER, h * 0.05 * MER, 0, 0, 6.2832);
     ctx.fill();
     ctx.restore();
   }

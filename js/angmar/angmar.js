@@ -10,7 +10,7 @@ import { loadBoard, submitAngmar } from '../ucet/zebricek.js';
 import { dropLogReset, dropyKrok, dropyReset, seberDropy, zapisDrop } from '../ucet/predmety.js';
 import { G, zranBalroga } from '../erebor/souboj.js';
 import { nactiMapu } from '../erebor/level-mapy.js';
-import { AKTY, TYPY } from './data.js';
+import { AKTY, MER, TYPY } from './data.js';
 import { prstenMraz, zranE } from './zasahy.js';
 import { angMapa } from './mapa-akty.js';
 import './kresba.js';
@@ -197,7 +197,7 @@ export function angKrok(dt, o) {
   let teplo = 0;
   for (const [bxp, byp] of ra.braz) {
     const px = (bxp / 100) * sirkaSvetaPx(h);
-    if (Math.abs(px - bx) < h * 0.2) teplo = 1;
+    if (Math.abs(px - bx) < h * 0.2 * MER * 1.6) teplo = 1;
     void byp;
   }
   if (!G.konec && A.stav !== 'prechod') {
@@ -215,8 +215,8 @@ export function angKrok(dt, o) {
   A.teplo = teplo;
 
   // ohnivý proud zasahuje nepřátele (taví ledový krunýř)
-  const rx = h * 0.1,
-    ry = h * 0.15;
+  const rx = h * 0.1 * MER,
+    ry = h * 0.15 * MER;
   for (const e of nep) {
     if (e.hp <= 0) continue;
     const ey = zem - e.g * h - e.t.vys * h * 0.5;
@@ -367,7 +367,7 @@ export function angKrok(dt, o) {
     }
     if (e.pritah > 0) {
       e.pritah -= dt;
-      e.x += (bx + B.smer * h * 0.12 - e.x) * Math.min(1, dt * 9);
+      e.x += (bx + B.smer * h * 0.12 * MER - e.x) * Math.min(1, dt * 9);
       if (e.pritah <= 0) A.drzi = null;
     }
     e.stun = Math.max(0, e.stun - dt);
@@ -376,7 +376,7 @@ export function angKrok(dt, o) {
       dgy = e.g - (B.alt || 0),
       smer = Math.sign(dx) || 1;
     e.smer = smer;
-    const dosahPx = e.t.dosah * h + (e.typ === 'boss' ? h * 0.1 : 0);
+    const dosahPx = e.t.dosah * h + (e.typ === 'boss' ? h * 0.1 * MER : 0);
     if (e.utok >= 0) {
       e.utok += dt;
       if (e.utok >= e.t.ruka * 0.6 && !e.zasah) {
@@ -429,7 +429,7 @@ export function angKrok(dt, o) {
     p.t += dt;
     if (!p.zasah && p.t >= p.d) {
       p.zasah = true;
-      if (Math.abs(bx - p.x) < h * 0.26 && (B.alt || 0) < p.g + 0.1) {
+      if (Math.abs(bx - p.x) < h * 0.26 * MER && (B.alt || 0) < p.g + 0.1) {
         A.bezZasahu = false;
         zranBalroga(12, bTelo);
         A.mraz = Math.min(100, A.mraz + 25);
@@ -439,7 +439,7 @@ export function angKrok(dt, o) {
   }
   ledy = ledy.filter(p => p.t < p.d + 0.6);
   // sebrání dropu
-  const vzal = seberDropy('angmar', bx, bTelo[1] + h * 0.1, h * 0.16);
+  const vzal = seberDropy('angmar', bx, bTelo[1] + h * 0.1 * MER, h * 0.16 * MER);
   if (vzal) text(bx, bTelo[1] - 80, vzal.n, '#ffe680');
   dropyKrok(dt * 60);
   // pád Balroga mimo (bezpečnost): nic, podlaha je vždy
