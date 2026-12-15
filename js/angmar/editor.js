@@ -88,8 +88,10 @@ export const ANG_EDITOR = {
       ED.vyber = -1;
       return true;
     }
-    if (c === 'BracketLeft' || c === 'BracketRight') {
-      angSkokNaAkt(angAktIndex() + (c === 'BracketRight' ? 1 : -1));
+    if (c === 'PageUp' || c === 'PageDown' || c === 'Tab' || c === 'BracketLeft' || c === 'BracketRight') {
+      const zpet = c === 'PageUp' || c === 'BracketLeft' || (c === 'Tab' && e.shiftKey);
+      e.preventDefault();
+      angSkokNaAkt(angAktIndex() + (zpet ? -1 : 1));
       ED.vyber = -1;
       ED.vlna = 0;
       return true;
@@ -308,7 +310,7 @@ export const ANG_EDITOR = {
           : ED.rezim === 'braz'
             ? 'Klik = nové ohniště · táhni = posun · Delete = smazat'
             : '↑↓ vlna · ←→ nepřítel · + − počet · N = kopie vlny · Delete = smazat vlnu',
-        '[ ] jednání · Z zpět · U uložit (pro všechny) · R výchozí · H skrýt · O / Esc konec'
+        'PgUp/PgDn nebo Tab = další kolo · Z zpět · U uložit (pro všechny) · R výchozí · H skrýt · O / Esc konec'
       ];
     ctx.save();
     const vys = 22 * (radky.length + (ED.rezim === 'vlny' ? a.vlny.length + 1 : 0)) + 14;
