@@ -123,7 +123,11 @@ function platno() {
   c.dataset = {};
   c.addEventListener = posluchac('cv:');
   c.removeEventListener = noop;
-  c.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1422, height: 800, right: 1422, bottom: 800 });
+  // na výšku má plátno skutečný poměr stran (výška se mění podle režimu), ať jde zkoušet přepočet dotyků
+  c.getBoundingClientRect = () => {
+    const h = process.argv.includes('--vyska') ? c.height * 1422 / c.width : 800;
+    return { left: 0, top: 0, width: 1422, height: h, right: 1422, bottom: h };
+  };
   c.setPointerCapture = c.releasePointerCapture = c.focus = c.blur = c.remove = noop;
   c.appendChild = noop;
   c.after = noop;

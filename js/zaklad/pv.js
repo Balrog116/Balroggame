@@ -9,6 +9,7 @@ export const PV = {
   strip: 240,
   mapH: Math.round((W * 4) / 3), // výška plátna s mapou: poměr 3:4
   k: W / 600, // přiblížení hry: okno ukazuje jen 600 jednotek šířky světa (3:4 při výšce 800), kamera sleduje Balroga
+  rc: 0.85, // měřítko plátna (px na jednotku): displej telefonu má jen ~1100 px na šířku, víc by jen zpomalovalo
   cam: 0 // Moria: levý okraj okna ve světě
 };
 export const pvK = () => (PV.on ? PV.k : 1);

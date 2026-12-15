@@ -168,6 +168,16 @@ const SCENARE = {
     kroky(5);
     klavesa('Escape', 'keyup');
     if (S.state === 'play' && !S.paused) throw new Error('Esc nezapnul pauzu');
+    // dotyk na tlačítko pauzy (na výšku je okno pauzy uprostřed výšky plátna a nahoře je pruh ukazatelů)
+    klavesa('Escape');
+    kroky(3);
+    klavesa('Escape', 'keyup');
+    if (S.paused) {
+      const [bx, by, bw, bh] = PA.pauseBox(0);
+      const vo = S.oy ? (S.CH - 800) / 2 : 0;
+      klik(bx + bw / 2, by + bh / 2 + vo + (S.oy || 0));
+      if (S.paused) throw new Error('klepnutí na „Pokračovat“ v pauze Morie nefunguje');
+    }
     PA.setPause(false);
     // smrt: zásahy, dokud nedojdou životy
     for (let i = 0; i < 40 && S.state === 'play'; i++) {

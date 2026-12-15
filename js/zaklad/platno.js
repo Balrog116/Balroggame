@@ -4,6 +4,11 @@ import { S } from './stav.js';
 export const W = 1422,
   RS = 1.35;
 S.H = 800;
+// měřítko vykreslení plátna (pixely na jednotku hry); na telefonu na výšku nižší – plátno nemá víc pixelů než displej (smycka.js)
+export let RC = RS;
+export const setRC = v => {
+  RC = v;
+};
 export const cv = document.getElementById('c'),
   ctx = cv.getContext('2d');
 cv.width = 1920;

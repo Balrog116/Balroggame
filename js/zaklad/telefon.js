@@ -58,7 +58,7 @@ document.addEventListener(
   'touchend',
   e => {
     const t = e.target,
-      pole = t && t.closest && t.closest('input, textarea, select');
+      pole = t && t.closest && t.closest('input, textarea, select, #pause, #mute, #fs, canvas'); // tato tlačítka a plátno reagují na klepnutí hned po předchozím dotyku (jinak by druhé rychlé klepnutí „nešlo“)
     const n = Date.now();
     if (!pole && n - poslTouch < 400 && e.cancelable) e.preventDefault();
     poslTouch = n;

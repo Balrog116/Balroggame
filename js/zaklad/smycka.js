@@ -25,7 +25,7 @@ import { drawSet } from './menu.js';
 import { SET } from './nastaveni.js';
 import { fitFS } from './obrazovka.js';
 import { drawMenuBtn, drawPause } from './pauza.js';
-import { RS, W, ctx, cv, vOff, virt } from './platno.js';
+import { RC, RS, W, ctx, cv, setRC, vOff, virt } from './platno.js';
 import { PV } from './pv.js';
 import { pollPad } from './vstup.js';
 import { menuTik } from './zvuk.js';
@@ -130,12 +130,15 @@ function syncAR() {
   document.body.classList.toggle('v916', menu);
   document.body.classList.toggle('pv', pv);
   PV.on = pv;
-  if (H + CH + oy === SQAR) return;
-  SQAR = H + CH + oy;
+  const rc = pv ? PV.rc : RS;
+  if (H + CH + oy + rc * 1e5 === SQAR) return;
+  SQAR = H + CH + oy + rc * 1e5;
+  setRC(rc);
+  cv.width = Math.round(W * rc);
   S.H = H;
   S.CH = CH;
   S.oy = oy;
-  cv.height = Math.round((CH + oy) * RS);
+  cv.height = Math.round((CH + oy) * rc);
   try {
     fitFS();
   } catch (e) {
@@ -167,7 +170,7 @@ export function loop(now) {
   cernaTik(now);
   S.FSB = 4;
   menuTick();
-  ctx.setTransform(RS, 0, 0, RS, 0, S.oy * RS); // na výšku: hra pod pruhem ukazatelů (zaklad/pv.js)
+  ctx.setTransform(RC, 0, 0, RC, 0, S.oy * RC); // na výšku: hra pod pruhem ukazatelů (zaklad/pv.js)
   if (S.oy) {
     ctx.fillStyle = '#0a0503';
     ctx.fillRect(0, -S.oy, W, S.oy); // pruh ukazatelů (vykreslí ho HUD hry)

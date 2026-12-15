@@ -8,7 +8,7 @@ import { openBoard } from '../ucet/zebricek.js';
 import { txt } from './grafika.js';
 import { goTitle } from './menu.js';
 import { toggleFS } from './obrazovka.js';
-import { W, ctx, cv, cvY, touch } from './platno.js';
+import { W, ctx, cv, cvY, touch, vOff } from './platno.js';
 import { vid } from './video.js';
 import { setMute, snd } from './zvuk.js';
 import { varuj } from './util.js';
@@ -119,10 +119,14 @@ export function drawPause() {
   );
   ctx.restore();
 }
+export const pauseBox = i => {
+  const b = PBOX(i);
+  return [b.x, b.y, b.w, b.h];
+};
 export function pauseClick(e) {
   const r = cv.getBoundingClientRect(),
     x = ((e.clientX - r.left) * W) / r.width,
-    y = cvY(e);
+    y = cvY(e) - (EX.on ? 0 : vOff()); // Moria na výšku kreslí pauzu do pásu 16:9 uprostřed (virt), Khazad-dûm celou výšku
   for (let i = 0; i < pItems().length; i++) {
     const b = PBOX(i);
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
