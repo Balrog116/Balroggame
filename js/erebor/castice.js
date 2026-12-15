@@ -1,11 +1,14 @@
 /* Částice akčních levelů (jiskry, plameny, dým) a světlo ohně: pole castice, přidání, pohyb a kreslení.
    Kreslí se z předkreslených měkkých kotoučů (skvrny) a záře z předkreslených sprajtů – v každém snímku
    jen drawImage, žádné gradienty. Dohořelé částice se vyřazují jedním průchodem bez splice. */
+import { S } from '../zaklad/stav.js';
+
 const DOTYK = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 export const castice = [];
 /* typ: 0 = jiskra/uhlík, 1 = plamen (z bílé přes žlutou a oranžovou do rudé, pak dým), 2 = dým */
 export function castice_(x, y, vx, vy, r, zivot, typ, zdroj = '') {
-  if (castice.length > (DOTYK ? 550 : 1500)) return;
+  // telefon méně částic, v úsporném režimu (pomalé snímky / Kvalita: nízká) ještě o polovinu méně
+  if (castice.length > (DOTYK ? (S.LQ ? 280 : 550) : 1500)) return;
   castice.push({ x, y, vx, vy, r, t: 0, d: zivot, b: typ, s: Math.random() * 20, z: zdroj });
 }
 // předkreslené měkké kotouče: barvy plamene podle stáří + tmavý dým

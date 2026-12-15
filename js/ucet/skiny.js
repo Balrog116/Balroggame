@@ -2,7 +2,7 @@
 import { S } from '../zaklad/stav.js';
 import { di, img, txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
-import { W, ctx, touch } from '../zaklad/platno.js';
+import { W, ctx, touch, vOff } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 
 const PALS = {
@@ -180,7 +180,8 @@ export function skinChoose(i) {
 }
 export function skinClick(e) {
   const [x, y] = cpos(e);
-  if (y > S.H - 110 && x < 260) {
+  // okno se kreslí do pásu výšky 800 (virt); na telefonu na výšku je S.H mimo kreslení výška celé obrazovky
+  if (y > (vOff() ? 800 : S.H) - 110 && x < 260) {
     skinClose();
     return;
   }

@@ -61,21 +61,41 @@ export function auraEnchant(g, en, b, vpredu, barva) {
 }
 // jeden jazyk plamene: měkký kruhový přechod protažený do výšky
 // uh: směr protažení (výchozí svisle nahoru)
-export function chuchvalec(g, x, y, r, faze, al, c, uh) {
-  const hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
-    gr = g.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, hsl(c.l + 20 * (1 - faze), al));
-  gr.addColorStop(0.5, hsl(c.l + (c.modra ? 6 : 0), al * (c.modra ? 0.8 : 0.5)));
+// Přechod se kreslí z předkresleného spritu (podle barvy a fáze zaokrouhlené na 1/24) – dřív se každý snímek tvořily
+// desítky radiálních přechodů a řetězců barev, což na telefonu bralo nejvíc času. Průhlednost `al` jde do globalAlpha
+// (všechny zastávky přechodu jsou jí úměrné, takže výsledek je stejný).
+const CHS = new Map(),
+  CHR = 64,
+  CHN = 24;
+function chSprite(c, fq) {
+  const k = c.h + ',' + c.s + ',' + c.l + ',' + (c.modra ? 1 : 0) + ',' + fq;
+  let sp = CHS.get(k);
+  if (sp) return sp;
+  if (CHS.size > 600) CHS.clear();
+  sp = document.createElement('canvas');
+  sp.width = sp.height = 2 * CHR;
+  const x = sp.getContext('2d'),
+    faze = fq / (CHN - 1),
+    hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
+    gr = x.createRadialGradient(CHR, CHR, 0, CHR, CHR, CHR);
+  gr.addColorStop(0, hsl(c.l + 20 * (1 - faze), 1));
+  gr.addColorStop(0.5, hsl(c.l + (c.modra ? 6 : 0), c.modra ? 0.8 : 0.5));
   gr.addColorStop(1, hsl(c.l - 10, 0));
-  g.fillStyle = gr;
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 2 * CHR, 2 * CHR);
+  CHS.set(k, sp);
+  return sp;
+}
+export function chuchvalec(g, x, y, r, faze, al, c, uh) {
+  if (!(r > 0)) return;
+  const sp = chSprite(c, Math.round(Math.max(0, Math.min(1, faze)) * (CHN - 1))),
+    pa = g.globalAlpha;
   g.save();
+  g.globalAlpha = pa * Math.min(1, al);
   g.translate(x, y);
   if (uh !== undefined) g.rotate(uh - Math.PI / 2);
   g.scale(0.75, 1.9);
-  g.translate(-x, -y);
-  g.beginPath();
-  g.arc(x, y, r, 0, 6.2832);
-  g.fill();
+  g.drawImage(sp, -r, -r, 2 * r, 2 * r);
   g.restore();
 }
 // světle modré blesky v tmavě modré záři (+11): klikaté pramínky stoupají šikmo vzhůru,

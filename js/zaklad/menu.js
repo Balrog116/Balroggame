@@ -23,6 +23,7 @@ import { invOpen } from '../ucet/inventar.js';
 import { navrhOpen } from '../ucet/inventar-navrh.js';
 import { varuj } from './util.js';
 import { telefonVzhled } from './telefon.js';
+import { KVALITA, KV_PORADI } from './snimky.js';
 
 export function tryStart() {
   if (S.nickOpen || S.boardOpen || S.helpOpen || (NET.on && !NET.host)) return;
@@ -74,7 +75,7 @@ export const OO = v => (v ? 'on' : 'off'),
     () => 'Vibrace: ' + OO(SET.rum),
     () => 'Otřesy obrazovky: ' + OO(SET.shk),
     () => 'Zobrazit FPS: ' + OO(SET.fps),
-    () => 'Grafika: ' + ['automaticky', 'úsporná', 'plná'][SET.gr | 0],
+    () => 'Kvalita: ' + KVALITA[SET.gr | 0],
     () => 'Joystick: ' + (SET.lev ? 'vpravo' : 'vlevo'),
     () => 'Dotyková tlačítka: ' + (SET.tl || 100) + ' %',
     () => 'Zpět'
@@ -146,7 +147,7 @@ export function setAct(i) {
     SET.fps = SET.fps ? 0 : 1;
     saveSet();
   } else if (i === 5) {
-    SET.gr = ((SET.gr | 0) + 1) % 3;
+    SET.gr = KV_PORADI[(KV_PORADI.indexOf(SET.gr | 0) + 1) % KV_PORADI.length];
     saveSet();
   } else if (i === 6) {
     SET.lev = SET.lev ? 0 : 1;

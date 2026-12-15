@@ -10,6 +10,7 @@ import { varuj } from './util.js';
 
 let updPending = '';
 async function checkUpdate() {
+  if (document.hidden) return; // na pozadí nic nestahovat (baterie, data); po návratu se zkontroluje hned
   try {
     const r = await fetch('index.html?c=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;

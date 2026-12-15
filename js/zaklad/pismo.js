@@ -5,6 +5,8 @@ export function ohnivyText(c, s, x, y, size, al) {
   if (s === '' || s == null) return;
   s = String(s);
   c.save();
+  // kreslí se v (0, 0) po posunu – přechod pak závisí jen na velikosti písma a vytvoří se jednou (ne každý snímek)
+  c.translate(x, y);
   c.font = 'bold ' + size + 'px Georgia,serif';
   c.textAlign = al || 'center';
   c.lineJoin = 'round';
@@ -14,16 +16,28 @@ export function ohnivyText(c, s, x, y, size, al) {
     c.shadowColor = 'rgba(255,90,0,.75)';
     c.shadowBlur = size * 0.3;
   }
-  c.strokeText(s, x, y);
+  c.strokeText(s, 0, 0);
   c.shadowBlur = 0;
   c.shadowColor = 'transparent';
-  const g = c.createLinearGradient(0, y - size * 0.85, 0, y + size * 0.1);
-  g.addColorStop(0, '#ffe98a');
-  g.addColorStop(0.45, '#ff9a1a');
-  g.addColorStop(1, '#e0400a');
-  c.fillStyle = g;
-  c.fillText(s, x, y);
+  c.fillStyle = prechod(c, size);
+  c.fillText(s, 0, 0);
   c.restore();
+}
+// ohnivý přechod podle velikosti písma (pro každé plátno zvlášť)
+const PRECHODY = new WeakMap();
+function prechod(c, size) {
+  let m = PRECHODY.get(c);
+  if (!m) PRECHODY.set(c, (m = new Map()));
+  let g = m.get(size);
+  if (!g) {
+    if (m.size > 200) m.clear();
+    g = c.createLinearGradient(0, -size * 0.85, 0, size * 0.1);
+    g.addColorStop(0, '#ffe98a');
+    g.addColorStop(0.45, '#ff9a1a');
+    g.addColorStop(1, '#e0400a');
+    m.set(size, g);
+  }
+  return g;
 }
 // náhrada c.fillText: velikost písma a zarovnání vezme z nastavení plátna
 export function ohFill(c, s, x, y) {

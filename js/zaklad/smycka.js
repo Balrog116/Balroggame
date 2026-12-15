@@ -32,6 +32,7 @@ import { menuTik } from './zvuk.js';
 import { varuj } from './util.js';
 import { zpetTik } from './zpet.js';
 import { drzDisplej } from './telefon.js';
+import { jeDotyk, preskocSnimek } from './snimky.js';
 import { instalTik } from './offline.js';
 
 let vmenuCls = false,
@@ -76,7 +77,7 @@ let pfA = 16,
 function perfTick(ms) {
   // Nastavení → Grafika: úsporná / plná vynutí režim, automaticky ho řídí délka snímků
   if (SET.gr) {
-    S.LQ = SET.gr === 1;
+    S.LQ = SET.gr === 1; // nízká = úsporné efekty a menší plátno; střední a vysoká = plné efekty
     return;
   }
   if (!(ms > 0 && ms < 250)) return;
@@ -99,7 +100,8 @@ function perfTick(ms) {
 }
 /* Telefon na výšku: čtvercové plátno 1:1 v Khazad-dûmu (větší výřez mapy), v menu a na mapách; jinde 16:9 */
 let SQAR = 0,
-  safeT = 0;
+  safeT = 0,
+  rcDispl = 9; // měřítko plátna podle displeje (telefon), 9 = bez omezení
 S.safeTop = 0;
 const mqPort = matchMedia('(pointer:coarse) and (orientation:portrait)');
 // výška plátna menu na telefonu na výšku: poměr skutečné obrazovky (typicky 9:16 až 9:20), zaokrouhleno, ať se plátno nepřealokovává při každé změně lišty
@@ -114,6 +116,11 @@ function syncAR() {
     pv = por && !menu && !S.ereborOpen && (EX.on || (S.state !== 'title' && !NET.on));
   S.sqUI = menu;
   if (!(safeT++ % 30)) {
+    // telefon: plátno nemá mít víc pixelů, než kolik jich displej ukáže (šířka na stránce × devicePixelRatio)
+    if (jeDotyk) {
+      const cw = cv.getBoundingClientRect().width;
+      rcDispl = cw > 50 ? Math.ceil(((cw * (devicePixelRatio || 1)) / W) * 20) / 20 : 9;
+    }
     const q = getComputedStyle(document.getElementById('safe'));
     S.safeBot = ((parseFloat(q.paddingBottom) || 0) * W) / Math.max(1, innerWidth);
     S.safeTop = ((parseFloat(q.paddingTop) || 0) * W) / Math.max(1, innerWidth); // výřez / hodiny nahoře, v jednotkách plátna
@@ -121,8 +128,8 @@ function syncAR() {
   // menu a úvod zabírají celou obrazovku 9:16; prvky navržené pro 16:9 (výška 800) se kreslí do pásu uprostřed (virt)
   // užší okna (Levely, žebříček, obchod, skiny, nastavení) zvětšit o 45 % – na telefonu na výšku čitelnější písmo
   // a větší plochy pro prst; inventář, nápověda a okna sítě jsou přes celou šířku, ty zůstávají
-  const siroke = S.invOpen || S.helpOpen || NET.stage || LOC.stage || LB.open,
-    uzke = S.shopOpen || S.lvlOpen || S.setOpen || S.skinOpen || S.boardOpen;
+  const siroke = S.invOpen || S.skinOpen || S.helpOpen || NET.stage || LOC.stage || LB.open,
+    uzke = S.shopOpen || S.lvlOpen || S.setOpen || S.boardOpen; // skiny mají Zpět u levého okraje – bez zvětšení
   S.vk = !S.sqUI || S.state !== 'title' || S.mapOpen || siroke ? 1 : uzke ? 1.45 : S.launched ? Math.min(2.9, (vyskaMenu() - 100) / 730) : 1.7;
   const H = pv && EX.on ? PV.mapH : menu ? vyskaMenu() : 800, // výška světa hry (Moria zůstává 800, Khazad ji má celou)
     CH = pv ? PV.mapH : H,
@@ -130,7 +137,8 @@ function syncAR() {
   document.body.classList.toggle('v916', menu);
   document.body.classList.toggle('pv', pv);
   PV.on = pv;
-  const rc = pv ? PV.rc : RS;
+  // úsporný režim (pomalé snímky nebo Kvalita: nízká) na telefonu: plátno o 20 % menší v každém směru (−36 % pixelů)
+  const rc = Math.min(pv ? PV.rc : RS, rcDispl) * (S.LQ && jeDotyk ? 0.8 : 1);
   if (H + CH + oy + rc * 1e5 === SQAR) return;
   SQAR = H + CH + oy + rc * 1e5;
   setRC(rc);
@@ -160,12 +168,27 @@ function cernaTik(now) {
   const doba = now - cernaStart;
   if ((S.uvodObr && snimku > 8 && doba > 350) || doba > 1400 || now > 2300) {
     cernaPryc = true;
+    S.tPrvni = Math.round(now); // čas od otevření stránky do první viditelné obrazovky (ms; ukazuje ho FPS)
     el.style.pointerEvents = 'none';
     el.style.opacity = '0';
     setTimeout(() => el.remove(), 1100);
   }
 }
+const SNI = { posl: 0 };
 export function loop(now) {
+  // telefon: na 120Hz displeji ve hře nejvýš ~60–90 snímků/s, v menu 30 (baterie); logika jede podle času (dt)
+  const vMenu = S.state === 'title' && !EX.on && !S.ereborOpen && !S.paused;
+  if (preskocSnimek(SNI, now, vMenu)) {
+    requestAnimationFrame(loop);
+    return;
+  }
+  // město (Stíny Středozemě) je neprůhledná HTML vrstva přes celou obrazovku – plátno pod ním nekreslit (baterie)
+  if (S.mestoOpen && vMenu) {
+    last = now;
+    zpetTik();
+    requestAnimationFrame(loop);
+    return;
+  }
   syncAR();
   cernaTik(now);
   S.FSB = 4;
@@ -179,7 +202,7 @@ export function loop(now) {
     dt = Math.min(2.5, rawMs / 16.667);
   last = now;
   S.KF = 0;
-  perfTick(rawMs);
+  if (!(vMenu && jeDotyk)) perfTick(rawMs); // v menu je na telefonu záměrně 30 snímků/s – neměřit
   pollPad();
   locPoll();
   if (S.boardPending && (S.state === 'over' || S.state === 'win')) {
@@ -281,7 +304,11 @@ export function loop(now) {
     ctx.font = '16px monospace';
     ctx.fillStyle = '#8f8';
     ctx.textAlign = 'right';
-    ctx.fillText(Math.round(S.fpsV) + ' FPS' + (S.LQ ? '  · úsporný režim' : ''), W - 10, S.H - 8);
+    ctx.fillText(
+      Math.round(S.fpsV) + ' FPS' + (S.LQ ? '  · úsporný režim' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
+      W - 10,
+      S.H - 8
+    );
     ctx.restore();
   }
   requestAnimationFrame(loop);

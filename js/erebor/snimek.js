@@ -2,6 +2,7 @@
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
 import { SET } from '../zaklad/nastaveni.js';
+import { preskocSnimek } from '../zaklad/snimky.js';
 import { varuj } from '../zaklad/util.js';
 import { EXTR1 } from '../khazad/balrog-kresleni.js';
 import { DOTYK, dotykTlacitka } from './ovladani.js';
@@ -127,9 +128,11 @@ function kresliOvinuti(k, prog, alfa) {
   // jen přední části – co je za krkem, z našeho pohledu vidět není
   for (let i = 0; i < N; i++) if (body[i][2] + body[i + 1][2] > -0.1) usek(body[i], body[i + 1], i, false);
 }
+const SNI = { posl: 0 };
 export function smycka(now) {
   if (!S.ereborOpen) return;
   ES.rafE = requestAnimationFrame(smycka);
+  if (preskocSnimek(SNI, now, false)) return; // telefon: na 120Hz displeji nekreslit dvakrát (baterie)
   try {
     snimek(now);
   } catch (e) {
@@ -141,8 +144,8 @@ function snimek(now) {
   ES.posl = now;
   ES.t += dt;
   KR.t = ES.t;
-  // na telefonu menší rozlišení – plynulejší; Nastavení → Grafika: úsporná = 1×, plná = až 2×
-  const dpr = Math.min(SET.gr === 1 ? 1 : DOTYK && SET.gr !== 2 ? 1.5 : 2, devicePixelRatio || 1);
+  // na telefonu menší rozlišení – plynulejší; úsporný režim (pomalé snímky / Kvalita: nízká) = 1×, vysoká = až 2×
+  const dpr = Math.min(S.LQ ? 1 : DOTYK && SET.gr !== 2 ? 1.5 : 2, devicePixelRatio || 1);
   if (DOTYK) {
     ES.VW = cv.clientWidth || innerWidth;
     ES.VH = cv.clientHeight || ES.VW;

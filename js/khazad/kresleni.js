@@ -22,6 +22,18 @@ import { pcol } from '../zaklad/hraci.js';
 import { ctx, W } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
 import { drawDwarf, exAxes, exDI, exDrawBm, exDrawBoss, exDrawDy, exDrawPops } from './kresleni-postavy.js';
+// 'rgba(c,a)' pro částice: stejný řetězec se jen jednou sestaví (méně práce pro garbage collector na telefonu)
+const RGBA = new Map();
+function rgbaZ(c, a) {
+  const k = c + '|' + a;
+  let v = RGBA.get(k);
+  if (v === undefined) {
+    if (RGBA.size > 4000) RGBA.clear();
+    v = 'rgba(' + c + ',' + a + ')';
+    RGBA.set(k, v);
+  }
+  return v;
+}
 export function drawEx() {
   if (!EX.on) return;
   ctx.save();
@@ -361,12 +373,19 @@ export function drawEx() {
   });
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  // částice mimo výřez se nekreslí (nebyly by vidět); barvy rgba z mezipaměti – žádné nové řetězce každý snímek
+  const vx1 = S.VW,
+    vy1 = S.VH;
   EX.pt.forEach((p, pi) => {
     if (S.LQ && pi & 1 && !p.fi) return;
-    const a = Math.max(0, p.l / p.m);
-    ctx.fillStyle = 'rgba(' + p.c + ',' + (p.fi ? Math.min(0.85, 0.3 + 0.7 * a) : a * 0.8).toFixed(2) + ')';
+    const a = Math.max(0, p.l / p.m),
+      x = p.x - EX.cx,
+      y = p.y - EX.cy,
+      r = p.s * (p.fi ? 0.75 + 0.25 * a : 0.4 + 0.6 * a);
+    if (x < -r || y < -r || x > vx1 + r || y > vy1 + r) return;
+    ctx.fillStyle = rgbaZ(p.c, (p.fi ? Math.min(0.85, 0.3 + 0.7 * a) : a * 0.8).toFixed(2));
     ctx.beginPath();
-    ctx.arc(p.x - EX.cx, p.y - EX.cy, p.s * (p.fi ? 0.75 + 0.25 * a : 0.4 + 0.6 * a), 0, 6.2832);
+    ctx.arc(x, y, r, 0, 6.2832);
     ctx.fill();
   });
   ctx.restore();

@@ -1,11 +1,12 @@
 /* Service worker hry Balrog: rychlé druhé spuštění a hra i bez signálu (bez žebříčku a účtu).
    - soubory s ?v=BUILD (moduly, styly) – z cache, verze je v adrese, takže se nemění
    - stránka (index.html) – vždy nejdřív ze sítě, z cache jen offline
-   - obrázky a zvuky – z cache hned, na pozadí se obnoví (stale-while-revalidate)
+   - obrázky a zvuky – z cache hned; starší než den se na pozadí obnoví (stale-while-revalidate)
    - videa, server (Supabase), dotazy s ?c= nebo cache: 'no-store' (kontrola nové verze) – jen síť
    Stará verze modulů se smaže, když stránka pošle své BUILD (js/zaklad/offline.js). */
 const CV = 'balrog-v', // verzované soubory
-  CR = 'balrog-r'; // ostatní (stránka, obrázky, zvuky)
+  CR = 'balrog-r', // ostatní (stránka, obrázky, zvuky)
+  DEN = 24 * 3600 * 1000;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -50,6 +51,9 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith(
     caches.match(req).then(r => {
+      // čerstvá kopie (méně než den stará) se bere rovnou bez sítě – šetří data a baterii; starší se obnoví na pozadí
+      const d = r && Date.parse(r.headers.get('date') || '');
+      if (r && d && Date.now() - d < DEN) return r;
       const sit = fetch(req)
         .then(res => ulozit(CR, req, res))
         .catch(() => r);

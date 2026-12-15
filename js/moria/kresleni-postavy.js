@@ -14,6 +14,7 @@ import { eachAll, eachP, scl } from '../zaklad/hraci.js';
 import { ctx, W } from '../zaklad/platno.js';
 import { cx, cy, rnd } from '../zaklad/util.js';
 import { drawUvodOhen } from '../zaklad/uvod.js';
+import { pvMimo } from '../zaklad/pv.js';
 
 export function drawEnemy(e) {
   const ph = e.ph || 0;
@@ -280,6 +281,7 @@ export function drawFx() {
   ctx.globalCompositeOperation = 'lighter';
   S.parts.forEach((p, pi) => {
     if (S.LQ && pi & 1) return;
+    if (pvMimo(p.x - p.s, p.x + p.s)) return; // na výšku mimo výřez kamery
     ctx.globalAlpha = Math.max(0, p.l / p.m) * (p.a || 1);
     ctx.fillStyle = p.c;
     ctx.beginPath();

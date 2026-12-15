@@ -65,3 +65,12 @@ document.addEventListener(
   },
   { passive: false }
 );
+
+// otevřená klávesnice (zadávání nicku a PINu): visualViewport se zmenší → body.klav posune okno přihlášení nahoru,
+// aby pole i tlačítko Přihlásit zůstaly nad klávesnicí (css/hra.css)
+const VV = typeof window !== 'undefined' ? window.visualViewport : null;
+if (VV && VV.addEventListener) {
+  const klav = () => document.body && document.body.classList.toggle('klav', VV.height < innerHeight * 0.78);
+  VV.addEventListener('resize', klav);
+  VV.addEventListener('scroll', klav);
+}

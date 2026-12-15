@@ -78,6 +78,12 @@ function prvek(tag) {
     hidden: false,
     appendChild(c) {
       this.children.push(c);
+      if (c && c.getContext) P.vlozena.add(c); // plátno akčního levelu v rámečku hry (#wrap, telefon)
+      return c;
+    },
+    insertBefore(c) {
+      this.children.push(c);
+      if (c && c.getContext) P.vlozena.add(c);
       return c;
     },
     append: noop,
@@ -160,12 +166,13 @@ globalThis.document = {
   hidden: false,
   fullscreenElement: null
 };
-globalThis.innerWidth = 1280;
-globalThis.innerHeight = 720;
-globalThis.devicePixelRatio = 1;
+// --vyska: telefon na výšku (dotyk + portrait) – zkouška rozhraní pro výšku (zaklad/pv.js); rozměry běžného telefonu
+const VYSKA = process.argv.includes('--vyska'),
+  RASTER = process.argv.includes('--raster');
+globalThis.innerWidth = VYSKA ? 390 : 1280;
+globalThis.innerHeight = VYSKA ? 844 : 720;
+globalThis.devicePixelRatio = VYSKA ? 3 : 1;
 globalThis.getComputedStyle = () => ({});
-// --vyska: telefon na výšku (dotyk + portrait) – zkouška rozhraní pro výšku (zaklad/pv.js)
-const VYSKA = process.argv.includes('--vyska');
 globalThis.matchMedia = q => ({ matches: VYSKA && /coarse|portrait/.test(String(q)) && !/landscape/.test(String(q)), addEventListener: noop, removeEventListener: noop });
 globalThis.addEventListener = posluchac('win:');
 globalThis.removeEventListener = noop;
@@ -362,6 +369,7 @@ export function snimek() {
   P.cas += 1000 / 60;
   const f = P.raf;
   P.raf = [];
+  const t0 = process.hrtime.bigint();
   for (const g of f) {
     if (!g) continue;
     try {
@@ -371,6 +379,12 @@ export function snimek() {
       if (!P.raf.includes(g)) P.raf.push(g); // smyčka hry nesmí po chybě zmizet (v prohlížeči by také běžela dál)
     }
   }
+  // --raster: plátno @napi-rs/canvas kreslí odloženě (příkazy jen zaznamená) – přečtení pixelu vynutí skutečné
+  // vykreslení, takže čas snímku zahrne i vyplňování pixelů (jinak jen JavaScript a záznam příkazů)
+  if (RASTER && f.length && P.ft)
+    for (const c of [hlavni, ...P.vlozena])
+      if (c && c.style && c.style.display !== 'none' && c.width > 1) c.getContext('2d').getImageData(0, 0, 1, 1);
+  if (f.length && P.ft) P.ft.push(Number(process.hrtime.bigint() - t0) / 1e6); // čas snímku (ms)
 }
 // rozeslání události jako v prohlížeči: capture posluchači okna → dokumentu → cíle → bublání zpět;
 // stopImmediatePropagation / stopPropagation rozesílání zastaví
@@ -393,6 +407,11 @@ export function klavesa(code, typ = 'keydown') {
 export function mys(typ, x, y) {
   const z = { clientX: x, clientY: y, pointerId: 1, button: 0, pointerType: 'mouse', isPrimary: true, target: hlavni };
   rozesli(udalost(typ, z), ['win:', 'doc:', 'cv:']);
+}
+// klepnutí prstem (pointerType 'touch') – jako klik, ale cestou dotyku
+export function dotyk(x, y) {
+  const z = { clientX: x, clientY: y, pointerId: 7, button: 0, pointerType: 'touch', isPrimary: true, target: hlavni };
+  for (const t of ['pointerdown', 'pointerup', 'click']) rozesli(udalost(t, z), ['win:', 'doc:', 'cv:']);
 }
 export function klik(x, y) {
   const z = { clientX: x, clientY: y, pointerId: 1, button: 0, pointerType: 'mouse', isPrimary: true, target: hlavni };

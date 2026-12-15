@@ -60,8 +60,7 @@ export function fbtn(b, sel, k) {
     fh = b.h / 0.65;
   ctx.save();
   ctx.globalAlpha = sel ? 1 : 0.6;
-  if (sel) ctx.filter = 'brightness(1.35) saturate(1.2)';
-  ctx.drawImage(m, b.x - 0.047 * fw, b.y - 0.18 * fh, fw, fh);
+  ctx.drawImage(sel ? fimg(m, 'brightness(1.35) saturate(1.2)') : m, b.x - 0.047 * fw, b.y - 0.18 * fh, fw, fh);
   ctx.restore();
   if (sel) {
     ctx.save();

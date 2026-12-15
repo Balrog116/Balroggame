@@ -1,6 +1,6 @@
 /* Hlubiny – kreslení: vrstvy pozadí s parallaxou (u1–u3), podlaha s lávou, plošiny, brány, truhly, balvany,
    zával, nepřátelé, lávový červ, popředí (u5) a HUD (hlášky, nabídka truhly). */
-import { img } from '../zaklad/grafika.js';
+import { fimg, img } from '../zaklad/grafika.js';
 import { ohFill } from '../zaklad/pismo.js';
 import { kresliDropy } from '../ucet/predmety.js';
 import { G } from '../erebor/souboj.js';
@@ -136,8 +136,9 @@ export function hlSvetKresli(ctx, w, h, dt, t, zem, kam) {
       ctx.globalAlpha = Math.max(0, 1 - g.t);
       ctx.translate(0, -g.t * h * 0.4);
     }
-    if (g.hit > 0) ctx.filter = 'brightness(1.7)';
-    if (hotovo(OBR.p_mriz)) ctx.drawImage(OBR.p_mriz, gx - gw / 2, zem - gh + h * 0.03, gw, gh);
+    // záblesk zásahu: obrázek s filtrem spočítaný jednou (ctx.filter každý snímek je na telefonu drahý)
+    if (hotovo(OBR.p_mriz))
+      ctx.drawImage(g.hit > 0 ? fimg(OBR.p_mriz, 'brightness(1.7)') : OBR.p_mriz, gx - gw / 2, zem - gh + h * 0.03, gw, gh);
     else {
       ctx.fillStyle = '#3a3a40';
       ctx.fillRect(gx - h * 0.05, zem - gh, h * 0.1, gh);
@@ -156,11 +157,11 @@ export function hlSvetKresli(ctx, w, h, dt, t, zem, kam) {
   for (const b of TRAT.balv) {
     if (b.stav !== 'vali') continue;
     const r = BALVAN.r * h,
-      im = OBR.p_balvan;
+      im0 = OBR.p_balvan,
+      im = b.hit > 0 && hotovo(im0) ? fimg(im0, 'brightness(1.7)') : im0;
     ctx.save();
     ctx.translate(b.px, zem - r + h * 0.01);
     ctx.rotate(b.rot);
-    if (b.hit > 0) ctx.filter = 'brightness(1.7)';
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, 6.2832);
     ctx.clip();
@@ -193,11 +194,10 @@ export function hlSvetKresli(ctx, w, h, dt, t, zem, kam) {
         bob = Math.abs(Math.sin(e.ph * (e.typ === 'skret' ? 10 : 4))) * vh * 0.02;
       ctx.translate(0, -bob);
       ctx.scale(e.smer < 0 ? 1 : -1, 1);
-      ctx.filter = e.t.filtr || 'none';
-      if (e.hit > 0) ctx.filter = (e.t.filtr ? e.t.filtr + ' ' : '') + 'brightness(1.8)';
+      // barva typu a záblesk zásahu: sprite s filtrem spočítaný jednou (fimg), ne ctx.filter každý snímek
+      const f = e.hit > 0 ? (e.t.filtr ? e.t.filtr + ' ' : '') + 'brightness(1.8)' : e.t.filtr;
       if (e.stun > 0) ctx.rotate(0.06 * Math.sin(e.ph * 30));
-      ctx.drawImage(obr, (-vh * asp * kv) / 2, -vh * kv, vh * asp * kv, vh * kv);
-      ctx.filter = 'none';
+      ctx.drawImage(fimg(obr, f), (-vh * asp * kv) / 2, -vh * kv, vh * asp * kv, vh * kv);
     } else {
       ctx.fillStyle = e.typ === 'troll' ? '#6a4a3a' : '#7a4a2a';
       ctx.fillRect(-vh * 0.2, -vh, vh * 0.4, vh);

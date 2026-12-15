@@ -1,15 +1,17 @@
 /* Bot: projde celou hru bez prohlížeče a hlídá chyby.
    Spuštění (z kořene repozitáře):  node --expose-gc testy/bot/bot.mjs [scénář …] [--rychle]
    Poprvé:                          (cd testy/bot && npm install)
-   Scénáře: uvod, moria, moria_test, khazad, erebor, angmar, editor, sablona, mapa, inventar (bez jmen = všechny).
-   --rychle = méně snímků na scénář (rychlá kontrola před pushem).
+   Scénáře: okna (klepnutí na tlačítka oken), uvod, moria, moria_test, khazad, erebor, angmar, editor, sablona, mapa, inventar (bez jmen = všechny).
+   --rychle = méně snímků na scénář (rychlá kontrola před pushem). --vyska = telefon na výšku (390×844, dpr 3).
+   --raster = čas snímku i s vyplňováním pixelů (plátno bota jinak kreslí odloženě a měří se jen JavaScript).
+   Po běhu tabulka času snímku od nejpomalejšího (testy/vystup/casy*.json; --porovnej ji porovná se základem).
    --zaklad = snímky uložit i jako základ; --porovnej = porovnat je se základem pixel po pixelu (refaktoring:
    základ před změnou, porovnání po ní – se stejnými scénáři a stejným --rychle).
    Bot mačká náhodné klávesy (seedovaná náhoda – průběh je pokaždé stejný), přeskakuje videa a po každém scénáři
    uloží snímek obrazovky do testy/vystup/<scénář>.png. Na konci vypíše chyby (console.error, varování varuj(),
    výjimky ve smyčce); když nějaká je, skončí kódem 1. */
 import fs from 'fs';
-import { P, REPO, hlavniPlatno, klavesa, klik, mys, snimek } from './prostredi.mjs';
+import { P, REPO, dotyk, hlavniPlatno, klavesa, klik, mys, snimek } from './prostredi.mjs';
 
 const argv = process.argv.slice(2);
 const RYCHLE = argv.includes('--rychle');
@@ -100,7 +102,7 @@ const TEST_UCET = () => ({
    (refaktoring nemá měnit obraz). Základ platí jen pro stejné scénáře ve stejném pořadí a stejný --rychle. */
 const ZAKLAD = argv.includes('--zaklad'),
   POROVNEJ = argv.includes('--porovnej'),
-  ZDIR = VYSTUP + 'zaklad-' + (VYBER.join('_') || 'vse') + (RYCHLE ? '-rychle' : '') + '/',
+  ZDIR = VYSTUP + 'zaklad-' + (VYBER.join('_') || 'vse') + (RYCHLE ? '-rychle' : '') + (argv.includes('--vyska') ? '-vyska' : '') + '/',
   porovnani = [];
 if (ZAKLAD) fs.mkdirSync(ZDIR, { recursive: true });
 function ulozSnimek(nazev, platno) {
@@ -493,6 +495,10 @@ const SCENARE = {
     klavesa('KeyO', 'keyup');
     kroky(60);
     ulozSnimek('uvod_editor', ereborPlatno());
+    // editor zavřít – jinak zůstane zapnutý a scénář editor ho klávesou O vypne
+    klavesa('KeyO');
+    kroky(2);
+    klavesa('KeyO', 'keyup');
     ER.ereborClose();
     kroky(10);
   },
@@ -520,6 +526,8 @@ const SCENARE = {
   },
   // editor Angmaru (klávesa O, účet TEST): chodník tažením, ohniště, vlny, zpět, výchozí
   async editor() {
+    // editor je nástroj pro počítač (klávesa O + myš); souřadnice tažení platí pro obraz na šířku
+    if (argv.includes('--vyska')) return console.log('  editor: na výšku se netestuje (nástroj pro počítač)');
     const AN = await imp('js/angmar/mapa-akty.js');
     M.goTitle();
     S.acct = TEST_UCET();
@@ -582,6 +590,58 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
   },
+  // skutečná klepnutí na tlačítka oken: poloha tlačítka se vezme z toho, kam se opravdu nakreslilo (matice plátna),
+  // a klepne se prstem – ověří, že zásah (cpos, vOff, S.vk, pruh S.oy) sedí s kreslením i na telefonu na výšku
+  async okna() {
+    M.goTitle();
+    S.launched = true;
+    kroky(20);
+    const LV = await imp('js/zaklad/levely.js');
+    const testy = [
+      ['Levely', () => LV.levelyOpen(), () => !S.lvlOpen],
+      ['Obchod', () => ((S.shopOpen = true), (S.ssel = 0)), () => !S.shopOpen],
+      ['Nastavení', () => ((S.setOpen = true), (S.setMode = 0), (S.setSel = 0)), () => !S.setOpen],
+      ['Inventář', () => INV.invOpen(), () => !S.invOpen],
+      ['Skiny', () => ((S.skinOpen = true), (S.skinSel = 0)), () => !S.skinOpen]
+    ];
+    for (const [jm, otevri, zavreno] of testy) {
+      otevri();
+      kroky(3);
+      const r = najdiPopisek('Zpět');
+      if (!r) throw new Error(jm + ': tlačítko Zpět se nenakreslilo');
+      dotyk(r.x, r.y);
+      kroky(3);
+      if (!zavreno()) throw new Error(jm + ': klepnutí na nakreslené Zpět (' + r.x.toFixed(0) + ', ' + r.y.toFixed(0) + ') okno nezavřelo');
+      M.goTitle();
+      kroky(3);
+    }
+    // pauza ve hře: Moria i Khazad-dûm (na výšku kreslí pauzu každá jinak – pás 16:9 / celá výška)
+    S.acct = null;
+    H.startGame(false);
+    kroky(60);
+    PA.setPause(true);
+    kroky(3);
+    let r = najdiPopisek('Pokračovat');
+    if (!r) throw new Error('Pauza Morie: Pokračovat se nenakreslilo');
+    dotyk(r.x, r.y);
+    kroky(3);
+    if (S.paused) throw new Error('Pauza Morie: klepnutí na Pokračovat (' + r.x.toFixed(0) + ', ' + r.y.toFixed(0) + ') pauzu nezrušilo');
+    M.goTitle();
+    kroky(3);
+    K.exOpen();
+    kroky(30);
+    PA.setPause(true);
+    kroky(3);
+    r = najdiPopisek('Pokračovat');
+    if (!r) throw new Error('Pauza Khazad-dûmu: Pokračovat se nenakreslilo');
+    dotyk(r.x, r.y);
+    kroky(3);
+    if (S.paused) throw new Error('Pauza Khazad-dûmu: klepnutí na Pokračovat (' + r.x.toFixed(0) + ', ' + r.y.toFixed(0) + ') pauzu nezrušilo');
+    K.exClose();
+    M.goTitle();
+    kroky(3);
+    ulozSnimek('okna');
+  },
   mapa() {
     M.goTitle();
     MS.worldOpen();
@@ -603,6 +663,39 @@ const SCENARE = {
   }
 };
 
+function casy(a) {
+  if (!a || !a.length) return { n: 0, prumer: 0, p95: 0, max: 0 };
+  const t = [...a].sort((x, y) => x - y);
+  return {
+    n: t.length,
+    prumer: t.reduce((x, y) => x + y, 0) / t.length,
+    p95: t[Math.floor(t.length * 0.95)],
+    max: t[t.length - 1]
+  };
+}
+// popisek tlačítka (text začínající `co`) z jednoho snímku hlavního plátna → jeho střed v CSS px (podle matice plátna)
+function najdiPopisek(co) {
+  const c = hlavniPlatno(),
+    x = c.getContext('2d'),
+    zaz = [],
+    ft = x.fillText;
+  x.fillText = function (t, tx, ty, ...a) {
+    if (String(t).startsWith(co)) {
+      const m = x.getTransform(),
+        vel = +((/(\d+(?:\.\d+)?)px/.exec(x.font) || [])[1] || 20),
+        st = x.textBaseline === 'middle' ? 0 : -vel * 0.35, // střed písmen (u účaří je o ~třetinu výšky výš)
+        cy = ty + st;
+      zaz.push({ x: (m.a * tx + m.c * cy + m.e) * (1422 / c.width), y: (m.b * tx + m.d * cy + m.f) * (1422 / c.width) });
+    }
+    return ft.call(this, t, tx, ty, ...a);
+  };
+  try {
+    kroky(2); // na telefonu se v menu kreslí jen každý druhý snímek (30 snímků/s, zaklad/snimky.js)
+  } finally {
+    delete x.fillText;
+  }
+  return zaz[zaz.length - 1] || null;
+}
 const jmena = VYBER.length ? VYBER : Object.keys(SCENARE);
 const vysledky = [];
 for (const j of jmena) {
@@ -611,6 +704,7 @@ for (const j of jmena) {
     process.exit(2);
   }
   P.faze = j;
+  P.ft = [];
   const t0 = process.hrtime.bigint(),
     c0 = P.chyby.length;
   let pad = null;
@@ -632,10 +726,51 @@ for (const j of jmena) {
     P.chyby.push({ faze: j, druh: 'uklid', text: String(e.stack || e) });
   }
   const s = Number(process.hrtime.bigint() - t0) / 1e9;
-  vysledky.push({ j, chyb: P.chyby.length - c0, s, pad });
+  const ft = casy(P.ft);
+  P.ft = null;
+  vysledky.push({ j, chyb: P.chyby.length - c0, s, pad, ft });
   process.stdout.write(
-    (P.chyby.length - c0 ? '✗ ' : '✓ ') + j.padEnd(11) + s.toFixed(1).padStart(6) + ' s' + (pad ? '  – ' + pad.message : '') + '\n'
+    (P.chyby.length - c0 ? '✗ ' : '✓ ') +
+      j.padEnd(11) +
+      s.toFixed(1).padStart(6) +
+      ' s  snímek ø ' +
+      ft.prumer.toFixed(1).padStart(5) +
+      ' ms, 95 % ' +
+      ft.p95.toFixed(1).padStart(5) +
+      ' ms (' +
+      ft.n +
+      ')' +
+      (pad ? '  – ' + pad.message : '') +
+      '\n'
   );
+}
+// čas snímku: tabulka od nejpomalejšího a porovnání se základem (testy/vystup/casy[-vyska].json, --zaklad / --porovnej)
+{
+  const soubor = VYSTUP + 'casy' + (argv.includes('--vyska') ? '-vyska' : '') + (argv.includes('--raster') ? '-raster' : '') + (RYCHLE ? '-rychle' : '') + '.json',
+    zakl = soubor.replace('.json', '-zaklad.json'),
+    data = Object.fromEntries(vysledky.map(v => [v.j, v.ft]));
+  let z = null;
+  try {
+    z = JSON.parse(fs.readFileSync(zakl, 'utf8'));
+  } catch (e) {
+    z = null;
+  }
+  console.log('\nČAS SNÍMKU (bot, procesor + Skia; od nejpomalejšího):');
+  for (const v of [...vysledky].sort((a, b) => b.ft.prumer - a.ft.prumer)) {
+    const b0 = POROVNEJ && z && z[v.j];
+    console.log(
+      '  ' +
+        v.j.padEnd(11) +
+        ' ø ' +
+        v.ft.prumer.toFixed(2).padStart(6) +
+        ' ms  95 % ' +
+        v.ft.p95.toFixed(2).padStart(6) +
+        ' ms' +
+        (b0 ? '   (základ ø ' + b0.prumer.toFixed(2) + ', 95 % ' + b0.p95.toFixed(2) + ' → ' + ((v.ft.prumer / b0.prumer - 1) * 100).toFixed(0) + ' %)' : '')
+    );
+  }
+  fs.writeFileSync(soubor, JSON.stringify(data, null, 1));
+  if (ZAKLAD) fs.writeFileSync(zakl, JSON.stringify(data, null, 1));
 }
 // stejné chyby jen jednou
 const videno = new Set(),

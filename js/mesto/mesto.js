@@ -172,7 +172,7 @@ addEventListener(
 
 /* každou sekundu: počítadla, časovače; doběhlá stavba → nový dotaz na server */
 function obnov() {
-  if (!S.mestoOpen || !M.stav) return;
+  if (!S.mestoOpen || !M.stav || document.hidden) return; // na pozadí nic nepřekreslovat ani nestahovat
   if (
     !M.nacitam &&
     ([...M.stav.fronta, ...(M.stav.vycvik || [])].some(f => Date.parse(f.konec) <= ted()) ||

@@ -17,7 +17,7 @@ import { drawHelp } from '../zaklad/napoveda.js';
 import { SET } from '../zaklad/nastaveni.js';
 import { W, ctx, touch, virt } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
-import { PV } from '../zaklad/pv.js';
+import { PV, pvMimo } from '../zaklad/pv.js';
 import { drawMenuFade } from '../zaklad/uvod.js';
 import { drawBalrog, drawBg, drawBoss, drawDying, drawEnemy, drawFx, drawPops } from './kresleni-postavy.js';
 
@@ -137,6 +137,7 @@ export function draw() {
     ctx.save();
     ctx.scale(PV.k, PV.k);
     ctx.translate(-PV.cam, 0);
+    PV.kamOn = true; // kreslení může vynechat, co je mimo výřez (pvMimo)
   }
   drawBg();
   ctx.save();
@@ -157,7 +158,11 @@ export function draw() {
       drawBalrog();
       drawTag();
     });
-    S.enemies.forEach(drawEnemy);
+    // na výšku je vidět jen ~42 % šířky světa: nepřátele mimo výřez nekreslit (skurut s varováním ano – kreslí čáru k Balrogovi)
+    S.enemies.forEach(e => {
+      if (!(e.sk && e.sT < 700) && pvMimo(e.x - e.w, e.x + 2 * e.w)) return;
+      drawEnemy(e);
+    });
     drawDying();
     if (S.g) drawBoss();
     S.bolts.forEach(s => {
@@ -200,10 +205,12 @@ export function draw() {
     if (kam) {
       ctx.restore();
       kam = false;
+      PV.kamOn = false;
     }
     hud();
   }
   if (kam) ctx.restore();
+  PV.kamOn = false;
   // telefon na výšku: nabídky a hlášky (ne svět) se kreslí do středu okna, jako 16:9 pás
   const pvUI = PV.on && !EX.on,
     pvOff = (PV.mapH - 800) / 2;

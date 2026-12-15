@@ -44,6 +44,13 @@ Promise. Po každém scénáři uloží snímek do `testy/vystup/<scénář>.png
 * **Ověření úpravy bez čtení kódu:** před změnou `… --rychle --zaklad` (snímky se uloží jako základ do
   `testy/vystup/zaklad-<scénáře>-rychle/`), po změně `… --rychle --porovnej` → u každého snímku „shodné“, nebo
   počet odlišných pixelů. Základ platí jen pro stejné scénáře ve stejném pořadí. Refaktoring má dát 0 rozdílů.
+* **Telefon na výšku:** `--vyska` (390×844, devicePixelRatio 3, dotyk; základ se ukládá do `zaklad-…-vyska/`).
+  Scénář `okna` klepne prstem na tlačítka oken (Levely, obchod, nastavení, inventář, skiny) a na „Pokračovat“
+  v pauze Morie a Khazad-dûmu podle toho, kam se tlačítko opravdu nakreslilo – ověří, že zásah sedí s kreslením.
+* **Výkon:** po běhu tabulka času snímku od nejpomalejšího (`testy/vystup/casy*.json`, s `--porovnej` i změna proti
+  základu). Plátno bota kreslí odloženě, takže se měří JavaScript; `--raster` vynutí vykreslení každého snímku a
+  měří i vyplňování pixelů (pomalejší běh). Čísla jsou z procesoru počítače – na telefonu je JavaScript
+  několikrát pomalejší a kreslí GPU, takže slouží k porovnání před/po a k pořadí levelů, ne jako fps telefonu.
 * Scénáře jsou funkce v `SCENARE` (bot.mjs); nový level = nový scénář. Když hra čeká na Promise
   (např. dekódování obrázků), scénář musí `await cekej()` – smyčka bota jinak běží synchronně.
 * Emoji se ve snímcích zobrazují jako čtverečky (Node nemá emoji písmo) – to není chyba hry.

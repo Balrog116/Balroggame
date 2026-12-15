@@ -1,6 +1,7 @@
 /* Hlubiny – lávový červ (boss na konci Útěku): pod zemí se přesune k Balrogovi, praskliny v zemi varují, vynoří se
    (zraní, kdo stojí nad ním), venku kouše a plive lávové koule (dopadem vznikají kaluže), pak se zase zanoří.
    Zranitelný je jen nad zemí. Pod 50 % životů je rychlejší a plive tři koule. Data: CERV v data.js. */
+import { fimg } from '../zaklad/grafika.js';
 import { G } from '../erebor/souboj.js';
 import { zkusDrop } from '../ucet/predmety.js';
 import { CERV } from './data.js';
@@ -202,9 +203,9 @@ export function cervKresli(ctx, h, zem, t) {
     ctx.translate(C.x, zem + h * 0.03 + (1 - C.k) * vh);
     ctx.scale(C.smer > 0 ? 1 : -1, 1); // obrázek: hlava vpravo
     ctx.rotate(kous * 0.25);
-    if (C.hit > 0) ctx.filter = 'brightness(1.8)';
+    // záblesk zásahu z předpočítaného obrázku (fimg); plynulé ztmavnutí při smrti jen krátce přes ctx.filter
     if (C.stav === 'smrt') ctx.filter = 'grayscale(.6) brightness(' + (0.5 + 0.5 * C.k) + ')';
-    ctx.drawImage(im, -vw * 0.45, -vh, vw, vh);
+    ctx.drawImage(C.hit > 0 && C.stav !== 'smrt' ? fimg(im, 'brightness(1.8)') : im, -vw * 0.45, -vh, vw, vh);
     ctx.filter = 'none';
     ctx.restore();
   }

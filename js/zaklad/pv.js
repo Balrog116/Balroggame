@@ -13,6 +13,9 @@ export const PV = {
   cam: 0 // Moria: levý okraj okna ve světě
 };
 export const pvK = () => (PV.on ? PV.k : 1);
+// je úsek světa x0–x1 mimo výřez kamery na výšku? (jen když je kamera nastavená – PV.kamOn; okraj 60 jednotek)
+PV.kamOn = false;
+export const pvMimo = (x0, x1) => PV.kamOn && (x1 < PV.cam - 60 || x0 > PV.cam + W / PV.k + 60);
 S.CH = 800; // výška plátna bez pruhu (mimo pv = S.H)
 S.oy = 0; // výška pruhu nad mapou v jednotkách plátna (0 mimo pv)
 const FONT = 'bold 46px Georgia,serif';

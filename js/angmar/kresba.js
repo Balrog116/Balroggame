@@ -1,5 +1,5 @@
 /* Angmar – kreslení: pozadí jednání, svět (nepřátelé, ledová pole, texty) a HUD. */
-import { img } from '../zaklad/grafika.js';
+import { fimg, img } from '../zaklad/grafika.js';
 import { auraEnchant } from '../zaklad/aura.js';
 import { ohFill } from '../zaklad/pismo.js';
 import { kresliDropy } from '../ucet/predmety.js';
@@ -130,12 +130,11 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
       ctx.translate(0, -bob);
       ctx.scale(zastup ? (e.smer < 0 ? 1 : -1) : e.smer < 0 ? 1 : -1, 1); // sprity jsou otočené doleva
       if (e.t.pruhl) ctx.globalAlpha *= e.t.pruhl;
-      if (zastup && e.t.filtr) ctx.filter = e.t.filtr;
-      else if (e.led > 0) ctx.filter = 'hue-rotate(160deg) saturate(1.3) brightness(1.1)';
-      if (e.hit > 0) ctx.filter = (ctx.filter === 'none' ? '' : ctx.filter + ' ') + 'brightness(1.8)';
+      // barva typu, led a záblesk zásahu: sprite s filtrem spočítaný jednou (fimg), ne ctx.filter každý snímek
+      let f = zastup && e.t.filtr ? e.t.filtr : e.led > 0 ? 'hue-rotate(160deg) saturate(1.3) brightness(1.1)' : '';
+      if (e.hit > 0) f = (f ? f + ' ' : '') + 'brightness(1.8)';
       if (e.stun > 0) ctx.rotate(0.06 * Math.sin(e.ph * 30));
-      ctx.drawImage(obr, (-vh * asp * kv) / 2, -vh * kv, vh * asp * kv, vh * kv);
-      ctx.filter = 'none';
+      ctx.drawImage(fimg(obr, f), (-vh * asp * kv) / 2, -vh * kv, vh * asp * kv, vh * kv);
     } else {
       ctx.fillStyle = e.typ === 'boss' ? '#6a2aa0' : e.typ === 'troll' ? '#5a6a7a' : '#4a7a3a';
       ctx.fillRect(-vh * 0.2, -vh, vh * 0.4, vh);

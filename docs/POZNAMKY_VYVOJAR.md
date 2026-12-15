@@ -85,3 +85,8 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
   obraz k okraji, joystick v pásu vedle.
 - 12/2026 (3): rozděleny i zbylé velké soubory (engine → `akce.js` + `snimek.js`, Moria, Khazad-dûm, Angmar,
   vstup, inventář, HUD souboje); žádný soubor v `js/` nad 570 ř. Ověřeno botem (`--porovnej`).
+- 12/2026 (7): výkon a baterie na telefonu – `docs/VYKON_TELEFON.md` (měření, čísla před/po). Plátno podle displeje,
+  Nastavení → Kvalita, omezení snímků na dotyku (`zaklad/snimky.js`: menu 30 fps, hra max ~100 fps, pod městem nic),
+  `ctx.filter` → `fimg`, aura ze spritů, síť Balroga bez save/restore, ořez mimo kameru. Bot: `--vyska`
+  (390×844, dpr 3), `--raster`, tabulka času snímku, scénář `okna` (klepnutí na Zpět/Pokračovat ve všech oknech).
+  Opraveno Zpět ve Skinech na výšku.

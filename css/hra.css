@@ -604,3 +604,14 @@ button {
     top: -42px;
   }
 }
+
+/* otevřená klávesnice na telefonu (js/zaklad/telefon.js): přihlášení nahoru, ať ho klávesnice nezakryje */
+body.klav #nickbox {
+  justify-content: flex-start;
+  padding-top: max(10px, env(safe-area-inset-top, 0px));
+  gap: 8px;
+}
+body.klav #nickbox::before,
+body.klav #nickbox small {
+  display: none;
+}

@@ -165,7 +165,17 @@ function sit(im, n, kryti, V, bunka) {
     sw = W0 / n,
     sh = H0 / n,
     ex = 1.6,
-    [src, q] = male(im);
+    [src, q] = male(im),
+    g = KR.ctx,
+    // matice buňky se násobí základní maticí v JS a nastaví přímo (místo save/transform/restore u každé buňky)
+    M = g.getTransform(),
+    MA = M.a,
+    MB = M.b,
+    MC = M.c,
+    MD = M.d,
+    ME = M.e,
+    MF = M.f,
+    ga = g.globalAlpha;
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       if (!kryti[j * n + i]) continue;
@@ -180,10 +190,18 @@ function sit(im, n, kryti, V, bunka) {
         ay = (V[b + 1] - V[a + 1]) / sw,
         cx = (V[c] - V[a]) / sh,
         cy = (V[c + 1] - V[a + 1]) / sh;
-      KR.ctx.save();
-      if (al < 1) KR.ctx.globalAlpha *= al;
-      KR.ctx.transform(ax, ay, cx, cy, V[a] - ax * X0 - cx * Y0, V[a + 1] - ay * X0 - cy * Y0);
-      KR.ctx.drawImage(
+      const tx = V[a] - ax * X0 - cx * Y0,
+        ty = V[a + 1] - ay * X0 - cy * Y0;
+      g.globalAlpha = al < 1 ? ga * al : ga;
+      g.setTransform(
+        MA * ax + MC * ay,
+        MB * ax + MD * ay,
+        MA * cx + MC * cy,
+        MB * cx + MD * cy,
+        MA * tx + MC * ty + ME,
+        MB * tx + MD * ty + MF
+      );
+      g.drawImage(
         src,
         (X0 - ex) * q,
         (Y0 - ex) * q,
@@ -194,8 +212,9 @@ function sit(im, n, kryti, V, bunka) {
         sw + 2 * ex,
         sh + 2 * ex
       );
-      KR.ctx.restore();
     }
+  g.setTransform(MA, MB, MC, MD, ME, MF);
+  g.globalAlpha = ga;
 }
 /* ---- oheň na hlavě: obrázek se překreslí po tenkých vodorovných proužcích do pomocného plátna –
    každý proužek se posune do strany a natáhne, spodek drží na temeni, špičky se kroutí a šlehají.

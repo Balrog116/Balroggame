@@ -263,6 +263,15 @@ function exMeshBuild(bim, w, h, P, sk, n, tf) {
       sw = W0 / n,
       sh = H0 / n,
       ex = 1.6;
+    // místo save/transform/restore u každé buňky (stovky za snímek) se matice buňky násobí základní maticí
+    // v JS a nastaví přímo – stejný obraz, mnohem méně práce pro prohlížeč
+    const M = ctx.getTransform(),
+      MA = M.a,
+      MB = M.b,
+      MC = M.c,
+      MD = M.d,
+      ME = M.e,
+      MF = M.f;
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
         if (!cov[j * n + i]) continue;
@@ -275,8 +284,16 @@ function exMeshBuild(bim, w, h, P, sk, n, tf) {
           ay = (V[b + 1] - V[a + 1]) / sw,
           cx = (V[c] - V[a]) / sh,
           cy = (V[c + 1] - V[a + 1]) / sh;
-        ctx.save();
-        ctx.transform(ax, ay, cx, cy, V[a] - ax * X0 - cx * Y0, V[a + 1] - ay * X0 - cy * Y0);
+        const tx = V[a] - ax * X0 - cx * Y0,
+          ty = V[a + 1] - ay * X0 - cy * Y0;
+        ctx.setTransform(
+          MA * ax + MC * ay,
+          MB * ax + MD * ay,
+          MA * cx + MC * cy,
+          MB * cx + MD * cy,
+          MA * tx + MC * ty + ME,
+          MB * tx + MD * ty + MF
+        );
         ctx.drawImage(
           bim,
           X0 - ex,
@@ -288,8 +305,8 @@ function exMeshBuild(bim, w, h, P, sk, n, tf) {
           sw + 2 * ex,
           sh + 2 * ex
         );
-        ctx.restore();
       }
+    ctx.setTransform(MA, MB, MC, MD, ME, MF);
   };
   // bod obrázku (u, v) → poloha i s přetvořením (u biče švih podle nejbližšího bodu sítě); pro auru enchantu
   const ptT = (u, v) => {
