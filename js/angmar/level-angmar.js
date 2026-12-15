@@ -18,13 +18,14 @@ import {
 import { angBic, angLano, angLanoCil, angVlna } from './zasahy.js';
 import { angHud, angPozadi, angSvetKresli } from './kresba.js';
 import { ANG_EDITOR } from './editor.js';
-import { MER, SKOK } from './data.js';
+import { MER, RYCH, SKOK } from './data.js';
 
 export const ANGMAR = level({
   id: 'angmar',
   nazev: 'Angmar',
   telo: MER,
-  skok: SKOK, // menší Balrog, aby do široké malby zapadl
+  skok: SKOK,
+  rychlost: RYCH, // menší Balrog, aby do široké malby zapadl
   nazev2: 'Angmaru',
   vyhra: 'Angmar padl!',
   nacitani: 'Ledový vítr burácí…',

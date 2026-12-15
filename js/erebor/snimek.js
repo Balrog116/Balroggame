@@ -56,6 +56,7 @@ import {
   ZEM
 } from './engine.js';
 import { jeTest, lano, muze, zvuk } from './akce.js';
+const MAV = 0.32; // trvání jednoho mávnutí křídel při levitaci (s)
 
 /* ---- jeden snímek ---- */
 /* lano: rovný bič (obrazky/erebor/balrog/bic_rovny.webp, připravuje tools/bic_rovny.py) natažený
@@ -181,7 +182,7 @@ function snimek(now) {
     B.otoc = 0;
     B.novy = smerB;
   }
-  const kroku = smerB * dt * 0.36 * (1 + 0.05 * ((S.UP && S.UP.rychlost) | 0)); // 3× rychlejší než dřív; vylepšení Rychlost
+  const kroku = smerB * dt * 0.36 * (1 + 0.05 * ((S.UP && S.UP.rychlost) | 0)) * L.rychlost; // 3× rychlejší než dřív; vylepšení Rychlost
   const vSkoku = B.skok >= 0;
   if (B.otoc >= 0) {
     B.otoc += dt;
@@ -211,6 +212,7 @@ function snimek(now) {
   if (B.kridla >= 0 && (B.kridla += dt) > 1.4) B.kridla = -1;
   const predSkokem = B.skok;
   if (B.skok >= 0 && (B.skok += dt * 2) > SKOK) B.skok = -1; // skok běží 2× rychleji
+  if (B.mav >= 0 && (B.mav += dt) > MAV) B.mav = -1; // mávnutí křídel při levitaci
   B.otres = Math.max(0, B.otres - dt * 3);
   // svislý pohyb: výskok na plošinu, seskok, pád z hrany (B.zak = výška pod nohama, podíl h)
   const veSkoku = B.skok >= ODRAZ && B.skok < DOPAD,
@@ -218,6 +220,7 @@ function snimek(now) {
     // plošina se počítá i když nohy mezi snímky proletěly přes její horní desku (pomalý telefon)
     g = L.povrch(B.x, Math.max(altNyni, veSkoku ? B.altPred || 0 : 0), w, h);
   B.altPred = altNyni;
+  if (B.lt) B.skok = -1;
   B.alt = altNyni; // výška nohou nad podlahou – souboj podle ní pozná přeskočení útoku
   let dopadl = predSkokem >= 0 && predSkokem < DOPAD && B.skok >= DOPAD;
   if (veSkoku) {
@@ -235,6 +238,19 @@ function snimek(now) {
     B.vz = -1.6;
     B.padOd = B.zak;
   }
+  if (B.lt) {
+    // levitace: každé mávnutí zvedne, mezi mávnutími pomalu klesá; po dosednutí na plochu přistane
+    dopadl = false;
+    B.ltV += (-0.07 - B.ltV) * Math.min(1, dt * 1.6);
+    B.zak = Math.min(0.85, B.zak + B.ltV * dt);
+    if (B.zak <= g + 0.005 && B.ltV <= 0.001) {
+      B.zak = g;
+      B.lt = false;
+      B.ltV = 0;
+      B.skok = DOPAD;
+      dopadl = true;
+    }
+  }
   if (B.pada) {
     B.vz -= 12 * dt; // pád odpovídá 2× rychlejšímu skoku
     B.zak += B.vz * dt;
@@ -246,7 +262,7 @@ function snimek(now) {
         dopadl = true;
       }
     }
-  } else if (!veSkoku) {
+  } else if (!veSkoku && !B.lt) {
     if (g < B.zak - 0.02) {
       B.pada = true; // sešel z hrany
       B.vz = 0;
@@ -266,7 +282,7 @@ function snimek(now) {
     if (B.lano >= LANO_KONEC) B.lano = -1;
   }
   // na plošině stojí kousek v pozadí (menší), na rovině vepředu
-  B.hl += ((B.zak > 0.01 && !B.pada ? 1 : 0) - B.hl) * Math.min(1, dt * 6);
+  B.hl += (((B.lt ? g : B.zak) > 0.01 && !B.pada ? 1 : 0) - B.hl) * Math.min(1, dt * 6);
 
   // otřes obrazovky při prásknutí bičem
   const ot = B.otres * 10;
@@ -301,7 +317,11 @@ function snimek(now) {
   // Balrog
   const k = ((h * TELO_B * L.telo) / 964) * (1 - 0.15 * B.hl), // tělo na vrstvách: hlava (y 568) až chodidla (~1532)
     dech = Math.sin(ES.t * 1.7),
-    sk = B.pada ? { drep: 0, vyska: 0, let: 1, kr: 0.5 } : skokStav(B.skok),
+    sk = B.lt
+      ? { drep: 0, vyska: 0, let: 1, kr: B.mav >= 0 ? 0.9 * Math.cos((B.mav / MAV) * Math.PI * 2) + 0.15 : 0.3 + 0.15 * Math.sin(ES.t * 5) }
+      : B.pada
+        ? { drep: 0, vyska: 0, let: 1, kr: 0.5 }
+        : skokStav(B.skok),
     hup = Math.abs(Math.sin(B.krok)) * B.jde * (1 - sk.let),
     ox = w * B.x,
     oy = zem - B.zak * h - hup * h * 0.007 - sk.vyska * VYS_SKOK * h,

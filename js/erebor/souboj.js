@@ -53,6 +53,7 @@ export const G = {
   stit: 0, // ohnivý závoj: Balrog je po dobu plamene nehořlavý a dračí oheň ho nabíjí
   skokCd: 0, // nabíjení úskoku (s)
   skokMax: 1,
+  letNab: 0, // zbývající mávnutí křídel (doplní se po přistání)
   konec: null, // null | 'vyhra' | 'prohra'
   konecT: 0,
   ai: {},
@@ -186,6 +187,8 @@ export const cdE = (zakl, typ) =>
 export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0, 4);
 export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
 // série biče: 1–5 švihů podle stupně vylepšení Bič (nad 5 je to moc)
+// počet mávnutí křídel (opakovaných skoků ve vzduchu) s nasazenými křídly: 1–5 podle stupně vylepšení Skok
+export const letSerie = () => CL((S.UP && S.UP.dash) | 0, 1, 5);
 export const bicSerie = () => CL((S.UP && S.UP.bic) | 0, 1, 5);
 // kombo skončí: útok draka zasáhl Balroga, nebo 5 s bez zásahu draka (série biče se tím nijak neruší)
 export function komboKonec(zprava = '', poz = D.telo) {
@@ -298,6 +301,7 @@ export function soubojKrok(dt, o_) {
   G.skokCd = Math.max(0, G.skokCd - dt);
   G.ohenCd = Math.max(0, G.ohenCd - dt);
   G.bicCd = Math.max(0, G.bicCd - dt);
+  if (!B.lt && B.skok < 0 && !B.pada) G.letNab = letSerie();
   // zásobník biče: vyčerpaná série (nebo nedočerpaná po chvilce) se dobíjí, během dobíjení bič nejde použít
   const bmax = bicSerie();
   if (G.bicNab > bmax) G.bicNab = bmax;

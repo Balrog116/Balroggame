@@ -340,6 +340,34 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
   },
+  // křídla: opakované mávnutí ve vzduchu (Shift) = levitace, série podle stupně vylepšení Skok
+  async kridla() {
+    const SO = await imp('js/erebor/souboj.js');
+    M.goTitle();
+    S.acct = TEST_UCET();
+    await R.spustLevel('erebor');
+    await cekej();
+    kroky(120);
+    const zmackni = (k, n = 2) => {
+      klavesa(k);
+      kroky(n);
+      klavesa(k, 'keyup');
+    };
+    const v = [];
+    zmackni('ShiftLeft', 1);
+    kroky(24); // odraz
+    for (let i = 0; i < 8; i++) {
+      zmackni('ShiftLeft', 1);
+      kroky(6);
+      v.push(+ER.B.zak.toFixed(2));
+    }
+    console.log('  kridla výška po mávnutích:', JSON.stringify(v), 'zbývá', SO.G.letNab, 'lt', ER.B.lt);
+    ulozSnimek('kridla', ereborPlatno());
+    kroky(400);
+    console.log('  po přistání: zak', ER.B.zak.toFixed(2), 'lt', ER.B.lt, 'letNab', SO.G.letNab);
+    ER.ereborClose();
+    kroky(10);
+  },
   // editor Angmaru (klávesa O, účet TEST): chodník tažením, ohniště, vlny, zpět, výchozí
   async editor() {
     const AN = await imp('js/angmar/mapa-akty.js');

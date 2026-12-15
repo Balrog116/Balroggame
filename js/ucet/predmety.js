@@ -115,6 +115,11 @@ export function nasazenyEnchant(typ) {
     v = u && veci().find(x => x.u === u);
   return v ? v.en | 0 : 0;
 }
+// má nasazená křídla? (opakované mávnutí ve vzduchu)
+export function maKridla() {
+  const u = (inv().nasazeno || {}).kridla;
+  return !!(u && veci().find(x => x.u === u));
+}
 // násobek přebíjecí doby podle nasazené věci daného typu ('bic' / 'kridla')
 export function predmetCD(typ) {
   const u = (inv().nasazeno || {})[typ],

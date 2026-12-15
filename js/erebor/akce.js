@@ -3,8 +3,9 @@ import { S } from '../zaklad/stav.js';
 import { sfx } from '../zaklad/zvuk.js';
 import { varuj } from '../zaklad/util.js';
 import { CFG } from '../config.js';
+import { maKridla } from '../ucet/predmety.js';
 import { cdE, dosahSkoku, G } from './souboj.js';
-import { B, BIC_DAL, ereborClose, ES, klavesy, L, LANO_HOD, LANO_ROV, novaHra, prepinac } from './engine.js';
+import { B, BIC_DAL, ODRAZ, ereborClose, ES, klavesy, L, LANO_HOD, LANO_ROV, novaHra, prepinac } from './engine.js';
 
 /* ---- akce ---- */
 export function prepni() {
@@ -77,7 +78,22 @@ export function ohen() {
    skok a výpad zároveň, s máchnutím křídel; i při úskoku se dá doskočit na kámen */
 export function skok() {
   if (ES.aktivni === 'drak') return L.ukazka.akce('let');
-  if (B.skok >= 0 || B.pada || !muze()) return;
+  // ve vzduchu s nasazenými křídly: každé zmáčknutí = jedno mávnutí (levitace)
+  if (B.lt || B.pada || B.skok >= ODRAZ) {
+    if (!muze() || !maKridla() || G.letNab <= 0) return;
+    G.letNab--;
+    if (!B.lt) {
+      B.lt = true;
+      B.skok = -1;
+      B.pada = false;
+      B.uskok = 0;
+    }
+    B.ltV = 0.7;
+    B.mav = 0;
+    zvuk('whipKratky');
+    return;
+  }
+  if (B.skok >= 0 || !muze()) return;
   const sm =
     (klavesy.ArrowRight || klavesy.KeyD || S.joyX > 0.3 ? 1 : 0) -
     (klavesy.ArrowLeft || klavesy.KeyA || S.joyX < -0.3 ? 1 : 0);

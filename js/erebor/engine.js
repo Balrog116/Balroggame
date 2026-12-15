@@ -104,6 +104,9 @@ export const B = {
   ohen: -1,
   kridla: -1,
   skok: -1,
+  lt: false, // levituje (mává křídly ve vzduchu)
+  ltV: 0, // svislá rychlost při levitaci (h/s)
+  mav: -1, // mávnutí křídel (s), -1 = žádné
   otres: 0
 };
 export const klavesy = {};
@@ -293,6 +296,9 @@ export function novaHra() {
     ohen: -1,
     kridla: -1,
     skok: -1,
+    lt: false,
+    ltV: 0,
+    mav: -1,
     otres: 0,
     zak: 0,
     pada: false,

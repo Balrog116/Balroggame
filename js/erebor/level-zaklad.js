@@ -7,6 +7,7 @@ import { D, drakReset } from './drak.js';
 export const ZAKLAD = {
   id: '',
   propad: () => false, // šipka dolu + skok: propadnutí o patro níž (level vrátí true, když ho zpracoval)
+  rychlost: 1, // násobek rychlosti chůze
   skok: 1, // násobek dosahu úskoku
   telo: 1, // měřítko těla Balroga (1 = výchozí velikost, menší číslo = menší Balrog)
   nazev: 'Level',

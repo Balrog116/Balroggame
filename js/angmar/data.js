@@ -7,8 +7,8 @@
 export const AKTY = [
   {
     n: 'I. Propast Čaroděje',
-    sc: 1,
-    dy: 0,
+    sc: 1.35, // přiblíženo: svět je širší a kamera jezdí s Balrogem
+    dy: -0.288,
     pl: [
       [0, 100, 88],
       [0, 14, 73],
@@ -31,8 +31,8 @@ export const AKTY = [
   },
   {
     n: 'II. Ledová jeskyně',
-    sc: 1,
-    dy: 0,
+    sc: 1.35,
+    dy: -0.275,
     pl: [
       [0, 100, 87],
       [0, 19, 83],
@@ -81,7 +81,9 @@ export const MER = 0.45;
 // rozsah ohniště (teplo i záře) oproti původnímu: o 70 % menší
 export const OHNISTE = 0.3;
 // dosah úskoku (Shift + směr) v Angmaru oproti ostatním levelům
-export const SKOK = 0.45;
+export const SKOK = 0.3;
+// rychlost chůze v Angmaru oproti ostatním levelům
+export const RYCH = 0.3;
 export const TYPY = {
   skret: { hp: 100, v: 0.2, vys: 0.22, dosah: 0.075, dmg: 8, body: 100, obr: 'goblin', cd: 1.1, ruka: 0.5 },
   troll: { hp: 700, v: 0.09, vys: 0.4, dosah: 0.15, dmg: 20, body: 450, obr: 'troll', cd: 1.9, ruka: 0.8, chlad: 10 },
