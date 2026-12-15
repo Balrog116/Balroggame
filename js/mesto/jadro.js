@@ -5,6 +5,13 @@ import { JEDNOTKA_TOKENY, SUROVINY, formatCislo, ikonaSvg } from './data.js';
 const ULOZ_POHLED = 'balrog_mesto_pohled';
 export const M = {
   koren: null, // kořenový prvek vrstvy
+  frontaOtv: (() => {
+    try {
+      return localStorage.getItem('balrog_fronta_otv') === '1'; // fronta staveb je defaultně skrytá
+    } catch (e) {
+      return false;
+    }
+  })(),
   stav: null, // poslední odpověď serveru
   sOff: 0, // posun hodin: čas serveru − čas klienta (ms)
   tik: 0,

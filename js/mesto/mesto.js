@@ -462,7 +462,7 @@ function obraz() {
     };
     plocha.appendChild(h);
   }
-  o.style.setProperty('--n', String(M.stav.fronta.length + 1));
+  o.style.setProperty('--n', String(M.frontaOtv ? M.stav.fronta.length + 1 : 1));
   o.appendChild(plocha);
   // telefon na výšku: čtverec s posouváním – pamatovat posun, poprvé vycentrovat
   o.addEventListener('scroll', () => (M.posunObrazu = o.scrollLeft), { passive: true });

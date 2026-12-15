@@ -16,9 +16,25 @@ function kdy(iso) {
 }
 export function fronta() {
   const f = el('div', 'm-fronta');
-  f.appendChild(
-    el('div', 'm-fronta-t', 'Fronta staveb (' + M.stav.fronta.length + '/' + M.stav.def.fronta + ')')
+  // fronta je defaultně sbalená (na telefonu je hned vidět město); klepnutí na nadpis ji rozbalí
+  const hlav = el(
+    'div',
+    'm-fronta-t m-fr-hlava',
+    (M.frontaOtv ? '▾ ' : '▸ ') + 'Fronta staveb (' + M.stav.fronta.length + '/' + M.stav.def.fronta + ')'
   );
+  hlav.style.cursor = 'pointer';
+  hlav.title = M.frontaOtv ? 'Skrýt frontu staveb' : 'Zobrazit frontu staveb';
+  hlav.onclick = () => {
+    M.frontaOtv = !M.frontaOtv;
+    try {
+      localStorage.setItem('balrog_fronta_otv', M.frontaOtv ? '1' : '0');
+    } catch (e) {
+      /* bez ukládání */
+    }
+    vykresli();
+  };
+  f.appendChild(hlav);
+  if (!M.frontaOtv) return f;
   const cekaji = M.stav.fronta.filter(q => Date.parse(q.zacatek) > ted()),
     zk = M.stav.zkraceni || { ceny: [20000, 50000, 100000], podil: 0.2 };
   for (const q of M.stav.fronta) {
@@ -218,11 +234,14 @@ function info(b, lvl) {
     );
   }
   if (b.id === 'trunni_sin') {
-    const bon = l => Math.round((50 * (Math.min(10, Math.max(1, l)) - 1)) / 9);
+    const bon = l => {
+      l = Math.min(20, Math.max(1, l));
+      return Math.round(l <= 10 ? (50 * (l - 1)) / 9 : 50 + (30 * (l - 10)) / 10);
+    };
     return (
       'Stavby ostatních budov: −' +
       bon(lvl) +
-      ' % času (na úrovni 10 −50 %)' +
+      ' % času (na úrovni 10 −50 %, na 20 −80 %)' +
       (lvl < M.stav.def.max ? '  →  −' + bon(lvl + 1) + ' %' : '')
     );
   }
