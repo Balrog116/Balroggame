@@ -216,7 +216,7 @@ function snimek(now) {
   B.otres = Math.max(0, B.otres - dt * 3);
   // svislý pohyb: výskok na plošinu, seskok, pád z hrany (B.zak = výška pod nohama, podíl h)
   const veSkoku = B.skok >= ODRAZ && B.skok < DOPAD,
-    altNyni = B.zak + (veSkoku ? skokStav(B.skok).vyska * VYS_SKOK : 0),
+    altNyni = B.zak + (veSkoku ? skokStav(B.skok).vyska * VYS_SKOK * L.skok : 0),
     // plošina se počítá i když nohy mezi snímky proletěly přes její horní desku (pomalý telefon)
     g = L.povrch(B.x, Math.max(altNyni, veSkoku ? B.altPred || 0 : 0), w, h);
   B.altPred = altNyni;
@@ -324,7 +324,7 @@ function snimek(now) {
         : skokStav(B.skok),
     hup = Math.abs(Math.sin(B.krok)) * B.jde * (1 - sk.let),
     ox = w * B.x,
-    oy = zem - B.zak * h - hup * h * 0.007 - sk.vyska * VYS_SKOK * h,
+    oy = zem - B.zak * h - hup * h * 0.007 - sk.vyska * VYS_SKOK * L.skok * h,
     sy = 1 - 0.07 * sk.drep; // přikrčení / pružení při dopadu
   KR.mapa = [ox, oy, k, B.sx, sy];
   // natažený bič: ruka, cíl (krk draka), zásah ve chvíli, kdy špička doletí

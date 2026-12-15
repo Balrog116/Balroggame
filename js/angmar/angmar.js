@@ -218,7 +218,7 @@ export function angKrok(dt, o) {
   const { B, w, h, castice, bTelo, zem, kam } = o;
   A.hh = h;
   A.ww = w;
-  if (A.propad != null && ((!B.pada && B.zak < A.propad - 0.005) || B.zak < A.propad - 0.04 || (A.propadT -= dt) <= 0)) A.propad = null;
+  if (A.propad != null && (B.zak < A.propad - 0.04 || (A.propadT -= dt) <= 0)) A.propad = null;
   if (A.pod && B.zak < -0.45) {
     // spadl pod mapu: znovu se objeví nahoře na nejvyšší ploše, ztratí 1000 životů
     A.pod = false;
