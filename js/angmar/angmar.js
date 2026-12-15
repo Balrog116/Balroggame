@@ -130,9 +130,10 @@ function hledejCestu(e, bx, balt, h) {
         if (c2 < 0 || c2 >= SL) continue;
         cols[c2].forEach((g2, s2) => {
           const d = g2 - g;
-          if (Math.abs(dc) === 1 && Math.abs(d) <= 0.04) sus.push([c2, s2, 'chuze']);
-          else if (d > 0.04 && d <= 0.2) sus.push([c2, s2, 'skok']);
-          else if (Math.abs(dc) === 1 && d < -0.04 && !cols[c2].some(q => q < g - 0.04 && q > g2)) sus.push([c2, s2, 'pad']);
+          // šikminy a schody (do ~0,13 h na sloupec) se chodí pěšky; skáče se jen přes skutečný stupeň
+          if (Math.abs(dc) === 1 && Math.abs(d) <= 0.13) sus.push([c2, s2, 'chuze']);
+          else if (d > 0.13 && d <= 0.22) sus.push([c2, s2, 'skok']);
+          else if (Math.abs(dc) === 1 && d < -0.13 && !cols[c2].some(q => q < g - 0.13 && q > g2)) sus.push([c2, s2, 'pad']);
         });
       }
       for (const [c2, s2, druh] of sus) {
