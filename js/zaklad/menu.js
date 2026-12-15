@@ -320,7 +320,14 @@ export function drawMenu() {
   ctx.fillRect(0, -S.vo, W, S.H + 2 * S.vo);
   // menší logo nad hlavou Balroga na pozadí
   const logo = img.logoBalrog;
-  if (logo && logo.naturalWidth) {
+  if (logo && logo.naturalWidth && S.sqUI && S.vk !== 1 && S.vo) {
+    // telefon na výšku: logo v souřadnicích obrazovky, vysoko nad hlavou Balroga
+    rohy(() => {
+      const lw = W * 0.62,
+        lh = (lw * logo.naturalHeight) / logo.naturalWidth;
+      ctx.drawImage(logo, (W - lw) / 2, S.H * 0.105 - lh / 2, lw, lh);
+    });
+  } else if (logo && logo.naturalWidth) {
     const lw = 330,
       lh = (lw * logo.naturalHeight) / logo.naturalWidth;
     ctx.drawImage(logo, (W - lw) / 2, 30 - lh / 2, lw, lh);

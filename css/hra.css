@@ -521,7 +521,32 @@ body.lev #wrap #btns {
     transform: none;
     clip-path: none;
     object-fit: cover;
+    object-position: 42% 50%; /* výřez posunutý doleva (viz UVOD_X v kresleni-postavy.js) */
   }
+  /* menu a úvod: plátno přesně přes celou obrazovku, bez černých okrajů */
+  body.v916 #wrap {
+    position: fixed !important;
+    inset: 0;
+    width: 100vw !important;
+    height: 100dvh;
+    margin: 0 !important;
+    transform: none !important;
+  }
+  body.v916 canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  body.v916 #mute {
+    top: max(10px, env(safe-area-inset-top, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
+  }
+}
+body.vmenu #pause {
+  display: none !important;
+}
+body.vmenu #mute {
+  display: block !important;
 }
 
 body:not(.inplay) #pause {

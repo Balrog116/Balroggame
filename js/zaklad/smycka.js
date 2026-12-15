@@ -33,7 +33,8 @@ import { zpetTik } from './zpet.js';
 import { drzDisplej } from './telefon.js';
 import { instalTik } from './offline.js';
 
-let last = performance.now(),
+let vmenuCls = false,
+  last = performance.now(),
   inPlayCls = false,
   ovlCls = false;
 let mtk = '';
@@ -126,8 +127,29 @@ function syncAR() {
     varuj('zaklad/smycka', e);
   }
 }
+/* Start hry: celá černá obrazovka, dokud se nenačte úvodní obrazovka a nepostaví rozvržení; pak se za 1 s plynule rozsvítí */
+let snimku = 0,
+  cernaPryc = false;
+const cernaStart = performance.now();
+function cernaTik(now) {
+  if (cernaPryc) return;
+  snimku++;
+  const el = document.getElementById('cerna');
+  if (!el) {
+    cernaPryc = true;
+    return;
+  }
+  const doba = now - cernaStart;
+  if ((S.uvodObr && snimku > 25 && doba > 900) || doba > 7000) {
+    cernaPryc = true;
+    el.style.pointerEvents = 'none';
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 1100);
+  }
+}
 export function loop(now) {
   syncAR();
+  cernaTik(now);
   S.FSB = 4;
   menuTick();
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
@@ -145,6 +167,12 @@ export function loop(now) {
     S.boardDirect = true;
   }
   const ip = S.state === 'play' || S.paused || EX.on || S.ereborOpen; // Erebor: joystick a tlačítka
+  // v menu a na úvodní obrazovce jen zvuk (pauza je jen ve hře)
+  const vmenu = S.state === 'title' && !EX.on && !S.ereborOpen && !S.paused;
+  if (vmenu !== vmenuCls) {
+    vmenuCls = vmenu;
+    document.body.classList.toggle('vmenu', vmenu);
+  }
   if (ip !== inPlayCls) {
     inPlayCls = ip;
     document.body.classList.toggle('inplay', ip);

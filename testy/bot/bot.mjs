@@ -144,7 +144,7 @@ async function vyhodnotPorovnani() {
 const ereborPlatno = () => [...P.vlozena].find(c => c.style.display !== 'none');
 
 const SCENARE = {
-  uvod() {
+  uvodmenu() {
     kroky(90);
     klavesa('Enter');
     kroky(5);

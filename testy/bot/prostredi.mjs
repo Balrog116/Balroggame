@@ -65,7 +65,7 @@ const posluchac = klic => (t, f, o) => {
 const styl = () => ({ setProperty: noop, getPropertyValue: () => '', removeProperty: noop });
 const tridy = () => {
   const s = new Set();
-  return { add: (...a) => a.forEach(x => s.add(x)), remove: (...a) => a.forEach(x => s.delete(x)), toggle: (x, on) => ((on ?? !s.has(x)) ? s.add(x) : s.delete(x)), contains: x => s.has(x) };
+  return { add: (...a) => a.forEach(x => s.add(x)), remove: (...a) => a.forEach(x => s.delete(x)), toggle: (x, on) => ((on ?? !s.has(x)) ? s.add(x) : s.delete(x)), contains: x => s.has(x), s };
 };
 function prvek(tag) {
   const o = {
