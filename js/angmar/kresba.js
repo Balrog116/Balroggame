@@ -19,7 +19,31 @@ export function angPozadi(ctx, w, h, kam, kamY = 0) {
     // malba se posouvá s kamerou 1:1 (po cestičkách se chodí, takže musí sedět přesně)
     x0 = -kam,
     y0 = a.dy * h + kamY;
-  ctx.drawImage(im, x0, y0, sw, ih);
+  // kreslí se jen viditelný výřez malby (cílový obdélník nikdy nepřesáhne obrazovku – šetří paměť a grafiku telefonu)
+  const T = ctx.getTransform ? ctx.getTransform() : null,
+    lx0 = T && T.a ? -T.e / T.a : -1e9,
+    lx1 = T && T.a ? (ctx.canvas.width - T.e) / T.a : 1e9,
+    ly0 = T && T.d ? -T.f / T.d : -1e9,
+    ly1 = T && T.d ? (ctx.canvas.height - T.f) / T.d : 1e9,
+    vx0 = Math.max(x0, lx0),
+    vx1 = Math.min(x0 + sw, lx1),
+    vy0 = Math.max(y0, ly0),
+    vy1 = Math.min(y0 + ih, ly1);
+  if (vx1 > vx0 && vy1 > vy0) {
+    const iw = im.naturalWidth,
+      ihh = im.naturalHeight;
+    ctx.drawImage(
+      im,
+      ((vx0 - x0) / sw) * iw,
+      ((vy0 - y0) / ih) * ihh,
+      ((vx1 - vx0) / sw) * iw,
+      ((vy1 - vy0) / ih) * ihh,
+      vx0,
+      vy0,
+      vx1 - vx0,
+      vy1 - vy0
+    );
+  }
   if (a.sc > 1 && a.dy > -0.2) {
     // nad oříznutým pásem hradby: temné nebe
     const g = ctx.createLinearGradient(0, 0, 0, Math.max(1, y0 + 0.36 * ih));
