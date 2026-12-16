@@ -345,11 +345,14 @@ export function zareSit(g, c, tl, box, lehka, kresli) {
     lh = box[3] - box[1] + 2 * pad;
   if (!(lw > 1 && lh > 1)) return;
   const M = g.getTransform(),
-    sc = (lehka ? 0.35 : 0.5) * (Math.hypot(M.a, M.b) || 1), // telefon (lehka): menší pomocné plátno a 12 kopií halo místo 56
+    sc = 0.5 * (Math.hypot(M.a, M.b) || 1),
+    // telefon (lehka): 12 kopií halo místo 56 a halo v jemnějším plátně (polovina ZOC) – v hrubém (dřív ~9 % obrazovky)
+    // jas záře při pohybu biče skákal po velkých pixelech: místa se skokem rozsvěcovala a zhasínala
+    hq = lehka ? 0.5 : HAL_Q,
     pw = Math.max(8, Math.min(900, Math.ceil(lw * sc))),
     ph = Math.max(8, Math.min(900, Math.ceil(lh * sc))),
-    hw = Math.max(4, Math.ceil(pw * HAL_Q)),
-    hh = Math.max(4, Math.ceil(ph * HAL_Q));
+    hw = Math.max(4, Math.ceil(pw * hq)),
+    hh = Math.max(4, Math.ceil(ph * hq));
   if (!ZOC) {
     ZOC = document.createElement('canvas');
     HAL = document.createElement('canvas');
