@@ -180,7 +180,8 @@ const SNI = { posl: 0 };
 export function loop(now) {
   // telefon: na 120Hz displeji ve hře nejvýš ~60–90 snímků/s, v menu 30 (baterie); logika jede podle času (dt)
   const vMenu = S.state === 'title' && !EX.on && !S.ereborOpen && !S.paused;
-  if (preskocSnimek(SNI, now, vMenu)) {
+  // Inventář: Balrog dýchá a hýbe se – na 30 snímcích/s vypadal sekaně, kreslí se jako hra
+  if (preskocSnimek(SNI, now, vMenu && !S.invOpen)) {
     requestAnimationFrame(loop);
     return;
   }
@@ -200,7 +201,8 @@ export function loop(now) {
     ctx.fillStyle = '#0a0503';
     ctx.fillRect(0, -S.oy, W, S.oy); // pruh ukazatelů (vykreslí ho HUD hry)
   }
-  const rawMs = now - last,
+  const t0 = performance.now(),
+    rawMs = now - last,
     dt = Math.min(2.5, rawMs / 16.667);
   last = now;
   S.KF = 0;
@@ -302,12 +304,13 @@ export function loop(now) {
   });
   if (SET.fps) {
     S.fpsV += (60 / Math.max(0.2, dt) - S.fpsV) * 0.05;
+    S.jsMs = (S.jsMs || 0) + (performance.now() - t0 - (S.jsMs || 0)) * 0.05; // čas JavaScriptu za snímek (bez GPU)
     ctx.save();
     ctx.font = '16px monospace';
     ctx.fillStyle = '#8f8';
     ctx.textAlign = 'right';
     ctx.fillText(
-      Math.round(S.fpsV) + ' FPS' + (S.LQ ? '  · úsporný režim' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
+      Math.round(S.fpsV) + ' FPS · JS ' + S.jsMs.toFixed(1) + ' ms' + (S.LQ ? '  · úsporný režim' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
       W - 10,
       S.H - 8
     );

@@ -132,7 +132,9 @@ export function smycka(now) {
     varuj('erebor/snimek', e);
   }
 }
+const FPS = { v: 60, js: 0, p: 0 };
 function snimek(now) {
+  const t0 = performance.now();
   const dt = ES.pauza ? 0 : ES.posl ? Math.min(0.05, (now - ES.posl) / 1000) : 1 / 60;
   ES.posl = now;
   ES.t += dt;
@@ -600,6 +602,18 @@ function snimek(now) {
   if (L.editor) L.editor.kresliHud(ctx, w, h, dt);
   hud(ctx, w, h, DOTYK); // na dotyku jen jeden pruh ukazatelů (nad hrou / v horním okraji), ne velké pruhy
   if (ES.pauza) kresliPauzu(ctx, w, h);
+  if (SET.fps) {
+    // Nastavení → Zobrazit FPS (Erebor má vlastní plátno, hlavní ukazatel by tu nebyl vidět)
+    if (FPS.p) FPS.v += (1000 / Math.max(1, now - FPS.p) - FPS.v) * 0.05;
+    FPS.p = now;
+    FPS.js += (performance.now() - t0 - FPS.js) * 0.05;
+    ctx.save();
+    ctx.font = '14px monospace';
+    ctx.fillStyle = '#8f8';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(FPS.v) + ' FPS · JS ' + FPS.js.toFixed(1) + ' ms' + (S.LQ ? ' · úsporný' : ''), w - 8, h - 8);
+    ctx.restore();
+  }
   if (DOTYK) {
     if (!pruhNad) {
       // na šířku: jen tenký pruh se životy přímo v horním okraji hry
