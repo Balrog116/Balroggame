@@ -485,7 +485,7 @@ export function auraDil(n, uhel, vpredu) {
 /* záře kolem biče: silueta vrstvy biče obarvená enchantem, vykreslená stejnou sítí jako bič (aura.js: zareSit) */
 /* silueta biče pro záři: stejný švih, ale hrubší síť (záře je rozmazaná, jemnost sítě na ní není vidět;
    asi třetina kreslení proti síti biče) */
-const HRUBA_N = DOTYK ? 14 : 20,
+const HRUBA_N = 20, // i na telefonu 20: se 14 byla záře biče kostrbatá (viditelné dílky)
   HRUBA = { S: null, kryti: null, V: null };
 function bicSitHruba(P, G) {
   const n = HRUBA_N,
