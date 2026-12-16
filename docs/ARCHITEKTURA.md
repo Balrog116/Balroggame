@@ -155,7 +155,10 @@ s vlastní smyčkou (jako Khazad-dûm):
   i rozzáření), váhy záře křídel u spoje; záře biče (`zareSit`) skládá měkké halo
   v malém plátně a na obraz ho kreslí jedním obrázkem (dřív 56 kopií přes celou plochu biče); záře křídel se předkreslí
   jednou (`zareKridla`) a pulzuje jen průhledností. Postava s enchantem +10: GPU kreslí ~2,7 M pixelů za snímek místo
-  ~28 M, drawImage 1243 místo 1821 (měřeno na plátně 520 × 520). Změny kreslení postavy ověřovat pixelově botem (`--zaklad`/`--porovnej`,
+  ~28 M, drawImage 1243 místo 1821 (měřeno na plátně 520 × 520).
+  Dál: oheň na hlavě kreslí proužky po 6 px (dřív 3 px), záře ohně je předkreslený sprite (`zareOhne`) místo gradientu
+  každý snímek a záře biče jde přes hrubší síť (`bicSitHruba`, 20 dílků, telefon 14). Volání kreslení za snímek:
+  bez enchantu 797 → 621, +10/+11 1246 → 907. Změny kreslení postavy ověřovat pixelově botem (`--zaklad`/`--porovnej`,
   scénáře `erebor angmar inventar bic bic_hra`) i s enchanty – bot běžně nekreslí záři biče ani oheň prstenu: dočasně nastavit enchant
   biče, křídel a prstenu (`PRSTEN.en` v `js/balrog/data.js`) na +4, +9, +10, +11 a porovnat (necommitovat).
 * **Paměť:** po odchodu z akčního levelu engine volá háček `uvolni()` – level zahodí obrázky, engine díly

@@ -261,7 +261,7 @@ function ohenVrstva(fo, faze) {
   const o = ohenPl.getContext('2d'),
     tt = KR.t + faze,
     vitr = -KR.B.jde * 0.1 - KR.B.nakl * 0.02, // při chůzi plameny vlají dozadu
-    n = Math.ceil(Hi / 3),
+    n = Math.ceil(Hi / 6), // proužky po 6 px (dřív 3 px – dvojnásob kreslení, okem stejné)
     hs = Hi / n,
     hf = v => Math.pow(1 - v, 1.5), // nahoře se hýbe nejvíc, u kořene nic
     Y = new Array(n + 1);
@@ -287,7 +287,7 @@ function ohenVrstva(fo, faze) {
       ws = 1 + f * (0.08 * Math.sin(tt * 6.3 + v * 10) + 0.04 * Math.sin(tt * 9.1 - v * 17));
     o.drawImage(im, 0, j * hs, Wi, hs, padX + (Wi * (1 - ws)) / 2 + dx, y0, Wi * ws, y1 - y0);
   }
-  // barva ohně podle enchantu nasazeného prstenu (od +4: žlutá → rudá, +11 modrá)
+  // barva ohně podle enchantu nasazeného prstenu (od +4: žlutá → rudá, +11 modrá); přes hotovou vrstvu (zakryje švy proužků)
   const en = PRSTEN.en();
   if (en >= 4) {
     const c = barvaEnchantu(en);
@@ -316,6 +316,26 @@ export function ohenKresli(pl, fo, faze) {
 
 /* záře, plameny a (u +11) blesky kolem ohně na hlavě podle prstenu – kreslí se PŘES hlavu, záře přesahuje na Balroga
    a plynule navazuje na oheň (v souřadnicích kloubu hlavy) */
+let ZO = null;
+function zareOhne(c) {
+  const k = c.h + ',' + c.s + ',' + c.l;
+  if (ZO && ZO.k === k) return ZO.c;
+  const R = 128,
+    cv = document.createElement('canvas');
+  cv.width = cv.height = 2 * R;
+  const x = cv.getContext('2d'),
+    f = R / 1.1, // poloměr 1,05 W ve čtverci 2,2 W
+    hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
+    gr = x.createRadialGradient(R, R, 0.05 * f, R, R, 1.05 * f);
+  gr.addColorStop(0, hsl(c.l + 10, 1));
+  gr.addColorStop(0.4, hsl(c.l, 0.55));
+  gr.addColorStop(0.75, hsl(c.l, 0.18));
+  gr.addColorStop(1, hsl(c.l, 0));
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 2 * R, 2 * R);
+  ZO = { k, c: cv };
+  return cv;
+}
 export function ohenZare() {
   const en = PRSTEN.en();
   if (en < 4 || !DILY.ohen) return;
@@ -324,20 +344,16 @@ export function ohenZare() {
     [x0, y0, W, H] = DILY.ohen,
     t = KR.t,
     cx = x0 + W / 2,
-    hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
     puls = 0.85 + 0.15 * Math.sin(t * 2.3),
     a0 = Math.min(0.75, c.a * 0.7) * puls;
   g.save();
   g.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
   // měkká záře: od středu ohně přes celé jeho tělo a dál na hlavu (bez ostrého okraje)
-  const gy = y0 + H * 0.82,
-    gr = g.createRadialGradient(cx, gy, W * 0.05, cx, gy, W * 1.05);
-  gr.addColorStop(0, hsl(c.l + 10, a0));
-  gr.addColorStop(0.4, hsl(c.l, a0 * 0.55));
-  gr.addColorStop(0.75, hsl(c.l, a0 * 0.18));
-  gr.addColorStop(1, hsl(c.l, 0));
-  g.fillStyle = gr;
-  g.fillRect(cx - W * 1.1, gy - W * 1.1, W * 2.2, W * 2.2);
+  // (předkreslený přechod pro barvu; průhlednost a0 přes globalAlpha – zastávky jsou jí úměrné)
+  const gy = y0 + H * 0.82;
+  g.globalAlpha = a0;
+  g.drawImage(zareOhne(c), cx - W * 1.1, gy - W * 1.1, W * 2.2, W * 2.2);
+  g.globalAlpha = 1;
   // šlehající plameny nad hlavou (stoupají od kořene ohně, jako u křídel)
   const n = 14,
     tp = t * 0.35;
@@ -467,6 +483,31 @@ export function auraDil(n, uhel, vpredu) {
   KR.ctx.restore();
 }
 /* záře kolem biče: silueta vrstvy biče obarvená enchantem, vykreslená stejnou sítí jako bič (aura.js: zareSit) */
+/* silueta biče pro záři: stejný švih, ale hrubší síť (záře je rozmazaná, jemnost sítě na ní není vidět;
+   asi třetina kreslení proti síti biče) */
+const HRUBA_N = DOTYK ? 14 : 20,
+  HRUBA = { S: null, kryti: null, V: null };
+function bicSitHruba(P, G) {
+  const n = HRUBA_N,
+    H = HRUBA;
+  if (!H.S) {
+    H.S = exWhipS(n, EXTR1);
+    try {
+      H.kryti = bicPokryti(obr.bic, n);
+    } catch (e) {
+      H.kryti = new Uint8Array(n * n).fill(1);
+    }
+    H.V = new Float32Array((n + 1) * (n + 1) * 2);
+  }
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) {
+      const id = j * (n + 1) + i,
+        q = bicBod(i / n, j / n, H.S[id], P);
+      H.V[id * 2] = q[0];
+      H.V[id * 2 + 1] = q[1];
+    }
+  sit(G, n, H.kryti, H.V, null);
+}
 export function zareBic(P) {
   if (globalThis.__botBezZare) return; // softwarové plátno testovacího bota je na to příliš pomalé
   const en = nasazenyEnchant('bic'),
@@ -479,7 +520,7 @@ export function zareBic(P) {
   zareSit(g, c, SPR_W / 430, bicBox, og => {
     KR.ctx = og;
     try {
-      bicSit(P, null, G, null);
+      bicSitHruba(P, G);
     } finally {
       KR.ctx = g;
     }
