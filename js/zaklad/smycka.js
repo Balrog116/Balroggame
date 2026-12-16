@@ -74,7 +74,8 @@ S.LQ = false;
 S.KF = 0;
 let pfA = 16,
   pfHi = 0,
-  pfLo = 0;
+  pfLo = 0,
+  pfN = 0; // kolikrát se automaticky zapnul
 function perfTick(ms) {
   // Nastavení → Grafika: úsporná / plná vynutí režim, automaticky ho řídí délka snímků
   if (SET.gr) {
@@ -84,17 +85,20 @@ function perfTick(ms) {
   if (!(ms > 0 && ms < 250)) return;
   pfA += (ms - pfA) * 0.08;
   if (!S.LQ) {
-    if (pfA > 20) {
-      if ((pfHi += ms) > 900) {
+    // zapnout až po 1,5 s pomalých snímků (krátké zaseknutí při načítání obrázků ho nezapne); po 3 zapnutích zůstane
+    if (pfA > 22) {
+      if ((pfHi += ms) > 1500) {
         S.LQ = true;
         pfLo = 0;
+        pfN++;
       }
     } else pfHi = Math.max(0, pfHi - ms);
-  } else {
-    // zpět jen při opravdu rychlých snímcích (120Hz telefon s rezervou): každé přepnutí mění rozlišení plátna
-    // (nové plátno = škubnutí); dřív se na hraně (~16–20 ms) přepínalo tam a zpět každých pár sekund
-    if (pfA < 11) {
-      if ((pfLo += ms) > 10000) {
+  } else if (pfN < 3) {
+    // zpět, když 6 s běží plných 60 snímků/s (16,7 ms + rezerva); dřív se čekalo na < 11 ms, což 60Hz displej
+    // (iPhone) nikdy nesplní – jednou zapnutý režim tak zůstal napořád. Každé přepnutí mění rozlišení plátna
+    // (škubnutí), proto dlouhé okno a nejvýš 3 zapnutí.
+    if (pfA < 17.5) {
+      if ((pfLo += ms) > 6000) {
         S.LQ = false;
         pfHi = 0;
       }
@@ -323,7 +327,7 @@ export function loop(now) {
     ctx.fillStyle = '#8f8';
     ctx.textAlign = 'right';
     ctx.fillText(
-      Math.round(S.fpsV) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + S.jsMs.toFixed(1) + ' ms' + (S.LQ ? '  · úsporný režim' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
+      Math.round(S.fpsV) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + S.jsMs.toFixed(1) + ' ms' + (S.LQ ? '  · nižší kvalita (auto)' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
       W - 10,
       S.H - 8
     );

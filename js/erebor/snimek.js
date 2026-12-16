@@ -612,7 +612,7 @@ function snimek(now) {
     ctx.font = '14px monospace';
     ctx.fillStyle = '#8f8';
     ctx.textAlign = 'right';
-    ctx.fillText(Math.round(FPS.v) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + FPS.js.toFixed(1) + ' ms' + (S.LQ ? ' · úsporný' : ''), w - 8, h - 8);
+    ctx.fillText(Math.round(FPS.v) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + FPS.js.toFixed(1) + ' ms' + (S.LQ ? ' · nižší kvalita (auto)' : ''), w - 8, h - 8);
     ctx.restore();
   }
   if (DOTYK) {

@@ -38,9 +38,10 @@ Moria a konec Morie shodné. S omezovačem se snímky na výšku liší víc, pr
 - **Rozlišení podle displeje** (`zaklad/smycka.js` `syncAR`): na telefonu nemá hlavní plátno víc pixelů, než kolik jich
   ukáže displej (šířka plátna na stránce × devicePixelRatio). Telefony s dpr 2 na výšku: až o ~60 % méně pixelů,
   obraz stejně ostrý.
-- **Adaptivní úsporný režim** (`S.LQ`, `perfTick`): když průměr snímku přesáhne ~20 ms, na telefonu se hlavní plátno
+- **Adaptivní úsporný režim** (`S.LQ`, `perfTick`): když průměr snímku 1,5 s přesahuje ~22 ms, na telefonu se hlavní plátno
   zmenší o 20 % v každém směru (−36 % pixelů) a ubere se drahých efektů (částice, aury, síť Balroga); zpět se vrátí
-  až po 10 s snímků pod 11 ms (každé přepnutí mění rozlišení plátna = škubnutí; dřív se na hraně přepínalo dokola). Akční levely v úsporném režimu kreslí v rozlišení 1× a mají poloviční limit částic.
+  po 6 s plných 60 fps (< 17,5 ms), po 3 zapnutích zůstane (každé přepnutí mění rozlišení plátna = škubnutí).
+  Ukazatel FPS ho píše jako „nižší kvalita (auto)“ (nejde o úsporný režim baterie iOS). Akční levely v úsporném režimu kreslí v rozlišení 1× a mají poloviční limit částic.
 - **Nastavení → Kvalita**: automatická / nízká / střední / vysoká (`zaklad/snimky.js`). Nízká = úsporný režim
   natrvalo, střední = plné efekty, telefon s omezeným rozlišením, vysoká = plné rozlišení i fps.
 - **Omezení snímků** (`zaklad/snimky.js`, jen dotyk): ve hře se na 120Hz displeji nekreslí každý druhý snímek
