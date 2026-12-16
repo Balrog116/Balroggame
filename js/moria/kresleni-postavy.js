@@ -1,6 +1,6 @@
 /* Moria – kreslení postav a scény: nepřátelé, umírání, Balrog, boss, vyskakující čísla, efekty, pozadí. */
 import { S } from '../zaklad/stav.js';
-import { exLayers, exMeshWhip } from '../khazad/balrog-kresleni.js';
+import { exLayers, exMeshWhip, exZareBic } from '../khazad/balrog-kresleni.js';
 import { EXWP } from '../khazad/khazad.js';
 import { nearB } from './coop.js';
 import { BOSSW } from './konfig.js';
@@ -178,6 +178,7 @@ export function drawBalrog() {
     ctx.save();
     ctx.translate(0, b.h * 0.42);
     const WM = exMeshWhip(scaled(LY[1], q8(b.w), q8(b.h)), b.w, b.h, PO, sk);
+    for (const [en, , typ] of aury) if (typ === 'bic') exZareBic(ctx, en, WM, sk, tl); // záře kolem biče
     WM.draw();
     if (PO.wph < 0.3) {
       ctx.save();

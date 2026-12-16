@@ -2,6 +2,7 @@
 import { S } from '../zaklad/stav.js';
 import { EXWP } from './khazad.js';
 import { EX } from './svet.js';
+import { barvaEnchantu } from '../zaklad/aura.js';
 import { di, fimg, img } from '../zaklad/grafika.js';
 import { ctx } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
@@ -332,6 +333,38 @@ export function exMeshWhip(bic, w, h, P, sk) {
       dy = (v - C[1]) * sw[1];
     return [C[0] + dx * c - dy * sn, C[1] + dx * sn + dy * c];
   });
+}
+/* záře kolem švihajícího se biče (enchant biče od +4, modrá od +11): měkké světelné body podél trasy biče, poloha přes
+   síť WM.ptT (následují švih). Sprite se vytvoří jednou pro barvu. Kreslí se za bič, před jeho vrstvu. */
+let zareSpr = null,
+  zareKl = '';
+export function exZareBic(g, en, WM, sk, tl) {
+  const c = barvaEnchantu(en),
+    kl = c.h + ':' + c.s + ':' + c.l + ':' + c.modra;
+  if (kl !== zareKl || !zareSpr) {
+    zareKl = kl;
+    zareSpr = document.createElement('canvas');
+    zareSpr.width = zareSpr.height = 64;
+    const x = zareSpr.getContext('2d'),
+      gr = x.createRadialGradient(32, 32, 0, 32, 32, 32),
+      hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')';
+    gr.addColorStop(0, hsl(c.l + 10, 0.9));
+    gr.addColorStop(0.45, hsl(c.l, 0.4));
+    gr.addColorStop(1, hsl(c.l, 0));
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 64, 64);
+  }
+  const tr = sk.im === 'balrog3' ? EXTR3 : EXTR1,
+    r = tl * 26,
+    t = performance.now() / 1000;
+  g.save();
+  g.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
+  g.globalAlpha = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin(t * 1.2));
+  for (const [u, v] of tr) {
+    const q = WM.ptT(u, v);
+    g.drawImage(zareSpr, q[0] - r, q[1] - r, 2 * r, 2 * r);
+  }
+  g.restore();
 }
 export function exLayers(sk) {
   const b = sk.im,

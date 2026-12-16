@@ -480,6 +480,34 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
   },
+  // záře +11 kolem biče v Morii a Khazad-dûmu (vrstvený bič) – snímek uprostřed švihu
+  async bic_hra() {
+    globalThis.__botBezZare = false;
+    M.goTitle();
+    S.acct = TEST_UCET();
+    H.startGame(false);
+    kroky(60);
+    for (let i = 0; i < 4; i++) {
+      klavesa('KeyE');
+      kroky(2);
+      klavesa('KeyE', 'keyup');
+      kroky(10 + i * 3);
+    }
+    ulozSnimek('bic_moria');
+    S.state = 'title';
+    M.goTitle();
+    K.exOpen();
+    kroky(90);
+    for (let i = 0; i < 3; i++) {
+      klavesa('KeyE');
+      kroky(2);
+      klavesa('KeyE', 'keyup');
+      kroky(8 + i * 3);
+    }
+    ulozSnimek('bic_khazad');
+    K.exClose();
+    globalThis.__botBezZare = true;
+  },
   // Angmar: úvod (celá mapa → přiblížení k Balrogovi) a editor s celou mapou
   async uvod() {
     M.goTitle();
