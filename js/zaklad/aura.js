@@ -8,7 +8,7 @@ import { img } from './grafika.js';
 export function barvaEnchantu(en) {
   if (en >= ENCH_MAX) return { h: 226, s: 100, l: 34, a: 0.9, sila: 1.1, modra: true };
   const k = Math.max(0, Math.min(1, (en - 4) / 6));
-  return { h: 42 - 42 * k, s: 100, l: 70 - 18 * k, a: 0.22 + 0.33 * k, sila: 0.5 + 0.5 * k };
+  return { h: 42 - 42 * k, s: 100, l: 70 - 24 * k, a: 0.22 + 0.33 * k, sila: 0.5 + 0.5 * k };
 }
 // záře a šlehající plameny kolem předmětu (vpredu = slabší vrstva přes obrázek)
 // barva: vlastní barva plamenů místo barvy podle enchantu (např. světle modrý svitek)
@@ -218,7 +218,7 @@ function siluety(m, o, c) {
   const W = 256,
     H = Math.round((W * m.naturalHeight) / m.naturalWidth),
     P = 28,
-    barva = 'hsl(' + c.h + ',' + c.s + '%,' + (c.l + 8) + '%)',
+    barva = 'hsl(' + c.h + ',' + c.s + '%,' + (c.l + (c.modra ? 8 : 4)) + '%)',
     ostra = document.createElement('canvas'),
     zare = document.createElement('canvas');
   ostra.width = W;
@@ -279,9 +279,9 @@ function zareSprite(c) {
   const x = sp.getContext('2d'),
     gr = x.createRadialGradient(32, 32, 0, 32, 32, 32),
     hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')';
-  gr.addColorStop(0, hsl(Math.min(80, c.l + 32), 0.95));
-  gr.addColorStop(0.3, hsl(Math.min(70, c.l + 20), 0.6));
-  gr.addColorStop(1, hsl(Math.min(60, c.l + 10), 0));
+  gr.addColorStop(0, hsl(Math.min(60, c.l + 10), 0.95));
+  gr.addColorStop(0.35, hsl(Math.min(52, c.l + 4), 0.55));
+  gr.addColorStop(1, hsl(c.l, 0));
   x.fillStyle = gr;
   x.fillRect(0, 0, 64, 64);
   ZSPR.set(k, sp);
@@ -306,7 +306,7 @@ export function siluetaBarvy(vr, c) {
   const x = can.getContext('2d');
   x.drawImage(vr, 0, 0, w, h);
   x.globalCompositeOperation = 'source-in';
-  x.fillStyle = 'hsl(' + c.h + ',100%,' + Math.min(62, c.l + 16) + '%)';
+  x.fillStyle = 'hsl(' + c.h + ',100%,' + Math.min(50, c.l + 4) + '%)';
   x.fillRect(0, 0, w, h);
   can.naturalWidth = w; // sít čte rozměry jako u obrázku
   can.naturalHeight = h;
@@ -317,7 +317,7 @@ export function siluetaBarvy(vr, c) {
 let ZOC = null;
 /* box: [x0, y0, x1, y1] vrstvy v místních souřadnicích g; kresli(og): nakreslí siluetu sítí do pomocného plátna */
 export function zareSit(g, c, tl, box, kresli) {
-  const pad = 20 * tl,
+  const pad = 30 * tl,
     x0 = box[0] - pad,
     y0 = box[1] - pad,
     lw = box[2] - box[0] + 2 * pad,
@@ -344,15 +344,70 @@ export function zareSit(g, c, tl, box, kresli) {
   g.globalCompositeOperation = 'lighter';
   g.imageSmoothingEnabled = true;
   const puls = Math.min(1, c.a + 0.1) * (0.85 + 0.15 * Math.sin((performance.now() / 1000) * 1.2));
-  g.globalAlpha = 0.34 * puls;
+  g.globalAlpha = 0.5 * puls;
   g.drawImage(ZOC, x0, y0, lw, lh);
   g.globalAlpha = 0.1 * puls;
-  for (const r of [6 * tl, 12 * tl, 18 * tl])
-    for (let k = 0; k < 8; k++) {
-      const an = (k * Math.PI) / 4 + r;
+  for (const r of [5 * tl, 10 * tl, 16 * tl, 22 * tl])
+    for (let k = 0; k < 14; k++) {
+      const an = (k * Math.PI) / 7 + r;
       g.drawImage(ZOC, x0 + Math.cos(an) * r, y0 + Math.sin(an) * r, lw, lh);
     }
   g.restore();
+}
+// stálé body uvnitř vrstvy křídla (podle masky) – pro jemný vnitřní svit, plameny přes křídlo a žíly
+function vnitrni(o) {
+  if (o.vnitr) return o.vnitr;
+  const v = [];
+  for (let i = 0; i < 400 && v.length < 140; i++) {
+    const r1 = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1,
+      r2 = Math.abs(Math.sin(i * 78.233 + 1.7) * 24634.6345) % 1,
+      x = Math.floor(r1 * o.W),
+      y = Math.floor(r2 * o.H);
+    if (o.A[y * o.W + x] > 120) v.push([x / o.W, y / o.H]);
+  }
+  return (o.vnitr = v);
+}
+// červené žíly uvnitř křídla (jako bílé blesky u biče, ale jen uvnitř křídla): krátké klikaté čáry, zablikají a jinde vzniknou znovu
+function zilyKridla(g, t, o, pt, tl, n) {
+  const vn = vnitrni(o);
+  if (!vn.length) return;
+  g.globalCompositeOperation = 'lighter';
+  g.lineCap = g.lineJoin = 'round';
+  for (let i = 0; i < n; i++) {
+    const faze = t * 1.1 + i * 1.9,
+      krok = Math.floor(faze / 6.2832),
+      nh = k => {
+        const q = Math.sin((krok + 1) * 12.9898 + i * 78.233 + k * 37.719) * 43758.5453;
+        return q - Math.floor(q);
+      },
+      al = Math.max(0, Math.sin(faze)) * 0.85;
+    if (al < 0.05) continue;
+    let [u, v] = vn[Math.floor(nh(0) * vn.length)],
+      sm = nh(1) * 6.2832;
+    const B = [[u, v]];
+    for (let k = 0; k < 8; k++) {
+      sm += (nh(k + 4) - 0.5) * 1.5;
+      u += (Math.cos(sm) * (3 + 3 * nh(k + 12))) / o.W;
+      v += (Math.sin(sm) * (3 + 3 * nh(k + 20))) / o.H;
+      const x = Math.floor(u * o.W),
+        y = Math.floor(v * o.H);
+      if (x < 0 || y < 0 || x >= o.W || y >= o.H || o.A[y * o.W + x] < 60) break;
+      B.push([u, v]);
+    }
+    if (B.length < 3) continue;
+    const P = B.map(([a, b]) => pt(a, b));
+    for (const [sirka, barva] of [
+      [6, 'hsla(0,100%,42%,' + al * 0.25 + ')'],
+      [2.4, 'hsla(2,100%,52%,' + al * 0.5 + ')'],
+      [0.9, 'hsla(12,100%,72%,' + al * 0.9 + ')']
+    ]) {
+      g.strokeStyle = barva;
+      g.lineWidth = sirka * tl;
+      g.beginPath();
+      P.forEach(([px, py], k) => (k ? g.lineTo(px, py) : g.moveTo(px, py)));
+      g.stroke();
+    }
+  }
 }
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   const o = maska(m);
@@ -377,12 +432,19 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
       g.globalCompositeOperation = 'lighter';
       const sp = zareSprite(c),
         ok = o.okraj,
-        N = Math.min(ok.length, 90),
-        r = pb.w * mer * 0.05;
+        N = Math.min(ok.length, 150),
+        r = pb.w * mer * 0.045;
       for (let i = 0; i < N; i++) {
         const [px, py] = ok[Math.floor((i * ok.length) / N)],
           [bx, by] = pt(px, py);
         g.drawImage(sp, bx - r, by - r, 2 * r, 2 * r);
+      }
+      // jemný svit i uvnitř křídla
+      g.globalAlpha *= 0.4;
+      const ri = r * 1.6;
+      for (const [px, py] of vnitrni(o)) {
+        const [bx, by] = pt(px, py);
+        g.drawImage(sp, bx - ri, by - ri, 2 * ri, 2 * ri);
       }
       g.restore();
       return;
@@ -411,7 +473,7 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
       ph = tp * rych * 2.1 + i / n,
       cyklus = Math.floor(ph),
       faze = ph - cyklus,
-      [px, py, sm] = bod(i, cyklus),
+      [px, py, sm] = !opt.bic && i % 2 ? [...vnitrni(o)[(i * 7 + cyklus * 13) % vnitrni(o).length], 0] : bod(i, cyklus),
       vel = 0.75 + 1.5 * Math.pow(((i * 53) % 17) / 16, 2.5), // většina malých, pár velkých jazyků
       [bx, by] = pt(px, py),
       r = pb.w * mer * 0.024 * vel * (1 - faze * 0.6),
@@ -439,6 +501,7 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
       chuchvalec(g, x, y, r, faze, al, c);
     }
   }
+  if (!opt.bic && !c.modra && en >= 8) zilyKridla(g, t, o, pt, opt.tl || 1, 7);
   if (c.modra)
     bleskyEnchant(
       g,
