@@ -296,8 +296,14 @@ export function stopaBice(m, tr) {
   if (!o) return tr;
   let st = STOPY.get(m);
   if (st) return st;
-  const R2 = 0.05 * 0.05;
-  st = tr.map(([u, v]) => {
+  // trasu 3× zhustit (úsečky mezi body), aby záře po švihu a v zatáčkách nelámala
+  const hust = [];
+  for (let i = 0; i < tr.length - 1; i++)
+    for (let k = 0; k < 3; k++)
+      hust.push([tr[i][0] + ((tr[i + 1][0] - tr[i][0]) * k) / 3, tr[i][1] + ((tr[i + 1][1] - tr[i][1]) * k) / 3]);
+  hust.push(tr[tr.length - 1]);
+  const R2 = 0.03 * 0.03;
+  st = hust.map(([u, v]) => {
     let su = 0,
       sv = 0,
       n = 0;
@@ -324,9 +330,8 @@ export function zarePas(g, c, pts, tl) {
   if (pts.length < 2) return;
   const t = performance.now() / 1000,
     hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
-    puls = 0.85 + 0.15 * Math.sin(t * 1.2);
+    puls = 0.88 + 0.12 * Math.sin(t * 1.2);
   g.save();
-  g.globalCompositeOperation = 'lighter';
   g.lineCap = g.lineJoin = 'round';
   g.beginPath();
   g.moveTo(pts[0][0], pts[0][1]);
@@ -336,13 +341,17 @@ export function zarePas(g, c, pts, tl) {
     g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); // zaoblená stopa
   }
   g.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-  for (const [w, l, a] of [
-    [14, c.l + 8, 0.2],
-    [7, c.l + 16, 0.36],
-    [2.6, Math.min(85, c.l + 34), 0.85]
+  // sytá tmavá barva enchantu přes bič i kousek okolo (běžné skládání = skutečně barví), uprostřed světlé jádro
+  for (const [w, l, a, mod] of [
+    [30, c.l + 4, 0.2, 'source-over'],
+    [20, c.l + 8, 0.34, 'source-over'],
+    [11, c.l + 14, 0.5, 'source-over'],
+    [6, c.l + 26, 0.55, 'lighter'],
+    [2.6, Math.min(88, c.l + 44), 0.95, 'lighter']
   ]) {
+    g.globalCompositeOperation = mod;
     g.lineWidth = w * tl;
-    g.strokeStyle = hsl(l, Math.min(1, a * Math.min(1, c.a + 0.1) * puls));
+    g.strokeStyle = hsl(l, Math.min(1, a * puls));
     g.stroke();
   }
   g.restore();
