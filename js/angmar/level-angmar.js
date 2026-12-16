@@ -8,6 +8,7 @@ import {
   akt,
   sirkaSvetaPx,
   angKameraY,
+  angMeritko,
   angKrok,
   angNacti,
   angObrazky,
@@ -56,6 +57,7 @@ export const ANGMAR = level({
   lanoCil: (ruka, dosah, B) =>
     angLanoCil(ruka, dosah, B) || [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5],
   lano: angLano,
+  zmenaMeritka: angMeritko,
   krk: angKrk, // smyčka biče kolem trupu chyceného nepřítele
   bic: angBic,
   vlna: angVlna,

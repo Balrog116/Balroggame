@@ -251,6 +251,13 @@ export async function kupSvitky(pocet) {
 // ---- dropy na zemi ----
 // hra: 'moria' (souřadnice plátna) nebo 'khazad' (souřadnice světa)
 let dropy = [];
+// otočení / změna velikosti okna uprostřed kola: dropy na zemi se přepočítají do nového měřítka světa
+export function dropyMeritko(r) {
+  for (const d of dropy) {
+    d.x *= r;
+    d.y *= r;
+  }
+}
 export function dropyReset() {
   dropy = [];
   dropLog = {};

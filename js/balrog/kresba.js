@@ -399,6 +399,7 @@ export function lanoSit(tt) {
     const wph = Math.min(1, (f - LANO_HOD - LANO_ROV - LANO_DRZ) / LANO_ODHAL),
       cs = Math.min(1, Math.max(0, wph / 0.42)),
       cel = cs * cs * (3 - 2 * cs) * 1.3;
+    zareBic({ t: tt * 60, wph }, { celo: cel });
     bicSit({ t: tt * 60, wph }, { celo: cel });
     return;
   }
@@ -424,7 +425,9 @@ export function lanoSit(tt) {
     a2 = 0;
   }
   if (f >= LANO_HOD + LANO_ROV && KR.B.lanoChyt) return; // napnutý – kreslí se rovným pruhem ve světě
-  bicSit(klid, { T, a1, a2, alfa: 1 - Math.max(0, (a2 - 0.7) / 0.3) });
+  const lanoO = { T, a1, a2, alfa: 1 - Math.max(0, (a2 - 0.7) / 0.3) };
+  zareBic(klid, lanoO);
+  bicSit(klid, lanoO);
 }
 /* natočení ruky při švihu (jako P.tw v exPose): nápřah, švih, návrat */
 export function bicTw(ph) {
@@ -554,7 +557,7 @@ function mekkaSilueta(G0) {
   MEKKA.set(G0, m);
   return m;
 }
-export function zareBic(P) {
+export function zareBic(P, lano = null) {
   if (globalThis.__botBezZare) return; // softwarové plátno testovacího bota je na to příliš pomalé
   const en = nasazenyEnchant('bic'),
     im = obr.bic;
@@ -566,11 +569,12 @@ export function zareBic(P) {
     // (problikával) a měl málo barvy
     G = lehka ? mekkaSilueta(G0) : G0,
     g = KR.ctx;
-  bicSit(P, null, G0, 'box'); // jen obálka sítě; bič se kreslí níže do pomocného plátna
+  bicSit(P, lano, G0, 'box'); // jen obálka sítě; bič se kreslí níže do pomocného plátna
   zareSit(g, c, SPR_W / 430, bicBox, lehka, og => {
     KR.ctx = og;
     try {
-      bicSitHruba(P, G, lehka ? G.kryti : null);
+      if (lano) bicSit(P, lano, G, null); // lano (Q): záře sleduje bič, jak se natahuje, narovnává a vrací (jemná síť, jen na chvíli)
+      else bicSitHruba(P, G, lehka ? G.kryti : null);
     } finally {
       KR.ctx = g;
     }

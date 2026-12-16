@@ -298,6 +298,7 @@ export function novaHra() {
   L.reset();
   soubojUvod();
   ES.kam = 0;
+  ES.svetPred = 0; // první snímek nového levelu nic nepřepočítává
   ES.kamY = 0;
   if (prepinac) prepinac.textContent = G.rezim === 'hra' ? 'Režim: souboj' : 'Ovládáš: Balrog';
   Object.assign(B, {

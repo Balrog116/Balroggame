@@ -7,7 +7,7 @@ import { sfx } from '../zaklad/zvuk.js';
 import { varuj } from '../zaklad/util.js';
 import { BUILD, CFG } from '../config.js';
 import { loadBoard, submitAngmar } from '../ucet/zebricek.js';
-import { dropLogReset, dropyKrok, dropyReset, seberDropy, zapisDrop } from '../ucet/predmety.js';
+import { dropLogReset, dropyKrok, dropyMeritko, dropyReset, seberDropy, zapisDrop } from '../ucet/predmety.js';
 import { G, zranBalroga } from '../erebor/souboj.js';
 import { B as B_ } from '../erebor/engine.js';
 import { nactiMapu } from '../erebor/level-mapy.js';
@@ -212,6 +212,17 @@ export let nep = [], // nepřátelé
   texty = [];
 export function text(x, y, s, barva = '#ffd23a') {
   G.texty.push({ x, y, s, barva, t: 0 });
+}
+// okno změnilo velikost: pozice nepřátel, ledových polí, textů a dropů (px světa) se přepočítají
+export function angMeritko(r) {
+  for (const e of nep) e.x *= r;
+  for (const p of ledy) p.x *= r;
+  for (const t of G.texty) {
+    t.x *= r;
+    t.y *= r;
+  }
+  A.bx *= r;
+  dropyMeritko(r);
 }
 export function angReset() {
   nacti();

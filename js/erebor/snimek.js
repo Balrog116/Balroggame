@@ -198,6 +198,15 @@ function snimek(now) {
   const w = ES.VW,
     h = ES.VH;
   ES.SVET = L.svet(w, h);
+  // otočení telefonu / změna okna uprostřed kola: pozice ve světě zůstanou na stejném místě mapy (jinak hráče přehodí jinam)
+  if (ES.svetPred && Math.abs(ES.SVET * w - ES.svetPred * ES.wPred) > 0.5) {
+    const r = (ES.SVET * w) / (ES.svetPred * ES.wPred);
+    B.x *= ES.SVET / ES.svetPred;
+    ES.kam *= r;
+    L.zmenaMeritka(r);
+  }
+  ES.svetPred = ES.SVET;
+  ES.wPred = w;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
@@ -480,7 +489,7 @@ function snimek(now) {
   // natažený bič: napnutý úsek kreslený rovným pruhem (během narovnání se do něj prolne síť biče)
   if (B.lano >= LANO_HOD && B.lanoChyt && B.lano < LANO_HOD + LANO_ROV + LANO_DRZ && ES.lanoRuka) {
     const a2 = hlad(Math.min(1, (B.lano - LANO_HOD) / LANO_ROV));
-    kresliLano(ES.lanoRuka[0], ES.lanoRuka[1], B.lanoCil[0], B.lanoCil[1], k, Math.max(0, (a2 - 0.7) / 0.3), a2); // záře enchantu už při narovnávání
+    kresliLano(ES.lanoRuka[0], ES.lanoRuka[1], B.lanoCil[0], B.lanoCil[1], k, Math.max(0, (a2 - 0.7) / 0.3));
   }
   // konec biče se dvakrát obtočí kolem dračího krku (hned po zachycení, drží až do konce přitažení)
   if (B.lano >= LANO_HOD && B.lanoChyt && B.lano < LANO_HOD + LANO_ROV + LANO_DRZ && B.lanoCil) {

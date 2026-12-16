@@ -42,6 +42,7 @@ export const ZAKLAD = {
   hud() {},
   lanoCil: (ruka, dosah, B) => [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5],
   krk: () => null,
+  zmenaMeritka() {}, // okno změnilo velikost (otočení telefonu): přepočítat pozice v pixelech světa (r = nový / starý)
   lano: () => false,
   bic: () => false,
   vlna() {},
