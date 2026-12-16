@@ -294,7 +294,8 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   }
   // nádech barvy přímo na křídlech / biči (normální skládání – i světlý bič se zbarví, nejen zesvětlí)
   g.globalCompositeOperation = 'source-over';
-  const alfa = (c.modra ? c.a * 0.22 : 0.12 + 0.35 * c.a) * (opt.bic ? 1.8 : 1);
+  // jen jemný nádech (stejně u ohnivých i modrého enchantu) – o vzhledu rozhoduje záře kolem a plameny, ne plošný červený závoj
+  const alfa = c.a * 0.22 * (opt.bic ? 1.8 : 1);
   if (opt.sil) opt.sil(s.ostra, alfa);
   else {
     g.globalAlpha = alfa;
