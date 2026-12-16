@@ -1,8 +1,9 @@
 /* Angmar – zásahy: zranění a smrt nepřátel, prsten, útoky Balroga (bič, vlna, lano). */
 import { S } from '../zaklad/stav.js';
 import { zkusDrop } from '../ucet/predmety.js';
-import { dosahBice, G, ZMENA_D } from '../erebor/souboj.js';
+import { dosahBice, G, ZMENA_D, zBmax } from '../erebor/souboj.js';
 import { A, hlas, nep, text, zv } from './angmar.js';
+import { LANO_DRZ, LANO_ROV } from '../balrog/data.js';
 import { MER } from './data.js';
 
 /* ---- zásahy ---- */
@@ -103,14 +104,41 @@ export function angLano(x, y, h) {
   }
   if (!nej) return false;
   A.drzi = nej;
-  nej.pritah = 0.35;
-  nej.stun = nej.typ === 'boss' ? 0.8 : 1.6;
-  zranE(nej, 60, nej.x, A.zemY - nej.g * h - nej.t.vys * h);
-  text(nej.x, A.zemY - nej.g * h - nej.t.vys * h - 30, 'Přitažen!', '#ffe680');
+  nej.pritah = LANO_ROV + LANO_DRZ; // drží a přitahuje po celou dobu napnutého biče
+  nej.pritahD = h * 0.3; // zdálky se přitáhne jen o kousek
+  nej.var = 0;
+  nej.utok = -1; // přerušený útok
+  nej.stun = Math.max(nej.stun, (nej.typ === 'boss' ? 0.8 : 1.6) + 0.2);
+  const blizko_ = Math.abs(nej.x - A.bx) < h * 0.3 * MER + nej.t.vys * h * 0.25;
+  if (blizko_) {
+    // u Balroga: vysaje z nepřítele 100 HP a část vrátí Balrogovi
+    zranE(nej, (100 * 25) / ZMENA_D, nej.x, A.zemY - nej.g * h - nej.t.vys * h);
+    G.zB = Math.min(zBmax(), G.zB + 100);
+    text(A.bx, A.zemY - h * 0.3, '+ životy', '#ff6a6a');
+  } else {
+    zranE(nej, 60 * 25 / ZMENA_D, nej.x, A.zemY - nej.g * h - nej.t.vys * h);
+    text(nej.x, A.zemY - nej.g * h - nej.t.vys * h - 30, 'Přitažen!', '#ffe680');
+  }
   return true;
 }
+// obtočení nataženého biče kolem trupu chyceného nepřítele (stejná smyčka jako u dračího krku v Ereboru, menší)
+export function angKrk() {
+  const e = A.drzi;
+  if (!e || e.hp <= 0) return null;
+  const h = A.hh,
+    vys = e.t.vys * h,
+    kx = e.x,
+    ky = A.zemY - e.g * h - vys * 0.62,
+    R = vys * 0.3,
+    rozestup = vys * 0.085,
+    nx = Math.sign(A.bx - e.x) || 1;
+  return { cx: kx, cy: ky - rozestup * 0.5, ux: 0, uy: -1, nx, ny: 0, R, rozestup };
+}
 export function angLanoCil(ruka, dosah, B) {
-  if (A.drzi && A.drzi.hp > 0) return [A.drzi.x, A.zemY - A.drzi.g * A.hh - A.drzi.t.vys * A.hh * 0.55];
+  if (A.drzi && A.drzi.hp > 0) {
+    const g = angKrk();
+    return [g.cx + g.nx * g.R, g.cy + g.ny * g.R]; // bič se připne k první smyčce na trupu
+  }
   // míří na nejbližšího nepřítele před Balrogem, jinak šikmo vzhůru
   let nej = null,
     dn = 1e9;

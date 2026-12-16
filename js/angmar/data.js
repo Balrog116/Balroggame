@@ -26,13 +26,13 @@ export const AKTY = [
       [80, 100, 25]
     ],
     braz: [[1.5, 74], [7, 74], [13, 72], [26, 66], [36, 61], [48, 52], [57, 43], [70, 35], [78, 27], [90, 25], [95, 25]],
-    vlny: [[8, 3, 4, 2], [8, 4, 5, 3], [10, 5, 6, 4]],
+    vlny: [[11, 5, 6, 3]], // jedna vlna
     mraz: 2.2
   },
   {
     n: 'II. Ledová jeskyně',
-    sc: 2.3,
-    dy: -1.101,
+    sc: 2.0, // trochu oddáleno (podlaha zůstává na stejném místě obrazovky)
+    dy: -0.84,
     pl: [
       [0, 100, 87],
       [0, 19, 83],
@@ -51,13 +51,13 @@ export const AKTY = [
       [75, 100, 47]
     ],
     braz: [[2.5, 47], [11, 47], [5, 83], [15, 83], [30, 66], [41, 54], [57, 46], [66, 62], [69, 41], [86, 47], [96, 47]],
-    vlny: [[8, 2, 2], [8, 3, 3, 1], [8, 3, 4, 2], [10, 4, 4, 3], [8, 5, 5, 4]],
+    vlny: [[8, 2, 2], [8, 3, 3, 1]], // dvě vlny
     mraz: 1.6
   },
   {
     n: 'III. Hradba Angmaru',
-    sc: 3.6, // malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): zvětšení a posun je ořízne, pás s hradbou vyplní celou obrazovku
-    dy: -1.242,
+    sc: 2.6, // oddáleno (dřív 3,6); malba 1 má černé pruhy (kresba jen v řádcích 22,5–68,4 %): 2,6 je nejmenší měřítko, kdy pás s hradbou ještě vyplní celou obrazovku
+    dy: -0.647,
     vrch: 22.5, // první řádek kresby (%): výš se kamera nedívá
     pl: [
       [0, 100, 59.5],
@@ -70,7 +70,7 @@ export const AKTY = [
       [74, 80, 52]
     ],
     braz: [[4.5, 59], [13, 59], [25, 59], [68, 59], [77, 59], [97, 59]],
-    vlny: [[5, 0], [7, 1], [6, 1, 3], [8, 2, 3]],
+    vlny: [[5, 0], [7, 1], [6, 1, 3]], // tři vlny, pak boss
     mraz: 0.9
   }
 ];
@@ -78,13 +78,13 @@ export const AKTY = [
 /* nepřátelé: hp, rychlost v (šířky obrazovky / s), výška vys (výšky obrazovky), dosah, poškození dmg, body,
    obr (zástupná grafika), cd (s mezi útoky), chlad (zchlazení Balroga), filtr/pruhl (vzhled) */
 // velikost Balroga v Angmaru (násobek výchozí); nepřátelé a dosahy se škálují stejně
-export const MER = 0.6;
+export const MER = 0.8;
 // rozsah ohniště (teplo i záře) oproti původnímu: o 70 % menší
 export const OHNISTE = 0.3;
 // dosah úskoku (Shift + směr) v Angmaru oproti ostatním levelům
 export const SKOK = 0.3;
 // rychlost chůze v Angmaru oproti ostatním levelům
-export const RYCH = 0.3;
+export const RYCH = 0.5;
 export const TYPY = {
   skret: { hp: 100, v: 0.2, vys: 0.22, dosah: 0.075, dmg: 8, body: 100, obr: 'goblin', cd: 1.1, ruka: 0.5 },
   troll: { hp: 700, v: 0.09, vys: 0.4, dosah: 0.15, dmg: 20, body: 450, obr: 'troll', cd: 1.9, ruka: 0.8, chlad: 10 },

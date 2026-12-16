@@ -14,6 +14,9 @@ import {
   naObr,
 } from '../balrog/kresba.js';
 import { kresliPostavu } from '../balrog/postava.js';
+import { lehkaZare } from '../balrog/kresba.js';
+import { barvaEnchantu, bleskyEnchant, chuchvalec, siluetaBarvy } from '../zaklad/aura.js';
+import { nasazenyEnchant } from '../ucet/predmety.js';
 import { castice, castice_, kresliCastice, krokCastic, mihot, zare, zareSprite } from './castice.js';
 import { G, soubojKrok } from './souboj.js';
 import { hud, hudPanel, hudSvet, kresliPauzu } from './hud.js';
@@ -59,9 +62,9 @@ const MAV = 0.32; // trvání jednoho mávnutí křídel při levitaci (s)
 /* ---- jeden snímek ---- */
 /* lano: rovný bič (obrazky/erebor/balrog/bic_rovny.webp, připravuje tools/bic_rovny.py) natažený
    od ruky k cíli po kouscích; dokud není napnutý, vlní se */
-function kresliLano(hx, hy, cx, cy, k, alfa) {
+function kresliLano(hx, hy, cx, cy, k, alfa, zalfa = alfa) {
   const im = obr.bic_rovny;
-  if (!hotovo(im) || alfa <= 0.01) return;
+  if (!hotovo(im) || (alfa <= 0.01 && zalfa <= 0.01)) return;
   const L = Math.hypot(cx - hx, cy - hy),
     th = im.naturalHeight * k;
   ctx.save();
@@ -71,12 +74,53 @@ function kresliLano(hx, hy, cx, cy, k, alfa) {
   const s0 = Math.round(im.naturalWidth * 0.16),
     sw = im.naturalWidth - s0,
     H0 = im.naturalHeight;
-  ctx.globalAlpha = alfa;
-  ctx.drawImage(im, s0, 0, sw, H0, 0, -th / 2, L, th);
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = alfa * (0.35 + 0.15 * Math.sin(ES.t * 23));
-  ctx.drawImage(im, s0, 0, sw, H0, 0, -th / 2, L, th);
+  if (alfa > 0.01) {
+    ctx.globalAlpha = alfa;
+    ctx.drawImage(im, s0, 0, sw, H0, 0, -th / 2, L, th);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = alfa * (0.35 + 0.15 * Math.sin(ES.t * 23));
+    ctx.drawImage(im, s0, 0, sw, H0, 0, -th / 2, L, th);
+  }
+  zareLana(im, s0, sw, H0, L, th, k, zalfa);
   ctx.restore();
+}
+// záře enchantu biče i na natažené (rovné) lano: obarvená silueta v kroužku kolem, plamínky a (+11) blesky; kreslí se v souřadnicích
+// lana (osa x = bič od ruky k cíli)
+function zareLana(im, s0, sw, H0, L, th, k, alfa) {
+  const en = nasazenyEnchant('bic');
+  if (en < 4 || globalThis.__botBezZare) return;
+  const c = barvaEnchantu(en),
+    G = siluetaBarvy(im, c),
+    tl = (SPR_W / 430) * k,
+    sc = G.naturalWidth / im.naturalWidth,
+    puls = Math.min(1, c.a + 0.1) * (0.85 + 0.15 * Math.sin(ES.t * 7));
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alfa * 0.5 * puls;
+  ctx.drawImage(G, s0 * sc, 0, sw * sc, H0 * sc, 0, -th / 2, L, th);
+  const kr = lehkaZare() ? [8, 18] : [5, 10, 16, 22],
+    n = lehkaZare() ? 6 : 12;
+  ctx.globalAlpha = alfa * (lehkaZare() ? 0.14 : 0.1) * puls;
+  for (const r of kr)
+    for (let q = 0; q < n; q++) {
+      const an = (q * Math.PI * 2) / n + r;
+      ctx.drawImage(G, s0 * sc, 0, sw * sc, H0 * sc, Math.cos(an) * r * tl, -th / 2 + Math.sin(an) * r * tl, L, th);
+    }
+  // plamínky stoupají od biče
+  ctx.globalAlpha = alfa;
+  const N = lehkaZare() ? 8 : 18;
+  for (let i = 0; i < N; i++) {
+    const faze = (ES.t * 0.7 * (0.6 + ((i * 37) % 10) / 20) + i / N) % 1,
+      x = L * (0.08 + 0.9 * ((i * 0.618) % 1)),
+      al = Math.min(1, c.a * (c.modra ? 1 : 0.8)) * Math.sin(Math.PI * Math.min(1, faze * 1.3));
+    if (al > 0.01) chuchvalec(ctx, x, -th * 0.3 - faze * th * 5, th * (1.8 - faze), faze, al, c);
+  }
+  if (c.modra)
+    bleskyEnchant(ctx, ES.t, 3, false, null, L, L, tl, null, null, nh => {
+      const x0 = L * (0.1 + 0.5 * nh(0)),
+        B = [];
+      for (let q = 0; q < 6; q++) B.push([x0 + (L * 0.3 * q) / 5, (nh(q + 4) - 0.5) * th * 1.6]);
+      return B;
+    });
 }
 /* konec nataženého biče dvakrát obtočený kolem dračího krku: smyčky kolmo na krk (od těla k hlavě),
    zadní půlky smyček jsou za krkem (tmavší), přední přes něj. Kreslí se pruhem rovného biče po kouscích.
@@ -296,9 +340,8 @@ function snimek(now) {
   if (B.lano >= 0) {
     const pred = B.lano;
     B.lano += dt;
-    // minul: bič se vrátí a konec; chycený: po přitažení se bič znovu objeví švihem (zvuk švihu)
+    // minul: bič se vrátí a konec; chycený: po přitažení se bič znovu objeví švihem (zvuk 'whip' hraje jen jednou, od stisku Q)
     if (!B.lanoChyt && B.lano >= LANO_HOD + LANO_ROV && pred >= LANO_HOD) B.lano = -1;
-    else if (pred < LANO_HOD + LANO_ROV + LANO_DRZ && B.lano >= LANO_HOD + LANO_ROV + LANO_DRZ) zvuk('whip');
     if (B.lano >= LANO_KONEC) B.lano = -1;
   }
   // na plošině stojí kousek v pozadí (menší), na rovině vepředu
@@ -437,7 +480,7 @@ function snimek(now) {
   // natažený bič: napnutý úsek kreslený rovným pruhem (během narovnání se do něj prolne síť biče)
   if (B.lano >= LANO_HOD && B.lanoChyt && B.lano < LANO_HOD + LANO_ROV + LANO_DRZ && ES.lanoRuka) {
     const a2 = hlad(Math.min(1, (B.lano - LANO_HOD) / LANO_ROV));
-    kresliLano(ES.lanoRuka[0], ES.lanoRuka[1], B.lanoCil[0], B.lanoCil[1], k, Math.max(0, (a2 - 0.7) / 0.3));
+    kresliLano(ES.lanoRuka[0], ES.lanoRuka[1], B.lanoCil[0], B.lanoCil[1], k, Math.max(0, (a2 - 0.7) / 0.3), a2); // záře enchantu už při narovnávání
   }
   // konec biče se dvakrát obtočí kolem dračího krku (hned po zachycení, drží až do konce přitažení)
   if (B.lano >= LANO_HOD && B.lanoChyt && B.lano < LANO_HOD + LANO_ROV + LANO_DRZ && B.lanoCil) {

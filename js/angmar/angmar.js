@@ -514,7 +514,11 @@ export function angKrok(dt, o) {
     }
     if (e.pritah > 0) {
       e.pritah -= dt;
-      e.x += (bx + B.smer * h * 0.12 * MER - e.x) * Math.min(1, dt * 9);
+      // přitažení k Balrogovi: zdálky jen o kousek (zbývá e.pritahD px), zblízka až před něj
+      const krok = (bx + Math.sign(e.x - bx || 1) * h * 0.12 * MER - e.x) * Math.min(1, dt * 9),
+        mv = Math.min(Math.abs(krok), e.pritahD || 0);
+      e.x += Math.sign(krok) * mv;
+      e.pritahD = (e.pritahD || 0) - mv;
       if (e.pritah <= 0) A.drzi = null;
     }
     e.stun = Math.max(0, e.stun - dt);
@@ -524,6 +528,16 @@ export function angKrok(dt, o) {
       smer = Math.sign(dx) || 1;
     e.smer = smer;
     const dosahPx = e.t.dosah * h + (e.typ === 'boss' ? h * 0.1 * MER : 0);
+    if (e.var > 0) {
+      // varování před útokem (červené zablikání v kresba.js): nepřítel se napřáhne, pak teprve udeří
+      e.var -= dt;
+      if (e.var <= 0) {
+        e.utok = 0;
+        e.zasah = false;
+        zv(e.typ === 'skret' ? 'angSkret' : 'troll');
+      }
+      continue;
+    }
     if (e.utok >= 0) {
       e.utok += dt;
       if (e.utok >= e.t.ruka * 0.6 && !e.zasah) {
@@ -593,9 +607,7 @@ export function angKrok(dt, o) {
         e.zasekT = 0;
       }
     } else if (e.cd <= 0 && Math.abs(dgy) < 0.13) {
-      e.utok = 0;
-      e.zasah = false;
-      zv(e.typ === 'skret' ? 'angSkret' : 'troll');
+      e.var = e.typ === 'boss' ? 0.5 : 0.4; // varování před útokem
     }
     if (e.typ === 'boss') bossKrok(e, dt, B, bTelo, w, h);
   }

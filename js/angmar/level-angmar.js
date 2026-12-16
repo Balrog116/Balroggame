@@ -18,7 +18,7 @@ import {
   angUvolni,
   angZavri
 } from './angmar.js';
-import { angBic, angDopad, angLano, angLanoCil, angVlna } from './zasahy.js';
+import { angBic, angDopad, angKrk, angLano, angLanoCil, angVlna } from './zasahy.js';
 import { angHud, angNahled, angPozadi, angSvetKresli } from './kresba.js';
 import { ANG_EDITOR } from './editor.js';
 import { MER, RYCH, SKOK } from './data.js';
@@ -26,9 +26,9 @@ import { MER, RYCH, SKOK } from './data.js';
 export const ANGMAR = level({
   id: 'angmar',
   nazev: 'Angmar',
-  telo: MER * 1.2, // Balrog o 20 % větší (mapa zůstává stejně oddálená)
+  telo: MER,
   skok: SKOK,
-  rychlost: RYCH * 1.2, // chůze o 20 % rychlejší
+  rychlost: RYCH, // chůze
   nazev2: 'Angmaru',
   vyhra: 'Angmar padl!',
   nacitani: 'Ledový vítr burácí…',
@@ -56,6 +56,7 @@ export const ANGMAR = level({
   lanoCil: (ruka, dosah, B) =>
     angLanoCil(ruka, dosah, B) || [ruka[0] + B.smer * dosah, ruka[1] - dosah * 0.5],
   lano: angLano,
+  krk: angKrk, // smyčka biče kolem trupu chyceného nepřítele
   bic: angBic,
   vlna: angVlna,
   krok: (dt, o) =>

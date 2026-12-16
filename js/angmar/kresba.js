@@ -122,6 +122,28 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
     ctx.beginPath();
     ctx.ellipse(0, 0, vh * 0.22, vh * 0.04, 0, 0, 6.2832);
     ctx.fill();
+    // varování před útokem: červená výstražná plocha na zemi, v dosahu úderu, a vykřičník nad hlavou
+    const varuje = e.hp > 0 && (e.var > 0 || (e.utok >= 0 && !e.zasah));
+    if (varuje) {
+      const dosahPx = (e.t.dosah * h + (e.typ === 'boss' ? h * 0.1 * MER : 0)) * 1.25,
+        p = e.var > 0 ? 1 - e.var / (e.typ === 'boss' ? 0.5 : 0.4) : 1,
+        bl = 0.6 + 0.4 * Math.sin(A.t * 38);
+      ctx.save();
+      ctx.globalAlpha = (0.3 + 0.5 * p) * bl;
+      ctx.fillStyle = '#ff1a1a';
+      ctx.beginPath();
+      ctx.ellipse(e.smer * dosahPx * 0.5, 0, dosahPx * 1.2, Math.max(14, vh * 0.13), 0, 0, 6.2832);
+      ctx.fill();
+      ctx.globalAlpha = Math.min(1, 0.4 + p);
+      ctx.font = 'bold ' + Math.round(Math.max(26, vh * 0.28)) + 'px Georgia,serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff2a1a';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 5;
+      ctx.strokeText('!', 0, -vh * 1.12);
+      ctx.fillText('!', 0, -vh * 1.12);
+      ctx.restore();
+    }
     if (e.hp <= 0) ctx.globalAlpha = Math.max(0, 1 - e.smrtT / 0.8);
     if (obr && obr.naturalWidth) {
       const asp = obr.naturalWidth / obr.naturalHeight,
@@ -133,6 +155,7 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
       // barva typu, led a záblesk zásahu: sprite s filtrem spočítaný jednou (fimg), ne ctx.filter každý snímek
       let f = zastup && e.t.filtr ? e.t.filtr : e.led > 0 ? 'hue-rotate(160deg) saturate(1.3) brightness(1.1)' : '';
       if (e.hit > 0) f = (f ? f + ' ' : '') + 'brightness(1.8)';
+      else if (varuje && Math.sin(A.t * 38) > 0) f = (f ? f + ' ' : '') + 'sepia(1) saturate(8) hue-rotate(-35deg) brightness(1.1)'; // zrudne
       if (e.stun > 0) ctx.rotate(0.06 * Math.sin(e.ph * 30));
       ctx.drawImage(fimg(obr, f), (-vh * asp * kv) / 2, -vh * kv, vh * asp * kv, vh * kv);
     } else {
