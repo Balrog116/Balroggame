@@ -149,7 +149,7 @@ function ukazLogoNadVidem() {
   if (!logoVrstva) {
     logoVrstva = document.createElement('canvas');
     logoVrstva.style.cssText =
-      'position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;border-radius:6px';
+      'position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;border-radius:6px;background:transparent'; // pravidlo „canvas { background:#000 }“ z hra.css by jinak celou obrazovku po kliknutí zčernalo
     vid.after(logoVrstva);
   }
   logoVrstva.width = cv.width;
