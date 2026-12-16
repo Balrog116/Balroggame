@@ -343,7 +343,10 @@ export function drawBg() {
   // úvod na výšku: výřez posunutý doleva (UVOD_X < 0,5), stejně jako object-position videa v hra.css
   const sx0 = uvod && S.sqUI ? (iw - sw) * 0.46 : (iw - sw) / 2;
   ctx.drawImage(im, sx0, (ih - sh) * (bs ? 0.75 : 0.5), sw * oz, sh, 0, 0, W, S.H);
-  if (uvod) drawUvodOhen(sx0, (ih - sh) * 0.5, sw * oz, sh);
+  if (uvod) {
+    S.uvodFx = { m: ctx.getTransform(), a: [sx0, (ih - sh) * 0.5, sw * oz, sh] }; // pro vrstvu kouře nad videem po kliknutí
+    drawUvodOhen(sx0, (ih - sh) * 0.5, sw * oz, sh);
+  }
   if (bs) {
     ctx.fillStyle = 'rgba(0,0,0,.25)';
     ctx.fillRect(0, 0, W, S.H);

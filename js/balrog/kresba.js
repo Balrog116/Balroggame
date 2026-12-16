@@ -2,7 +2,7 @@
    (lano), díly těla kolem kloubů a aura enchantu. Engine nastavuje KR (kontext, čas, transformace světa,
    zmenšení předloh na mobilu, poloha Balroga v obrázku). */
 import { DILY } from './dily.js';
-import { DOTYK, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad } from './data.js';
+import { DOTYK, PRSTEN, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad } from './data.js';
 import { obr } from './obrazky.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { auraNaBalrogovi, barvaEnchantu, siluetaBarvy, zareSit } from '../zaklad/aura.js';
@@ -269,6 +269,15 @@ function ohenVrstva(fo, faze) {
           vitr),
       ws = 1 + f * (0.08 * Math.sin(tt * 6.3 + v * 10) + 0.04 * Math.sin(tt * 9.1 - v * 17));
     o.drawImage(im, 0, j * hs, Wi, hs, padX + (Wi * (1 - ws)) / 2 + dx, y0, Wi * ws, y1 - y0);
+  }
+  // barva ohně podle enchantu nasazeného prstenu (od +4: žlutá → rudá, +11 modrá)
+  const en = PRSTEN.en();
+  if (en >= 4) {
+    const c = barvaEnchantu(en);
+    o.globalCompositeOperation = 'source-atop';
+    o.fillStyle = 'hsla(' + c.h + ',100%,' + (c.modra ? 46 : 50) + '%,' + Math.min(0.85, 0.3 + 0.08 * (en - 4)) + ')';
+    o.fillRect(0, 0, ohenPl.width, ohenPl.height);
+    o.globalCompositeOperation = 'source-over';
   }
   return [ohenPl, padX, padY];
 }

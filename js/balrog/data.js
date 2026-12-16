@@ -24,3 +24,6 @@ export const LANO_HOD = 0.3,
   LANO_DRZ = 0.35,
   LANO_ODHAL = 1,
   LANO_KONEC = LANO_HOD + LANO_ROV + LANO_DRZ + LANO_ODHAL;
+
+// enchant nasazeného prstenu (barva ohně nad hlavou); nastavuje ho Inventář (js/ucet/inventar.js)
+export const PRSTEN = { en: () => 0 };

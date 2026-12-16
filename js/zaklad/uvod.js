@@ -57,7 +57,7 @@ for (let i = 0; i < 60; i++) {
 }
 let posl = 0;
 // měkká elipsa (radiální přechod roztažený do elipsy)
-function elipsa(x, y, rx, ry, stops) {
+function elipsa(ctx, x, y, rx, ry, stops) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(rx / ry, 1);
@@ -68,7 +68,7 @@ function elipsa(x, y, rx, ry, stops) {
   ctx.restore();
 }
 /* kreslí kouř a oheň přes první snímek; ox, oy, sw, sh = výřez obrázku, který pokrývá plátno */
-export function drawUvodOhen(ox, oy, sw, sh) {
+export function drawUvodOhen(ox, oy, sw, sh, g = ctx) {
   // souřadnice výše jsou v pixelech obrázku 1280 × 720 – snímek může mít jiné rozlišení (1920 × 1080)
   const k = (img.menuTop && img.menuTop.naturalWidth) / 1280 || 1,
     now = performance.now(),
@@ -79,23 +79,23 @@ export function drawUvodOhen(ox, oy, sw, sh) {
   posl = now;
   const X = x => (x - ox / k) * sx,
     Y = y => (y - oy / k) * sy;
-  ctx.save();
+  g.save();
   // 1) tmavý kouř, pomalu se převaluje
   KOUR.forEach(([x, y, rx, ry, a], i) => {
     const dx = Math.sin(t * 0.35 + i * 2.1) * 10,
       dy = Math.cos(t * 0.28 + i * 1.3) * 7,
       k = a * (0.94 + 0.06 * Math.sin(t * 0.5 + i));
-    elipsa(X(x + dx), Y(y + dy), rx * sx, ry * sy, [
+    elipsa(g, X(x + dx), Y(y + dy), rx * sx, ry * sy, [
       [0, 'rgba(6,2,1,' + k.toFixed(3) + ')'],
       [0.6, 'rgba(6,2,1,' + (k * 0.85).toFixed(3) + ')'],
       [1, 'rgba(6,2,1,0)']
     ]);
   });
   // 2) oheň přes kouř: dýchající žár a stoupající plameny
-  ctx.globalCompositeOperation = 'lighter';
+  g.globalCompositeOperation = 'lighter';
   OHEN.forEach((z, i) => {
     const a = 0.09 + 0.06 * Math.sin(t * 0.8 + i * 1.7) + 0.03 * Math.sin(t * 2.1 + i);
-    elipsa(X(z[0]), Y(z[1]), z[2] * sx, z[2] * 0.7 * sy, [
+    elipsa(g, X(z[0]), Y(z[1]), z[2] * sx, z[2] * 0.7 * sy, [
       [0, 'rgba(255,140,30,' + a.toFixed(3) + ')'],
       [1, 'rgba(255,60,0,0)']
     ]);
@@ -109,7 +109,7 @@ export function drawUvodOhen(ox, oy, sw, sh) {
       a = Math.sin(p * Math.PI) * 0.3,
       r = j.r * (1 - p * 0.55) * sx;
     // plamen = protáhlá kapka (vyšší než širší)
-    elipsa(X(j.x), Y(j.y), r * 0.7, r * 1.3, [
+    elipsa(g, X(j.x), Y(j.y), r * 0.7, r * 1.3, [
       [0, 'rgba(255,225,130,' + a.toFixed(3) + ')'],
       [0.35, 'rgba(255,130,25,' + (a * 0.65).toFixed(3) + ')'],
       [1, 'rgba(200,40,0,0)']
@@ -126,10 +126,10 @@ export function drawUvodOhen(ox, oy, sw, sh) {
         py = y - f * vys,
         r = (20 + ((i * 7 + m * 5) % 13)) * (1 - f * 0.6) * sx,
         al = Math.sin(f * Math.PI) * 0.3;
-      chuchvalec(ctx, X(px), Y(py), r, f, al, c);
+      chuchvalec(g, X(px), Y(py), r, f, al, c);
     }
   });
-  ctx.restore();
+  g.restore();
 }
 // místa, odkud stoupají plameny enchantu: [x, y, šíře, výška stoupání] (pixely 1280 × 720)
 const PLAMENY = [
@@ -160,6 +160,44 @@ function ukazLogoNadVidem() {
   logoVrstva.style.transition = '';
   logoVrstva.style.opacity = '1';
   logoVrstva.style.display = 'block';
+}
+/* Kouř a plameny úvodu nad videem: video se po kliknutí rozjede rovnou z prvního snímku (naplno), kouř a oheň
+   (nakreslené stejně jako na úvodní obrazovce) se pomalu rozplynou přes něj. */
+let fxVrstva = null,
+  fxBezi = false;
+function ukazOhenNadVidem() {
+  const fx = S.uvodFx;
+  if (!fx) return;
+  if (!fxVrstva) {
+    fxVrstva = document.createElement('canvas');
+    fxVrstva.style.cssText =
+      'position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;border-radius:6px;background:transparent';
+    vid.after(fxVrstva);
+  }
+  fxVrstva.width = cv.width;
+  fxVrstva.height = cv.height;
+  const o = fxVrstva.getContext('2d');
+  fxVrstva.style.transition = '';
+  fxVrstva.style.opacity = '1';
+  fxVrstva.style.display = 'block';
+  fxBezi = true;
+  const kresli = () => {
+    if (!fxBezi) return;
+    o.setTransform(1, 0, 0, 1, 0, 0);
+    o.clearRect(0, 0, fxVrstva.width, fxVrstva.height);
+    o.setTransform(fx.m);
+    drawUvodOhen(...fx.a, o);
+    requestAnimationFrame(kresli);
+  };
+  kresli();
+  void fxVrstva.offsetWidth;
+  fxVrstva.style.transition = 'opacity ' + VYNORENI + 's ease-in-out';
+  fxVrstva.style.opacity = '0';
+  setTimeout(schovejOhen, VYNORENI * 1000 + 80);
+}
+function schovejOhen() {
+  fxBezi = false;
+  if (fxVrstva) fxVrstva.style.display = 'none';
 }
 function schovejLogo(plynule) {
   if (!logoVrstva) return;
@@ -223,6 +261,7 @@ export function launchIntro() {
       zrusAnimace();
       vid.style.transition = vid.style.opacity = '';
       schovejLogo(false);
+      schovejOhen();
       if (!prechod) {
         // přeskočeno nebo video chybí: menu se rozsvítí z černé
         goTitle();
@@ -242,7 +281,10 @@ export function launchIntro() {
     () => {
       if (prechod) return;
       zhasniLogo(); // logo i plameny pod videem mizí současně s rozsvícením videa
-      prechodVidea(0, 1, VYNORENI, 'ease-in-out');
+      ukazOhenNadVidem(); // video naplno hned (první snímek se rozjede), kouř a oheň se rozplynou přes něj
+      zrusAnimace();
+      vid.style.transition = '';
+      vid.style.opacity = '1';
     },
     { once: true }
   );

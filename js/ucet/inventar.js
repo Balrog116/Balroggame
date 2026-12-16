@@ -2,6 +2,7 @@
    Souřadnice rozložení jsou v pixelech obrázku pozadí (1672 × 941) a přepočítávají se na plátno. */
 import { otocBalroga } from './inventar-balrog.js';
 import { nacti as nactiBalroga } from '../balrog/obrazky.js';
+import { PRSTEN } from '../balrog/data.js';
 import { S } from '../zaklad/stav.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, touch, vOff } from '../zaklad/platno.js';
@@ -87,6 +88,10 @@ export const prstenNasazeny = () => {
   const p = PRSTENY.find(q => q.id === nasazenyId());
   return p && p.ma() && !prstenInfo(p.id).ztracen ? p : null;
 };
+PRSTEN.en = () => {
+  const p = prstenNasazeny();
+  return p ? prstenInfo(p.id).en | 0 : 0;
+}; // barva ohně nad hlavou Balroga podle enchantu prstenu
 export function ulozPrsten(id) {
   if (id) sfx.soulCast();
   mistni = id;

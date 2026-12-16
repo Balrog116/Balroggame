@@ -442,8 +442,8 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
         g.drawImage(sp, bx - r, by - r, 2 * r, 2 * r);
       }
       // jemný svit i uvnitř křídla
-      g.globalAlpha *= 0.4;
-      const ri = r * 1.6;
+      g.globalAlpha *= 0.65;
+      const ri = r * 1.7;
       for (const [px, py] of vnitrni(o)) {
         const [bx, by] = pt(px, py);
         g.drawImage(sp, bx - ri, by - ri, 2 * ri, 2 * ri);
@@ -460,7 +460,7 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   // nádech barvy přímo na křídlech / biči (normální skládání – i světlý bič se zbarví, nejen zesvětlí)
   g.globalCompositeOperation = 'source-over';
   // jen jemný nádech (stejně u ohnivých i modrého enchantu) – o vzhledu rozhoduje záře kolem a plameny, ne plošný červený závoj
-  const alfa = c.a * 0.22 * (opt.bic ? 1.8 : 1);
+  const alfa = c.a * (opt.bic ? 0.4 : 0.3);
   if (opt.sil) opt.sil(s.ostra, alfa);
   else {
     g.globalAlpha = alfa;
