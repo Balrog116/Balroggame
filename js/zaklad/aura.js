@@ -328,16 +328,18 @@ export function zareSit(g, c, tl, box, kresli) {
     sc = 0.5 * (Math.hypot(M.a, M.b) || 1),
     pw = Math.max(8, Math.min(900, Math.ceil(lw * sc))),
     ph = Math.max(8, Math.min(900, Math.ceil(lh * sc)));
+  // pomocné plátno jen roste (rozměr obálky se při švihu mění každý snímek – změna velikosti plátna znamená
+  // novou texturu); používá se z něj jen levý horní výřez pw × ph, zbytek je vymazaný (průhledný)
   if (!ZOC) ZOC = document.createElement('canvas');
-  if (ZOC.width !== pw || ZOC.height !== ph) {
-    ZOC.width = pw;
-    ZOC.height = ph;
+  if (ZOC.width < pw || ZOC.height < ph) {
+    ZOC.width = Math.max(ZOC.width, pw);
+    ZOC.height = Math.max(ZOC.height, ph);
   }
   const og = ZOC.getContext('2d'),
     kx = pw / lw,
     ky = ph / lh;
   og.setTransform(1, 0, 0, 1, 0, 0);
-  og.clearRect(0, 0, pw, ph);
+  og.clearRect(0, 0, ZOC.width, ZOC.height);
   og.setTransform(kx, 0, 0, ky, -x0 * kx, -y0 * ky);
   kresli(og);
   og.setTransform(1, 0, 0, 1, 0, 0);
@@ -346,12 +348,12 @@ export function zareSit(g, c, tl, box, kresli) {
   g.imageSmoothingEnabled = true;
   const puls = Math.min(1, c.a + 0.1) * (0.85 + 0.15 * Math.sin((performance.now() / 1000) * 1.2));
   g.globalAlpha = 0.5 * puls;
-  g.drawImage(ZOC, x0, y0, lw, lh);
+  g.drawImage(ZOC, 0, 0, pw, ph, x0, y0, lw, lh);
   g.globalAlpha = 0.1 * puls;
   for (const r of [5 * tl, 10 * tl, 16 * tl, 22 * tl])
     for (let k = 0; k < 14; k++) {
       const an = (k * Math.PI) / 7 + r;
-      g.drawImage(ZOC, x0 + Math.cos(an) * r, y0 + Math.sin(an) * r, lw, lh);
+      g.drawImage(ZOC, 0, 0, pw, ph, x0 + Math.cos(an) * r, y0 + Math.sin(an) * r, lw, lh);
     }
   g.restore();
 }
