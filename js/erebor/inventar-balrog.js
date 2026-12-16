@@ -3,12 +3,15 @@
 import { KR, auraBic, auraDil, bicSit, bicTw, dil, ohenKresli, vKloubu, zareBic } from './balrog-kresba.js';
 import { SPR_H, SPR_W, nacti } from './engine.js';
 
+// v inventáři je klid: všechno se hýbe jen zlomkem rychlosti jako ve hře
+const ZPOMAL = 0.3;
+export const pripravBalroga = nacti; // předem načíst obrázky dílů (volá se, i když se zrovna kreslí jiný vzhled)
 export function kresliEreborBalroga(ctx, pb, smer) {
   nacti(); // obrázky dílů (po odchodu z levelu se zahazují)
-  const t = performance.now() / 1000,
-    k = (pb.h * 0.9) / 964 / 1.35,
+  const t = (performance.now() / 1000) * ZPOMAL,
+    k = pb.h / 2500,
     ox = pb.x + pb.w / 2,
-    oy = pb.y + pb.h * 0.985,
+    oy = pb.y + pb.h * 0.9,
     dech = Math.sin(t * 1.7),
     kridloL = -0.03 - 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3)),
     kridloP = 0.03 + 0.035 * (0.5 + 0.5 * Math.sin(t * 1.3 + 0.3)),

@@ -679,12 +679,17 @@ const SCENARE = {
     MS.mapClose();
     kroky(10);
   },
-  inventar() {
+  async inventar() {
     M.goTitle();
     S.acct = TEST_UCET();
     INV.invOpen();
+    kroky(5);
+    await new Promise(r => setTimeout(r, 1500)); // dynamický import a obrázky Balroga z Erebor
     kroky(30);
+    await new Promise(r => setTimeout(r, 1500)); // obrázky dílů se začnou načítat až po načtení modulu
     bota(N(150), ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyQ', 'KeyE']);
+    S.invSkin = 0;
+    kroky(20);
     ulozSnimek('inventar');
     INV.invClose();
     kroky(10);

@@ -155,7 +155,7 @@ export function drawInv() {
     zam = !vzhledOdemcen(S.invSkin),
     pb = POSTAVA();
   // stejný Balrog jako ve hrách (vrstvy těla a biče, dýchání, otáčení, záře enchantů)
-  kresliBalroga(pb, sk, zam);
+  kresliBalroga(pb, sk, zam, S.invSkin);
   // místo na prsten u ruky
   const sl = SLOT(),
     p = prstenNasazeny();
