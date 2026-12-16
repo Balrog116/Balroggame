@@ -302,12 +302,15 @@ function ohenVrstva(fo, faze) {
   }
   ohenPl.zdrojW = Wi; // rozměry zdroje (zmenšeného) pro měřítko při kreslení
   ohenPl.zdrojH = Hi;
+  ohenPl.pad = [padX, padY];
   return [ohenPl, padX, padY];
 }
 export function ohenKresli(pl, fo, faze) {
   const im = obr.ohen;
   if (!im || !im.complete || !im.naturalWidth) return;
-  const [pc, padX, padY] = ohenVrstva(fo, faze),
+  // telefon: druhá (slabší) vrstva použije obrázek první vrstvy z téhož snímku – jen jinak zvětšený a průhlednější
+  const prvni = lehkaZare() && faze ? OHEN_PL.get(0) : null,
+    [pc, padX, padY] = prvni && prvni.pad ? [prvni, ...prvni.pad] : ohenVrstva(fo, faze),
     [x0, y0, W, H] = DILY.ohen,
     [kx, ky] = KLOUB.ohen,
     mx = W / (pc.zdrojW || im.naturalWidth),
@@ -496,11 +499,12 @@ export function auraDil(n, uhel, vpredu) {
 /* záře kolem biče: silueta vrstvy biče obarvená enchantem, vykreslená stejnou sítí jako bič (aura.js: zareSit) */
 /* silueta biče pro záři: stejný švih, ale hrubší síť (záře je rozmazaná, jemnost sítě na ní není vidět;
    asi třetina kreslení proti síti biče) */
-const HRUBA_N = 20, // i na telefonu 20: se 14 byla záře biče kostrbatá (viditelné dílky)
-  HRUBA = { S: null, kryti: null, V: null };
+// 20 dílků (s 14 byla záře biče kostrbatá); na telefonu 12 – lehká záře je v malém plátně rozmazaná, dílky nejsou vidět
+const HRUBA = new Map();
 function bicSitHruba(P, G) {
-  const n = HRUBA_N,
-    H = HRUBA;
+  const n = lehkaZare() ? 12 : 20;
+  let H = HRUBA.get(n);
+  if (!H) HRUBA.set(n, (H = { S: null, kryti: null, V: null }));
   if (!H.S) {
     H.S = exWhipS(n, EXTR1);
     try {
