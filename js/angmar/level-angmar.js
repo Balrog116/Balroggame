@@ -26,9 +26,9 @@ import { MER, RYCH, SKOK } from './data.js';
 export const ANGMAR = level({
   id: 'angmar',
   nazev: 'Angmar',
-  telo: MER,
+  telo: MER * 1.2, // Balrog o 20 % větší (mapa zůstává stejně oddálená)
   skok: SKOK,
-  rychlost: RYCH, // menší Balrog, aby do široké malby zapadl
+  rychlost: RYCH * 1.2, // chůze o 20 % rychlejší
   nazev2: 'Angmaru',
   vyhra: 'Angmar padl!',
   nacitani: 'Ledový vítr burácí…',
