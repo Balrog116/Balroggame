@@ -8,7 +8,8 @@ import { img } from './grafika.js';
 export function barvaEnchantu(en) {
   if (en >= ENCH_MAX) return { h: 226, s: 100, l: 34, a: 0.9, sila: 1.1, modra: true };
   const k = Math.max(0, Math.min(1, (en - 4) / 6));
-  return { h: 42 - 42 * k, s: 100, l: 70 - 24 * k, a: 0.22 + 0.33 * k, sila: 0.5 + 0.5 * k };
+  // +4 velmi jemný svit … +9 velmi ostrý, +10 velmi ostrý červený (+ žíly), +11 velmi ostrý modrý (+ blesky)
+  return { h: 42 - 42 * k, s: 100, l: 70 - 24 * k, a: en >= 10 ? 0.7 : 0.12 + 0.1 * (en - 4), sila: 0.5 + 0.5 * k };
 }
 // záře a šlehající plameny kolem předmětu (vpredu = slabší vrstva přes obrázek)
 // barva: vlastní barva plamenů místo barvy podle enchantu (např. světle modrý svitek)
@@ -368,8 +369,8 @@ function vnitrni(o) {
   return (o.vnitr = v);
 }
 // červené žíly uvnitř křídla (jako bílé blesky u biče, ale jen uvnitř křídla): krátké klikaté čáry, zablikají a jinde vzniknou znovu
-function zilyKridla(g, t, o, pt, tl, n) {
-  const vn = vnitrni(o);
+function zilyKridla(g, t, o, pt, tl, n, bic) {
+  const vn = bic ? o.body : vnitrni(o);
   if (!vn.length) return;
   g.globalCompositeOperation = 'lighter';
   g.lineCap = g.lineJoin = 'round';
@@ -382,11 +383,11 @@ function zilyKridla(g, t, o, pt, tl, n) {
       },
       al = Math.max(0, Math.sin(faze)) * 0.85;
     if (al < 0.05) continue;
-    let [u, v] = vn[Math.floor(nh(0) * vn.length)],
-      sm = nh(1) * 6.2832;
+    let [u, v, sm0] = vn[Math.floor(nh(0) * vn.length)],
+      sm = bic ? sm0 + (nh(1) < 0.5 ? 0 : Math.PI) : nh(1) * 6.2832; // na biči žíla běží podél biče
     const B = [[u, v]];
     for (let k = 0; k < 8; k++) {
-      sm += (nh(k + 4) - 0.5) * 1.5;
+      sm += (nh(k + 4) - 0.5) * (bic ? 0.5 : 1.5);
       u += (Math.cos(sm) * (3 + 3 * nh(k + 12))) / o.W;
       v += (Math.sin(sm) * (3 + 3 * nh(k + 20))) / o.H;
       const x = Math.floor(u * o.W),
@@ -430,6 +431,7 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
     if (!opt.bic) {
       // křídla: měkké světelné body těsně podél obrysu (jako záře biče), ne plošné rozmazání celé siluety
       g.globalCompositeOperation = 'lighter';
+      g.globalAlpha *= 0.6; // lehce průsvitné – za září je vidět
       const sp = zareSprite(c),
         ok = o.okraj,
         N = Math.min(ok.length, 150),
@@ -501,7 +503,7 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
       chuchvalec(g, x, y, r, faze, al, c);
     }
   }
-  if (!opt.bic && !c.modra && en >= 8) zilyKridla(g, t, o, pt, opt.tl || 1, 7);
+  if (en === 10) zilyKridla(g, t, o, pt, opt.tl || 1, opt.bic ? 5 : 7, !!opt.bic); // červené žíly jen u +10
   if (c.modra)
     bleskyEnchant(
       g,
