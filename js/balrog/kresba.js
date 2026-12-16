@@ -16,7 +16,7 @@ export const KR = { ctx: null, t: 0, mSvet: null, FJ: 1, mapa: null, B: { jde: 0
 // po odchodu z levelu: zahodit zmenšené kopie a pomocné plátno ohně
 export function kresbaUvolni() {
   MALE.clear();
-  ohenPl = null;
+  OHEN_PL.clear();
 }
 /* ---- bič: stejný švih jako v Morii a Khazad-dûmu (js/khazad/balrog-kresleni.js) ----
    Obrázek biče se kreslí jako deformovaná síť; každý bod sítě má „vzdálenost od ruky“ s (0 ruka … 1 špička)
@@ -247,14 +247,17 @@ function sit(im, n, kryti, V, bunka) {
 /* ---- oheň na hlavě: obrázek se překreslí po tenkých vodorovných proužcích do pomocného plátna –
    každý proužek se posune do strany a natáhne, spodek drží na temeni, špičky se kroutí a šlehají.
    Proužky na sebe přesně navazují (celé pixely), takže nevzniká žádná viditelná mřížka. ---- */
-let ohenPl = null;
+// každá vrstva ohně má vlastní plátno: se společným se v Safari druhá vrstva musela čekat, až GPU dokreslí první
+const OHEN_PL = new Map();
 function ohenVrstva(fo, faze) {
-  const im = male(obr.ohen)[0],
+  // telefon (lehkaZare): oheň v polovičním rozlišení – poloviční plátno i počet proužků, plamen je měkký
+  const im = male(obr.ohen, lehkaZare() ? Math.min(0.5, KR.FJ) : KR.FJ)[0],
     Wi = im.width || im.naturalWidth,
     Hi = im.height || im.naturalHeight,
     padX = Math.round(Wi * 0.25),
     padY = Math.round(Hi * 0.5);
-  if (!ohenPl) ohenPl = document.createElement('canvas');
+  let ohenPl = OHEN_PL.get(faze);
+  if (!ohenPl) OHEN_PL.set(faze, (ohenPl = document.createElement('canvas')));
   if (ohenPl.width !== Wi + 2 * padX || ohenPl.height !== Hi + padY) {
     ohenPl.width = Wi + 2 * padX;
     ohenPl.height = Hi + padY;
@@ -262,7 +265,7 @@ function ohenVrstva(fo, faze) {
   const o = ohenPl.getContext('2d'),
     tt = KR.t + faze,
     vitr = -KR.B.jde * 0.1 - KR.B.nakl * 0.02, // při chůzi plameny vlají dozadu
-    n = Math.ceil(Hi / 6), // proužky po 6 px (dřív 3 px – dvojnásob kreslení, okem stejné)
+    n = Math.ceil(Hi / (im === obr.ohen || !lehkaZare() ? 6 : 3)), // proužky po 6 px (telefon v polovičním rozlišení po 3 px – stejný počet)
     hs = Hi / n,
     hf = v => Math.pow(1 - v, 1.5), // nahoře se hýbe nejvíc, u kořene nic
     Y = new Array(n + 1);
@@ -297,6 +300,8 @@ function ohenVrstva(fo, faze) {
     o.fillRect(0, 0, ohenPl.width, ohenPl.height);
     o.globalCompositeOperation = 'source-over';
   }
+  ohenPl.zdrojW = Wi; // rozměry zdroje (zmenšeného) pro měřítko při kreslení
+  ohenPl.zdrojH = Hi;
   return [ohenPl, padX, padY];
 }
 export function ohenKresli(pl, fo, faze) {
@@ -305,8 +310,8 @@ export function ohenKresli(pl, fo, faze) {
   const [pc, padX, padY] = ohenVrstva(fo, faze),
     [x0, y0, W, H] = DILY.ohen,
     [kx, ky] = KLOUB.ohen,
-    mx = W / (male(im)[0].width || im.naturalWidth),
-    my = H / (male(im)[0].height || im.naturalHeight);
+    mx = W / (pc.zdrojW || im.naturalWidth),
+    my = H / (pc.zdrojH || im.naturalHeight);
   KR.ctx.save();
   KR.ctx.translate(kx, ky);
   KR.ctx.scale(pl, pl);

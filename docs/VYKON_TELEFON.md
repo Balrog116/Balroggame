@@ -82,3 +82,6 @@ iPhone 13 Pro: Inventář bez enchantů 60 fps, se svítícím bičem a křídly
 `lehkaZare()` (`js/balrog/kresba.js`; Kvalita „vysoká“ ji vypne): halo biče v menším pomocném plátně z 12 kopií
 místo 56 (`zareSit(…, lehka)`), plamínků na křídlech 10 místo 22 na díl, na biči 12 místo 26. Vzhled okem stejný,
 halo biče o něco užší. Měření na zařízení: `?diag=bic`, `?diag=kridla`, `?diag=aura`, `?diag=ohen`, `?diag=text`, `?diag=nic`.
+Prémiový skin (nehybný obrázek) se stejnými zářemi běží na iPhonu 60 fps → drahé je kreslení animované postavy, ne záře.
+Oheň na hlavě: každá ze dvou vrstev má vlastní pomocné plátno (dřív jedno společné – Safari musel uprostřed snímku
+čekat na GPU), na telefonu v polovičním rozlišení se stejným počtem proužků.
