@@ -403,7 +403,7 @@ export function zareBic(P) {
     x.fillRect(0, 0, 64, 64);
   }
   const n = BIC_N,
-    r = (SPR_W / 430) * 46,
+    r = (SPR_W / 430) * 30,
     t = performance.now() / 1000;
   KR.ctx.save();
   KR.ctx.globalCompositeOperation = 'lighter'; // záře svítí (i modrá), ať je vidět na tmavém pozadí

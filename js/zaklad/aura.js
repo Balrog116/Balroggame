@@ -268,6 +268,25 @@ export function zareVrstvy(m, en) {
    opt.n: počet plamenů, opt.tl: tloušťka blesků (podle velikosti postavy),
    opt.mer: měřítko plamenů a blesků vůči šířce vrstvy (vrstva jen s jedním dílem, např. křídlo v Ereboru),
    opt.bic: vrstva je bič – silnější záře a plameny leží podél biče (ne stoupají kolmo nahoru) */
+// měkký světelný bod barvy enchantu (jednou pro barvu)
+const ZSPR = new Map();
+function zareSprite(c) {
+  const k = c.h + ':' + c.s + ':' + c.l;
+  let sp = ZSPR.get(k);
+  if (sp) return sp;
+  sp = document.createElement('canvas');
+  sp.width = sp.height = 64;
+  const x = sp.getContext('2d'),
+    gr = x.createRadialGradient(32, 32, 0, 32, 32, 32),
+    hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')';
+  gr.addColorStop(0, hsl(Math.min(80, c.l + 32), 0.95));
+  gr.addColorStop(0.3, hsl(Math.min(70, c.l + 20), 0.6));
+  gr.addColorStop(1, hsl(Math.min(60, c.l + 10), 0));
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 64, 64);
+  ZSPR.set(k, sp);
+  return sp;
+}
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   const o = maska(m);
   if (!o) return;
@@ -286,8 +305,23 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   g.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
   if (!vpredu) {
     g.globalAlpha = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin(t * 1.2));
+    if (!opt.bic) {
+      // křídla: měkké světelné body těsně podél obrysu (jako záře biče), ne plošné rozmazání celé siluety
+      g.globalCompositeOperation = 'lighter';
+      const sp = zareSprite(c),
+        ok = o.okraj,
+        N = Math.min(ok.length, 90),
+        r = pb.w * mer * 0.05;
+      for (let i = 0; i < N; i++) {
+        const [px, py] = ok[Math.floor((i * ok.length) / N)],
+          [bx, by] = pt(px, py);
+        g.drawImage(sp, bx - r, by - r, 2 * r, 2 * r);
+      }
+      g.restore();
+      return;
+    }
     // bič je tenký → záře dvakrát (silnější)
-    for (let k = opt.bic ? 2 : 1; k > 0; k--)
+    for (let k = 2; k > 0; k--)
       g.drawImage(s.zare, pb.x - s.P * sx, pb.y - s.P * sy, s.zare.width * sx, s.zare.height * sy);
     g.restore();
     return;

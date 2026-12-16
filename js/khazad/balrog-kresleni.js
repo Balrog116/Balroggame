@@ -355,7 +355,7 @@ export function exZareBic(g, en, WM, sk, tl) {
     x.fillRect(0, 0, 64, 64);
   }
   const tr = sk.im === 'balrog3' ? EXTR3 : EXTR1,
-    r = tl * 46,
+    r = tl * 30,
     t = performance.now() / 1000;
   g.save();
   g.globalCompositeOperation = 'lighter'; // záře svítí (i modrá), ať je vidět na tmavém pozadí
