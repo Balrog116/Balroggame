@@ -1,6 +1,8 @@
 /* Kreslení Balroga v akčních levelech: síť biče (švih jako v Morii a Khazad-dûmu), oheň na hlavě, natažený bič
    (lano), díly těla kolem kloubů a aura enchantu. Engine nastavuje KR (kontext, čas, transformace světa,
-   zmenšení předloh na mobilu, poloha Balroga v obrázku). */
+   zmenšení předloh na mobilu, poloha Balroga v obrázku).
+   Výkon: co se ve snímku nemění, se počítá jednou – vrcholy sítě biče pro pózu (SIT),
+   zmenšené kopie dílů na telefonu (male), pokrytí sítě biče (bicPokryti). Vzhled ověřovat botem pixel po pixelu. */
 import { DILY } from './dily.js';
 import { DOTYK, PRSTEN, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad } from './data.js';
 import { obr } from './obrazky.js';
@@ -68,7 +70,12 @@ export function bicSit(P, lano = null, im0 = null, kryti0 = null) {
     } catch (e) {
       bicKryti = new Uint8Array(n * n).fill(1);
     }
-  const V = new Float32Array((n + 1) * (n + 1) * 2);
+  // vrcholy sítě: bez lana závisí jen na póze (P.t, P.wph) – ve snímku se síť kreslí až 4× (obálka záře, záře, bič,
+  // rozzáření), spočítá se jen jednou; buffer se nealokuje znovu
+  const klic = !lano && P.t === SIT.t && P.wph === SIT.wph;
+  if (!SIT.V) SIT.V = new Float32Array((n + 1) * (n + 1) * 2);
+  if (!lano && !SIT.L) SIT.L = new Float32Array(SIT.V.length);
+  const V = lano ? SIT.V : SIT.L;
   // lano: rovná poloha (od ruky k cíli T) a míra narovnání každého bodu
   let rov = null;
   if (lano && lano.T) {
@@ -79,29 +86,37 @@ export function bicSit(P, lano = null, im0 = null, kryti0 = null) {
       Ls = Math.hypot(dx, dy) || 1;
     rov = { P0, ux: dx / Ls, uy: dy / Ls, Ls };
   }
-  for (let j = 0; j <= n; j++)
-    for (let i = 0; i <= n; i++) {
-      const id = j * (n + 1) + i,
-        sv = bicS[id],
-        q = bicBod(i / n, j / n, sv, P);
-      if (rov) {
-        // špička se připne první (a1·s³), pak se narovná celý bič (a2)
-        const b = Math.max(lano.a1 * sv * sv * sv, lano.a2),
-          d = bicOds.d[id],
-          rx = rov.P0[0] + rov.ux * sv * rov.Ls - rov.uy * d,
-          ry = rov.P0[1] + rov.uy * sv * rov.Ls + rov.ux * d;
-        q[0] += (rx - q[0]) * b;
-        q[1] += (ry - q[1]) * b;
+  if (klic) bicBox = SIT.box.slice();
+  else {
+    for (let j = 0; j <= n; j++)
+      for (let i = 0; i <= n; i++) {
+        const id = j * (n + 1) + i,
+          sv = bicS[id],
+          q = bicBod(i / n, j / n, sv, P);
+        if (rov) {
+          // špička se připne první (a1·s³), pak se narovná celý bič (a2)
+          const b = Math.max(lano.a1 * sv * sv * sv, lano.a2),
+            d = bicOds.d[id],
+            rx = rov.P0[0] + rov.ux * sv * rov.Ls - rov.uy * d,
+            ry = rov.P0[1] + rov.uy * sv * rov.Ls + rov.ux * d;
+          q[0] += (rx - q[0]) * b;
+          q[1] += (ry - q[1]) * b;
+        }
+        V[id * 2] = q[0];
+        V[id * 2 + 1] = q[1];
       }
-      V[id * 2] = q[0];
-      V[id * 2 + 1] = q[1];
+    bicBox = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < V.length; k += 2) {
+      bicBox[0] = Math.min(bicBox[0], V[k]);
+      bicBox[1] = Math.min(bicBox[1], V[k + 1]);
+      bicBox[2] = Math.max(bicBox[2], V[k]);
+      bicBox[3] = Math.max(bicBox[3], V[k + 1]);
     }
-  bicBox = [Infinity, Infinity, -Infinity, -Infinity];
-  for (let k = 0; k < V.length; k += 2) {
-    bicBox[0] = Math.min(bicBox[0], V[k]);
-    bicBox[1] = Math.min(bicBox[1], V[k + 1]);
-    bicBox[2] = Math.max(bicBox[2], V[k]);
-    bicBox[3] = Math.max(bicBox[3], V[k + 1]);
+    if (!lano) {
+      SIT.t = P.t;
+      SIT.wph = P.wph;
+      SIT.box = bicBox.slice();
+    } else SIT.t = NaN;
   }
   if (kryti0 === 'box') return; // jen obálka sítě (pro záři)
   let bunka = null;
@@ -128,6 +143,8 @@ export function bicSit(P, lano = null, im0 = null, kryti0 = null) {
    stejnou tloušťku a tvar */
 let bicOds = null,
   bicBox = [0, 0, 0, 0];
+// mezipaměť vrcholů sítě biče (V: s lanem, L: švih / klid) pro poslední pózu
+const SIT = { V: null, L: null, t: NaN, wph: NaN, box: null };
 function spoctiOdsazeni(n) {
   const [x0, y0, W, H] = DILY.bic,
     tr = EXTR1.map(q => [x0 + q[0] * W, y0 + q[1] * H]),
