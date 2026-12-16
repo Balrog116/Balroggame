@@ -19,7 +19,7 @@ js/
   zaklad/registr-levelu.js  JEDEN seznam levelů (karty Levelů, mapa světa, záložky žebříčku, bot); akční levely,
                       engine i město se stahují až při vstupu (dynamický import), ne při startu stránky
   erebor/             engine akčních levelů: engine.js (otevření/zavření, stav, háčky), snimek.js (smyčka,
-                      pohyb, kamera, kreslení), akce.js (bič, oheň, skok, lano), ovladani.js (tlačítka, dotyk), js/balrog/ (společná postava Balroga: kresba.js, postava.js, data.js), castice.js (částice, záře),
+                      pohyb, kamera, kreslení), akce.js (bič, oheň, skok, lano), ovladani.js (tlačítka, dotyk), js/balrog/ (společná postava Balroga: postava.js, kresba.js, data.js, dily.js, obrazky.js), castice.js (částice, záře),
                       souboj.js (životy, nabíjení, skóre), hud.js (ukazatele), level-zaklad.js / level-sablona.js
                       + level Erebor: level-erebor.js, drak.js (kreslení), drak-ai.js (AI), drak-data.js (útoky)
   angmar/             level Angmar na tomtéž enginu (level-angmar.js = háčky, angmar.js = svět a vlny,
@@ -149,6 +149,13 @@ s vlastní smyčkou (jako Khazad-dûm):
   Při nízkém FPS se hra sama přepne do úsporného režimu (`S.LQ`, `zaklad/smycka.js`), kde se kreslí bez sítě.
 * Při spuštění hra stáhne ~8,7 MB (dřív 22,6 MB). Erebor, Angmar a město se nestahují při startu
   (`registr-levelu.js`, `import()`); Erebor se začne stahovat už na mapě světa (`predNactiLevel`).
+* **Postava Balroga** (`js/balrog/` + enchanty v `zaklad/aura.js`; akční levely a Inventář): 10 WebP dílů (~0,9 MB)
+  se po startu menu v klidu stáhnou a hned dekódují (`nactiPozdeji`, `Image.decode()`), Inventář i levely je pak
+  mají bez čekání. Ve snímku se nic neměnného nepočítá znovu: síť biče jednou za pózu (sdílí ji záře, bič
+  i rozzáření), váhy záře křídel u spoje; pomocné plátno záře biče (`zareSit`) jen
+  roste (při švihu nevzniká nová textura). Změny kreslení postavy ověřovat pixelově botem (`--zaklad`/`--porovnej`,
+  scénáře `erebor angmar inventar bic bic_hra`) i s enchanty – bot běžně nekreslí záři biče ani oheň prstenu: dočasně nastavit enchant
+  biče, křídel a prstenu (`PRSTEN.en` v `js/balrog/data.js`) na +4, +9, +10, +11 a porovnat (necommitovat).
 * **Paměť:** po odchodu z akčního levelu engine volá háček `uvolni()` – level zahodí obrázky, engine díly
   Balroga, zmenšené kopie a pomocná plátna, plátno se zmenší na 1 × 1 (mobil po několika levelech nepadá).
 * **Částice a záře:** dohořelé částice se vyřazují jedním průchodem bez `splice` (`pohniCastice` v `util.js`,

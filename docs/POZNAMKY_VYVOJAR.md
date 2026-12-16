@@ -90,3 +90,7 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
   `ctx.filter` → `fimg`, aura ze spritů, síť Balroga bez save/restore, ořez mimo kameru. Bot: `--vyska`
   (390×844, dpr 3), `--raster`, tabulka času snímku, scénář `okna` (klepnutí na Zpět/Pokračovat ve všech oknech).
   Opraveno Zpět ve Skinech na výšku.
+- 12/2026 (8): kreslení postavy Balroga zrychleno bez změny vzhledu (bot pixelově shodný i s enchanty +4/+9/+10/+11):
+  síť biče jednou za pózu, pomocné plátno záře biče jen roste, váhy záře křídel jednou, obrázky dílů se po startu
+  menu stáhnou a dekódují. Postup ověření s enchanty: `docs/ARCHITEKTURA.md` (Načítání a výkon). Bot: `Date.now()`
+  začíná na celé hodině (blikání ukazatelů podle času je v každém běhu stejné – dřív náhodné rozdíly v HUD).

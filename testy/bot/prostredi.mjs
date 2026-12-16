@@ -30,7 +30,7 @@ Math.random = () => {
 };
 
 /* ---- virtuální čas: performance.now / Date.now jdou jen s krokem bota ---- */
-const start = Date.now();
+const start = Math.floor(Date.now() / 3600000) * 3600000; // celá hodina: blikání podle Date.now() % 400 apod. je v každém běhu stejné
 globalThis.performance.now = () => P.cas;
 const RDate = Date;
 globalThis.Date = class extends RDate {
