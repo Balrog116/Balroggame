@@ -396,18 +396,18 @@ export function zareBic(P) {
     const x = zareSprite.getContext('2d'),
       g = x.createRadialGradient(32, 32, 0, 32, 32, 32),
       hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')';
-    g.addColorStop(0, hsl(c.l + 10, 0.9));
-    g.addColorStop(0.45, hsl(c.l, 0.4));
-    g.addColorStop(1, hsl(c.l, 0));
+    g.addColorStop(0, hsl(Math.min(80, c.l + 32), 0.95));
+    g.addColorStop(0.3, hsl(Math.min(70, c.l + 20), 0.6));
+    g.addColorStop(1, hsl(Math.min(60, c.l + 10), 0));
     x.fillStyle = g;
     x.fillRect(0, 0, 64, 64);
   }
   const n = BIC_N,
-    r = (SPR_W / 430) * 26,
+    r = (SPR_W / 430) * 46,
     t = performance.now() / 1000;
   KR.ctx.save();
-  KR.ctx.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
-  KR.ctx.globalAlpha = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin(t * 1.2));
+  KR.ctx.globalCompositeOperation = 'lighter'; // záře svítí (i modrá), ať je vidět na tmavém pozadí
+  KR.ctx.globalAlpha = Math.min(1, c.a) * (0.8 + 0.2 * Math.sin(t * 1.2));
   for (let k = 0; k < EXTR1.length; k++) {
     const [u, v] = EXTR1[k],
       id = Math.max(0, Math.min(n, Math.round(v * n))) * (n + 1) + Math.max(0, Math.min(n, Math.round(u * n))),

@@ -348,18 +348,18 @@ export function exZareBic(g, en, WM, sk, tl) {
     const x = zareSpr.getContext('2d'),
       gr = x.createRadialGradient(32, 32, 0, 32, 32, 32),
       hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')';
-    gr.addColorStop(0, hsl(c.l + 10, 0.9));
-    gr.addColorStop(0.45, hsl(c.l, 0.4));
-    gr.addColorStop(1, hsl(c.l, 0));
+    gr.addColorStop(0, hsl(Math.min(80, c.l + 32), 0.95));
+    gr.addColorStop(0.3, hsl(Math.min(70, c.l + 20), 0.6));
+    gr.addColorStop(1, hsl(Math.min(60, c.l + 10), 0));
     x.fillStyle = gr;
     x.fillRect(0, 0, 64, 64);
   }
   const tr = sk.im === 'balrog3' ? EXTR3 : EXTR1,
-    r = tl * 26,
+    r = tl * 46,
     t = performance.now() / 1000;
   g.save();
-  g.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
-  g.globalAlpha = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin(t * 1.2));
+  g.globalCompositeOperation = 'lighter'; // záře svítí (i modrá), ať je vidět na tmavém pozadí
+  g.globalAlpha = Math.min(1, c.a) * (0.8 + 0.2 * Math.sin(t * 1.2));
   for (const [u, v] of tr) {
     const q = WM.ptT(u, v);
     g.drawImage(zareSpr, q[0] - r, q[1] - r, 2 * r, 2 * r);
