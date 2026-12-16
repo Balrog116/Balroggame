@@ -224,7 +224,7 @@ export function draw() {
     }
   }
   if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash, S.vk);
-  else if (S.state === 'title' && S.uvodBezi) {
+  else if (S.uvodBezi && (S.state === 'title' || S.state === 'video')) {
     // úvodní video se rozjíždí: pod ním žádné menu ani ztmavení navíc (jen stejný závoj jako na úvodní obrazovce), ať je přechod plynulý
     ctx.fillStyle = 'rgba(8,4,2,.25)';
     ctx.fillRect(0, 0, W, S.CH || S.H);
