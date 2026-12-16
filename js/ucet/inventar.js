@@ -169,21 +169,25 @@ export const K = () => W / 1672,
 
 /* Telefon na výšku: inventář se rozdělí na dvě půlky (vlevo postava a dovednosti, vpravo předměty) a půlky se naskládají
    pod sebe – postava nahoře, předměty dole. Vrací null (na šířku) nebo rozměry půlek v souřadnicích kreslení (virt). */
+export const DEL = 945, // kde se okno dělí (návrh 1672 × 941)
+  OKR = 118; // šířka pruhu rámu, který se doplní k půlce, aby měla rám i na druhé straně
 export function rozloz() {
   const vo = S.vo || vOff(); // během kreslení (virt) je S.H = 800, posun je v S.vo
   if (!S.sqUI || !vo) return null;
   const k = K(),
     CH = S.CH || S.H + 2 * vo,
-    u = Math.min(W / 930, CH / 1500), // pixelů plátna na jednotku návrhu 1672 × 941
+    wA = DEL + OKR, // horní půlka: vlevo okno + vpravo pruh rámu
+    wB = 1672 - DEL + OKR, // dolní půlka: vlevo pruh rámu + vpravo okno
+    u = Math.min(W / wA, CH / 1500), // pixelů plátna na jednotku návrhu
     top = -vo + (CH - 1560 * u) / 2;
-  return { k, u, f: u / k, xA: (W - 930 * u) / 2, xB: (W - 742 * u) / 2, yA: top, yB: top + 780 * u, y0: 95 * k, h: 780 * k, xs: 930 * k };
+  return { k, u, f: u / k, xA: (W - wA * u) / 2, xB: (W - wB * u) / 2, yA: top, yB: top + 780 * u, y0: 95 * k, h: 780 * k, xsB: (DEL - OKR) * k };
 }
 // souřadnice klepnutí z plátna do souřadnic návrhu (na výšku se půlky skládají pod sebe)
 export function naNavrh(x, y) {
   const r = rozloz();
   if (!r) return [x, y];
   if (y < r.yB) return [(x - r.xA) / r.f, (y - r.yA) / r.f + r.y0];
-  return [(x - r.xB) / r.f + r.xs, (y - r.yB) / r.f + r.y0];
+  return [(x - r.xB) / r.f + r.xsB, (y - r.yB) / r.f + r.y0];
 }
 
 export let resetArm = false;

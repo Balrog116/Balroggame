@@ -22,6 +22,8 @@ import {
   RESET,
   resetArm,
   rozloz,
+  DEL,
+  OKR,
   SIPKA_L,
   SIPKA_P,
   SL,
@@ -140,17 +142,25 @@ export function drawInv() {
   ctx.save();
   ctx.fillStyle = '#080404';
   ctx.fillRect(0, -S.vo, W, S.CH || S.H + 2 * S.vo);
-  for (const [x, y, ox, sx, sw] of [
-    [r.xA, r.yA, 0, 0, r.xs],
-    [r.xB, r.yB, r.xs, r.xs, 742 * r.k]
+  const k = r.k,
+    pruh = (sxz, dx) => {
+      // pruh rámu z obrázku okna (sxz = začátek ve zdroji v jednotkách návrhu), dx = kam v souřadnicích kreslení
+      const sw = OKR * (img.inventar.naturalWidth / 1672);
+      ctx.drawImage(img.inventar, sxz * (img.inventar.naturalWidth / 1672), 0, sw, img.inventar.naturalHeight, dx, 0, OKR * k, (W * 941) / 1672);
+    };
+  for (const [x, y, xs, ox, sw, pr] of [
+    [r.xA, r.yA, 0, 0, DEL * k, [1672 - OKR, DEL * k]], // postava: okno + pruh rámu vpravo
+    [r.xB, r.yB, r.xsB, DEL * k, (1672 - DEL) * k, [0, r.xsB]] // předměty: pruh rámu vlevo + okno
   ]) {
     ctx.save();
-    ctx.translate(x - sx * r.f, y - r.y0 * r.f);
+    ctx.translate(x - xs * r.f, y - r.y0 * r.f);
     ctx.scale(r.f, r.f);
     ctx.beginPath();
     ctx.rect(ox, r.y0, sw, r.h);
+    ctx.rect(pr[1], r.y0, OKR * k, r.h);
     ctx.clip();
     kresliInv(true);
+    pruh(pr[0], pr[1]);
     ctx.restore();
   }
   kresliEnchant();
