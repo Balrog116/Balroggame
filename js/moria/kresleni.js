@@ -224,7 +224,11 @@ export function draw() {
     }
   }
   if (S.state === 'title' && !S.launched && !S.boardOpen) virt(drawSplash, S.vk);
-  else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu, S.vk);
+  else if (S.state === 'title' && S.uvodBezi) {
+    // úvodní video se rozjíždí: pod ním žádné menu ani ztmavení navíc (jen stejný závoj jako na úvodní obrazovce), ať je přechod plynulý
+    ctx.fillStyle = 'rgba(8,4,2,.25)';
+    ctx.fillRect(0, 0, W, S.CH || S.H);
+  } else if (S.state === 'title' && !S.helpOpen && !S.boardOpen) virt(drawMenu, S.vk);
   if (S.state === 'title') drawMenuFade();
   // telefon na výšku (čtvercové plátno): nápověda přes celý čtverec s větším písmem, jinak v pásu 16:9
   if (S.state === 'title' && S.helpOpen) S.sqUI ? drawHelp() : virt(drawHelp);
