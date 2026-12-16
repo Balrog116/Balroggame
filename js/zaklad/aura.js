@@ -328,32 +328,27 @@ export function stopaBice(m, tr) {
 }
 export function zarePas(g, c, pts, tl) {
   if (pts.length < 2) return;
-  const t = performance.now() / 1000,
-    hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
-    puls = 0.88 + 0.12 * Math.sin(t * 1.2);
+  const k = 'bic' + c.h + ':' + c.s + ':' + c.l;
+  let sp = ZSPR.get(k);
+  if (!sp) {
+    // měkký barevný bod bez bílého středu (hustě za sebou splyne v souvislou záři podél osy biče)
+    sp = document.createElement('canvas');
+    sp.width = sp.height = 64;
+    const x = sp.getContext('2d'),
+      gr = x.createRadialGradient(32, 32, 0, 32, 32, 32),
+      hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')';
+    gr.addColorStop(0, hsl(Math.min(60, c.l + 12), 0.5));
+    gr.addColorStop(0.45, hsl(Math.min(56, c.l + 6), 0.28));
+    gr.addColorStop(1, hsl(c.l, 0));
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 64, 64);
+    ZSPR.set(k, sp);
+  }
+  const r = tl * 34;
   g.save();
-  g.lineCap = g.lineJoin = 'round';
-  g.beginPath();
-  g.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length - 1; i++) {
-    const mx = (pts[i][0] + pts[i + 1][0]) / 2,
-      my = (pts[i][1] + pts[i + 1][1]) / 2;
-    g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); // zaoblená stopa
-  }
-  g.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-  // sytá tmavá barva enchantu přes bič i kousek okolo (běžné skládání = skutečně barví), uprostřed světlé jádro
-  for (const [w, l, a, mod] of [
-    [30, c.l + 4, 0.2, 'source-over'],
-    [20, c.l + 8, 0.34, 'source-over'],
-    [11, c.l + 14, 0.5, 'source-over'],
-    [6, c.l + 26, 0.55, 'lighter'],
-    [2.6, Math.min(88, c.l + 44), 0.95, 'lighter']
-  ]) {
-    g.globalCompositeOperation = mod;
-    g.lineWidth = w * tl;
-    g.strokeStyle = hsl(l, Math.min(1, a * puls));
-    g.stroke();
-  }
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = Math.min(1, c.a) * (0.8 + 0.2 * Math.sin((performance.now() / 1000) * 1.2));
+  for (const q of pts) g.drawImage(sp, q[0] - r, q[1] - r, 2 * r, 2 * r);
   g.restore();
 }
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
