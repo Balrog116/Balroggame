@@ -4,7 +4,7 @@ import { otocBalroga } from './inventar-balrog.js';
 import { nacti as nactiBalroga } from '../balrog/obrazky.js';
 import { S } from '../zaklad/stav.js';
 import { cpos } from '../zaklad/menu.js';
-import { W, touch } from '../zaklad/platno.js';
+import { W, touch, vOff } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
 import { sfx } from '../zaklad/zvuk.js';
 import { UPG, buyUpg, resetBody, xpInfo } from './obchod.js';
@@ -163,9 +163,28 @@ export const K = () => W / 1672,
   POSTAVA = () => R(400, 128, 430, 430),
   SIPKA_L = () => R(318, 556, 70, 56),
   SIPKA_P = () => R(842, 556, 70, 56),
-  ZPET = () => R(1150, 790, 210, 58),
+  ZPET = () => R(1372, 790, 172, 58),
   RESET = () => R(975, 790, 160, 58),
   uvnitr = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+
+/* Telefon na výšku: inventář se rozdělí na dvě půlky (vlevo postava a dovednosti, vpravo předměty) a půlky se naskládají
+   pod sebe – postava nahoře, předměty dole. Vrací null (na šířku) nebo rozměry půlek v souřadnicích kreslení (virt). */
+export function rozloz() {
+  const vo = S.vo || vOff(); // během kreslení (virt) je S.H = 800, posun je v S.vo
+  if (!S.sqUI || !vo) return null;
+  const k = K(),
+    CH = S.CH || S.H + 2 * vo,
+    u = Math.min(W / 930, CH / 1500), // pixelů plátna na jednotku návrhu 1672 × 941
+    top = -vo + (CH - 1560 * u) / 2;
+  return { k, u, f: u / k, xA: (W - 930 * u) / 2, xB: (W - 742 * u) / 2, yA: top, yB: top + 780 * u, y0: 95 * k, h: 780 * k, xs: 930 * k };
+}
+// souřadnice klepnutí z plátna do souřadnic návrhu (na výšku se půlky skládají pod sebe)
+export function naNavrh(x, y) {
+  const r = rozloz();
+  if (!r) return [x, y];
+  if (y < r.yB) return [(x - r.xA) / r.f, (y - r.yA) / r.f + r.y0];
+  return [(x - r.xB) / r.f + r.xs, (y - r.yB) / r.f + r.y0];
+}
 
 export let resetArm = false;
 export function invOpen() {
@@ -250,9 +269,10 @@ export function invKey(c) {
   else if (c === 'KeyE' || c === 'Period') invSkinKrok(1);
 }
 export function invClick(e) {
-  const [x, y] = cpos(e);
+  const [x0, y0] = cpos(e),
+    [x, y] = naNavrh(x0, y0);
   if (E) {
-    if (enchantKlik(x, y)) return;
+    if (enchantKlik(x0, y0)) return;
     // otevřené okno: klik na předmět v mřížce ho vloží do prázdného čtverečku
     for (let i = 0; i < SL * RA; i++)
       if (uvnitr(bunka(i), x, y)) {
@@ -301,7 +321,7 @@ export function invClick(e) {
 }
 export function invHover(e) {
   if (E) return;
-  const [x, y] = cpos(e);
+  const [x, y] = naNavrh(...cpos(e));
   for (let i = 0; i < SL * RA; i++) if (uvnitr(bunka(i), x, y)) vyber(i);
   for (let k = 0; k < VYL.length; k++) if (uvnitr(vylBox(k), x, y)) vyber(100 + k);
 }

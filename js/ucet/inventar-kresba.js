@@ -21,6 +21,7 @@ import {
   RA,
   RESET,
   resetArm,
+  rozloz,
   SIPKA_L,
   SIPKA_P,
   SL,
@@ -133,6 +134,29 @@ function plaketa(i, vlevo, vpravo, xp) {
 }
 export function drawInv() {
   if (!S.invOpen || S.navrhOpen) return;
+  const r = rozloz();
+  if (!r) return kresliInv();
+  // telefon na výšku: půlky (postava / předměty) pod sebou – celé okno se nakreslí dvakrát, pokaždé oříznuté na jednu půlku
+  ctx.save();
+  ctx.fillStyle = '#080404';
+  ctx.fillRect(0, -S.vo, W, S.CH || S.H + 2 * S.vo);
+  for (const [x, y, ox, sx, sw] of [
+    [r.xA, r.yA, 0, 0, r.xs],
+    [r.xB, r.yB, r.xs, r.xs, 742 * r.k]
+  ]) {
+    ctx.save();
+    ctx.translate(x - sx * r.f, y - r.y0 * r.f);
+    ctx.scale(r.f, r.f);
+    ctx.beginPath();
+    ctx.rect(ox, r.y0, sw, r.h);
+    ctx.clip();
+    kresliInv(true);
+    ctx.restore();
+  }
+  kresliEnchant();
+  ctx.restore();
+}
+function kresliInv(pulka) {
   ctx.save();
   ctx.fillStyle = '#080404';
   ctx.fillRect(0, 0, W, S.H);
@@ -301,7 +325,7 @@ export function drawInv() {
       txt(
         q.n + (q.en ? '  +' + q.en : q.druh === 'svitek' ? '  ×' + q.pocet : ''),
         tx,
-        ty,
+        ty - 14 * k,
         22,
         '#ff9a2e',
         'left',
@@ -367,6 +391,6 @@ export function drawInv() {
     '#ffd9a0'
   );
   txt('Zpět' + (touch ? '' : ' (Esc)'), zb.x + zb.w / 2, zb.y + zb.h / 2 + 9, 24, '#ffd9a0');
-  kresliEnchant();
+  if (!pulka) kresliEnchant();
   ctx.restore();
 }

@@ -70,8 +70,8 @@ export function kresliKlidne(ctx, pb, smer = 1, zpomal = 0.3) {
   const t = (performance.now() / 1000) * zpomal,
     stary = { ctx: KR.ctx, t: KR.t, mapa: KR.mapa, FJ: KR.FJ, B: KR.B },
     ox = pb.x + pb.w / 2,
-    oy = pb.y + pb.h * 0.9,
-    k = pb.h / 2500,
+    oy = pb.y + pb.h * 0.97,
+    k = pb.h / 1600,
     dech = Math.sin(t * 1.7);
   KR.ctx = ctx;
   KR.t = t;
