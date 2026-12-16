@@ -39,6 +39,45 @@ import {
 // svitek enchantu hoří ve čtverečku světle modrými plameny
 const SVITEK_BARVA = { h: 200, s: 100, l: 62, a: 0.5, sila: 0.85 };
 // barva záře enchantu: +4 světlý jemný oheň → +10 ostře červená; +11 královsky modrá
+const ZV = new Map();
+function zareVeci(barva) {
+  let c = ZV.get(barva);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d'),
+    gr = g.createRadialGradient(64, 64, 64 / 60, 64, 64, 64); // vnitřní poloměr 2 z ~120 jako dřív
+  gr.addColorStop(0, barva);
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
+  ZV.set(barva, c);
+  return c;
+}
+// svítící zlatý rámeček vybraného políčka: stín (shadowBlur) je v Safari drahý – předkreslí se jednou pro velikost
+const RAMY = new Map();
+function ramSvit(w, h, barva) {
+  const M = ctx.getTransform(),
+    k = Math.max(0.5, Math.ceil(Math.hypot(M.a, M.b) * 4) / 4),
+    klic = w + ',' + h + ',' + barva + ',' + k;
+  let r = RAMY.get(klic);
+  if (r) return r;
+  if (RAMY.size > 60) RAMY.clear();
+  const P = 22,
+    c = document.createElement('canvas');
+  c.width = Math.ceil((w + 2 * P) * k);
+  c.height = Math.ceil((h + 2 * P) * k);
+  const g = c.getContext('2d');
+  g.scale(k, k);
+  g.strokeStyle = barva;
+  g.lineWidth = 3;
+  g.shadowColor = '#ff9a2e';
+  g.shadowBlur = 14; // stín se transformací neškáluje – stejně jako dřív
+  g.strokeRect(P, P, w, h);
+  r = { c, P, w: c.width / k, h: c.height / k };
+  RAMY.set(klic, r);
+  return r;
+}
 export function kresliVec(p, b, zar) {
   const m =
     p.druh === 'svitek' ? svitek() : p.druh === 'vec' ? fimg(predmetObr(p.id), p.f) : fimg(img.prsten, p.f);
@@ -47,27 +86,20 @@ export function kresliVec(p, b, zar) {
     h = (s * m.naturalHeight) / m.naturalWidth;
   ctx.save();
   if (zar) {
-    const g = ctx.createRadialGradient(
-      b.x + b.w / 2,
-      b.y + b.h / 2,
-      2,
-      b.x + b.w / 2,
-      b.y + b.h / 2,
-      b.w * 0.6
-    );
-    g.addColorStop(
-      0,
-      p.blessed
-        ? 'rgba(30,60,220,.6)'
-        : (p.druh === 'prsten' && p.f) || p.druh === 'svitek'
-          ? 'rgba(90,170,255,.45)'
-          : p.druh === 'prsten'
-            ? 'rgba(255,190,60,.45)'
-            : 'rgba(255,110,30,.45)'
-    );
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(b.x, b.y, b.w, b.h);
+    const barva = p.blessed
+      ? 'rgba(30,60,220,.6)'
+      : (p.druh === 'prsten' && p.f) || p.druh === 'svitek'
+        ? 'rgba(90,170,255,.45)'
+        : p.druh === 'prsten'
+          ? 'rgba(255,190,60,.45)'
+          : 'rgba(255,110,30,.45)',
+      R0 = b.w * 0.6,
+      cx = b.x + b.w / 2,
+      cy = b.y + b.h / 2,
+      Z = zareVeci(barva),
+      q = Z.width / (2 * R0); // pixely spritu na jednotku
+    // výřez kruhové záře do obdélníku políčka (dřív radiální přechod každý snímek)
+    ctx.drawImage(Z, (b.x - cx + R0) * q, (b.y - cy + R0) * q, b.w * q, b.h * q, b.x, b.y, b.w, b.h);
   }
   if (p.blessed) auraEnchant(ctx, ENCH_MAX, b, false);
   else if (p.druh === 'svitek') auraEnchant(ctx, 0, b, false, SVITEK_BARVA);
@@ -104,13 +136,14 @@ function zalom(t, n) {
   return r.slice(0, 3);
 }
 export function ram(b, sel, barva) {
-  ctx.save();
-  ctx.strokeStyle = barva || (sel ? '#ffd23a' : 'rgba(255,140,40,.55)');
-  ctx.lineWidth = sel ? 3 : 2;
   if (sel) {
-    ctx.shadowColor = '#ff9a2e';
-    ctx.shadowBlur = 14;
+    const r = ramSvit(b.w, b.h, barva || '#ffd23a');
+    ctx.drawImage(r.c, b.x - r.P, b.y - r.P, r.w, r.h);
+    return;
   }
+  ctx.save();
+  ctx.strokeStyle = barva || 'rgba(255,140,40,.55)';
+  ctx.lineWidth = 2;
   ctx.strokeRect(b.x, b.y, b.w, b.h);
   ctx.restore();
 }

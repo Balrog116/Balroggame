@@ -122,6 +122,23 @@ function pvKamera() {
     t = b ? Math.max(0, Math.min(W - vw, b.x + b.w / 2 - vw / 2)) : PV.cam;
   PV.cam = Math.abs(t - PV.cam) > vw ? t : PV.cam + (t - PV.cam) * 0.22;
 }
+let ZS = null;
+function zareSpodek() {
+  // oranžová záře zespodu přes celé plátno (v polovičním rozlišení – je to hladký přechod)
+  if (ZS && ZS.H === S.H) return ZS.c;
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(W / 2);
+  c.height = Math.ceil(S.H / 2);
+  const g = c.getContext('2d');
+  g.scale(0.5, 0.5);
+  const lg = g.createRadialGradient(W / 2, S.H + 40, 50, W / 2, S.H + 40, 760);
+  lg.addColorStop(0, 'rgba(255,110,30,1)');
+  lg.addColorStop(1, 'rgba(255,110,30,0)');
+  g.fillStyle = lg;
+  g.fillRect(0, 0, W, S.H);
+  ZS = { c, H: S.H };
+  return c;
+}
 export function draw() {
   if (S.exPend && !EX.on) {
     ctx.fillStyle = '#000';
@@ -142,11 +159,9 @@ export function draw() {
   drawBg();
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const lg = ctx.createRadialGradient(W / 2, S.H + 40, 50, W / 2, S.H + 40, 760);
-  lg.addColorStop(0, 'rgba(255,110,30,' + (0.14 + Math.sin(S.animT * 0.03) * 0.05) + ')');
-  lg.addColorStop(1, 'rgba(255,110,30,0)');
-  ctx.fillStyle = lg;
-  ctx.fillRect(0, 0, W, S.H);
+  // pulz jen průhledností předkreslené záře (dřív nový radiální přechod přes celé plátno každý snímek)
+  ctx.globalAlpha = 0.14 + Math.sin(S.animT * 0.03) * 0.05;
+  ctx.drawImage(zareSpodek(), 0, 0, W, S.H);
   ctx.restore();
   if (!(S.state !== 'title' && S.balrog)) drawFx();
   if (S.state !== 'title' && S.balrog) {

@@ -276,7 +276,8 @@ export function loop(now) {
     stepDying(dt);
   }
   if (NET.on) netTick(dt);
-  if (!(DIAG.has('pozadi') && S.invOpen)) draw(); // diag=pozadi: pod Inventářem nekreslit menu
+  // Inventář zakryje celé plátno neprůhledně – menu pod ním (pozadí, oheň, záře) nekreslit
+  if (!(S.invOpen && S.state === 'title' && !EX.on)) draw();
   // okna nad menu: na čtvercovém plátně ztmavit pás nad a pod oknem, samotné okno kreslit do pásu 16:9
   if (
     vOff() &&
