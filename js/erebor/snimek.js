@@ -7,19 +7,12 @@ import { varuj } from '../zaklad/util.js';
 import { EXTR1 } from '../khazad/balrog-kresleni.js';
 import { DOTYK, dotykTlacitka } from './ovladani.js';
 import {
-  auraBic,
-  zareBic,
-  auraDil,
   bicBod,
-  bicSit,
   bicTw,
-  dil,
   KR,
-  lanoSit,
   naObr,
-  ohenKresli,
-  vKloubu
-} from './balrog-kresba.js';
+} from '../balrog/kresba.js';
+import { kresliPostavu } from '../balrog/postava.js';
 import { castice, castice_, kresliCastice, krokCastic, mihot, zare, zareSprite } from './castice.js';
 import { G, soubojKrok } from './souboj.js';
 import { hud, hudPanel, hudSvet, kresliPauzu } from './hud.js';
@@ -409,10 +402,6 @@ function snimek(now) {
   // zásah: krátké blikání; prohra: Balrog pohasne
   if (G.nezr > 0 && hraje) ctx.globalAlpha = Math.floor(ES.t * 20) % 2 ? 0.55 : 1;
   if (hraje && G.konec === 'prohra') ctx.globalAlpha = Math.max(0.25, 1 - G.konecT * 0.5);
-  ctx.translate(ox, oy);
-  ctx.rotate(B.nakl * 0.045); // náklon do chůze (kolem nohou)
-  ctx.scale(k * B.sx, k * sy);
-  ctx.translate(-SPR_W / 2, -SPR_H);
 
   // úhly dílů
   const fk =
@@ -426,7 +415,6 @@ function snimek(now) {
         : B.lano >= LANO_HOD + LANO_ROV + LANO_DRZ
           ? Math.min(1, (B.lano - LANO_HOD - LANO_ROV - LANO_DRZ) / LANO_ODHAL)
           : -1, // fáze švihu biče (0 → 1), −1 = klid
-    bicP = { t: ES.t * 60, wph },
     rukaU = bicTw(wph) * 0.06, // ruka s křídlem se při švihu napřáhne a švihne
     nohaL = Math.sin(B.krok) * 0.13 * B.jde * (1 - sk.let) - sk.let * 0.18,
     nohaP = -Math.sin(B.krok) * 0.13 * B.jde * (1 - sk.let) + sk.let * 0.18,
@@ -438,54 +426,8 @@ function snimek(now) {
       B.jde * 0.07 * (1 - fo) + // hlava po směru chůze (obrázek je zrcadlený, kladný úhel = dopředu)
       fo * (0.15 + 0.05 * Math.sin(B.ohen * 5)),
     hlavaY = -3 * dech + fo * 10 + sk.drep * 8;
-  // oheň na hlavě – kreslí se za hlavou i tělem (spodek plamene je schovaný, při pohybu nevznikne mezera)
-  ctx.save();
-  ctx.translate(0, hlavaY);
-  vKloubu('hlava', hlavaU, () => {
-    const pl = 1 + 0.03 * Math.sin(ES.t * 7.3) + 0.02 * Math.sin(ES.t * 13.1) + fo * 0.2;
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.75 + 0.1 * Math.sin(ES.t * 9);
-    ohenKresli(pl, fo, 0);
-    // druhá vrstva s jiným fází – plameny se proplétají a nejsou jako gumová maska
-    ctx.globalAlpha = 0.3 + 0.08 * Math.sin(ES.t * 11);
-    ohenKresli(pl * 1.04, fo, 2.7);
-  });
-  ctx.restore();
-
-  dil('ocas', ocasU);
-  auraDil('kridlo_prave', kridloP, false);
-  dil('kridlo_prave', kridloP);
-  auraDil('kridlo_prave', kridloP, true);
-  dil('trup', 0, 1, 1 + 0.008 * dech);
-  dil('noha_leva', nohaL);
-  dil('noha_prava', nohaP);
-  // levé křídlo s rukou a bičem
+  kresliPostavu(ctx, { ox, oy, k, sx: B.sx, sy, nakl: B.nakl, t: ES.t, dech, fo, wph, lano: B.lano >= 0, kridloL, kridloP, rukaU, nohaL, nohaP, ocasU, hlavaU, hlavaY });
   ES.kridloLposl = kridloL + rukaU;
-  vKloubu('kridlo_leve', kridloL + rukaU, () => {
-    auraDil('kridlo_leve', 0, false);
-    dil('kridlo_leve', 0);
-    auraDil('kridlo_leve', 0, true);
-    if (B.lano < 0) {
-      zareBic(bicP);
-      bicSit(bicP);
-      auraBic(bicP);
-    } else lanoSit(ES.t);
-    if (B.lano < 0 && wph >= 0 && wph < 0.3) {
-      // rozzáření biče na začátku švihu (jako ve hře)
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.55 * (1 - wph / 0.3);
-      bicSit(bicP);
-      ctx.restore();
-    }
-  });
-  // hlava
-  ctx.save();
-  ctx.translate(0, hlavaY);
-  vKloubu('hlava', hlavaU, () => {
-    dil('hlava', 0);
-  });
-  ctx.restore();
   ctx.restore(); // konec Balroga
   const bTelo = naObr(900, 820);
 

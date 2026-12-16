@@ -1,7 +1,7 @@
 """Erebor: z vrstev obrazky/Balrog_hd_vrstvy/ (všechny na plátně 1610 × 1586) připraví díly pro animaci.
 Trup v PSD jako vrstva není, proto = celý obrázek bez ostatních dílů; díru po hlavě a nohách
 u okraje dokreslí rozmazáním okolní barvy (aby při pohybu hlavy/nohou nebyla vidět mezera).
-Díly se oříznou a uloží jako WebP do obrazky/erebor/balrog/ + js/erebor/dily.js (polohy)."""
+Díly se oříznou a uloží jako WebP do obrazky/erebor/balrog/ + js/balrog/dily.js (polohy)."""
 import json, os
 import numpy as np
 from PIL import Image
@@ -135,7 +135,7 @@ for n, d in dily.items():
     bb = im.split()[3].point(lambda v: 255 if v > 3 else 0).getbbox()
     im.crop(bb).save(f'{DST}/{n}.webp', 'WEBP', quality=88, method=6)
     poz[n] = list(bb[:2]) + [bb[2] - bb[0], bb[3] - bb[1]]
-with open('js/erebor/dily.js', 'w') as f:
+with open('js/balrog/dily.js', 'w') as f:
     f.write('/* Vygenerováno tools/erebor_vrstvy.py – oříznuté díly Balroga: [x, y, šířka, výška] na plátně 1610 × 1586. */\n')
     f.write('export const DILY = ' + json.dumps(poz) + ';\n')
 print(poz)

@@ -2,13 +2,14 @@
    (lano), díly těla kolem kloubů a aura enchantu. Engine nastavuje KR (kontext, čas, transformace světa,
    zmenšení předloh na mobilu, poloha Balroga v obrázku). */
 import { DILY } from './dily.js';
-import { DOTYK } from './ovladani.js';
+import { DOTYK, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad } from './data.js';
+import { obr } from './obrazky.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { auraNaBalrogovi, barvaEnchantu, siluetaBarvy, zareSit } from '../zaklad/aura.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
-import { B, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad, obr } from './engine.js';
 
-export const KR = { ctx: null, t: 0, mSvet: null, FJ: 1, mapa: null };
+// KR: stav kreslení, který nastavuje volající (engine levelu / Inventář); KR.B = stav Balroga (jde, nakl, lano, lanoCil, lanoChyt)
+export const KR = { ctx: null, t: 0, mSvet: null, FJ: 1, mapa: null, B: { jde: 0, nakl: 0, lano: -1, lanoCil: null, lanoChyt: false } };
 // po odchodu z levelu: zahodit zmenšené kopie a pomocné plátno ohně
 export function kresbaUvolni() {
   MALE.clear();
@@ -242,7 +243,7 @@ function ohenVrstva(fo, faze) {
   }
   const o = ohenPl.getContext('2d'),
     tt = KR.t + faze,
-    vitr = -B.jde * 0.1 - B.nakl * 0.02, // při chůzi plameny vlají dozadu
+    vitr = -KR.B.jde * 0.1 - KR.B.nakl * 0.02, // při chůzi plameny vlají dozadu
     n = Math.ceil(Hi / 3),
     hs = Hi / n,
     hf = v => Math.pow(1 - v, 1.5), // nahoře se hýbe nejvíc, u kořene nic
@@ -289,7 +290,7 @@ export function ohenKresli(pl, fo, faze) {
 
 /* bič během nataženého biče (kreslí se v souřadnicích vrstev uvnitř kloubu levé ruky) */
 export function lanoSit(tt) {
-  const f = B.lano,
+  const f = KR.B.lano,
     klid = { t: tt * 60, wph: -1 };
   if (f >= LANO_HOD + LANO_ROV + LANO_DRZ) {
     // znovu se objeví švihem: tlaková vlna od ruky, bič vidět jen za ní
@@ -299,13 +300,13 @@ export function lanoSit(tt) {
     bicSit({ t: tt * 60, wph }, { celo: cel });
     return;
   }
-  if (!B.lanoCil || !KR.mSvet || !KR.ctx.getTransform) return;
+  if (!KR.B.lanoCil || !KR.mSvet || !KR.ctx.getTransform) return;
   // cíl ze světa do souřadnic vrstev (inverze aktuální transformace)
   const m0 = KR.ctx.getTransform();
   if (!m0.invertSelf) return;
   const inv = m0.invertSelf(),
-    sx = B.lanoCil[0],
-    sy2 = B.lanoCil[1],
+    sx = KR.B.lanoCil[0],
+    sy2 = KR.B.lanoCil[1],
     dx = KR.mSvet.a * sx + KR.mSvet.c * sy2 + KR.mSvet.e,
     dy = KR.mSvet.b * sx + KR.mSvet.d * sy2 + KR.mSvet.f,
     T = [inv.a * dx + inv.c * dy + inv.e, inv.b * dx + inv.d * dy + inv.f];
@@ -313,14 +314,14 @@ export function lanoSit(tt) {
   if (f < LANO_HOD) {
     a1 = hlad(f / LANO_HOD);
     a2 = 0;
-  } else if (B.lanoChyt) {
+  } else if (KR.B.lanoChyt) {
     a1 = 1;
     a2 = hlad(Math.min(1, (f - LANO_HOD) / LANO_ROV));
   } else {
     a1 = 1 - hlad(Math.min(1, (f - LANO_HOD) / LANO_ROV)); // minul: bič se stáhne zpátky
     a2 = 0;
   }
-  if (f >= LANO_HOD + LANO_ROV && B.lanoChyt) return; // napnutý – kreslí se rovným pruhem ve světě
+  if (f >= LANO_HOD + LANO_ROV && KR.B.lanoChyt) return; // napnutý – kreslí se rovným pruhem ve světě
   bicSit(klid, { T, a1, a2, alfa: 1 - Math.max(0, (a2 - 0.7) / 0.3) });
 }
 /* natočení ruky při švihu (jako P.tw v exPose): nápřah, švih, návrat */

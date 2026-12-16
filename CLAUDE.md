@@ -25,6 +25,9 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
 - `js/mesto/` strategické město (HTML vrstva) – viz `docs/STINY_STREDOZEME.md`
 - **Registr levelů** `js/zaklad/registr-levelu.js`: jeden seznam pro karty Levelů, mapu světa, záložky žebříčku a bota.
   Akční levely, engine i město se stahují až při vstupu (dynamický `import()`; `spustLevel(id)`), ne při startu.
+- **Postava Balroga** (jediný kód kreslení): `js/balrog/` – `postava.js` (`kresliPostavu` = díly, bič, oheň, záře; `kresliKlidne` pro Inventář),
+  `kresba.js` (síť biče, díly, aury), `data.js`, `dily.js` (generuje tools/erebor_vrstvy.py), `obrazky.js`. Úprava vzhledu Balroga = jen tato složka;
+  levely (engine.js/snimek.js) dodávají jen pózu, Inventář (`js/ucet/inventar-balrog.js`) klidnou pózu.
 - **Akční levely** (Erebor, Angmar, budoucí): engine `js/erebor/engine.js` (otevření/zavření, stav `B`/`ES`; seznam háčků
   levelu v hlavičce), `snimek.js` (smyčka, pohyb, kamera, kreslení), `akce.js` (bič, oheň, skok, lano),
   `castice.js` (částice, záře), `souboj.js` (životy, nabíjení, skóre), `hud.js` (ukazatele), drak: `drak.js`

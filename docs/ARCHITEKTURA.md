@@ -19,7 +19,7 @@ js/
   zaklad/registr-levelu.js  JEDEN seznam levelů (karty Levelů, mapa světa, záložky žebříčku, bot); akční levely,
                       engine i město se stahují až při vstupu (dynamický import), ne při startu stránky
   erebor/             engine akčních levelů: engine.js (otevření/zavření, stav, háčky), snimek.js (smyčka,
-                      pohyb, kamera, kreslení), akce.js (bič, oheň, skok, lano), ovladani.js (tlačítka, dotyk), balrog-kresba.js (bič, oheň na hlavě, lano, díly), castice.js (částice, záře),
+                      pohyb, kamera, kreslení), akce.js (bič, oheň, skok, lano), ovladani.js (tlačítka, dotyk), js/balrog/ (společná postava Balroga: kresba.js, postava.js, data.js), castice.js (částice, záře),
                       souboj.js (životy, nabíjení, skóre), hud.js (ukazatele), level-zaklad.js / level-sablona.js
                       + level Erebor: level-erebor.js, drak.js (kreslení), drak-ai.js (AI), drak-data.js (útoky)
   angmar/             level Angmar na tomtéž enginu (level-angmar.js = háčky, angmar.js = svět a vlny,

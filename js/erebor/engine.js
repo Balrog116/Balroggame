@@ -35,38 +35,22 @@ import { ac, setMute } from '../zaklad/zvuk.js';
 import { toggleFS } from '../zaklad/obrazovka.js';
 import { loadBoard } from '../ucet/zebricek.js';
 import { varuj } from '../zaklad/util.js';
-import { BUILD } from '../config.js';
-import { DILY } from './dily.js';
+import { DOTYK, KLOUB, LANO_DRZ, LANO_HOD, LANO_KONEC, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, TLAMA, hlad } from '../balrog/data.js';
+import { nacti, obr } from '../balrog/obrazky.js';
 import { applyUpg } from '../ucet/obchod.js';
 import { dropLogReset } from '../ucet/predmety.js';
 import { hlaskyNacti, hlaskyStop } from './hlasky.js';
 import { level } from './level-zaklad.js';
-import { DOTYK, dotykZapni, postavUI } from './ovladani.js';
-import { KR, kresbaUvolni } from './balrog-kresba.js';
+import { dotykZapni, postavUI } from './ovladani.js';
+import { KR, kresbaUvolni } from '../balrog/kresba.js';
 import { castice } from './castice.js';
 import { G, soubojReset, soubojUvod } from './souboj.js';
 import { smycka } from './snimek.js';
 import { pauzaBox, pauzaPolozky } from './hud.js';
 import { bic, jeTest, kridla, lano, ohen, prepni, rezim, skok } from './akce.js';
 
-export const SPR_W = 1610,
-  SPR_H = 1586;
-/* klouby v souřadnicích plátna vrstev (1610 × 1586) */
-export const KLOUB = {
-  trup: [900, 1110], // dýchání – roztahuje se od pasu nahoru
-  hlava: [830, 815], // krk
-  ohen: [905, 585], // oheň sedí na temeni a plápolá nahoru
-  kridlo_leve: [690, 610], // levé rameno (s rukou, která drží bič)
-  kridlo_prave: [1045, 625],
-  noha_leva: [765, 965],
-  noha_prava: [955, 1015],
-  ocas: [1000, 1115], // ocas vychází zpoza těla vpravo
-  bic: [525, 1000] // ruka s bičem
-};
-export const TLAMA = [830, 735];
 
 S.ereborOpen = false;
-export const obr = {};
 // proměnné enginu zapisované i z dalších souborů (akce.js, snimek.js)
 export const ES = {
   uvodT: 0, // s od začátku kola (úvodní přiblížení)
@@ -119,16 +103,9 @@ export const B = {
   mav: -1, // mávnutí křídel (s), -1 = žádné
   otres: 0
 };
+KR.B = B; // kreslení Balroga (js/balrog/) čte stav Balroga odtud
 export const klavesy = {};
 export let prepinac = null;
-/* natažený bič (Q): špička skutečného biče doletí na draka a připevní se (HOD), bič se postupně
-   narovná do přímky (ROV), napnutý drží a přitahuje (DRZ), pak zmizí a znovu se objeví švihem
-   s tlakovou vlnou od ruky – bič je vidět jen tam, kam už vlna doběhla (ODHAL) */
-export const LANO_HOD = 0.3,
-  LANO_ROV = 0.35,
-  LANO_DRZ = 0.35,
-  LANO_ODHAL = 1,
-  LANO_KONEC = LANO_HOD + LANO_ROV + LANO_DRZ + LANO_ODHAL;
 /* aréna: SVET obrazovek široká, kamera (kam, v pixelech) jede za ovládanou postavou;
    pozadí z vrstev s parallaxou (síň vzadu se posouvá pomaleji, siluety vpředu rychleji) */
 
@@ -198,14 +175,6 @@ export function kresliNacitani(w, h) {
   ohFill(ctx, L.nacitani, w / 2, h * 0.5 + 34);
 }
 
-export function nacti() {
-  [...Object.keys(DILY), 'bic_rovny'].forEach(n => {
-    if (obr[n]) return;
-    const i = new Image();
-    i.src = 'obrazky/erebor/balrog/' + n + '.webp?v=' + BUILD;
-    obr[n] = i;
-  });
-}
 const jenTest = []; // tlačítka ukázky animací – jen pro účet TEST
 // plátno, tlačítka a dotykové ovládání staví ovladani.js; engine mu předá akce
 function postav() {
@@ -374,7 +343,6 @@ export function ereborClose() {
 }
 
 /* ---- pomocné křivky ---- */
-export const hlad = x => x * x * (3 - 2 * x);
 /* skok (Shift): v podřepu se rozmáchne křídly nahoru (0–0,28 s), máchnutím dolů se odrazí (0,28–0,42 s),
    ve vzduchu křídla zase pomalu zvedne (plachtí), dopad 0,95 s a dopérování do 1,2 s.
    kr = poloha křídel: 1 rozmáchnutá nahoru, −1 máchnutá dolů */
@@ -401,3 +369,6 @@ export function skokStav(f) {
   return { drep: Math.sin(p * Math.PI) * (1 - p * 0.3), vyska: 0, let: 0, kr: 0.25 * (1 - p) };
 }
 const mezi = (a, b, x) => a + (b - a) * x;
+
+// údaje Balroga žijí v js/balrog/ – ostatní soubory levelů je dál berou odtud
+export { DOTYK, KLOUB, LANO_DRZ, LANO_HOD, LANO_KONEC, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, TLAMA, hlad, nacti, obr };

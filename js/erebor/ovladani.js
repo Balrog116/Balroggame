@@ -1,6 +1,7 @@
 /* Ovládání akčních levelů: plátno a tlačítka (PC: lišta dole, ukázka animací jen TEST), na dotyku kulatá
    tlačítka schopností a joystick ze vstup.js (#joy, #btns) + pruh se životy nad hrou. Engine předá akce
    (postavUI({ ohen, bic, … })) a dostane zpět plátna a prvky. Klávesnici obsluhuje engine. */
+import { DOTYK } from '../balrog/data.js';
 import { S } from '../zaklad/stav.js';
 import { ac } from '../zaklad/zvuk.js';
 import { G, bicSerie } from './souboj.js';
@@ -78,7 +79,7 @@ function tlacitko(text, dolu, nahoru) {
 /* telefon / tablet: stejné rozhraní jako v předchozích levelech – hra v rámečku stránky (#wrap,
    na výšku čtverec 1:1), joystick a kulatá tlačítka schopností (#joy, #btns ze vstup.js), nad hrou
    pruh se životy. Tlačítka: 🔥 oheň, ➰ bič, 💨 skok, a místo zmenšení postavy natažený bič (lano). */
-export const DOTYK = matchMedia('(pointer:coarse)').matches;
+export { DOTYK };
 const TLAC = ['bF', 'bE', 'bD', 'bQ'];
 let puvodni = null; // vzhled tlačítek mimo Erebor (vrací se při zavření)
 function postavDotyk(A) {

@@ -1,28 +1,18 @@
-/* Balrog v inventáři: stejné kreslení jako v Ereboru (díly těla, síť biče, oheň na hlavě, záře enchantů), stojí a dýchá,
-   v klidu (zpomalené), otočí se po kliknutí na postavu. Kód Erebor se stahuje až při prvním otevření inventáře. */
+/* Balrog v inventáři: kreslí ho společný kód postavy js/balrog/ (stejný jako v levelech), v klidu (zpomaleno),
+   otočí se po kliknutí na postavu. Ostatní vzhledy (Prémiový, Khazad-dûm) a zamčené: nehybný obrázek s aurami. */
+import { auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
 import { di, fimg, img } from '../zaklad/grafika.js';
 import { ctx } from '../zaklad/platno.js';
+import { kresliKlidne } from '../balrog/postava.js';
 
-import { auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
-
-let mod = null,
-  nacita = false,
-  smer = 1, // směr, kam se Balrog dívá (otočí ho klik na postavu)
+let smer = 1, // kam se Balrog dívá
   ot = 1; // aktuální vodorovné měřítko (plynulé otočení)
 export function otocBalroga() {
   smer = -smer;
 }
-// idx: index vzhledu (0 = výchozí = Balrog z Erebor); ostatní vzhledy a zamčené: nehybný obrázek s aurami
+// idx: index vzhledu (0 = výchozí = společná postava); ostatní vzhledy a zamčené: nehybný obrázek s aurami
 export function kresliBalroga(pb, sk, zam, idx) {
-  if (!mod && !nacita) {
-    nacita = true;
-    import('../erebor/inventar-balrog.js').then(m => (mod = m), e => {
-        console.error('inv-balrog import', e);
-        nacita = false;
-      });
-  }
-  if (mod) mod.pripravBalroga();
-  if (idx !== 0 || zam || !mod) {
+  if (idx !== 0 || zam) {
     const m = fimg(img[sk.im], zam ? 'grayscale(1) brightness(.4)' : sk.flt),
       aury = zam ? [] : auryVybaveni(sk);
     if (!m) return;
@@ -32,5 +22,5 @@ export function kresliBalroga(pb, sk, zam, idx) {
     return;
   }
   ot += (smer - ot) * 0.12;
-  mod.kresliEreborBalroga(ctx, pb, Math.abs(ot) < 0.04 ? 0.04 * smer : ot);
+  kresliKlidne(ctx, pb, Math.abs(ot) < 0.04 ? 0.04 * smer : ot);
 }
