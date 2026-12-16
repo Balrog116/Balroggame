@@ -198,7 +198,7 @@ export function kresliNacitani(w, h) {
   ohFill(ctx, L.nacitani, w / 2, h * 0.5 + 34);
 }
 
-function nacti() {
+export function nacti() {
   [...Object.keys(DILY), 'bic_rovny'].forEach(n => {
     if (obr[n]) return;
     const i = new Image();
