@@ -9,7 +9,7 @@ import { ac } from './zvuk.js';
 import { barvaEnchantu, chuchvalec } from './aura.js';
 
 const HLASITOST = 0.5,
-  PRECHOD = 0.7, // s před koncem videa, kdy se začne prolínat do menu (poslední snímek videa je černý)
+  PRECHOD = 1.1, // s před koncem videa, kdy se začne prolínat do menu (video na konci tmavne do černé, prolnutí má skončit dřív)
   LOGO_ZMIZENI = 0.7, // s, za jak dlouho logo BALROG zmizí (začne až s rozsvícením videa)
   VYNORENI = 1.4; // s, za jak dlouho se video rozsvítí přes zahalený první snímek
 
@@ -179,6 +179,26 @@ function schovejLogo(plynule) {
   );
 }
 
+/* Plynulé přechody průhlednosti videa přes Web Animations (běží na GPU, nezasekne je práce hlavního vlákna)
+   a nespoléhají na to, že prohlížeč stihne zapsat výchozí stav před změnou (jinak video vyskočí rovnou naplno). */
+function zrusAnimace() {
+  const a = vid.getAnimations ? vid.getAnimations() : null;
+  if (a && a.forEach) a.forEach(x => x.cancel());
+}
+function prechodVidea(od, ke, s, easing) {
+  const jeA = typeof vid.animate === 'function';
+  zrusAnimace();
+  vid.style.transition = '';
+  if (!jeA) {
+    vid.style.opacity = String(od);
+    void vid.offsetWidth;
+    vid.style.transition = 'opacity ' + s + 's ' + easing;
+    vid.style.opacity = String(ke);
+    return;
+  }
+  vid.style.opacity = String(ke); // po skončení animace zůstane konečná hodnota
+  vid.animate([{ opacity: od }, { opacity: ke }], { duration: s * 1000, easing, fill: 'backwards' });
+}
 /* ---- spuštění úvodu (klik / klávesa / ovladač na úvodní obrazovce) ---- */
 export function launchIntro() {
   if (S.launched) return;
@@ -200,6 +220,7 @@ export function launchIntro() {
     'menu_top',
     () => {
       S.uvodBezi = false;
+      zrusAnimace();
       vid.style.transition = vid.style.opacity = '';
       schovejLogo(false);
       if (!prechod) {
@@ -221,8 +242,7 @@ export function launchIntro() {
     () => {
       if (prechod) return;
       zhasniLogo(); // logo i plameny pod videem mizí současně s rozsvícením videa
-      vid.style.transition = 'opacity ' + VYNORENI + 's ease-in-out';
-      vid.style.opacity = '1';
+      prechodVidea(0, 1, VYNORENI, 'ease-in-out');
     },
     { once: true }
   );
@@ -232,8 +252,8 @@ export function launchIntro() {
     prechod = true;
     S.uvodBezi = false;
     goTitle();
-    vid.style.transition = 'opacity ' + PRECHOD + 's linear';
-    vid.style.opacity = '0';
+    const ted = parseFloat(getComputedStyle(vid).opacity);
+    prechodVidea(isNaN(ted) ? 1 : ted, 0, PRECHOD, 'ease-in-out');
   };
 }
 // černé překrytí menu při rozsvícení z černé (1 s)
