@@ -4,7 +4,8 @@ import { CFG } from '../config.js';
 import { di, fbtn, fimg, img, txt } from '../zaklad/grafika.js';
 import { ohnivyText } from '../zaklad/pismo.js';
 import { ctx, touch, W } from '../zaklad/platno.js';
-import { auraEnchant, auraNaBalrogovi, auryVybaveni } from '../zaklad/aura.js';
+import { auraEnchant } from '../zaklad/aura.js';
+import { kresliBalroga } from './inventar-balrog.js';
 import { bodyVolne, upCost, upLvl, xpInfo } from './obchod.js';
 import { ENCH_MAX, predmetObr, prstenInfo } from './predmety.js';
 import { SKINS, vzhledOdemcen, VZHLEDY } from './skiny.js';
@@ -153,13 +154,8 @@ export function drawInv() {
     sk = SKINS[v.s],
     zam = !vzhledOdemcen(S.invSkin),
     pb = POSTAVA();
-  let m = fimg(img[sk.im], sk.flt);
-  if (zam) m = fimg(img[sk.im], 'grayscale(1) brightness(.4)');
-  // enchant +4 a víc: záře, plameny (a u +11 blesky) přímo z nasazených křídel a biče
-  const aury = zam ? [] : auryVybaveni(sk);
-  for (const [en, vr, typ] of aury) auraNaBalrogovi(ctx, vr, pb, en, false, { bic: typ === 'bic' });
-  di(m, pb.x, pb.y, pb.w, pb.h);
-  for (const [en, vr, typ] of aury) auraNaBalrogovi(ctx, vr, pb, en, true, { bic: typ === 'bic' });
+  // stejný Balrog jako ve hrách (vrstvy těla a biče, dýchání, otáčení, záře enchantů)
+  kresliBalroga(pb, sk, zam);
   // místo na prsten u ruky
   const sl = SLOT(),
     p = prstenNasazeny();

@@ -1,5 +1,6 @@
 /* Inventář: Balrog s místy na prsten, bič a křídla, výběr vzhledu šipkami, staty a mřížka předmětů (prsteny za vyhrané hry).
    Souřadnice rozložení jsou v pixelech obrázku pozadí (1672 × 941) a přepočítávají se na plátno. */
+import { otocBalroga } from './inventar-balrog.js';
 import { S } from '../zaklad/stav.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, touch } from '../zaklad/platno.js';
@@ -270,6 +271,7 @@ export function invClick(e) {
     return;
   }
   resetArm = false;
+  if (uvnitr(POSTAVA(), x, y)) return otocBalroga();
   if (uvnitr(SIPKA_L(), x, y)) return invSkinKrok(-1);
   if (uvnitr(SIPKA_P(), x, y)) return invSkinKrok(1);
   if (uvnitr(SLOT(), x, y)) return ulozPrsten('');

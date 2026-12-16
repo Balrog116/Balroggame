@@ -357,9 +357,8 @@ export function exLayers(sk) {
   if (t && t.naturalWidth && w && w.naturalWidth) return [fimg(t, sk.flt), fimg(w, sk.flt)];
   return null;
 }
-export function exPose(k) {
-  const E = EX,
-    t = E.t;
+export function exPose(k, E = EX) {
+  const t = E.t;
   let vx = 0,
     vy = 0;
   if (E.apx != null) {
