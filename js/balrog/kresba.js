@@ -5,7 +5,7 @@ import { DILY } from './dily.js';
 import { DOTYK, PRSTEN, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad } from './data.js';
 import { obr } from './obrazky.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
-import { auraNaBalrogovi, barvaEnchantu, siluetaBarvy, zareSit } from '../zaklad/aura.js';
+import { auraNaBalrogovi, barvaEnchantu, bleskyEnchant, chuchvalec, siluetaBarvy, zareSit } from '../zaklad/aura.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 
 // KR: stav kreslení, který nastavuje volající (engine levelu / Inventář); KR.B = stav Balroga (jde, nakl, lano, lanoCil, lanoChyt)
@@ -295,6 +295,57 @@ export function ohenKresli(pl, fo, faze) {
   KR.ctx.translate(-kx, -ky);
   KR.ctx.drawImage(pc, x0 - padX * mx, y0 - padY * my, pc.width * mx, pc.height * my);
   KR.ctx.restore();
+}
+
+/* záře, plameny a (u +11) blesky kolem ohně na hlavě podle prstenu – kreslí se PŘES hlavu, záře přesahuje na Balroga
+   a plynule navazuje na oheň (v souřadnicích kloubu hlavy) */
+export function ohenZare() {
+  const en = PRSTEN.en();
+  if (en < 4 || !DILY.ohen) return;
+  const c = barvaEnchantu(en),
+    g = KR.ctx,
+    [x0, y0, W, H] = DILY.ohen,
+    t = KR.t,
+    cx = x0 + W / 2,
+    hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
+    puls = 0.85 + 0.15 * Math.sin(t * 2.3),
+    a0 = Math.min(0.75, c.a * 0.7) * puls;
+  g.save();
+  g.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
+  // měkká záře: od středu ohně přes celé jeho tělo a dál na hlavu (bez ostrého okraje)
+  const gy = y0 + H * 0.82,
+    gr = g.createRadialGradient(cx, gy, W * 0.05, cx, gy, W * 1.05);
+  gr.addColorStop(0, hsl(c.l + 10, a0));
+  gr.addColorStop(0.4, hsl(c.l, a0 * 0.55));
+  gr.addColorStop(0.75, hsl(c.l, a0 * 0.18));
+  gr.addColorStop(1, hsl(c.l, 0));
+  g.fillStyle = gr;
+  g.fillRect(cx - W * 1.1, gy - W * 1.1, W * 2.2, W * 2.2);
+  // šlehající plameny nad hlavou (stoupají od kořene ohně, jako u křídel)
+  const n = 14,
+    tp = t * 0.35;
+  for (let i = 0; i < n; i++) {
+    const rych = 0.6 + ((i * 37) % 10) / 20,
+      faze = (tp * rych + i / n) % 1,
+      strana = Math.sin(i * 7.31),
+      x = cx + strana * W * 0.3 + Math.sin(t * 1.1 + i * 2.3) * W * 0.05,
+      y = y0 + H * (0.95 - 0.12 * Math.abs(strana)) - faze * H * 0.8,
+      r = W * 0.13 * (1 - faze * 0.6),
+      al = Math.min(1, c.a * (c.modra ? 1 : 0.8)) * Math.sin(Math.PI * Math.min(1, faze * 1.3));
+    if (al > 0.01) chuchvalec(g, x, y, r, faze, al, c);
+  }
+  if (c.modra)
+    bleskyEnchant(
+      g,
+      t,
+      3,
+      false,
+      nah => [x0 + W * (0.2 + 0.6 * nah(0)), y0 + H * (0.55 + 0.4 * nah(1))],
+      H,
+      W,
+      SPR_W / 430
+    );
+  g.restore();
 }
 
 /* bič během nataženého biče (kreslí se v souřadnicích vrstev uvnitř kloubu levé ruky) */

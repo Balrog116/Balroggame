@@ -4,7 +4,7 @@
    nakl: náklon do chůze, t: čas (s), jde: chůze 0–1, dech, fo: chrlení ohně 0–1, wph: fáze švihu biče (−1 klid),
    lano: bič je natažený (kreslí ho lanoSit), kridloL, kridloP, rukaU, nohaL, nohaP, ocasU, hlavaU, hlavaY: úhly dílů }.
    Dopředu musí být nastavené KR (ctx, t, mapa, FJ, B) – viz kresliKlidne níže. */
-import { KR, auraBic, auraDil, bicSit, bicTw, dil, lanoSit, ohenKresli, vKloubu, zareBic } from './kresba.js';
+import { KR, auraBic, auraDil, bicSit, bicTw, dil, lanoSit, ohenKresli, ohenZare, vKloubu, zareBic } from './kresba.js';
 import { SPR_H, SPR_W } from './data.js';
 import { nacti } from './obrazky.js';
 
@@ -61,6 +61,7 @@ export function kresliPostavu(ctx, P) {
   ctx.translate(0, hlavaY);
   vKloubu('hlava', hlavaU, () => {
     dil('hlava', 0);
+    ohenZare();
   });
   ctx.restore();
 }
