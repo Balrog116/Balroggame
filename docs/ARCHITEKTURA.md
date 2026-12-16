@@ -152,8 +152,10 @@ s vlastní smyčkou (jako Khazad-dûm):
 * **Postava Balroga** (`js/balrog/` + enchanty v `zaklad/aura.js`; akční levely a Inventář): 10 WebP dílů (~0,9 MB)
   se po startu menu v klidu stáhnou a hned dekódují (`nactiPozdeji`, `Image.decode()`), Inventář i levely je pak
   mají bez čekání. Ve snímku se nic neměnného nepočítá znovu: síť biče jednou za pózu (sdílí ji záře, bič
-  i rozzáření), váhy záře křídel u spoje; pomocné plátno záře biče (`zareSit`) jen
-  roste (při švihu nevzniká nová textura). Změny kreslení postavy ověřovat pixelově botem (`--zaklad`/`--porovnej`,
+  i rozzáření), váhy záře křídel u spoje; záře biče (`zareSit`) skládá měkké halo
+  v malém plátně a na obraz ho kreslí jedním obrázkem (dřív 56 kopií přes celou plochu biče); záře křídel se předkreslí
+  jednou (`zareKridla`) a pulzuje jen průhledností. Postava s enchantem +10: GPU kreslí ~2,7 M pixelů za snímek místo
+  ~28 M, drawImage 1243 místo 1821 (měřeno na plátně 520 × 520). Změny kreslení postavy ověřovat pixelově botem (`--zaklad`/`--porovnej`,
   scénáře `erebor angmar inventar bic bic_hra`) i s enchanty – bot běžně nekreslí záři biče ani oheň prstenu: dočasně nastavit enchant
   biče, křídel a prstenu (`PRSTEN.en` v `js/balrog/data.js`) na +4, +9, +10, +11 a porovnat (necommitovat).
 * **Paměť:** po odchodu z akčního levelu engine volá háček `uvolni()` – level zahodí obrázky, engine díly

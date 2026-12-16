@@ -315,8 +315,26 @@ export function siluetaBarvy(vr, c) {
   SILU.set(vr, { kl, can });
   return can;
 }
-let ZOC = null;
-/* box: [x0, y0, x1, y1] vrstvy v místních souřadnicích g; kresli(og): nakreslí siluetu sítí do pomocného plátna */
+/* Záře podle tvaru deformované vrstvy (bič): silueta se nakreslí sítí do pomocného plátna ZOC (poloviční rozlišení),
+   do hlavního obrazu jde jednou ostře (jádro) a jednou jako měkké halo. Halo = silueta mnohokrát posunutá do kruhů
+   a sečtená – skládá se v malém plátně HAL (čtvrtina ZOC), na obraz se pak kreslí jediným obrázkem
+   (dřív 56 kopií přes celou plochu biče na hlavním plátně = nejdražší část celé postavy).
+   Obě plátna jen rostou (rozměr obálky se při švihu mění každý snímek) a kreslí se z levého horního výřezu.
+   box: [x0, y0, x1, y1] vrstvy v místních souřadnicích g; kresli(og): nakreslí siluetu sítí do pomocného plátna */
+let ZOC = null,
+  HAL = null;
+const HAL_Q = 0.25,
+  HAL_K = [5, 10, 16, 22].flatMap(r => Array.from({ length: 14 }, (_, k) => [r, (k * Math.PI) / 7 + r]));
+function vyrez(c, w, h) {
+  if (c.width < w || c.height < h) {
+    c.width = Math.max(c.width, w);
+    c.height = Math.max(c.height, h);
+  }
+  const x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.clearRect(0, 0, c.width, c.height);
+  return x;
+}
 export function zareSit(g, c, tl, box, kresli) {
   const pad = 30 * tl,
     x0 = box[0] - pad,
@@ -327,34 +345,39 @@ export function zareSit(g, c, tl, box, kresli) {
   const M = g.getTransform(),
     sc = 0.5 * (Math.hypot(M.a, M.b) || 1),
     pw = Math.max(8, Math.min(900, Math.ceil(lw * sc))),
-    ph = Math.max(8, Math.min(900, Math.ceil(lh * sc)));
-  // pomocné plátno jen roste (rozměr obálky se při švihu mění každý snímek – změna velikosti plátna znamená
-  // novou texturu); používá se z něj jen levý horní výřez pw × ph, zbytek je vymazaný (průhledný)
-  if (!ZOC) ZOC = document.createElement('canvas');
-  if (ZOC.width < pw || ZOC.height < ph) {
-    ZOC.width = Math.max(ZOC.width, pw);
-    ZOC.height = Math.max(ZOC.height, ph);
+    ph = Math.max(8, Math.min(900, Math.ceil(lh * sc))),
+    hw = Math.max(4, Math.ceil(pw * HAL_Q)),
+    hh = Math.max(4, Math.ceil(ph * HAL_Q));
+  if (!ZOC) {
+    ZOC = document.createElement('canvas');
+    HAL = document.createElement('canvas');
   }
-  const og = ZOC.getContext('2d'),
+  const og = vyrez(ZOC, pw, ph),
     kx = pw / lw,
     ky = ph / lh;
-  og.setTransform(1, 0, 0, 1, 0, 0);
-  og.clearRect(0, 0, ZOC.width, ZOC.height);
   og.setTransform(kx, 0, 0, ky, -x0 * kx, -y0 * ky);
   kresli(og);
   og.setTransform(1, 0, 0, 1, 0, 0);
+  // halo v malém plátně: posunuté kopie siluety (posun r ve vrstvě → pixely HAL)
+  const hx = vyrez(HAL, hw, hh),
+    qx = hw / lw,
+    qy = hh / lh;
+  hx.globalCompositeOperation = 'lighter';
+  hx.globalAlpha = 0.1;
+  for (const [r, an] of HAL_K) {
+    const rr = r * tl;
+    hx.drawImage(ZOC, 0, 0, pw, ph, Math.cos(an) * rr * qx, Math.sin(an) * rr * qy, hw, hh);
+  }
+  hx.globalAlpha = 1;
+  hx.globalCompositeOperation = 'source-over';
   g.save();
   g.globalCompositeOperation = 'lighter';
   g.imageSmoothingEnabled = true;
   const puls = Math.min(1, c.a + 0.1) * (0.85 + 0.15 * Math.sin((performance.now() / 1000) * 1.2));
   g.globalAlpha = 0.5 * puls;
   g.drawImage(ZOC, 0, 0, pw, ph, x0, y0, lw, lh);
-  g.globalAlpha = 0.1 * puls;
-  for (const r of [5 * tl, 10 * tl, 16 * tl, 22 * tl])
-    for (let k = 0; k < 14; k++) {
-      const an = (k * Math.PI) / 7 + r;
-      g.drawImage(ZOC, 0, 0, pw, ph, x0 + Math.cos(an) * r, y0 + Math.sin(an) * r, lw, lh);
-    }
+  g.globalAlpha = puls;
+  g.drawImage(HAL, 0, 0, hw, hh, x0, y0, lw, lh);
   g.restore();
 }
 // stálé body uvnitř vrstvy křídla (podle masky) – pro jemný vnitřní svit, plameny přes křídlo a žíly
@@ -451,6 +474,41 @@ function vahySpoje(o, kloub, N, vn, fj) {
   o.vahy.set(k, F);
   return F;
 }
+// předkreslená záře křídla (body podél obrysu + svit uvnitř) v souřadnicích obdélníku pb; jednou pro barvu a velikost
+function zareKridla(o, c, pb, mer, kloub, fj) {
+  const k = [c.h, c.l, c.a, pb.w, pb.h, mer, kloub || ''].join('|');
+  o.zk = o.zk || new Map();
+  let Z = o.zk.get(k);
+  if (Z) return Z;
+  if (o.zk.size > 8) o.zk.clear();
+  const sp = zareSprite(c),
+    ok = o.okraj,
+    N = Math.min(ok.length, 150),
+    r = pb.w * mer * 0.045,
+    vn = vnitrni(o),
+    F = kloub ? vahySpoje(o, kloub, N, vn, fj) : null,
+    m = r * 1.7 + 2,
+    q = Math.min(1, 360 / (pb.w + 2 * m)), // rozlišení předkreslení (záře je měkká)
+    cv = document.createElement('canvas');
+  cv.width = Math.ceil((pb.w + 2 * m) * q);
+  cv.height = Math.ceil((pb.h + 2 * m) * q);
+  const x = cv.getContext('2d'),
+    zakl = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * 0.6, // lehce průsvitné – za září je vidět
+    bod = (u, v, rr) => {
+      if (rr > 0.5) x.drawImage(sp, (m + u * pb.w - rr) * q, (m + v * pb.h - rr) * q, 2 * rr * q, 2 * rr * q);
+    };
+  x.globalCompositeOperation = 'lighter';
+  x.globalAlpha = zakl;
+  for (let i = 0; i < N; i++) {
+    const [px, py] = ok[Math.floor((i * ok.length) / N)];
+    bod(px, py, r * (F ? F.ok[i] : 1));
+  }
+  x.globalAlpha = zakl * 0.65; // jemný svit i uvnitř křídla
+  for (let i = 0; i < vn.length; i++) bod(vn[i][0], vn[i][1], r * 1.7 * (F ? F.vn[i] : 1));
+  Z = { c: cv, m };
+  o.zk.set(k, Z);
+  return Z;
+}
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   const o = maska(m);
   if (!o) return;
@@ -476,30 +534,12 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   if (!vpredu) {
     g.globalAlpha = Math.min(1, c.a * (c.modra ? 1 : 0.9)) * (0.8 + 0.2 * Math.sin(t * 1.2));
     if (!opt.bic) {
-      // křídla: měkké světelné body těsně podél obrysu (jako záře biče), ne plošné rozmazání celé siluety
+      // křídla: měkké světelné body těsně podél obrysu a jemný svit uvnitř – vůči křídlu se nehýbou, takže se
+      // předkreslí jednou (zareKridla) a do obrazu jdou jedním obrázkem; pulzuje jen průhlednost
+      const Z = zareKridla(o, c, pb, mer, opt.kloub, fj);
       g.globalCompositeOperation = 'lighter';
-      g.globalAlpha *= 0.6; // lehce průsvitné – za září je vidět
-      const sp = zareSprite(c),
-        ok = o.okraj,
-        N = Math.min(ok.length, 150),
-        r = pb.w * mer * 0.045,
-        vn = vnitrni(o),
-        F = opt.kloub ? vahySpoje(o, opt.kloub, N, vn, fj) : null;
-      for (let i = 0; i < N; i++) {
-        const [px, py] = ok[Math.floor((i * ok.length) / N)],
-          [bx, by] = pt(px, py),
-          rr = r * (F ? F.ok[i] : 1);
-        if (rr > 0.5) g.drawImage(sp, bx - rr, by - rr, 2 * rr, 2 * rr);
-      }
-      // jemný svit i uvnitř křídla
-      g.globalAlpha *= 0.65;
-      const ri = r * 1.7;
-      for (let i = 0; i < vn.length; i++) {
-        const [px, py] = vn[i],
-          [bx, by] = pt(px, py),
-          rr = ri * (F ? F.vn[i] : 1);
-        if (rr > 0.5) g.drawImage(sp, bx - rr, by - rr, 2 * rr, 2 * rr);
-      }
+      g.globalAlpha = 0.8 + 0.2 * Math.sin(t * 1.2);
+      g.drawImage(Z.c, pb.x - Z.m, pb.y - Z.m, pb.w + 2 * Z.m, pb.h + 2 * Z.m);
       g.restore();
       return;
     }
