@@ -1,8 +1,9 @@
 /* Výchozí písmo celé hry: tučné Georgia, uprostřed oranžový ohnivý přechod, okolo černý obrys a jemná záře
    (jako nápisy v Khazad-dûmu a jméno hráče v menu). Bez importů – používá ho i Erebor se svým plátnem. */
+const BEZ_TEXTU = typeof location !== 'undefined' && /[?&]diag=[^&]*text/.test(location.search); // diagnostika výkonu
 const LEHKE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; // telefon: bez záře (rychlost)
 export function ohnivyText(c, s, x, y, size, al) {
-  if (s === '' || s == null) return;
+  if (s === '' || s == null || BEZ_TEXTU) return;
   s = String(s);
   c.save();
   // kreslí se v (0, 0) po posunu – přechod pak závisí jen na velikosti písma a vytvoří se jednou (ne každý snímek)

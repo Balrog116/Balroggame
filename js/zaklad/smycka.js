@@ -33,7 +33,7 @@ import { varuj } from './util.js';
 import { zpetTik } from './zpet.js';
 import { drzDisplej } from './telefon.js';
 import { jeDotyk, preskocSnimek } from './snimky.js';
-import { RAF, rafTik } from './diag.js';
+import { DIAG, RAF, rafTik } from './diag.js';
 import { instalTik } from './offline.js';
 
 let vmenuCls = false,
@@ -187,6 +187,17 @@ export function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
+  if (DIAG.has('nic')) {
+    // diagnostika: nic nekreslit – ukáže, kolik snímků zvládne prohlížeč sám (bez kreslení hry)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#8f8';
+    ctx.font = '40px monospace';
+    ctx.fillText('rAF ' + Math.round(RAF.hz) + ' Hz (diag=nic)', 40, cv.height / 2);
+    requestAnimationFrame(loop);
+    return;
+  }
   // město (Stíny Středozemě) je neprůhledná HTML vrstva přes celou obrazovku – plátno pod ním nekreslit (baterie)
   if (S.mestoOpen && vMenu) {
     last = now;
@@ -261,7 +272,7 @@ export function loop(now) {
     stepDying(dt);
   }
   if (NET.on) netTick(dt);
-  draw();
+  if (!(DIAG.has('pozadi') && S.invOpen)) draw(); // diag=pozadi: pod Inventářem nekreslit menu
   // okna nad menu: na čtvercovém plátně ztmavit pás nad a pod oknem, samotné okno kreslit do pásu 16:9
   if (
     vOff() &&
@@ -305,7 +316,7 @@ export function loop(now) {
     drawLb();
   });
   if (SET.fps) {
-    S.fpsV += (60 / Math.max(0.2, dt) - S.fpsV) * 0.05;
+    S.fpsV += (1000 / Math.max(1, rawMs) - S.fpsV) * 0.05; // ze skutečného intervalu (dt je omezené na 2,5 → dřív min. 24 FPS)
     S.jsMs = (S.jsMs || 0) + (performance.now() - t0 - (S.jsMs || 0)) * 0.05; // čas JavaScriptu za snímek (bez GPU)
     ctx.save();
     ctx.font = '16px monospace';
