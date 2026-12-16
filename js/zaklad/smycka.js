@@ -32,7 +32,7 @@ import { menuTik } from './zvuk.js';
 import { varuj } from './util.js';
 import { zpetTik } from './zpet.js';
 import { drzDisplej } from './telefon.js';
-import { jeDotyk, preskocSnimek } from './snimky.js';
+import { jeDotyk, preskocSnimek, zamek30 } from './snimky.js';
 import { DIAG, RAF, rafTik } from './diag.js';
 import { instalTik } from './offline.js';
 
@@ -328,7 +328,7 @@ export function loop(now) {
     ctx.fillStyle = '#8f8';
     ctx.textAlign = 'right';
     ctx.fillText(
-      Math.round(S.fpsV) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + S.jsMs.toFixed(1) + ' ms' + (S.LQ ? '  · nižší kvalita (auto)' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
+      Math.round(S.fpsV) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + S.jsMs.toFixed(1) + ' ms' + (zamek30(SNI, now) ? '  · stálých 30' : '') + (S.LQ ? '  · nižší kvalita (auto)' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
       W - 10,
       S.H - 8
     );

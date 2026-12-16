@@ -86,3 +86,6 @@ Prémiový skin (nehybný obrázek) se stejnými zářemi běží na iPhonu 60 f
 Oheň na hlavě: každá ze dvou vrstev má vlastní pomocné plátno (telefon: druhá vrstva znovu použije obrázek první;
 síť záře biče 12 dílků; postava s +10 na telefonu 734 → 551 kreslicích volání) (dřív jedno společné – Safari musel uprostřed snímku
 čekat na GPU), na telefonu v polovičním rozlišení se stejným počtem proužků.
+Záznam obrazovky z iPhonu: záře nebliká, ale snímky se nepravidelně střídají 60/30 (snímek těsně nad 16,7 ms) –
+pohyb pak „problikává“. `preskocSnimek` (`zaklad/snimky.js`) to pozná (míchají se krátké a dlouhé mezery) a zamkne
+hru na 15 s na rovných 30 snímků/s; ukazatel FPS píše „stálých 30“. Kvalita „vysoká“ zámek vypne.

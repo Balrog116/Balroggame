@@ -2,7 +2,7 @@
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
 import { SET } from '../zaklad/nastaveni.js';
-import { preskocSnimek } from '../zaklad/snimky.js';
+import { preskocSnimek, zamek30 } from '../zaklad/snimky.js';
 import { RAF } from '../zaklad/diag.js';
 import { varuj } from '../zaklad/util.js';
 import { EXTR1 } from '../khazad/balrog-kresleni.js';
@@ -612,7 +612,7 @@ function snimek(now) {
     ctx.font = '14px monospace';
     ctx.fillStyle = '#8f8';
     ctx.textAlign = 'right';
-    ctx.fillText(Math.round(FPS.v) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + FPS.js.toFixed(1) + ' ms' + (S.LQ ? ' · nižší kvalita (auto)' : ''), w - 8, h - 8);
+    ctx.fillText(Math.round(FPS.v) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + FPS.js.toFixed(1) + ' ms' + (zamek30(SNI, now) ? ' · stálých 30' : '') + (S.LQ ? ' · nižší kvalita (auto)' : ''), w - 8, h - 8);
     ctx.restore();
   }
   if (DOTYK) {
