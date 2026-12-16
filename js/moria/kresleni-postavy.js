@@ -178,7 +178,7 @@ export function drawBalrog() {
     ctx.save();
     ctx.translate(0, b.h * 0.42);
     const WM = exMeshWhip(scaled(LY[1], q8(b.w), q8(b.h)), b.w, b.h, PO, sk);
-    for (const [en, , typ] of aury) if (typ === 'bic') exZareBic(ctx, en, WM, sk, tl); // záře kolem biče
+    for (const [en, vr, typ] of aury) if (typ === 'bic') exZareBic(ctx, en, vr, WM, sk, tl); // záře kolem biče
     WM.draw();
     if (PO.wph < 0.3) {
       ctx.save();

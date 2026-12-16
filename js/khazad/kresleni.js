@@ -263,7 +263,7 @@ export function drawEx() {
         let WM = null;
         if (LY) {
           WM = exMeshWhip(scaled(LY[1], q8(w * S.EXZ), q8(h * S.EXZ)), w, h, PO, sk);
-          for (const [en, , typ] of aury) if (typ === 'bic') exZareBic(ctx, en, WM, sk, tl); // záře kolem biče
+          for (const [en, vr, typ] of aury) if (typ === 'bic') exZareBic(ctx, en, vr, WM, sk, tl); // záře kolem biče
           WM.draw();
           // aktivní bič svítí ohněm: sytě oranžový prosvit a žhnutí celé vrstvy biče
           if (EX.wh > 0 && !S.LQ) {

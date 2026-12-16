@@ -287,6 +287,66 @@ function zareSprite(c) {
   ZSPR.set(k, sp);
   return sp;
 }
+/* záře biče: tenký světelný pás přímo po stopě biče (žádné tečky) – barva enchantu, uprostřed jasné jádro, kolem měkký dosvit.
+   pts = body stopy biče už převedené na obrazovku, tl = měřítko (šířka Balroga / 430) */
+// trasa biče (hrubá, z dat hry) přichycená na skutečné pixely biče: střed okolních neprůhledných bodů vrstvy, pak vyhlazeno
+const STOPY = new WeakMap();
+export function stopaBice(m, tr) {
+  const o = maska(m);
+  if (!o) return tr;
+  let st = STOPY.get(m);
+  if (st) return st;
+  const R2 = 0.05 * 0.05;
+  st = tr.map(([u, v]) => {
+    let su = 0,
+      sv = 0,
+      n = 0;
+    for (const b of o.body) {
+      const du = b[0] - u,
+        dv = b[1] - v;
+      if (du * du + dv * dv < R2) {
+        su += b[0];
+        sv += b[1];
+        n++;
+      }
+    }
+    return n > 3 ? [su / n, sv / n] : [u, v];
+  });
+  st = st.map((p, i) => {
+    const a = st[Math.max(0, i - 1)],
+      b = st[Math.min(st.length - 1, i + 1)];
+    return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4];
+  });
+  STOPY.set(m, st);
+  return st;
+}
+export function zarePas(g, c, pts, tl) {
+  if (pts.length < 2) return;
+  const t = performance.now() / 1000,
+    hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')',
+    puls = 0.85 + 0.15 * Math.sin(t * 1.2);
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.lineCap = g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2,
+      my = (pts[i][1] + pts[i + 1][1]) / 2;
+    g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); // zaoblená stopa
+  }
+  g.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  for (const [w, l, a] of [
+    [14, c.l + 8, 0.2],
+    [7, c.l + 16, 0.36],
+    [2.6, Math.min(85, c.l + 34), 0.85]
+  ]) {
+    g.lineWidth = w * tl;
+    g.strokeStyle = hsl(l, Math.min(1, a * Math.min(1, c.a + 0.1) * puls));
+    g.stroke();
+  }
+  g.restore();
+}
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   const o = maska(m);
   if (!o) return;
