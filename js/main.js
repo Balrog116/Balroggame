@@ -1,6 +1,7 @@
 /* Vstupní bod hry: načte všechny systémy ve správném pořadí a spustí hru. */
 import { loadMapaK } from './khazad/mapa.js';
 import { loadCfg } from './ucet/obchod.js';
+import { nactiPozdeji as nactiBalroga } from './balrog/obrazky.js';
 import { STANDALONE, setFS } from './zaklad/obrazovka.js';
 import './zaklad/grafika.js';
 import './zaklad/platno.js';
@@ -61,3 +62,5 @@ import './zaklad/smycka.js';
 if (STANDALONE) setFS(true);
 loadCfg();
 loadMapaK();
+// obrázky postavy Balroga (Inventář, akční levely) se stáhnou a dekódují v klidu po startu menu
+setTimeout(nactiBalroga, 4000);
