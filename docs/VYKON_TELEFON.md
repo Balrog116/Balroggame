@@ -76,3 +76,9 @@ Moria a konec Morie shodné. S omezovačem se snímky na výšku liší víc, pr
 - Mapa světa a menu: oheň úvodní obrazovky (radiální přechody) předkreslit do spritů.
 - Khazad-dûm: méně alokací za snímek (pole objektů pro řazení postav, síť Balroga).
 - Měření na skutečném telefonu přes Nastavení → Zobrazit FPS v každém levelu.
+
+## Lehká záře enchantů na telefonu (16. 12. 2026)
+iPhone 13 Pro: Inventář bez enchantů 60 fps, se svítícím bičem a křídly 26 (Erebor 22). Na telefonu proto
+`lehkaZare()` (`js/balrog/kresba.js`; Kvalita „vysoká“ ji vypne): halo biče v menším pomocném plátně z 12 kopií
+místo 56 (`zareSit(…, lehka)`), plamínků na křídlech 10 místo 22 na díl, na biči 12 místo 26. Vzhled okem stejný,
+halo biče o něco užší. Měření na zařízení: `?diag=bic`, `?diag=kridla`, `?diag=aura`, `?diag=ohen`, `?diag=text`, `?diag=nic`.

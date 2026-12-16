@@ -8,6 +8,7 @@ import { DOTYK, PRSTEN, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, 
 import { obr } from './obrazky.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
 import { auraNaBalrogovi, barvaEnchantu, bleskyEnchant, chuchvalec, siluetaBarvy, zareSit } from '../zaklad/aura.js';
+import { SET } from '../zaklad/nastaveni.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 
 // KR: stav kreslení, který nastavuje volající (engine levelu / Inventář); KR.B = stav Balroga (jde, nakl, lano, lanoCil, lanoChyt)
@@ -463,6 +464,11 @@ export function dil(n, uhel, sx = 1, sy = 1, dx = 0, dy = 0) {
   KR.ctx.drawImage(male(i)[0], d[0], d[1], d[2], d[3]);
   KR.ctx.restore();
 }
+/* Telefon: lehká záře enchantů (Kvalita „vysoká“ ji vypne): halo biče z méně kopií v menším rozlišení,
+   méně plamínků na křídlech i biči. Na iPhonu záře biče a křídel brala ~60 → 26 snímků/s. */
+export function lehkaZare() {
+  return globalThis.__lehka !== undefined ? globalThis.__lehka : DOTYK && SET.gr !== 2;
+}
 /* svítící enchant nasazených křídel (vrstva dílu = maska) – stejná poloha jako dil(n, uhel) */
 export function auraDil(n, uhel, vpredu) {
   const en = nasazenyEnchant('kridla'),
@@ -475,7 +481,7 @@ export function auraDil(n, uhel, vpredu) {
   KR.ctx.rotate(uhel);
   KR.ctx.translate(-kx, -ky);
   auraNaBalrogovi(KR.ctx, i, { x: d[0], y: d[1], w: d[2], h: d[3] }, en, vpredu, {
-    n: Math.round((22 * d[2]) / 520),
+    n: Math.round(((lehkaZare() ? 10 : 22) * d[2]) / 520),
     tl: SPR_W / 430,
     mer: SPR_W / d[2],
     kloub: [(kx - d[0]) / d[2], (ky - d[1]) / d[3]] // u spoje s tělem se barva plynule vytrácí (bez skoku)
@@ -517,7 +523,7 @@ export function zareBic(P) {
     G = siluetaBarvy(im, c),
     g = KR.ctx;
   bicSit(P, null, G, 'box'); // jen obálka sítě; bič se kreslí níže do pomocného plátna
-  zareSit(g, c, SPR_W / 430, bicBox, og => {
+  zareSit(g, c, SPR_W / 430, bicBox, lehkaZare(), og => {
     KR.ctx = og;
     try {
       bicSitHruba(P, G);
@@ -536,7 +542,7 @@ export function auraBic(P) {
     pt: (u, v) => bicBod(u, v, bicS[Math.round(v * n) * (n + 1) + Math.round(u * n)], P),
     sil: () => {},
     bic: true,
-    n: 26,
+    n: lehkaZare() ? 12 : 26,
     tl: SPR_W / 430
   });
 }

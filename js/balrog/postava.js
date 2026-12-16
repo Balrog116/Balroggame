@@ -11,7 +11,9 @@ import { DIAG } from '../zaklad/diag.js';
 
 export function kresliPostavu(ctx, P) {
   if (DIAG.has('balrog')) return;
-  const bezAury = DIAG.has('aura');
+  const bezAury = DIAG.has('aura'),
+    bezKridel = bezAury || DIAG.has('kridla'), // diagnostika: záře křídel / biče zvlášť
+    bezBice = bezAury || DIAG.has('bic');
   const { t, dech, fo, wph, kridloL, kridloP, rukaU, nohaL, nohaP, ocasU, hlavaU, hlavaY } = P,
     bicP = { t: t * 60, wph };
   ctx.translate(P.ox, P.oy);
@@ -33,22 +35,22 @@ export function kresliPostavu(ctx, P) {
   ctx.restore();
 
   dil('ocas', ocasU);
-  if (!bezAury) auraDil('kridlo_prave', kridloP, false);
+  if (!bezKridel) auraDil('kridlo_prave', kridloP, false);
   dil('kridlo_prave', kridloP);
-  if (!bezAury) auraDil('kridlo_prave', kridloP, true);
+  if (!bezKridel) auraDil('kridlo_prave', kridloP, true);
   // záře levého křídla leží za tělem (tělo ji nesmí přes spoj překrýt)
-  if (!bezAury) vKloubu('kridlo_leve', kridloL + rukaU, () => auraDil('kridlo_leve', 0, false));
+  if (!bezKridel) vKloubu('kridlo_leve', kridloL + rukaU, () => auraDil('kridlo_leve', 0, false));
   dil('trup', 0, 1, 1 + 0.008 * dech);
   dil('noha_leva', nohaL);
   dil('noha_prava', nohaP);
   // levé křídlo s rukou a bičem
   vKloubu('kridlo_leve', kridloL + rukaU, () => {
     dil('kridlo_leve', 0);
-    if (!bezAury) auraDil('kridlo_leve', 0, true);
+    if (!bezKridel) auraDil('kridlo_leve', 0, true);
     if (!P.lano) {
-      if (!bezAury) zareBic(bicP);
+      if (!bezBice) zareBic(bicP);
       bicSit(bicP);
-      if (!bezAury) auraBic(bicP);
+      if (!bezBice) auraBic(bicP);
     } else lanoSit(P.t);
     if (!P.lano && wph >= 0 && wph < 0.3) {
       // rozzáření biče na začátku švihu (jako ve hře)

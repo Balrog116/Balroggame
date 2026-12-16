@@ -348,7 +348,7 @@ export function exZareBic(g, en, vr, WM, sk, tl) {
   if (S.LQ) return;
   const c = barvaEnchantu(en),
     G = siluetaBarvy(vr, c);
-  zareSit(g, c, tl, WM.box, og => WM.draw(og, G));
+  zareSit(g, c, tl, WM.box, false, og => WM.draw(og, G));
 }
 export function exLayers(sk) {
   const b = sk.im,

@@ -324,7 +324,8 @@ export function siluetaBarvy(vr, c) {
 let ZOC = null,
   HAL = null;
 const HAL_Q = 0.25,
-  HAL_K = [5, 10, 16, 22].flatMap(r => Array.from({ length: 14 }, (_, k) => [r, (k * Math.PI) / 7 + r]));
+  HAL_K = [5, 10, 16, 22].flatMap(r => Array.from({ length: 14 }, (_, k) => [r, (k * Math.PI) / 7 + r])),
+  HAL_L = [5, 11].flatMap(r => Array.from({ length: 6 }, (_, k) => [r, (k * Math.PI) / 3 + r])); // telefon: 12 kopií
 function vyrez(c, w, h) {
   if (c.width < w || c.height < h) {
     c.width = Math.max(c.width, w);
@@ -335,7 +336,7 @@ function vyrez(c, w, h) {
   x.clearRect(0, 0, c.width, c.height);
   return x;
 }
-export function zareSit(g, c, tl, box, kresli) {
+export function zareSit(g, c, tl, box, lehka, kresli) {
   const pad = 30 * tl,
     x0 = box[0] - pad,
     y0 = box[1] - pad,
@@ -343,7 +344,7 @@ export function zareSit(g, c, tl, box, kresli) {
     lh = box[3] - box[1] + 2 * pad;
   if (!(lw > 1 && lh > 1)) return;
   const M = g.getTransform(),
-    sc = 0.5 * (Math.hypot(M.a, M.b) || 1),
+    sc = (lehka ? 0.35 : 0.5) * (Math.hypot(M.a, M.b) || 1), // telefon (lehka): menší pomocné plátno a 12 kopií halo místo 56
     pw = Math.max(8, Math.min(900, Math.ceil(lw * sc))),
     ph = Math.max(8, Math.min(900, Math.ceil(lh * sc))),
     hw = Math.max(4, Math.ceil(pw * HAL_Q)),
@@ -363,8 +364,8 @@ export function zareSit(g, c, tl, box, kresli) {
     qx = hw / lw,
     qy = hh / lh;
   hx.globalCompositeOperation = 'lighter';
-  hx.globalAlpha = 0.1;
-  for (const [r, an] of HAL_K) {
+  hx.globalAlpha = lehka ? 0.22 : 0.1;
+  for (const [r, an] of lehka ? HAL_L : HAL_K) {
     const rr = r * tl;
     hx.drawImage(ZOC, 0, 0, pw, ph, Math.cos(an) * rr * qx, Math.sin(an) * rr * qy, hw, hh);
   }
