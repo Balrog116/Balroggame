@@ -312,6 +312,7 @@ export function siluetaBarvy(vr, c) {
   can.naturalWidth = w; // sít čte rozměry jako u obrázku
   can.naturalHeight = h;
   can.complete = true;
+  can.kl = kl; // barva (měkká silueta biče na telefonu se podle ní přepočítá)
   SILU.set(vr, { kl, can });
   return can;
 }

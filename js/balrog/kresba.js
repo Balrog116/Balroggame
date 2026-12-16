@@ -501,7 +501,7 @@ export function auraDil(n, uhel, vpredu) {
    asi třetina kreslení proti síti biče) */
 // 20 dílků (s 14 byla záře biče kostrbatá); na telefonu 12 – lehká záře je v malém plátně rozmazaná, dílky nejsou vidět
 const HRUBA = new Map();
-function bicSitHruba(P, G) {
+function bicSitHruba(P, G, kryti) {
   const n = lehkaZare() ? 12 : 20;
   let H = HRUBA.get(n);
   if (!H) HRUBA.set(n, (H = { S: null, kryti: null, V: null }));
@@ -521,7 +521,31 @@ function bicSitHruba(P, G) {
       H.V[id * 2] = q[0];
       H.V[id * 2 + 1] = q[1];
     }
-  sit(G, n, H.kryti, H.V, null);
+  sit(G, n, kryti || H.kryti, H.V, null);
+}
+const MEKKA = new WeakMap();
+function mekkaSilueta(G0) {
+  let m = MEKKA.get(G0);
+  if (m && m.zdroj === G0.width + 'x' + G0.height + G0.kl) return m;
+  const w = G0.width,
+    h = G0.height,
+    r = w / 130; // rozšíření siluety (bič je v obrázku ~4 px z 520)
+  m = document.createElement('canvas');
+  m.width = w;
+  m.height = h;
+  const x = m.getContext('2d');
+  x.globalAlpha = 0.35;
+  for (const rr of [r, r * 2])
+    for (let k = 0; k < 10; k++) x.drawImage(G0, Math.cos((k * Math.PI) / 5 + rr) * rr, Math.sin((k * Math.PI) / 5 + rr) * rr);
+  x.globalAlpha = 1;
+  x.drawImage(G0, 0, 0);
+  m.naturalWidth = w; // síť čte rozměry jako u obrázku
+  m.naturalHeight = h;
+  m.complete = true;
+  m.zdroj = w + 'x' + h + G0.kl;
+  m.kryti = bicPokryti(m, 12); // buňky s rozšířenou siluetou (síť záře na telefonu má 12 dílků)
+  MEKKA.set(G0, m);
+  return m;
 }
 export function zareBic(P) {
   if (globalThis.__botBezZare) return; // softwarové plátno testovacího bota je na to příliš pomalé
@@ -529,13 +553,17 @@ export function zareBic(P) {
     im = obr.bic;
   if (en < 4 || !bicS || !im || !im.complete || !im.naturalWidth) return;
   const c = barvaEnchantu(en),
-    G = siluetaBarvy(im, c),
+    lehka = lehkaZare(),
+    G0 = siluetaBarvy(im, c),
+    // telefon: do malého pomocného plátna jde měkká rozšířená silueta – tenký bič v nízkém rozlišení mihotal
+    // (problikával) a měl málo barvy
+    G = lehka ? mekkaSilueta(G0) : G0,
     g = KR.ctx;
-  bicSit(P, null, G, 'box'); // jen obálka sítě; bič se kreslí níže do pomocného plátna
-  zareSit(g, c, SPR_W / 430, bicBox, lehkaZare(), og => {
+  bicSit(P, null, G0, 'box'); // jen obálka sítě; bič se kreslí níže do pomocného plátna
+  zareSit(g, c, SPR_W / 430, bicBox, lehka, og => {
     KR.ctx = og;
     try {
-      bicSitHruba(P, G);
+      bicSitHruba(P, G, lehka ? G.kryti : null);
     } finally {
       KR.ctx = g;
     }
