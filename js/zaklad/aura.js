@@ -290,65 +290,68 @@ function zareSprite(c) {
 /* záře biče: tenký světelný pás přímo po stopě biče (žádné tečky) – barva enchantu, uprostřed jasné jádro, kolem měkký dosvit.
    pts = body stopy biče už převedené na obrazovku, tl = měřítko (šířka Balroga / 430) */
 // trasa biče (hrubá, z dat hry) přichycená na skutečné pixely biče: střed okolních neprůhledných bodů vrstvy, pak vyhlazeno
-const STOPY = new WeakMap();
-export function stopaBice(m, tr) {
-  const o = maska(m);
-  if (!o) return tr;
-  let st = STOPY.get(m);
-  if (st) return st;
-  // trasu 3× zhustit (úsečky mezi body), aby záře po švihu a v zatáčkách nelámala
-  const hust = [];
-  for (let i = 0; i < tr.length - 1; i++)
-    for (let k = 0; k < 3; k++)
-      hust.push([tr[i][0] + ((tr[i + 1][0] - tr[i][0]) * k) / 3, tr[i][1] + ((tr[i + 1][1] - tr[i][1]) * k) / 3]);
-  hust.push(tr[tr.length - 1]);
-  const R2 = 0.03 * 0.03;
-  st = hust.map(([u, v]) => {
-    let su = 0,
-      sv = 0,
-      n = 0;
-    for (const b of o.body) {
-      const du = b[0] - u,
-        dv = b[1] - v;
-      if (du * du + dv * dv < R2) {
-        su += b[0];
-        sv += b[1];
-        n++;
-      }
-    }
-    return n > 3 ? [su / n, sv / n] : [u, v];
-  });
-  st = st.map((p, i) => {
-    const a = st[Math.max(0, i - 1)],
-      b = st[Math.min(st.length - 1, i + 1)];
-    return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4];
-  });
-  STOPY.set(m, st);
-  return st;
+/* záře biče: tmavě obarvená silueta samotné vrstvy biče (tj. přesně jeho tvar) se vykreslí stejnou sítí jako bič do
+   pomocného plátna (neprůhledně → žádné švy mezi buňkami) a odtud se několikrát posunutá sečte do okolí ('lighter'). */
+const SILU = new WeakMap();
+export function siluetaBarvy(vr, c) {
+  const kl = c.h + ':' + c.s + ':' + c.l;
+  let z = SILU.get(vr);
+  if (z && z.kl === kl) return z.can;
+  const k = Math.min(1, 520 / (vr.naturalWidth || vr.width)),
+    w = Math.max(1, Math.round((vr.naturalWidth || vr.width) * k)),
+    h = Math.max(1, Math.round((vr.naturalHeight || vr.height) * k)),
+    can = z ? z.can : document.createElement('canvas');
+  can.width = w;
+  can.height = h;
+  const x = can.getContext('2d');
+  x.drawImage(vr, 0, 0, w, h);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = 'hsl(' + c.h + ',100%,' + Math.min(62, c.l + 16) + '%)';
+  x.fillRect(0, 0, w, h);
+  can.naturalWidth = w; // sít čte rozměry jako u obrázku
+  can.naturalHeight = h;
+  can.complete = true;
+  SILU.set(vr, { kl, can });
+  return can;
 }
-export function zarePas(g, c, pts, tl) {
-  if (pts.length < 2) return;
-  const k = 'bic' + c.h + ':' + c.s + ':' + c.l;
-  let sp = ZSPR.get(k);
-  if (!sp) {
-    // měkký barevný bod bez bílého středu (hustě za sebou splyne v souvislou záři podél osy biče)
-    sp = document.createElement('canvas');
-    sp.width = sp.height = 64;
-    const x = sp.getContext('2d'),
-      gr = x.createRadialGradient(32, 32, 0, 32, 32, 32),
-      hsl = (l, a) => 'hsla(' + c.h + ',' + c.s + '%,' + l + '%,' + a + ')';
-    gr.addColorStop(0, hsl(Math.min(60, c.l + 12), 0.5));
-    gr.addColorStop(0.45, hsl(Math.min(56, c.l + 6), 0.28));
-    gr.addColorStop(1, hsl(c.l, 0));
-    x.fillStyle = gr;
-    x.fillRect(0, 0, 64, 64);
-    ZSPR.set(k, sp);
+let ZOC = null;
+/* box: [x0, y0, x1, y1] vrstvy v místních souřadnicích g; kresli(og): nakreslí siluetu sítí do pomocného plátna */
+export function zareSit(g, c, tl, box, kresli) {
+  const pad = 20 * tl,
+    x0 = box[0] - pad,
+    y0 = box[1] - pad,
+    lw = box[2] - box[0] + 2 * pad,
+    lh = box[3] - box[1] + 2 * pad;
+  if (!(lw > 1 && lh > 1)) return;
+  const M = g.getTransform(),
+    sc = 0.5 * (Math.hypot(M.a, M.b) || 1),
+    pw = Math.max(8, Math.min(900, Math.ceil(lw * sc))),
+    ph = Math.max(8, Math.min(900, Math.ceil(lh * sc)));
+  if (!ZOC) ZOC = document.createElement('canvas');
+  if (ZOC.width !== pw || ZOC.height !== ph) {
+    ZOC.width = pw;
+    ZOC.height = ph;
   }
-  const r = tl * 34;
+  const og = ZOC.getContext('2d'),
+    kx = pw / lw,
+    ky = ph / lh;
+  og.setTransform(1, 0, 0, 1, 0, 0);
+  og.clearRect(0, 0, pw, ph);
+  og.setTransform(kx, 0, 0, ky, -x0 * kx, -y0 * ky);
+  kresli(og);
+  og.setTransform(1, 0, 0, 1, 0, 0);
   g.save();
   g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = Math.min(1, c.a) * (0.8 + 0.2 * Math.sin((performance.now() / 1000) * 1.2));
-  for (const q of pts) g.drawImage(sp, q[0] - r, q[1] - r, 2 * r, 2 * r);
+  g.imageSmoothingEnabled = true;
+  const puls = Math.min(1, c.a + 0.1) * (0.85 + 0.15 * Math.sin((performance.now() / 1000) * 1.2));
+  g.globalAlpha = 0.34 * puls;
+  g.drawImage(ZOC, x0, y0, lw, lh);
+  g.globalAlpha = 0.1 * puls;
+  for (const r of [6 * tl, 12 * tl, 18 * tl])
+    for (let k = 0; k < 8; k++) {
+      const an = (k * Math.PI) / 4 + r;
+      g.drawImage(ZOC, x0 + Math.cos(an) * r, y0 + Math.sin(an) * r, lw, lh);
+    }
   g.restore();
 }
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {

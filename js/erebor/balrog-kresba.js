@@ -4,7 +4,7 @@
 import { DILY } from './dily.js';
 import { DOTYK } from './ovladani.js';
 import { EXTR1, exSwing, exWhipS } from '../khazad/balrog-kresleni.js';
-import { auraNaBalrogovi, barvaEnchantu, stopaBice, zarePas } from '../zaklad/aura.js';
+import { auraNaBalrogovi, barvaEnchantu, siluetaBarvy, zareSit } from '../zaklad/aura.js';
 import { nasazenyEnchant } from '../ucet/predmety.js';
 import { B, KLOUB, LANO_DRZ, LANO_HOD, LANO_ODHAL, LANO_ROV, SPR_H, SPR_W, hlad, obr } from './engine.js';
 
@@ -95,6 +95,14 @@ export function bicSit(P, lano = null, im0 = null, kryti0 = null) {
       V[id * 2] = q[0];
       V[id * 2 + 1] = q[1];
     }
+  bicBox = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let k = 0; k < V.length; k += 2) {
+    bicBox[0] = Math.min(bicBox[0], V[k]);
+    bicBox[1] = Math.min(bicBox[1], V[k + 1]);
+    bicBox[2] = Math.max(bicBox[2], V[k]);
+    bicBox[3] = Math.max(bicBox[3], V[k + 1]);
+  }
+  if (kryti0 === 'box') return; // jen obálka sítě (pro záři)
   let bunka = null;
   const s4 = (i, j) => {
     const a = j * (n + 1) + i;
@@ -117,7 +125,8 @@ export function bicSit(P, lano = null, im0 = null, kryti0 = null) {
 }
 /* pro každý bod sítě biče: kolmá vzdálenost od trasy biče (souřadnice vrstev) – aby měl narovnaný bič
    stejnou tloušťku a tvar */
-let bicOds = null;
+let bicOds = null,
+  bicBox = [0, 0, 0, 0];
 function spoctiOdsazeni(n) {
   const [x0, y0, W, H] = DILY.bic,
     tr = EXTR1.map(q => [x0 + q[0] * W, y0 + q[1] * H]),
@@ -378,21 +387,24 @@ export function auraDil(n, uhel, vpredu) {
   });
   KR.ctx.restore();
 }
-/* záře kolem biče: tenký světelný pás po stopě biče (aura.js: zarePas) */
+/* záře kolem biče: silueta vrstvy biče obarvená enchantem, vykreslená stejnou sítí jako bič (aura.js: zareSit) */
 export function zareBic(P) {
   if (globalThis.__botBezZare) return; // softwarové plátno testovacího bota je na to příliš pomalé
   const en = nasazenyEnchant('bic'),
     im = obr.bic;
   if (en < 4 || !bicS || !im || !im.complete || !im.naturalWidth) return;
-  const n = BIC_N;
-  zarePas(
-    KR.ctx,
-    barvaEnchantu(en),
-    stopaBice(im, EXTR1).map(([u, v]) =>
-      bicBod(u, v, bicS[Math.max(0, Math.min(n, Math.round(v * n))) * (n + 1) + Math.max(0, Math.min(n, Math.round(u * n)))], P)
-    ),
-    SPR_W / 430
-  );
+  const c = barvaEnchantu(en),
+    G = siluetaBarvy(im, c),
+    g = KR.ctx;
+  bicSit(P, null, G, 'box'); // jen obálka sítě; bič se kreslí níže do pomocného plátna
+  zareSit(g, c, SPR_W / 430, bicBox, og => {
+    KR.ctx = og;
+    try {
+      bicSit(P, null, G, null);
+    } finally {
+      KR.ctx = g;
+    }
+  });
 }
 /* plameny (a u +11 blesky) ze švihajícího biče – body přes stejnou síť jako bicSit */
 export function auraBic(P) {

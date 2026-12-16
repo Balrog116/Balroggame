@@ -2,7 +2,7 @@
 import { S } from '../zaklad/stav.js';
 import { EXWP } from './khazad.js';
 import { EX } from './svet.js';
-import { barvaEnchantu, stopaBice, zarePas } from '../zaklad/aura.js';
+import { barvaEnchantu, siluetaBarvy, zareSit } from '../zaklad/aura.js';
 import { di, fimg, img } from '../zaklad/grafika.js';
 import { ctx } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
@@ -230,7 +230,8 @@ export function exSwing(s, P) {
   }
   return [rot, e];
 }
-function exMeshBuild(bim, w, h, P, sk, n, tf) {
+function exMeshBuild(BIM, w, h, P, sk, n, tf) {
+  const CTX = ctx;
   const A = sk.im === 'balrog3' ? EXA3 : EXA1,
     V = new Float32Array((n + 1) * (n + 1) * 2),
     ox = -w / 2,
@@ -252,9 +253,9 @@ function exMeshBuild(bim, w, h, P, sk, n, tf) {
       V[(j * (n + 1) + i) * 2] = q[0];
       V[(j * (n + 1) + i) * 2 + 1] = q[1];
     }
-  const draw = () => {
+  const draw = (ctx = CTX, bim = BIM) => {
     if (!bim || !bim.naturalWidth) return;
-    if (S.LQ) {
+    if (S.LQ && ctx === CTX) {
       di(bim, ox, oy, w, h);
       return;
     }
@@ -317,7 +318,14 @@ function exMeshBuild(bim, w, h, P, sk, n, tf) {
       q = tf(u, v, j * (n + 1) + i);
     return pt(q[0], q[1]);
   };
-  return { pt, draw, ptT };
+  let bx = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let k = 0; k < V.length; k += 2) {
+    bx[0] = Math.min(bx[0], V[k]);
+    bx[1] = Math.min(bx[1], V[k + 1]);
+    bx[2] = Math.max(bx[2], V[k]);
+    bx[3] = Math.max(bx[3], V[k + 1]);
+  }
+  return { pt, draw, ptT, box: bx };
 }
 export const exMesh = (bim, w, h, P, sk) => exMeshBuild(bim, w, h, P, sk, EXMN, null);
 export function exMeshWhip(bic, w, h, P, sk) {
@@ -334,11 +342,13 @@ export function exMeshWhip(bic, w, h, P, sk) {
     return [C[0] + dx * c - dy * sn, C[1] + dx * sn + dy * c];
   });
 }
-/* záře kolem švihajícího se biče (enchant biče od +4, modrá od +11): tenký světelný pás po stopě biče, poloha přes
-   síť WM.ptT (následuje švih). Kreslí se za bič, před jeho vrstvu. */
+/* záře kolem švihajícího se biče (enchant biče od +4, modrá od +11): silueta vrstvy biče obarvená enchantem,
+   vykreslená stejnou sítí jako bič (přesně jeho tvar) a rozsvícená do okolí. Kreslí se před bič. */
 export function exZareBic(g, en, vr, WM, sk, tl) {
-  const tr = stopaBice(vr, sk.im === 'balrog3' ? EXTR3 : EXTR1);
-  zarePas(g, barvaEnchantu(en), tr.map(([u, v]) => WM.ptT(u, v)), tl);
+  if (S.LQ) return;
+  const c = barvaEnchantu(en),
+    G = siluetaBarvy(vr, c);
+  zareSit(g, c, tl, WM.box, og => WM.draw(og, G));
 }
 export function exLayers(sk) {
   const b = sk.im,
