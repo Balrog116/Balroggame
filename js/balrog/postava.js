@@ -7,8 +7,11 @@
 import { KR, auraBic, auraDil, bicSit, bicTw, dil, lanoSit, ohenKresli, ohenZare, vKloubu, zareBic } from './kresba.js';
 import { SPR_H, SPR_W } from './data.js';
 import { nacti } from './obrazky.js';
+import { DIAG } from '../zaklad/diag.js';
 
 export function kresliPostavu(ctx, P) {
+  if (DIAG.has('balrog')) return;
+  const bezAury = DIAG.has('aura');
   const { t, dech, fo, wph, kridloL, kridloP, rukaU, nohaL, nohaP, ocasU, hlavaU, hlavaY } = P,
     bicP = { t: t * 60, wph };
   ctx.translate(P.ox, P.oy);
@@ -22,30 +25,30 @@ export function kresliPostavu(ctx, P) {
     const pl = 1 + 0.03 * Math.sin(P.t * 7.3) + 0.02 * Math.sin(P.t * 13.1) + fo * 0.2;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.75 + 0.1 * Math.sin(P.t * 9);
-    ohenKresli(pl, fo, 0);
+    if (!DIAG.has('ohen')) ohenKresli(pl, fo, 0);
     // druhá vrstva s jiným fází – plameny se proplétají a nejsou jako gumová maska
     ctx.globalAlpha = 0.3 + 0.08 * Math.sin(P.t * 11);
-    ohenKresli(pl * 1.04, fo, 2.7);
+    if (!DIAG.has('ohen')) ohenKresli(pl * 1.04, fo, 2.7);
   });
   ctx.restore();
 
   dil('ocas', ocasU);
-  auraDil('kridlo_prave', kridloP, false);
+  if (!bezAury) auraDil('kridlo_prave', kridloP, false);
   dil('kridlo_prave', kridloP);
-  auraDil('kridlo_prave', kridloP, true);
+  if (!bezAury) auraDil('kridlo_prave', kridloP, true);
   // záře levého křídla leží za tělem (tělo ji nesmí přes spoj překrýt)
-  vKloubu('kridlo_leve', kridloL + rukaU, () => auraDil('kridlo_leve', 0, false));
+  if (!bezAury) vKloubu('kridlo_leve', kridloL + rukaU, () => auraDil('kridlo_leve', 0, false));
   dil('trup', 0, 1, 1 + 0.008 * dech);
   dil('noha_leva', nohaL);
   dil('noha_prava', nohaP);
   // levé křídlo s rukou a bičem
   vKloubu('kridlo_leve', kridloL + rukaU, () => {
     dil('kridlo_leve', 0);
-    auraDil('kridlo_leve', 0, true);
+    if (!bezAury) auraDil('kridlo_leve', 0, true);
     if (!P.lano) {
-      zareBic(bicP);
+      if (!bezAury) zareBic(bicP);
       bicSit(bicP);
-      auraBic(bicP);
+      if (!bezAury) auraBic(bicP);
     } else lanoSit(P.t);
     if (!P.lano && wph >= 0 && wph < 0.3) {
       // rozzáření biče na začátku švihu (jako ve hře)
@@ -61,7 +64,7 @@ export function kresliPostavu(ctx, P) {
   ctx.translate(0, hlavaY);
   vKloubu('hlava', hlavaU, () => {
     dil('hlava', 0);
-    ohenZare();
+    if (!bezAury) ohenZare();
   });
   ctx.restore();
 }

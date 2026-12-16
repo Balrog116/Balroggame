@@ -33,6 +33,7 @@ import { varuj } from './util.js';
 import { zpetTik } from './zpet.js';
 import { drzDisplej } from './telefon.js';
 import { jeDotyk, preskocSnimek } from './snimky.js';
+import { RAF, rafTik } from './diag.js';
 import { instalTik } from './offline.js';
 
 let vmenuCls = false,
@@ -179,6 +180,7 @@ function cernaTik(now) {
 const SNI = { posl: 0 };
 export function loop(now) {
   // telefon: na 120Hz displeji ve hře nejvýš ~60–90 snímků/s, v menu 30 (baterie); logika jede podle času (dt)
+  rafTik(now);
   const vMenu = S.state === 'title' && !EX.on && !S.ereborOpen && !S.paused;
   // Inventář: Balrog dýchá a hýbe se – na 30 snímcích/s vypadal sekaně, kreslí se jako hra
   if (preskocSnimek(SNI, now, vMenu && !S.invOpen)) {
@@ -310,7 +312,7 @@ export function loop(now) {
     ctx.fillStyle = '#8f8';
     ctx.textAlign = 'right';
     ctx.fillText(
-      Math.round(S.fpsV) + ' FPS · JS ' + S.jsMs.toFixed(1) + ' ms' + (S.LQ ? '  · úsporný režim' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
+      Math.round(S.fpsV) + ' FPS · rAF ' + Math.round(RAF.hz) + ' · JS ' + S.jsMs.toFixed(1) + ' ms' + (S.LQ ? '  · úsporný režim' : '') + (S.tPrvni ? '  · start ' + S.tPrvni + ' ms' : ''),
       W - 10,
       S.H - 8
     );
