@@ -436,6 +436,21 @@ function ostraBezSpoje(s, kloub) {
   s.F.set(k, c);
   return c;
 }
+// váhy fj (náběh barvy od spoje s tělem) pro stálé body záře křídla – nemění se, spočítají se jednou pro kloub
+function vahySpoje(o, kloub, N, vn, fj) {
+  const k = kloub[0] + ',' + kloub[1] + ',' + N;
+  o.vahy = o.vahy || new Map();
+  let F = o.vahy.get(k);
+  if (F) return F;
+  F = { ok: new Float64Array(N), vn: new Float64Array(vn.length) };
+  for (let i = 0; i < N; i++) {
+    const [px, py] = o.okraj[Math.floor((i * o.okraj.length) / N)];
+    F.ok[i] = fj(px, py);
+  }
+  for (let i = 0; i < vn.length; i++) F.vn[i] = fj(vn[i][0], vn[i][1]);
+  o.vahy.set(k, F);
+  return F;
+}
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   const o = maska(m);
   if (!o) return;
@@ -467,19 +482,22 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
       const sp = zareSprite(c),
         ok = o.okraj,
         N = Math.min(ok.length, 150),
-        r = pb.w * mer * 0.045;
+        r = pb.w * mer * 0.045,
+        vn = vnitrni(o),
+        F = opt.kloub ? vahySpoje(o, opt.kloub, N, vn, fj) : null;
       for (let i = 0; i < N; i++) {
         const [px, py] = ok[Math.floor((i * ok.length) / N)],
           [bx, by] = pt(px, py),
-          rr = r * fj(px, py);
+          rr = r * (F ? F.ok[i] : 1);
         if (rr > 0.5) g.drawImage(sp, bx - rr, by - rr, 2 * rr, 2 * rr);
       }
       // jemný svit i uvnitř křídla
       g.globalAlpha *= 0.65;
       const ri = r * 1.7;
-      for (const [px, py] of vnitrni(o)) {
-        const [bx, by] = pt(px, py),
-          rr = ri * fj(px, py);
+      for (let i = 0; i < vn.length; i++) {
+        const [px, py] = vn[i],
+          [bx, by] = pt(px, py),
+          rr = ri * (F ? F.vn[i] : 1);
         if (rr > 0.5) g.drawImage(sp, bx - rr, by - rr, 2 * rr, 2 * rr);
       }
       g.restore();
