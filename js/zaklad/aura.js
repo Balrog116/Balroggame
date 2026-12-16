@@ -410,6 +410,30 @@ function zilyKridla(g, t, o, pt, tl, n, bic) {
     }
   }
 }
+// silueta křídla, která se kolem spoje s tělem plynule vytrácí (kloub = [u, v] v obrázku křídla); R = poloměr dosvitu
+function ostraBezSpoje(s, kloub) {
+  const k = kloub[0].toFixed(3) + ',' + kloub[1].toFixed(3);
+  s.F = s.F || new Map();
+  let c = s.F.get(k);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = s.ostra.width;
+  c.height = s.ostra.height;
+  const x = c.getContext('2d'),
+    cx = kloub[0] * c.width,
+    cy = kloub[1] * c.height,
+    R = c.width * 0.55,
+    gr = x.createRadialGradient(cx, cy, 0, cx, cy, R);
+  x.drawImage(s.ostra, 0, 0);
+  gr.addColorStop(0, 'rgba(0,0,0,1)');
+  gr.addColorStop(0.35, 'rgba(0,0,0,.85)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-out';
+  x.fillStyle = gr;
+  x.fillRect(0, 0, c.width, c.height);
+  s.F.set(k, c);
+  return c;
+}
 export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   const o = maska(m);
   if (!o) return;
@@ -421,6 +445,12 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
     mer = opt.mer || 1,
     sx = pb.w / s.ostra.width,
     sy = pb.h / s.ostra.height,
+    // váha 0 u spoje křídla s tělem → 1 dál (plynulý náběh barvy)
+    fj = (u, v) => {
+      if (!opt.kloub) return 1;
+      const d = Math.hypot((u - opt.kloub[0]) * s.ostra.width, (v - opt.kloub[1]) * s.ostra.height) / (s.ostra.width * 0.55);
+      return Math.min(1, d) * Math.min(1, d) * (3 - 2 * Math.min(1, d));
+    },
     zdroj = opt.bic ? o.body : o.okraj,
     bod = (i, cyklus) =>
       zdroj[Math.floor(Math.abs(Math.sin(i * 91.17 + cyklus * 12.9898) * 43758.5453)) % zdroj.length];
@@ -438,15 +468,17 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
         r = pb.w * mer * 0.045;
       for (let i = 0; i < N; i++) {
         const [px, py] = ok[Math.floor((i * ok.length) / N)],
-          [bx, by] = pt(px, py);
-        g.drawImage(sp, bx - r, by - r, 2 * r, 2 * r);
+          [bx, by] = pt(px, py),
+          rr = r * fj(px, py);
+        if (rr > 0.5) g.drawImage(sp, bx - rr, by - rr, 2 * rr, 2 * rr);
       }
       // jemný svit i uvnitř křídla
       g.globalAlpha *= 0.65;
       const ri = r * 1.7;
       for (const [px, py] of vnitrni(o)) {
-        const [bx, by] = pt(px, py);
-        g.drawImage(sp, bx - ri, by - ri, 2 * ri, 2 * ri);
+        const [bx, by] = pt(px, py),
+          rr = ri * fj(px, py);
+        if (rr > 0.5) g.drawImage(sp, bx - rr, by - rr, 2 * rr, 2 * rr);
       }
       g.restore();
       return;
@@ -464,7 +496,7 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
   if (opt.sil) opt.sil(s.ostra, alfa);
   else {
     g.globalAlpha = alfa;
-    g.drawImage(s.ostra, pb.x, pb.y, pb.w, pb.h);
+    g.drawImage(opt.kloub ? ostraBezSpoje(s, opt.kloub) : s.ostra, pb.x, pb.y, pb.w, pb.h);
   }
   g.globalAlpha = 1;
   g.globalCompositeOperation = c.modra ? 'source-over' : 'lighter';
@@ -479,7 +511,7 @@ export function auraNaBalrogovi(g, m, pb, en, vpredu, opt = {}) {
       vel = 0.75 + 1.5 * Math.pow(((i * 53) % 17) / 16, 2.5), // většina malých, pár velkých jazyků
       [bx, by] = pt(px, py),
       r = pb.w * mer * 0.024 * vel * (1 - faze * 0.6),
-      al = Math.min(1, c.a * (c.modra ? 1.05 : 1.2)) * Math.sin(Math.PI * Math.min(1, faze * 1.3));
+      al = Math.min(1, c.a * (c.modra ? 1.05 : 1.2)) * Math.sin(Math.PI * Math.min(1, faze * 1.3)) * fj(px, py);
     if (al <= 0.01) continue;
     if (opt.bic) {
       // plamen leží podél biče a klouže po něm (směr přes deformaci sítě: dva blízké body)

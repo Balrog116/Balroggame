@@ -33,12 +33,13 @@ export function kresliPostavu(ctx, P) {
   auraDil('kridlo_prave', kridloP, false);
   dil('kridlo_prave', kridloP);
   auraDil('kridlo_prave', kridloP, true);
+  // záře levého křídla leží za tělem (tělo ji nesmí přes spoj překrýt)
+  vKloubu('kridlo_leve', kridloL + rukaU, () => auraDil('kridlo_leve', 0, false));
   dil('trup', 0, 1, 1 + 0.008 * dech);
   dil('noha_leva', nohaL);
   dil('noha_prava', nohaP);
   // levé křídlo s rukou a bičem
   vKloubu('kridlo_leve', kridloL + rukaU, () => {
-    auraDil('kridlo_leve', 0, false);
     dil('kridlo_leve', 0);
     auraDil('kridlo_leve', 0, true);
     if (!P.lano) {

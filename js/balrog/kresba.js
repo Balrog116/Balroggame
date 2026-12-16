@@ -393,7 +393,8 @@ export function auraDil(n, uhel, vpredu) {
   auraNaBalrogovi(KR.ctx, i, { x: d[0], y: d[1], w: d[2], h: d[3] }, en, vpredu, {
     n: Math.round((22 * d[2]) / 520),
     tl: SPR_W / 430,
-    mer: SPR_W / d[2]
+    mer: SPR_W / d[2],
+    kloub: [(kx - d[0]) / d[2], (ky - d[1]) / d[3]] // u spoje s tělem se barva plynule vytrácí (bez skoku)
   });
   KR.ctx.restore();
 }
