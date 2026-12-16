@@ -10,7 +10,7 @@ import { goTitle } from './menu.js';
 import { toggleFS } from './obrazovka.js';
 import { W, ctx, cv, cvY, touch, vOff } from './platno.js';
 import { vid } from './video.js';
-import { setMute, snd } from './zvuk.js';
+import { setMute } from './zvuk.js';
 import { varuj } from './util.js';
 
 const PZPET = () =>
@@ -38,8 +38,7 @@ export function setPause(on) {
   S.pc = false;
   document.body.classList.toggle('paused', on);
   if (on) {
-    if (S.AC && S.AC.state === 'running') S.AC.suspend().catch(() => {});
-    if (S.curM && !snd[S.curM].buf) snd[S.curM].a.pause();
+    // hudba hraje i v pauze (bez přerušení); zastaví se jen hlas prologu
     if (S.proVoice) S.proVoice.pause();
   } else {
     if (S.AC) S.AC.resume().catch(() => {});

@@ -12,6 +12,7 @@ import { trailCol } from '../ucet/skiny.js';
 import { submitScore } from '../ucet/zebricek.js';
 import { eachAll, eachP, scl } from '../zaklad/hraci.js';
 import { W } from '../zaklad/platno.js';
+import { PV } from '../zaklad/pv.js';
 import { clamp, cx, cy, hb, hit, pohniCastice, rnd, varuj } from '../zaklad/util.js';
 import { inputDir } from '../zaklad/vstup.js';
 import { syncAbilBtns } from '../zaklad/vstup-dotyk.js';
@@ -204,10 +205,15 @@ export function update(dt) {
   if (S.bannerT > 0) {
     S.bannerT -= dt;
     const sp = S.bannerW === BOSSW ? 330 : 170;
+    // telefon na výšku: nápis vlny je uprostřed okna s kamerou, ohnivé jiskry musí vznikat tamtéž (ve světě)
+    const pk = PV.on ? PV.k : 1,
+      cxB = PV.on ? PV.cam + W / pk / 2 : W / 2,
+      yOff = PV.on ? (PV.mapH - 800) / 2 : 0,
+      spB = Math.min(sp, W / pk / 2 - 20);
     for (let k = 0; k < 3; k++)
       S.parts.push({
-        x: W / 2 + rnd(-sp, sp),
-        y: rnd(255, 340),
+        x: cxB + rnd(-spB, spB),
+        y: (rnd(255, 340) + yOff) / pk,
         vx: rnd(-0.6, 0.6),
         vy: rnd(-3.5, -1),
         l: rnd(25, 45),
