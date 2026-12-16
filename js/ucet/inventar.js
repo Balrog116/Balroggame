@@ -165,7 +165,7 @@ export const K = () => W / 1672,
     { typ: 'kridla', n: 'křídla', b: () => R(318, 228, 92, 92) },
     { typ: 'bic', n: 'bič', b: () => R(822, 340, 92, 92) }
   ],
-  POSTAVA = () => R(400, 128, 430, 430),
+  POSTAVA = () => R(410, 152, 410, 410), // níž a o kousek menší: horní oblouk biče nenaráží do rámu (nohy zůstávají nad názvem)
   SIPKA_L = () => R(318, 556, 70, 56),
   SIPKA_P = () => R(842, 556, 70, 56),
   ZPET = () => R(1372, 790, 172, 58),
