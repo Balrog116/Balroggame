@@ -39,8 +39,8 @@ Moria a konec Morie shodné. S omezovačem se snímky na výšku liší víc, pr
   ukáže displej (šířka plátna na stránce × devicePixelRatio). Telefony s dpr 2 na výšku: až o ~60 % méně pixelů,
   obraz stejně ostrý.
 - **Adaptivní úsporný režim** (`S.LQ`, `perfTick`): když průměr snímku přesáhne ~20 ms, na telefonu se hlavní plátno
-  zmenší o 20 % v každém směru (−36 % pixelů) a ubere se drahých efektů (částice, aury, síť Balroga); po zrychlení se
-  vrátí. Akční levely v úsporném režimu kreslí v rozlišení 1× a mají poloviční limit částic.
+  zmenší o 20 % v každém směru (−36 % pixelů) a ubere se drahých efektů (částice, aury, síť Balroga); zpět se vrátí
+  až po 10 s snímků pod 11 ms (každé přepnutí mění rozlišení plátna = škubnutí; dřív se na hraně přepínalo dokola). Akční levely v úsporném režimu kreslí v rozlišení 1× a mají poloviční limit částic.
 - **Nastavení → Kvalita**: automatická / nízká / střední / vysoká (`zaklad/snimky.js`). Nízká = úsporný režim
   natrvalo, střední = plné efekty, telefon s omezeným rozlišením, vysoká = plné rozlišení i fps.
 - **Omezení snímků** (`zaklad/snimky.js`, jen dotyk): ve hře se na 120Hz displeji nekreslí každý druhý snímek

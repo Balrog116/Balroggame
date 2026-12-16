@@ -90,8 +90,10 @@ function perfTick(ms) {
       }
     } else pfHi = Math.max(0, pfHi - ms);
   } else {
-    if (pfA < 15.5) {
-      if ((pfLo += ms) > 3000) {
+    // zpět jen při opravdu rychlých snímcích (120Hz telefon s rezervou): každé přepnutí mění rozlišení plátna
+    // (nové plátno = škubnutí); dřív se na hraně (~16–20 ms) přepínalo tam a zpět každých pár sekund
+    if (pfA < 11) {
+      if ((pfLo += ms) > 10000) {
         S.LQ = false;
         pfHi = 0;
       }
