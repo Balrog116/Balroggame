@@ -326,7 +326,13 @@ let ZOC = null,
   HAL = null;
 const HAL_Q = 0.25,
   HAL_K = [5, 10, 16, 22].flatMap(r => Array.from({ length: 14 }, (_, k) => [r, (k * Math.PI) / 7 + r])),
-  HAL_L = [5, 11].flatMap(r => Array.from({ length: 6 }, (_, k) => [r, (k * Math.PI) / 3 + r])); // telefon: 12 kopií
+  // telefon: 24 kopií ve čtyřech kroužcích, vnější slabší – okraj záře plynule mizí (ostrý okraj při pohybu problikával)
+  HAL_L = [
+    [4, 0.22],
+    [8, 0.15],
+    [13, 0.09],
+    [19, 0.045]
+  ].flatMap(([r, a]) => Array.from({ length: 6 }, (_, k) => [r, (k * Math.PI) / 3 + r, a]));
 function vyrez(c, w, h) {
   if (c.width < w || c.height < h) {
     c.width = Math.max(c.width, w);
@@ -368,9 +374,10 @@ export function zareSit(g, c, tl, box, lehka, kresli) {
     qx = hw / lw,
     qy = hh / lh;
   hx.globalCompositeOperation = 'lighter';
-  hx.globalAlpha = lehka ? 0.22 : 0.1;
-  for (const [r, an] of lehka ? HAL_L : HAL_K) {
+  hx.globalAlpha = 0.1;
+  for (const [r, an, a] of lehka ? HAL_L : HAL_K) {
     const rr = r * tl;
+    if (a) hx.globalAlpha = a;
     hx.drawImage(ZOC, 0, 0, pw, ph, Math.cos(an) * rr * qx, Math.sin(an) * rr * qy, hw, hh);
   }
   hx.globalAlpha = 1;

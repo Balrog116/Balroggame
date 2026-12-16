@@ -534,9 +534,16 @@ function mekkaSilueta(G0) {
   m.width = w;
   m.height = h;
   const x = m.getContext('2d');
-  x.globalAlpha = 0.35;
-  for (const rr of [r, r * 2])
+  // kroužky kopií slábnou směrem ven – okraj siluety plynule mizí (ostrý okraj při pohybu problikával)
+  for (const [rr, a] of [
+    [r * 0.8, 0.32],
+    [r * 1.6, 0.2],
+    [r * 2.5, 0.1],
+    [r * 3.4, 0.05]
+  ]) {
+    x.globalAlpha = a;
     for (let k = 0; k < 10; k++) x.drawImage(G0, Math.cos((k * Math.PI) / 5 + rr) * rr, Math.sin((k * Math.PI) / 5 + rr) * rr);
+  }
   x.globalAlpha = 1;
   x.drawImage(G0, 0, 0);
   m.naturalWidth = w; // síť čte rozměry jako u obrázku
