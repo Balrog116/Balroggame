@@ -204,6 +204,7 @@ export const NOVE = {};
 export const TYPY_ = TYPY; // pro testy
 export let nep = [], // nepřátelé
   ledy = [], // ledová pole bosse
+  strely = [], // kouzelné střely bosse (letí k Balrogovi)
   vlnaFr = [], // fronta k vyvolání v aktuální vlně
   spawnT = 0,
   pauzaT = 0,
@@ -214,9 +215,16 @@ export function text(x, y, s, barva = '#ffd23a') {
   G.texty.push({ x, y, s, barva, t: 0 });
 }
 // okno změnilo velikost: pozice nepřátel, ledových polí, textů a dropů (px světa) se přepočítají
+export const angStrely = () => strely;
 export function angMeritko(r) {
   for (const e of nep) e.x *= r;
   for (const p of ledy) p.x *= r;
+  for (const p of strely) {
+    p.x *= r;
+    p.y *= r;
+    p.vx *= r;
+    p.vy *= r;
+  }
   for (const t of G.texty) {
     t.x *= r;
     t.y *= r;
@@ -249,6 +257,7 @@ export function angReset() {
   });
   nep = [];
   ledy = [];
+  strely = [];
   vlnaFr = [];
   spawnT = 0;
   pauzaT = 0;
@@ -314,6 +323,7 @@ export function angSkokNaAkt(i) {
   A.vlna = 0;
   nep = [];
   ledy = [];
+  strely = [];
   vlnaFr = [];
   hlas(akt().n, 2);
 }
@@ -417,11 +427,13 @@ export function angKrok(dt, o) {
         const zije = nep.filter(e => e.hp > 0).length;
         if (vlnaFr.length) {
           spawnT -= dt;
-          if (spawnT <= 0 && zije < (A.nekonecno ? 12 : 9)) {
+          // velké vlny (až 100 nepřátel): víc nepřátel naráz a rychlejší přísun
+          const velka = Math.min(1, vlnaFr.length / 40);
+          if (spawnT <= 0 && zije < (A.nekonecno ? 12 : 9) + Math.round(9 * velka)) {
             const typ = vlnaFr.shift(),
               vpravo = Math.random() < 0.55;
             vyvolej(typ, vpravo ? kam + w + 90 : kam - 90, h, w, vpravo ? -1 : 1);
-            spawnT = 0.7 + Math.random() * 0.9;
+            spawnT = (0.7 + Math.random() * 0.9) * (1 - 0.6 * velka);
           }
         } else if (!zije) {
           pauzaT += dt;
@@ -532,6 +544,7 @@ export function angKrok(dt, o) {
       e.pritahD = (e.pritahD || 0) - mv;
       if (e.pritah <= 0) A.drzi = null;
     }
+    if (e.typ === 'boss' && bossAI(e, dt, B, bTelo, bx, w, h, worldW)) continue;
     e.stun = Math.max(0, e.stun - dt);
     if (e.stun > 0) continue;
     const dx = bx - e.x,
@@ -623,6 +636,21 @@ export function angKrok(dt, o) {
     if (e.typ === 'boss') bossKrok(e, dt, B, bTelo, w, h);
   }
   nep = nep.filter(e => e.hp > 0 || e.smrtT < 0.8);
+  // kouzelné střely bosse: letí k Balrogovi, zasáhnou tělo (skokem se dá přeskočit)
+  for (const p of strely) {
+    p.t += dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (Math.hypot(p.x - bTelo[0], p.y - bTelo[1]) < h * 0.09 * MER + p.r) {
+      p.t = 99;
+      A.bezZasahu = false;
+      zranBalroga(p.dmg, bTelo);
+      A.mraz = Math.min(100, A.mraz + 12);
+      zv('hit');
+      B.otres = Math.max(B.otres || 0, 0.4);
+    }
+  }
+  strely = strely.filter(p => p.t < 4 && p.x > -200 && p.x < worldW + 200);
   // ledová pole bosse
   for (const p of ledy) {
     p.t += dt;
@@ -650,6 +678,79 @@ export function angKrok(dt, o) {
   }
 }
 const CFG_WHIP = () => CFG.whipCd;
+/* Čaroděj: teleportuje se (uhýbá útokům Balroga a čas od času se objeví u něj), sesílá střely a zuří podle fáze.
+   Vrací true, dokud se teleportuje (běžná AI se přeskočí). */
+function bossAI(e, dt, B, bTelo, bx, w, h, worldW) {
+  const p = e.hp / e.hpMax,
+    faze = p > 0.66 ? 1 : p > 0.33 ? 2 : 3;
+  // teleport: 0,5 s – nejdřív zmizí, uprostřed se přesune, pak se objeví (po dobu zmizení je nezranitelný)
+  if (e.tp > 0) {
+    const pred = e.tp;
+    e.tp -= dt;
+    if (pred > 0.25 && e.tp <= 0.25) {
+      e.x = Math.max(80, Math.min(worldW - 80, e.tpCil));
+      e.g = pov(e.x, (B.alt || 0) + 0.12, h);
+      e.vz = 0;
+      e.smer = Math.sign(bx - e.x) || 1;
+    }
+    if (e.tp <= 0) {
+      e.tp = 0;
+      e.cd = Math.min(e.cd, 0.2); // po objevení hned útočí (s varováním)
+    }
+    return true;
+  }
+  e.tpCd = (e.tpCd ?? 3) - dt;
+  e.tpIdle = (e.tpIdle ?? 6) - dt;
+  const utoci = B.bic >= 0 || B.ohen >= 0 || B.lano >= 0 || B.vlnaNova,
+    blizko = Math.abs(bx - e.x) < h * 0.6;
+  const kam = v => {
+    // vedle Balroga z libovolné strany (ne hned za zeď světa)
+    let x = bx + (v ? 1 : -1) * w * (0.22 + 0.2 * Math.random());
+    if (x < 120 || x > worldW - 120) x = bx - (v ? 1 : -1) * w * 0.3;
+    return x;
+  };
+  const tp = x => {
+    e.tp = 0.5;
+    e.tpCil = x;
+    e.utok = -1;
+    e.var = 0;
+    e.tpCd = faze === 3 ? 4.5 : faze === 2 ? 5.5 : 7;
+    e.tpIdle = faze === 3 ? 7 : 11;
+    zv('angBoss');
+  };
+  if (e.tpCd <= 0 && utoci && blizko && Math.random() < 0.9) {
+    tp(kam(Math.random() < 0.5));
+    text(e.x, A.zemY - e.g * h - e.t.vys * h, 'Uhnul!', '#d8a0ff');
+    return true;
+  }
+  if (e.tpIdle <= 0 && e.tpCd <= 0 && e.stun <= 0) {
+    tp(kam(bx > e.x)); // přenese se těsně k Balrogovi a udeří
+    return true;
+  }
+  // kouzlo: krátké nabíjení (fialový kruh a vykřičník v kresba.js), pak střela (ve vyšších fázích salva)
+  if (e.stun <= 0) {
+    if (e.kouzlo > 0) {
+      e.kouzlo -= dt;
+      if (e.kouzlo <= 0) {
+        const n = faze,
+          sx = e.x,
+          sy = A.zemY - e.g * h - e.t.vys * h * 0.62,
+          ax = Math.atan2(bTelo[1] - sy, bx - sx),
+          v = h * (0.75 + 0.12 * faze);
+        for (let i = 0; i < n; i++) {
+          const a = ax + (i - (n - 1) / 2) * 0.22;
+          strely.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, r: h * 0.025, dmg: 12 + 3 * faze });
+        }
+        zv('angBoss');
+        e.strT = faze === 1 ? 4.2 : faze === 2 ? 3.2 : 2.4;
+      }
+    } else {
+      e.strT = (e.strT ?? 2.5) - dt;
+      if (e.strT <= 0 && Math.abs(bx - e.x) > h * 0.25) e.kouzlo = 0.7;
+    }
+  }
+  return false;
+}
 function bossKrok(e, dt, B, bTelo, w, h) {
   const p = e.hp / e.hpMax,
     faze = p > 0.66 ? 1 : p > 0.33 ? 2 : 3;

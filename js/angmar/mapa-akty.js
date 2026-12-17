@@ -32,7 +32,7 @@ export function angMapa(d) {
         : null;
     const pl = pole(x.pl, 3, 4, -20, 200),
       braz = pole(x.braz, 2, 2, -20, 200),
-      vlny = pole(x.vlny, 2, 4, 0, 60);
+      vlny = pole(x.vlny, 2, 4, 0, 100);
     if (pl && pl.length) AKTY[i].pl = pl.map(r => (r[0] <= r[1] ? r : [r[1], r[0], ...r.slice(2).reverse()]));
     if (braz) AKTY[i].braz = braz;
     if (vlny && vlny.length) AKTY[i].vlny = vlny.slice(0, 20).map(r => r.map(v => Math.round(v)));

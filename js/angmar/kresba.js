@@ -4,7 +4,7 @@ import { auraEnchant } from '../zaklad/aura.js';
 import { ohFill } from '../zaklad/pismo.js';
 import { kresliDropy } from '../ucet/predmety.js';
 import { G } from '../erebor/souboj.js';
-import { A, akt, hotovo, ledy, nep, NOVE, OBR, sirkaSvetaPx } from './angmar.js';
+import { A, akt, angStrely, hotovo, ledy, nep, NOVE, OBR, sirkaSvetaPx } from './angmar.js';
 import { MER, OHNISTE } from './data.js';
 
 /* ---- kreslení ---- */
@@ -144,6 +144,28 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
       ctx.fillText('!', 0, -vh * 1.12);
       ctx.restore();
     }
+    if (e.tp > 0) ctx.globalAlpha *= Math.abs(e.tp - 0.25) / 0.25; // teleport: zmizí a objeví se
+    if (e.kouzlo > 0) {
+      // nabíjení kouzla: fialový kruh kolem Čaroděje a vykřičník
+      ctx.save();
+      const q = 1 - e.kouzlo / 0.7;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.25 + 0.4 * q;
+      ctx.fillStyle = '#b040ff';
+      ctx.beginPath();
+      ctx.arc(0, -vh * 0.55, vh * (0.2 + 0.25 * q), 0, 6.2832);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.font = 'bold ' + Math.round(Math.max(26, vh * 0.28)) + 'px Georgia,serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff2a1a';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 5;
+      ctx.strokeText('!', 0, -vh * 1.12);
+      ctx.fillText('!', 0, -vh * 1.12);
+      ctx.restore();
+    }
     if (e.hp <= 0) ctx.globalAlpha = Math.max(0, 1 - e.smrtT / 0.8);
     if (obr && obr.naturalWidth) {
       const asp = obr.naturalWidth / obr.naturalHeight,
@@ -169,6 +191,26 @@ export function angSvetKresli(ctx, w, h, dt, t, zem, kam) {
       ctx.fillStyle = e.led > 0 ? '#9fdcff' : '#e0401a';
       ctx.fillRect(e.x - 30, y - vh - 14, 60 * Math.max(0, e.hp / e.hpMax), 6);
     }
+  }
+  // kouzelné střely bosse: fialová koule s rudým jádrem a stopou
+  for (const p of angStrely()) {
+    if (p.t >= 99) continue;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const r = p.r * (1 + 0.15 * Math.sin(p.t * 30));
+    for (let i = 4; i >= 1; i--) {
+      ctx.globalAlpha = 0.14 * (5 - i);
+      ctx.fillStyle = '#a030ff';
+      ctx.beginPath();
+      ctx.arc(p.x - p.vx * 0.012 * i, p.y - p.vy * 0.012 * i, r * (1.2 - 0.12 * i), 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = '#ff5a5a';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r * 0.5, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
   }
   kresliDropy('angmar', d => [Math.max(170, Math.min(sirkaSvetaPx(h) - 170, d.x)), d.y, 76], ctx);
 }

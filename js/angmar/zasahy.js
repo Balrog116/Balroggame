@@ -2,13 +2,14 @@
 import { S } from '../zaklad/stav.js';
 import { zkusDrop } from '../ucet/predmety.js';
 import { dosahBice, G, ZMENA_D, zBmax } from '../erebor/souboj.js';
-import { A, hlas, nep, text, zv } from './angmar.js';
+import { A, angStrely, hlas, nep, text, zv } from './angmar.js';
 import { LANO_DRZ, LANO_ROV } from '../balrog/data.js';
 import { MER } from './data.js';
 
 /* ---- zásahy ---- */
 export function zranE(e, n, x, y, krit = false) {
   if (e.hp <= 0) return;
+  if (e.tp > 0) return; // teleportující se Čaroděj je nezranitelný
   n *= ZMENA_D / 25; // 1 = „bič 4 → 100“ jako u draka
   n *= 1 + ((S.UP && S.UP.poskozeni) | 0) * 0.05;
   n *= prstenPoskozeni();
@@ -58,6 +59,14 @@ function blizko(e, bx, rozsah) {
 export function angBic(bTelo, h) {
   const dr = h * 0.2 * MER * dosahBice();
   let trefa = false;
+  // bič odrazí kouzelné střely v dosahu
+  for (const p of angStrely()) {
+    if (p.t < 99 && Math.hypot(p.x - bTelo[0], p.y - bTelo[1]) < dr * 1.3 + p.r) {
+      p.t = 99;
+      G.zar = Math.min(100, G.zar + 6);
+      text(p.x, p.y - 20, 'Odraženo!', '#d8a0ff');
+    }
+  }
   for (const e of nep) {
     if (e.hp <= 0) continue;
     const vys = e.t.vys * h,
@@ -94,7 +103,7 @@ export function angLano(x, y, h) {
   let nej = null,
     dn = 1e9;
   for (const e of nep) {
-    if (e.hp <= 0) continue;
+    if (e.hp <= 0 || e.tp > 0) continue;
     const ey = A.zemY - e.g * h - e.t.vys * h * 0.5,
       d = Math.hypot(e.x - x, ey - y);
     if (d < h * 0.45 * MER + e.t.vys * h * 0.3 && d < dn) {

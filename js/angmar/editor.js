@@ -147,7 +147,7 @@ export const ANG_EDITOR = {
     else if (c === 'Equal' || c === 'NumpadAdd' || c === 'Minus' || c === 'NumpadSubtract') {
       const plus = c === 'Equal' || c === 'NumpadAdd';
       while (v.length <= ED.typ) v.push(0);
-      const n = Math.max(0, Math.min(30, v[ED.typ] + (plus ? 1 : -1)));
+      const n = Math.max(0, Math.min(100, v[ED.typ] + (plus ? 1 : -1) * (e.shiftKey ? 10 : 1)));
       if (n !== v[ED.typ]) {
         snimek();
         v[ED.typ] = n;
@@ -309,7 +309,7 @@ export const ANG_EDITOR = {
           ? 'Táhni = nový chodník · klik = výběr · táhni úsek/konec = posun · Delete = smazat'
           : ED.rezim === 'braz'
             ? 'Klik = nové ohniště · táhni = posun · Delete = smazat'
-            : '↑↓ vlna · ←→ nepřítel · + − počet · N = kopie vlny · Delete = smazat vlnu',
+            : '↑↓ vlna · ←→ nepřítel · + − počet (Shift = po 10, max 100) · N = kopie vlny · Delete = smazat vlnu',
         'PgUp/PgDn nebo Tab = další kolo · Z zpět · U uložit (pro všechny) · R výchozí · H skrýt · O / Esc konec'
       ];
     ctx.save();
