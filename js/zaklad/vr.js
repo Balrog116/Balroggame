@@ -11,7 +11,7 @@ import { varuj } from './util.js';
 import { drzDisplej } from './telefon.js';
 import { SET } from './nastaveni.js';
 
-const VR = { on: false, k1: 0.28, k2: 0.1, theta: 1.9, ipd: 0.1, df: 3, db: 7, sep: 0, yaw0: 0, pitch0: 0, sa: 0, sb: 90, sg: 0, orient: 90, a: 0, b: 90, g: 0, dev: false, t0: 0, drzT: 0 };
+const VR = { on: false, k1: 0.2, k2: 0.1, theta: 1.9, ipd: 0.1, df: 3, db: 7, sep: 0, yaw0: 0, pitch0: 0, sa: 0, sb: 90, sg: 0, orient: 90, a: 0, b: 90, g: 0, dev: false, t0: 0, drzT: 0 };
 try {
   Object.assign(VR, JSON.parse(localStorage.getItem('balrog_vr') || '{}'), { on: false });
 } catch (e) {
@@ -62,14 +62,13 @@ export const vrMatice = matice; // pro zkoušky
 const uhel = (c, k, dt) => c + (((k - c + 540) % 360) - 180) * (1 - Math.exp(-dt * 28)); // vyhlazení šumu gyroskopu (kratší cestou přes 360°)
 
 /* ---- WebGL ---- */
-let gl, prog, tex, texBg, texHud, ov, loc, raf, bgcv, hudcv, hudSnap, g2 = false, aniso = null;
+let gl, prog, tex, texBg, texHud, ov, loc, raf, bgcv, hudcv, hudSnap, g2 = false;
 let lastZ = null, bgT = 0, bgNove = false, hudT = 0, hudNove = false;
 function nastavTex() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, g2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
 }
 // nahraje zdroj do textury na dané jednotce (ve WebGL2 s mipmapami – obraz zmenšený na displeji zůstane ostrý)
 function nahraj(jednotka, t, zdroj) {
@@ -195,7 +194,7 @@ function zdroj() {
   return cv;
 }
 function velikost() {
-  const d = Math.min(devicePixelRatio || 1, SET.vrq === 0 ? 1.25 : 2); // VR kvalita: nízká = menší rozlišení výstupu (rychlejší)
+  const d = Math.min(devicePixelRatio || 1, SET.vrq === 0 ? 1 : 1.75); // VR kvalita: nízká = menší rozlišení výstupu (rychlejší)
   ov.width = Math.round(innerWidth * d);
   ov.height = Math.round(innerHeight * d);
   gl.viewport(0, 0, ov.width, ov.height);
@@ -350,7 +349,6 @@ async function start() {
     loc = {};
     for (const n of ['uRes', 'uR', 'uK1', 'uK2', 'uTheta', 'uSep', 'uAsp', 'uIpd', 'uHasBg', 'uDf', 'uDb', 'uBg', 'uTex', 'uHud', 'uHasHud', 'uAspH']) loc[n] = gl.getUniformLocation(prog, n);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     [texBg, texHud, tex] = [1, 2, 0].map(j => {
       const t = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0 + j);

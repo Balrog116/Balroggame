@@ -146,7 +146,7 @@ function syncAR() {
   document.body.classList.toggle('pv', pv);
   PV.on = pv;
   // úsporný režim (pomalé snímky nebo Kvalita: nízká) na telefonu: plátno o 20 % menší v každém směru (−36 % pixelů)
-  const rc = vrZapnuto() ? (SET.vrq === 0 ? RS * 0.75 : RS) : Math.min(pv ? PV.rc : RS, rcDispl) * (S.LQ && jeDotyk ? 0.8 : 1); // ve VR vždy plné rozlišení (ať se ostrost za hry nemění)
+  const rc = vrZapnuto() ? (SET.vrq === 0 ? RS * 0.55 : RS * 0.8) : Math.min(pv ? PV.rc : RS, rcDispl) * (S.LQ && jeDotyk ? 0.8 : 1); // ve VR vždy plné rozlišení (ať se ostrost za hry nemění)
   if (H + CH + oy + rc * 1e5 === SQAR) return;
   SQAR = H + CH + oy + rc * 1e5;
   setRC(rc);
