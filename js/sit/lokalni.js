@@ -63,7 +63,7 @@ function padRead(idx) {
   if (b(13)) y = 1;
   let any = false;
   for (let i = 0; i < gp.buttons.length; i++) if (i !== 9 && b(i)) any = true;
-  return { x, y, f: b(0) || b(7), dash: b(1) || b(5) || b(4) || b(6), tri: b(3), sq: b(2), start: b(9), any };
+  return { x, y, f: b(1) || b(7), dash: b(0) || b(5) || b(4) || b(6), tri: b(3), sq: b(2), start: b(9), any };
 }
 export function locPoll() {
   if (LOC.stage) {

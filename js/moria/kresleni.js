@@ -5,7 +5,7 @@ import { S } from '../zaklad/stav.js';
 import { EX } from '../khazad/svet.js';
 import { coopLines, drawCorpse, drawTag } from './coop.js';
 import { ENDW } from './prubeh.js';
-import { hud } from './hud.js';
+import { hud, hudVr } from './hud.js';
 import { BOSSW, HINT } from './konfig.js';
 import { PROLOG_TEXT, prologText } from './prolog.js';
 import { drawWhip } from './schopnosti.js';
@@ -18,7 +18,7 @@ import { SET } from '../zaklad/nastaveni.js';
 import { W, ctx, touch, virt } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
 import { PV, pvMimo } from '../zaklad/pv.js';
-import { vrBg } from '../zaklad/vr.js';
+import { vrBg, vrHud, vrZapnuto } from '../zaklad/vr.js';
 import { drawMenuFade } from '../zaklad/uvod.js';
 import { drawBalrog, drawBg, drawBoss, drawDying, drawEnemy, drawFx, drawPops } from './kresleni-postavy.js';
 
@@ -224,7 +224,8 @@ export function draw() {
       kam = false;
       PV.kamOn = false;
     }
-    hud();
+    if (vrZapnuto() && !S.coop && !PV.on) vrHud(hudVr);
+    else hud();
   }
   if (kam) ctx.restore();
   PV.kamOn = false;

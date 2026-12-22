@@ -3,7 +3,7 @@ import { S } from './stav.js';
 import { varuj } from './util.js';
 
 // gr: grafika 0 auto / 1 nízká / 2 vysoká · lev: joystick vpravo (pro leváky) · tl: velikost dotykových tlačítek v %
-export const SET = { mus: 2, sfx: 2, rum: 1, shk: 1, fps: 0, mv: -1, gr: 0, lev: 0, tl: 100 };
+export const SET = { mus: 2, sfx: 2, rum: 1, shk: 1, fps: 0, mv: -1, gr: 0, lev: 0, tl: 100, vrh: 1 };
 try {
   Object.assign(SET, JSON.parse(localStorage.getItem('balrog_set') || '{}'));
 } catch (e) {

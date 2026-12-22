@@ -375,11 +375,11 @@ export function pollPad() {
     dn: y > 0.5,
     lf: x < -0.5,
     rt: x > 0.5,
-    fire: b(0) || b(7) || (b(5) && false),
-    dash: b(1) || b(5) || b(4) || b(6),
+    fire: b(1) || b(7) || (b(5) && false),
+    dash: b(0) || b(5) || b(4) || b(6),
     tri: b(3),
     sq: b(2),
-    start: b(9) || b(0)
+    start: b(9) || b(1)
   };
   const pr = k => now[k] && !padOld[k];
   document.body.classList.toggle('pad', true);

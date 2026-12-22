@@ -212,8 +212,8 @@ export function exInput() {
         dy = ay;
       }
       const b = i => gp.buttons[i] && gp.buttons[i].pressed;
-      if (b(0)) o.fire = true;
-      if (b(1)) o.dash = true;
+      if (b(1)) o.fire = true;
+      if (b(0)) o.dash = true;
       if (b(2)) o.whip = true;
       if (b(3)) o.shr = true;
     }

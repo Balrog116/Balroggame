@@ -229,3 +229,40 @@ function hud1() {
   );
   if (!touch) drawBars();
 }
+
+// VR: kompaktní zvětšené ukazatele pro pruh nad mapou (vr.js → vrHud; pruh 1422 × 160)
+export function hudVr() {
+  const boss = S.wave === BOSSW,
+    ENDm = S.wave === ENDW,
+    t = wcfg(Math.min(S.wave, BOSSW - 1)).target,
+    cx = W / 2;
+  ctx.fillStyle = 'rgba(0,0,0,.55)';
+  ctx.fillRect(cx - 520, 6, 1040, 148);
+  txt('Skóre: ' + Math.round(S.shownScore), cx - 30, 56, 50, '#fff', 'right', 1);
+  txt('♥'.repeat(Math.max(0, S.lives)) || '✖', cx + 30, 58, 50, '#f33', 'left', 1);
+  txt('Rekord: ' + Math.max(S.best, S.score), cx + 500, 50, 30, '#bbb', 'right', 1);
+  txt(
+    boss
+      ? 'Vlna ' + BOSSW + ' – Gandalf'
+      : ENDm
+        ? 'Nekonečný boj  ·  ' + Math.floor(S.endT / 60000) + ':' + String(Math.floor(S.endT / 1000) % 60).padStart(2, '0')
+        : 'Vlna ' + S.wave + '  (' + Math.min(S.kills, t) + '/' + t + ')',
+    cx,
+    112,
+    34,
+    ENDm ? '#ff8a4a' : '#ffd9a0',
+    'center',
+    1
+  );
+  const bw = 420,
+    bx = cx - bw / 2,
+    pr = boss && S.g ? S.g.hp / S.g.max : ENDm ? Math.min(1, (endF() - 1) / 8) : Math.min(1, S.kills / t);
+  ctx.fillStyle = '#0008';
+  ctx.fillRect(bx, 126, bw, 14);
+  ctx.fillStyle = boss ? '#8cf' : '#ff7a00';
+  ctx.fillRect(bx, 126, bw * pr, 14);
+  if (S.combo > 0) {
+    const m = mult();
+    txt('Combo ' + S.combo + '  ×' + m, cx - 500, 112, 32, m > 1 ? '#ffd23a' : '#fff', 'left', 1);
+  }
+}
