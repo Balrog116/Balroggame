@@ -3,14 +3,14 @@
    pro čočky a s otáčením pohledu podle gyroskopu telefonu. Hraje se ovladačem (ten už hra podporuje).
    Zapíná se v Nastavení → VR brýle (klepnutím, kvůli povolení gyroskopu na iPhonu), pak se telefon vloží do brýlí.
    Ovladač ve VR: pravá páčka nahoru/dolů = velikost obrazovky, vlevo/vpravo = zakřivení čoček (zkreslení),
-   L3 (stisk levé páčky) = vycentrovat pohled, R3 nebo podržet Select/Start 1,5 s = konec VR.
+   křížek vlevo/vpravo = síla hloubky, L3 (stisk levé páčky) = vycentrovat pohled, R3 nebo podržet Select/Start 1,5 s = konec VR.
    Obraz bere ze hlavního plátna hry (nebo z plátna akčního levelu); nic z herní logiky se nemění. */
 import { cv } from './platno.js';
 import { S } from './stav.js';
 import { varuj } from './util.js';
 import { drzDisplej } from './telefon.js';
 
-const VR = { on: false, k1: 0.28, k2: 0.1, theta: 1.9, sep: 0, yaw0: 0, orient: 90, a: 0, b: 90, g: 0, dev: false, t0: 0, drzT: 0 };
+const VR = { on: false, k1: 0.28, k2: 0.1, theta: 1.9, ipd: 0.1, df: 3, db: 7, sep: 0, yaw0: 0, orient: 90, a: 0, b: 90, g: 0, dev: false, t0: 0, drzT: 0 };
 try {
   Object.assign(VR, JSON.parse(localStorage.getItem('balrog_vr') || '{}'), { on: false });
 } catch (e) {
@@ -18,7 +18,7 @@ try {
 }
 const uloz = () => {
   try {
-    localStorage.setItem('balrog_vr', JSON.stringify({ k1: VR.k1, k2: VR.k2, theta: VR.theta, sep: VR.sep }));
+    localStorage.setItem('balrog_vr', JSON.stringify({ k1: VR.k1, k2: VR.k2, theta: VR.theta, sep: VR.sep, ipd: VR.ipd }));
   } catch (e) {
     varuj('zaklad/vr', e);
   }
@@ -53,10 +53,49 @@ function vycentruj() {
 export const vrMatice = () => mul(Ry(VR.yaw0), hlava()); // pro zkoušky
 
 /* ---- WebGL ---- */
-let gl, prog, tex, ov, loc, raf;
+let gl, prog, tex, texBg, ov, loc, raf, bgcv, bgT = 0, bgNove = false;
+function nastavTex() {
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+/* Hloubka: hra po vykreslení pozadí zavolá vrBg() – pozadí se uloží zvlášť a plátno se vyčistí, takže popředí
+   (postavy, podlaha, efekty, ukazatele) je průhledné. Každá vrstva leží na jiném válci (popředí blíž, pozadí dál),
+   a protože každé oko vidí z jiného místa, vzniká skutečná hloubka. */
+export function vrBg() {
+  if (!VR.on) return;
+  if (!bgcv) bgcv = document.createElement('canvas');
+  if (bgcv.width !== cv.width || bgcv.height !== cv.height) {
+    bgcv.width = cv.width;
+    bgcv.height = cv.height;
+  }
+  const c = bgcv.getContext('2d'),
+    m = cv.getContext('2d');
+  c.clearRect(0, 0, bgcv.width, bgcv.height);
+  c.drawImage(cv, 0, 0);
+  m.save();
+  m.setTransform(1, 0, 0, 1, 0, 0);
+  m.clearRect(0, 0, cv.width, cv.height);
+  m.restore();
+  bgT = performance.now();
+  bgNove = true;
+}
 const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FS = `precision highp float;
-uniform sampler2D uTex;uniform vec2 uRes;uniform mat3 uR;uniform float uK1,uK2,uTheta,uSep,uAsp;
+uniform sampler2D uTex,uBg;uniform vec2 uRes;uniform mat3 uR;uniform float uK1,uK2,uTheta,uSep,uAsp,uIpd,uHasBg,uDf,uDb;
+vec4 vrstva(sampler2D t,vec3 o,vec3 d,float D){
+  float a=dot(d.xz,d.xz),b=dot(o.xz,d.xz),c=dot(o.xz,o.xz)-D*D;
+  float q=b*b-a*c;
+  if(q<0.)return vec4(0.);
+  float tt=(-b+sqrt(q))/a;
+  vec3 h=o+tt*d;
+  float fi=atan(h.x,-h.z);
+  float u=.5+fi/uTheta;
+  float v=.5-h.y/(D*uTheta/uAsp);
+  if(tt<0.||u<=0.||u>=1.||v<=0.||v>=1.)return vec4(0.);
+  return texture2D(t,vec2(u,v));
+}
 void main(){
   float hw=uRes.x*.5;
   bool lev=gl_FragCoord.x<hw;
@@ -64,15 +103,12 @@ void main(){
   vec2 p=vec2((gl_FragCoord.x-cx)/(hw*.5),(gl_FragCoord.y-uRes.y*.5)/(hw*.5));
   float r2=dot(p,p);
   vec2 t=p*(1.+uK1*r2+uK2*r2*r2);
-  vec3 d=uR*vec3(t.x,t.y,-1.);
-  float fi=atan(d.x,-d.z);
-  float yv=d.y/length(d.xz);
-  float u=.5+fi/uTheta;
-  float v=.5-yv*uAsp/uTheta;
-  vec3 c=vec3(0.);
-  if(u>0.&&u<1.&&v>0.&&v<1.&&d.z<0.)c=texture2D(uTex,vec2(u,v)).rgb;
-  // okraj viditelného pole čoček do ztracena
-  c*=1.-smoothstep(1.55,2.1,r2*1.0);
+  vec3 d=uR*normalize(vec3(t.x,t.y,-1.));
+  vec3 o=uR*vec3(lev?-uIpd:uIpd,0.,0.);
+  vec4 f=vrstva(uTex,o,d,uDf);
+  vec3 c=f.rgb;
+  if(uHasBg>.5)c+=vrstva(uBg,o,d,uDb).rgb*(1.-f.a);
+  c*=1.-smoothstep(1.55,2.1,r2);
   gl_FragColor=vec4(c,1.);
 }`;
 function shader(t, z) {
@@ -135,6 +171,10 @@ function ovladac(dt) {
     VR.zmena = 0;
     uloz();
   }
+  if (b(14) || b(15)) {
+    VR.ipd = Math.max(0, Math.min(0.4, VR.ipd + (b(15) ? 1 : -1) * dt * 0.1)); // křížek vlevo/vpravo: síla hloubky
+    VR.zmena = performance.now();
+  }
   if (b(10) && !prev[10]) vycentruj();
   if (b(11) && !prev[11]) vrVypni();
   prev[10] = b(10);
@@ -160,7 +200,14 @@ function smycka(now) {
   if (!z.width || !z.height) return;
   try {
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, z);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, z);
+    if (bgNove) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, texBg);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bgcv);
+      gl.activeTexture(gl.TEXTURE0);
+      bgNove = false;
+    }
   } catch (e) {
     return;
   }
@@ -173,6 +220,12 @@ function smycka(now) {
   gl.uniform1f(loc.uTheta, VR.theta);
   gl.uniform1f(loc.uSep, VR.sep);
   gl.uniform1f(loc.uAsp, z.width / z.height);
+  gl.uniform1f(loc.uIpd, VR.ipd);
+  gl.uniform1f(loc.uDf, VR.df);
+  gl.uniform1f(loc.uDb, VR.db);
+  gl.uniform1f(loc.uHasBg, bgT && now - bgT < 150 && z === cv ? 1 : 0);
+  gl.uniform1i(loc.uTex, 0);
+  gl.uniform1i(loc.uBg, 1);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 /* zapnutí: voláno přímo z klepnutí (iPhone povolí gyroskop jen na pokyn uživatele) */
@@ -209,13 +262,25 @@ export async function vrZapni() {
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     loc = {};
-    for (const n of ['uRes', 'uR', 'uK1', 'uK2', 'uTheta', 'uSep', 'uAsp']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uRes', 'uR', 'uK1', 'uK2', 'uTheta', 'uSep', 'uAsp', 'uIpd', 'uHasBg', 'uDf', 'uDb', 'uBg', 'uTex']) loc[n] = gl.getUniformLocation(prog, n);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    texBg = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, texBg);
+    nastavTex();
+    gl.activeTexture(gl.TEXTURE0);
     tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    nastavTex();
+  } catch (e) {
+    varuj('zaklad/vr', e);
+    if (ov) ov.remove();
+    ov = null;
+    S.menuMsg = 'VR: nepodařilo se spustit';
+    S.menuMsgT = performance.now();
+    return false;
+  }
+  try {
   } catch (e) {
     varuj('zaklad/vr', e);
     if (ov) ov.remove();

@@ -18,6 +18,7 @@ import { SET } from '../zaklad/nastaveni.js';
 import { W, ctx, touch, virt } from '../zaklad/platno.js';
 import { rnd } from '../zaklad/util.js';
 import { PV, pvMimo } from '../zaklad/pv.js';
+import { vrBg } from '../zaklad/vr.js';
 import { drawMenuFade } from '../zaklad/uvod.js';
 import { drawBalrog, drawBg, drawBoss, drawDying, drawEnemy, drawFx, drawPops } from './kresleni-postavy.js';
 
@@ -157,6 +158,7 @@ export function draw() {
     PV.kamOn = true; // kreslení může vynechat, co je mimo výřez (pvMimo)
   }
   drawBg();
+  vrBg();
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   // pulz jen průhledností předkreslené záře (dřív nový radiální přechod přes celé plátno každý snímek)
