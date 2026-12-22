@@ -3,7 +3,7 @@
    pro čočky a s otáčením pohledu podle gyroskopu telefonu. Hraje se ovladačem (ten už hra podporuje).
    Zapíná se v Nastavení → VR brýle (klepnutím, kvůli povolení gyroskopu na iPhonu), pak se telefon vloží do brýlí.
    Ovladač ve VR: pravá páčka nahoru/dolů = velikost obrazovky, vlevo/vpravo = zakřivení čoček (zkreslení),
-   křížek vlevo/vpravo = síla hloubky (hýbe i postavou), L3 (stisk levé páčky) = vycentrovat pohled, R3 nebo podržet Select/Start 1,5 s = konec VR.
+   L3 (stisk levé páčky) = vycentrovat pohled, R3 nebo podržet Select/Start 1,5 s = konec VR.
    Obraz bere ze hlavního plátna hry (nebo z plátna akčního levelu); nic z herní logiky se nemění. */
 import { cv } from './platno.js';
 import { S } from './stav.js';
@@ -62,7 +62,7 @@ const uhel = (c, k, dt) => c + (((k - c + 540) % 360) - 180) * (1 - Math.exp(-dt
 
 /* ---- WebGL ---- */
 let gl, prog, tex, texBg, texHud, ov, loc, raf, bgcv, hudcv, hudSnap, g2 = false, aniso = null;
-let bgT = 0, bgNove = false, hudT = 0, hudNove = false;
+let lastZ = null, bgT = 0, bgNove = false, hudT = 0, hudNove = false;
 function nastavTex() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, g2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -171,9 +171,18 @@ function shader(t, z) {
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
   return s;
 }
+let vidcv = null;
 function zdroj() {
   const v = document.getElementById('vid');
-  if (v && v.style.display === 'block' && v.readyState >= 2 && v.videoWidth) return v; // úvodní videa a ukázky (HTML prvek nad plátnem)
+  if (S.vDone && v && v.readyState >= 2 && v.videoWidth) {
+    // úvodní videa a ukázky (HTML prvek nad plátnem): snímek se každé kolo překreslí do plátna, to se pak promítne jako textura
+    if (!vidcv) vidcv = document.createElement('canvas');
+    const k = Math.min(1, 1280 / v.videoWidth);
+    vidcv.width = Math.round(v.videoWidth * k);
+    vidcv.height = Math.round(v.videoHeight * k);
+    vidcv.getContext('2d').drawImage(v, 0, 0, vidcv.width, vidcv.height);
+    return vidcv;
+  }
   if (S.ereborOpen) {
     let best = null;
     for (const c of document.querySelectorAll('canvas')) {
@@ -226,10 +235,6 @@ function ovladac(dt) {
     VR.zmena = 0;
     uloz();
   }
-  if (b(14) || b(15)) {
-    VR.ipd = Math.max(0, Math.min(0.4, VR.ipd + (b(15) ? 1 : -1) * dt * 0.1)); // křížek vlevo/vpravo: síla hloubky
-    VR.zmena = performance.now();
-  }
   if (b(10) && !prev[10]) vycentruj();
   if (b(11) && !prev[11]) vrVypni();
   prev[10] = b(10);
@@ -261,7 +266,9 @@ function smycka(now) {
   const sirka = z.videoWidth || z.width,
     vyska = z.videoHeight || z.height;
   try {
-    nahraj(0, tex, z);
+    const maBg = bgT && now - bgT < 150 && z === cv;
+    if (!maBg || bgNove || z !== lastZ) nahraj(0, tex, z); // hra kreslí méně snímků než VR → stejný snímek se nenahrává znovu
+    lastZ = z;
     if (bgNove) {
       nahraj(1, texBg, bgcv);
       bgNove = false;

@@ -25,6 +25,7 @@ import { drawSet } from './menu.js';
 import { SET } from './nastaveni.js';
 import { fitFS } from './obrazovka.js';
 import { drawMenuBtn, drawPause } from './pauza.js';
+import { vrZapnuto } from './vr.js';
 import { RC, RS, W, ctx, cv, setRC, vOff, virt } from './platno.js';
 import { PV } from './pv.js';
 import { pollPad } from './vstup.js';
@@ -145,7 +146,7 @@ function syncAR() {
   document.body.classList.toggle('pv', pv);
   PV.on = pv;
   // úsporný režim (pomalé snímky nebo Kvalita: nízká) na telefonu: plátno o 20 % menší v každém směru (−36 % pixelů)
-  const rc = Math.min(pv ? PV.rc : RS, rcDispl) * (S.LQ && jeDotyk ? 0.8 : 1);
+  const rc = vrZapnuto() ? RS : Math.min(pv ? PV.rc : RS, rcDispl) * (S.LQ && jeDotyk ? 0.8 : 1); // ve VR vždy plné rozlišení (ať se ostrost za hry nemění)
   if (H + CH + oy + rc * 1e5 === SQAR) return;
   SQAR = H + CH + oy + rc * 1e5;
   setRC(rc);
