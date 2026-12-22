@@ -24,7 +24,7 @@ import { navrhOpen } from '../ucet/inventar-navrh.js';
 import { varuj } from './util.js';
 import { telefonVzhled } from './telefon.js';
 import { KVALITA, KV_PORADI } from './snimky.js';
-import { vrCentruj, vrZapni } from './vr.js';
+import { vrCentruj, vrPrekresli, vrZapni } from './vr.js';
 
 export function tryStart() {
   if (S.nickOpen || S.boardOpen || S.helpOpen || (NET.on && !NET.host)) return;
@@ -81,6 +81,7 @@ export const OO = v => (v ? 'on' : 'off'),
     () => 'Dotyková tlačítka: ' + (SET.tl || 100) + ' %',
     () => 'VR brýle (zkouška)',
     () => 'VR otáčení hlavou: ' + OO(SET.vrh !== 0),
+    () => 'VR kvalita: ' + (SET.vrq === 0 ? 'nízká (rychlejší)' : 'vysoká'),
     () => 'Zpět'
   ],
   TWOITEMS = [
@@ -98,9 +99,9 @@ export const OO = v => (v ? 'on' : 'off'),
       e = n > 9;
     return {
       x: W / 2 - 190,
-      y: (e ? 170 : d ? 200 : c ? 215 : 250) + i * (e ? 47 : d ? 56 : c ? 62 : 84),
+      y: (e ? 160 : d ? 200 : c ? 215 : 250) + i * (e ? 43 : d ? 56 : c ? 62 : 84),
       w: 380,
-      h: e ? 40 : d ? 48 : c ? 52 : 62
+      h: e ? 36 : d ? 48 : c ? 52 : 62
     };
   };
 function twoAct(i) {
@@ -169,6 +170,10 @@ export function setAct(i) {
     SET.vrh = SET.vrh === 0 ? 1 : 0;
     saveSet();
     vrCentruj();
+  } else if (i === 10) {
+    SET.vrq = SET.vrq === 0 ? 1 : 0;
+    saveSet();
+    vrPrekresli();
   } else S.setOpen = false;
 }
 // posuvník hlasitosti hudby (Nastavení): změna o d procent, nebo nastavení podle polohy ukazatele

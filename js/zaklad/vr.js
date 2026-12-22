@@ -55,6 +55,7 @@ function vycentruj() {
   VR.yaw0 = Math.atan2(f[0], -f[2]);
   VR.pitch0 = Math.asin(Math.max(-1, Math.min(1, f[1]))); // i při předklonu / záklonu hlavy se tento směr stane středem
 }
+export const vrPrekresli = () => VR.on && okno();
 export const vrCentruj = () => VR.on && vycentruj();
 const matice = () => (SET.vrh === 0 ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : mul(Rx(-VR.pitch0), mul(Ry(VR.yaw0), hlava())));
 export const vrMatice = matice; // pro zkoušky
@@ -142,7 +143,7 @@ vec4 vrstva(sampler2D t,vec3 o,vec3 d,float D,float asp,float yc){
   float u=.5+fi/uTheta;
   float v=.5-(h.y-yc)/(D*uTheta/asp);
   if(tt<0.||u<=0.||u>=1.||v<=0.||v>=1.)return vec4(0.);
-  return texture2D(t,vec2(u,v));
+  return texture2D(t,vec2(u,v),-.8);
 }
 void main(){
   float hw=uRes.x*.5;
@@ -194,7 +195,7 @@ function zdroj() {
   return cv;
 }
 function velikost() {
-  const d = Math.min(devicePixelRatio || 1, 2);
+  const d = Math.min(devicePixelRatio || 1, SET.vrq === 0 ? 1.25 : 2); // VR kvalita: nízká = menší rozlišení výstupu (rychlejší)
   ov.width = Math.round(innerWidth * d);
   ov.height = Math.round(innerHeight * d);
   gl.viewport(0, 0, ov.width, ov.height);
