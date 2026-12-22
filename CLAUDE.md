@@ -16,6 +16,7 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
 
 ## Kde co je
 - Telefon na výšku: `js/zaklad/pv.js` (společné rozhraní her: pruh ukazatelů nad mapou 3:4, joystick dole; Moria + Khazad, `body.pv` v css/hra.css; akční levely mají panel nad hrou) · bot `--vyska` to simuluje
+- VR brýle na telefon (zkouška): `js/zaklad/vr.js` (hra na zakřivené obrazovce ve dvou půlkách, gyroskop, ovladač; zapíná Nastavení → VR brýle; herní logika beze změny)
 - `js/main.js` vstup · `js/config.js` BUILD + CFG · `js/zaklad/stav.js` sdílený stav `S`
 - `js/zaklad/` jádro: plátno, grafika, zvuk, video, vstup, menu, pauza, mapa světa, výběr levelů (`levely.js`)
   telefon: `telefon.js` (Wake Lock, vibrace, klávesnice, vzhled ovládání), `zpet.js` (systémové Zpět), `offline.js` + `/sw.js` (offline, instalace),

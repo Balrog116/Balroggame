@@ -24,6 +24,7 @@ import { navrhOpen } from '../ucet/inventar-navrh.js';
 import { varuj } from './util.js';
 import { telefonVzhled } from './telefon.js';
 import { KVALITA, KV_PORADI } from './snimky.js';
+import { vrZapni } from './vr.js';
 
 export function tryStart() {
   if (S.nickOpen || S.boardOpen || S.helpOpen || (NET.on && !NET.host)) return;
@@ -78,6 +79,7 @@ export const OO = v => (v ? 'on' : 'off'),
     () => 'Kvalita: ' + KVALITA[SET.gr | 0],
     () => 'Joystick: ' + (SET.lev ? 'vpravo' : 'vlevo'),
     () => 'Dotyková tlačítka: ' + (SET.tl || 100) + ' %',
+    () => 'VR brýle (zkouška)',
     () => 'Zpět'
   ],
   TWOITEMS = [
@@ -91,12 +93,13 @@ export const OO = v => (v ? 'on' : 'off'),
   SBOX = i => {
     const n = sItems().length,
       c = n > 5,
-      d = n > 8; // 9 položek: hustší řádky, ať se vejdou nad nápovědu dole
+      d = n > 8, // 9 a víc položek: hustší řádky, ať se vejdou nad nápovědu dole
+      e = n > 9;
     return {
       x: W / 2 - 190,
-      y: (d ? 200 : c ? 215 : 250) + i * (d ? 56 : c ? 62 : 84),
+      y: (e ? 185 : d ? 200 : c ? 215 : 250) + i * (e ? 52 : d ? 56 : c ? 62 : 84),
       w: 380,
-      h: d ? 48 : c ? 52 : 62
+      h: e ? 44 : d ? 48 : c ? 52 : 62
     };
   };
 function twoAct(i) {
@@ -158,6 +161,9 @@ export function setAct(i) {
     SET.tl = k[(k.indexOf(SET.tl || 100) + 1) % k.length];
     saveSet();
     telefonVzhled();
+  } else if (i === 8) {
+    // VR brýle: zapíná se klepnutím (povolení gyroskopu); pak vložit telefon do brýlí, ovládání ovladačem (viz vr.js)
+    vrZapni();
   } else S.setOpen = false;
 }
 // posuvník hlasitosti hudby (Nastavení): změna o d procent, nebo nastavení podle polohy ukazatele
