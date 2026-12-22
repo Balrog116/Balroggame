@@ -229,20 +229,30 @@ function smycka(now) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 /* zapnutí: voláno přímo z klepnutí (iPhone povolí gyroskop jen na pokyn uživatele) */
-export async function vrZapni() {
-  if (VR.on) return true;
-  let ok = true;
-  try {
-    const DO = window.DeviceOrientationEvent;
-    if (DO && typeof DO.requestPermission === 'function') ok = (await DO.requestPermission()) === 'granted';
-  } catch (e) {
-    ok = false;
-  }
-  if (!ok) {
-    S.menuMsg = 'VR: gyroskop nepovolen (Nastavení → Safari)';
-    S.menuMsgT = performance.now();
-    return false;
-  }
+export function vrZapni() {
+  if (VR.on) return;
+  const DO = window.DeviceOrientationEvent;
+  if (!DO || typeof DO.requestPermission !== 'function') return start();
+  // iPhone povolí gyroskop jen z klepnutí (click/touchend), ne z pointerdown, kterým se ovládá menu → počká na dokončení klepnutí
+  let hotovo = false;
+  const jdi = async () => {
+    if (hotovo) return;
+    hotovo = true;
+    removeEventListener('click', jdi, true);
+    removeEventListener('touchend', jdi, true);
+    try {
+      await DO.requestPermission();
+    } catch (e) {
+      varuj('zaklad/vr', e);
+    }
+    start(); // i bez povolení se VR spustí (jen se neotáčí pohled)
+  };
+  addEventListener('click', jdi, true);
+  addEventListener('touchend', jdi, true);
+  setTimeout(jdi, 1500);
+}
+async function start() {
+  if (VR.on) return false;
   try {
     ov = document.createElement('canvas');
     ov.id = 'vr';
