@@ -13,6 +13,7 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
   (stejné scénáře) → pixelové porovnání snímků; refaktoring má dát 0 rozdílů, jinak prohlédnout snímek v `testy/vystup/`.
 - WebP obrázky: `tools/obrazky.js` (volá ho `novy_build.py`) potřebuje `sharp` – poprvé `cd tools && npm install`.
 - Testy v prohlížeči (Playwright) nepoužívat. Nemazat, o co uživatel nežádal (PSD soubory v `obrazky/` zůstávají).
+- Skilly v `.claude/skills/`: `vydat`, `novy-level`, `zmena-databaze` (na ostrou databázi nic bez souhlasu uživatele); agent `kontrola` jen čte.
 
 ## Kde co je
 - Telefon na výšku: `js/zaklad/pv.js` (společné rozhraní her: pruh ukazatelů nad mapou 3:4, joystick dole; Moria + Khazad, `body.pv` v css/hra.css; akční levely mají panel nad hrou) · bot `--vyska` to simuluje
