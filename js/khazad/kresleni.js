@@ -392,8 +392,7 @@ export function drawEx() {
   });
   ctx.restore();
   if (pr('tma')) {
-    const k = exK(EX.y);
-    kresliTmu(ctx, EX.x - EX.cx, EX.y - EX.cy - 250 * k, 1150 * k + 150, -20, -20, S.VW + 20, S.VH + 20);
+    kresliTmu(ctx, EX.x - EX.cx, EX.y - EX.cy - 250 * exK(EX.y), Math.min(S.VW, S.VH) * 0.34, -20, -20, S.VW + 20, S.VH + 20);
   }
   ctx.restore();
   exDrawPops();

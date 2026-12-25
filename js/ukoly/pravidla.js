@@ -65,7 +65,7 @@ export function kresliTmu(ctx, x, y, r, x0, y0, x1, y1) {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,' + TMA_A + ')';
   // okraje o P dál pod obrázek: při zvětšení plátna by na hranici prosvítala tenká linka
-  const P = 2;
+  const P = Math.ceil(r * 0.012);
   if (t > y0) ctx.fillRect(x0, y0, x1 - x0, t + P - y0);
   if (y1 > t + d) ctx.fillRect(x0, t + d - P, x1 - x0, y1 - t - d + P);
   if (l > x0) ctx.fillRect(x0, t, l + P - x0, d);
