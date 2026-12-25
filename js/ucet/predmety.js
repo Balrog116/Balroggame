@@ -118,21 +118,18 @@ export function nasazenyEnchant(typ) {
 }
 // má nasazená křídla? (opakované mávnutí ve vzduchu)
 export function maKridla() {
-  if (S.vyzva) return true; // denní výzva: všichni mají stejnou výbavu
   const u = (inv().nasazeno || {}).kridla;
   return !!(u && veci().find(x => x.u === u));
 }
 // násobek přebíjecí doby podle nasazené věci daného typu ('bic' / 'kridla')
 export function predmetCD(typ) {
-  if (S.vyzva) return pr('cd');
   const u = (inv().nasazeno || {})[typ],
     v = u && veci().find(x => x.u === u);
-  if (!v) return 1;
-  return Math.max(0.4, 1 - predmetDef(v.id).zk - 0.03 * (v.en | 0));
+  if (!v) return pr('cd');
+  return pr('cd') * Math.max(0.4, 1 - predmetDef(v.id).zk - 0.03 * (v.en | 0));
 }
 // násobek přebíjecí doby ohně od nasazeného Prstenu ohně (Narya, prsten Morie): −20 % a −3 % za každý enchant, ve všech levelech
 export function prstenOhenCD() {
-  if (S.vyzva) return pr('cd');
   let id = '';
   try {
     id =
@@ -142,11 +139,11 @@ export function prstenOhenCD() {
   } catch (e) {
     id = '';
   }
-  if (id !== 'moria') return 1;
+  if (id !== 'moria') return pr('cd');
   const test = S.acct && String(S.acct.nick || '').toLowerCase() === 'test',
     p = (inv().prsteny || {}).moria || {};
-  if (!(test || (S.acct && S.acct.dokoncil)) || p.ztracen) return 1;
-  return Math.max(0.4, 1 - 0.2 - 0.03 * (p.en | 0));
+  if (!(test || (S.acct && S.acct.dokoncil)) || p.ztracen) return pr('cd');
+  return pr('cd') * Math.max(0.4, 1 - 0.2 - 0.03 * (p.en | 0));
 }
 function ulozMistne() {
   try {

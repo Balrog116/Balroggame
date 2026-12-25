@@ -183,7 +183,9 @@ export function openBoard(m) {
   S.boardMap = m || null;
   if (m && S.boardFor !== m) loadBoard(m);
 }
-const BROW = i => ({ x: W / 2 - 280, y: 175 + i * 47, w: 560, h: 40 });
+// řádky výběru lokace se vejdou nad nápovědu dole (S.H − 40), i když přibudou další
+const BKROK = () => Math.min(47, 560 / BLOCS.length),
+  BROW = i => ({ x: W / 2 - 280, y: 170 + i * BKROK(), w: 560, h: BKROK() - 6 });
 function boardPick(i) {
   const l = BLOCS[i];
   if (!l) return;
@@ -240,8 +242,8 @@ export function drawBoard() {
       ctx.strokeStyle = sel ? '#ff9a2e' : '#5a3a1a';
       ctx.lineWidth = 2;
       ctx.strokeRect(b.x, b.y, b.w, b.h);
-      txt(l.n, b.x + 24, b.y + 29, 26, l.id ? '#fff' : '#777', 'left');
-      if (!l.id) txt('ve vývoji', b.x + b.w - 20, b.y + 27, 18, '#777', 'right');
+      txt(l.n, b.x + 24, b.y + b.h / 2 + 9, 26, l.id ? '#fff' : '#777', 'left');
+      if (!l.id) txt('ve vývoji', b.x + b.w - 20, b.y + b.h / 2 + 7, 18, '#777', 'right');
     });
     txt(
       touch ? 'Ťukni na lokaci   ·   ťukni mimo – zavřít' : '↑ ↓ výběr   Enter – otevřít   Esc – zavřít',

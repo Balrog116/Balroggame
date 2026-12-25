@@ -230,7 +230,7 @@ function konecKresli(ctx, w, h) {
       ctx,
       G.konec === 'vyhra' ? (G.lv && G.lv.vyhra) || (G.angmar ? 'Angmar padl!' : 'Drak padl!') : 'Balrog padl…',
       w / 2,
-      h * 0.42
+      h * 0.42 - 24 * Math.max(0.55, fk) // ať spodní tahy písmen nezasahují do řádku se skóre
     );
     ctx.font = `${Math.round(22 * Math.max(0.7, fk))}px Georgia,serif`;
     ctx.fillStyle = '#ffd9a0';

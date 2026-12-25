@@ -26,19 +26,12 @@ export const pr = k => {
   const p = S.vyzva && PRAVIDLA[S.vyzva.pravidlo];
   return p && k in p ? p[k] : NIC[k];
 };
-// ve výzvě mají všichni stejně silného Balroga (vylepšení ani předměty z účtu se nepočítají), ať je žebříček férový
-export const silaVyzvy = () => ({
-  rychlost: 2,
-  ohen: 2,
-  zivot: pr('zivotNavic') ? 2 : 0,
-  dosah: 3,
-  mensi: 2,
-  bic: 3,
-  dash: 3,
-  poskozeni: 2,
-  kriticky: 2,
-  obrana: 2
-});
+// ve výzvě hraje každý se svým vylepšením a předměty; upraví se jen to, co mění samo pravidlo
+export function silaVyzvy(up) {
+  if (!pr('zivotNavic')) up.zivot = 0;
+  if (!pr('ohen')) up.bic = Math.max(1, up.bic); // bez ohně by hráč bez biče neměl čím útočit
+  return up;
+}
 
 /* ---- Temnota ---- */
 const TMA_A = 0.965;

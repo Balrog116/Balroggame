@@ -146,7 +146,7 @@ export async function loadCfg() {
   }
 }
 export function applyUpg() {
-  S.UP = S.vyzva ? silaVyzvy() : {
+  S.UP = silaVyzvy({
     rychlost: upLvl('rychlost'),
     ohen: upLvl('ohen'),
     zivot: upLvl('zivot'),
@@ -157,7 +157,7 @@ export function applyUpg() {
     poskozeni: upLvl('poskozeni'),
     kriticky: upLvl('kriticky'),
     obrana: upLvl('obrana')
-  };
+  });
   S.FCD = Math.round(60 * LRP(CFG.fireCd[0], CFG.fireCd[1], S.UP.ohen / 5) * prstenOhenCD());
   S.FL = Math.round(LRP(CFG.fr[0], CFG.fr[1], S.UP.dosah / 5) * (S.coop ? CFG.coop / 100 : 1));
 }

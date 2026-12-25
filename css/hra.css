@@ -619,7 +619,8 @@ body.klav #nickbox small {
 /* hláška o splněném úkolu, výzvě nebo úspěchu (js/ukoly/vyzva.js) – nad hrou, neblokuje ovládání */
 #ukolhlaska {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  /* ve hře dole uprostřed nad lištou schopností: nahoře jsou ukazatele, uprostřed nápisy vln a konec kola */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 7.5vh);
   left: 50%;
   z-index: 70;
   display: grid;
@@ -629,13 +630,13 @@ body.klav #nickbox small {
   padding: 9px 16px;
   border: 1px solid #a2601f;
   border-radius: 10px;
-  background: rgba(20, 10, 4, 0.92);
+  background: rgba(20, 10, 4, 0.97);
   color: #f1e2c6;
   font: 15px/1.35 Georgia, 'Times New Roman', serif;
   text-align: center;
   pointer-events: none;
   opacity: 0;
-  transform: translate(-50%, -14px);
+  transform: translate(-50%, 14px);
   transition:
     opacity 0.25s,
     transform 0.25s;
@@ -647,4 +648,23 @@ body.klav #nickbox small {
 #ukolhlaska b {
   color: #ffb44a;
   font-size: 17px;
+}
+/* v menu nahoře, ať nezakrývá tlačítka */
+body.vmenu #ukolhlaska {
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  bottom: auto;
+}
+/* telefon: na výšku nad joystickem (pod mapou je 175 px pro ovládání), na šířku mezi joystickem a tlačítky */
+@media (pointer: coarse) and (orientation: portrait) {
+  body:not(.vmenu) #ukolhlaska {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 185px);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  body:not(.vmenu) #ukolhlaska {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
+    max-width: 44vw;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
 }

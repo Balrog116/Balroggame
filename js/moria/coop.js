@@ -160,6 +160,7 @@ export function bump(dt) {
     }
 }
 export function drawBars() {
+  if (S.state === 'over' || S.state === 'win') return; // po konci kola je na místě lišty tlačítko Menu
   const dv = S.coop && !NET.on ? LOC.dev[S.curP] : null,
     LB =
       dv === 'k2'

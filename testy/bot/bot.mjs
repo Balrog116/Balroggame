@@ -409,7 +409,7 @@ const SCENARE = {
       kroky(80);
       over('výzva z okna nespustila Morii', S.state === 'play' && S.vyzva && S.vyzva.pravidlo === 'zbesili' && !S.ukolyOpen);
       over('ve výzvě běží nekonečný boj účtu TEST', !S.ENDL);
-      over('ve výzvě platí vylepšení z účtu', S.UP.ohen === 2 && S.UP.dash === 3);
+      over('ve výzvě neplatí vylepšení z účtu', Object.keys(S.UP).every(k => S.UP[k] === (S.acct.vylepseni[k] | 0)));
       // zápis výsledku: Moria pozná řádek podle id, akční level podle posledního záznamu
       volani.length = 0;
       S.score = 900;
@@ -424,6 +424,10 @@ const SCENARE = {
       await ZE.submitScore(false);
       await ceka();
       over('běžná hra se zapsala jako výzva', !volani.some(v => v[0] === 'vyzva_zapsat'));
+      S.boardOpen = true;
+      S.boardMap = null;
+      kroky(3);
+      ulozSnimek('vyzvy_lokace');
       // žebříček s titulem
       S.boardFor = S.boardMap = 'moria';
       S.boardOpen = true;
@@ -513,7 +517,7 @@ const SCENARE = {
       await cekej();
       kroky(60);
       over(l + ' ' + p + ' se nespustil', S.ereborOpen && S.vyzva);
-      over(l + ' ' + p + ': počet životů', S.UP.zivot === (p === 'jeden_zivot' ? 0 : 2));
+      over(l + ' ' + p + ': počet životů', S.UP.zivot === (p === 'jeden_zivot' ? 0 : S.acct.vylepseni.zivot | 0));
       if (p === 'bez_ohne') {
         klavesa('KeyE');
         kroky(3);

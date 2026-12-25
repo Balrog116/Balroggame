@@ -32,8 +32,8 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
   se zvláštním pravidlem a vlastním pořadím, 40 úspěchů, tituly, síň slávy. Postup se počítá na serveru ze záznamů `skore`
   (klient nic nehlásí), odměny = jen tokeny a svitky, vyplácí je `ukoly_vyhodnot` při každém `ukoly_stav`. Každý den po–ne aspoň
   1 denní úkol nebo výzva → 1× Blessed Enchant za týden. Texty, cíle, odměny i pořadí výzev se mění jen v `ukoly_def` /
-  `uspechy_def` na serveru (bez nového BUILD); pravidla výzev v `js/ukoly/pravidla.js` (`pr('…')`, `S.vyzva`). Ve výzvě mají
-  všichni stejného Balroga; její záznam ve `skore` je `skryty` (nejde do běžného žebříčku).
+  `uspechy_def` na serveru (bez nového BUILD); pravidla výzev v `js/ukoly/pravidla.js` (`pr('…')`, `S.vyzva`). Ve výzvě hraje
+  každý se svým vylepšením a předměty; její záznam ve `skore` je `skryty` (nejde do běžného žebříčku).
 - Poškození a Obrana z Inventáře platí ve všech levelech (bot: scénář `staty`).
 
 ## Supabase

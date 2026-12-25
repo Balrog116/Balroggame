@@ -235,7 +235,7 @@ function dnes(d) {
     esc(l.n) +
     '</em></div><p>' +
     esc(v.d) +
-    ' Všichni hrají se stejně silným Balrogem, vylepšení ani předměty se nepočítají.</p><p><b>Cíl: ' +
+    ' Hraješ se svým vylepšením a předměty.</p><p><b>Cíl: ' +
     cilTxt(v) +
     '</b> · odměna ' +
     esc(odmena(v)) +
