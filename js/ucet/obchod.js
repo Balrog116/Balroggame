@@ -1,4 +1,5 @@
 /* Obchod s vylepšeními a jejich aplikace na hodnoty hry. */
+import { silaVyzvy } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { CFG, LRP } from '../config.js';
 import { rpc } from './supabase.js';
@@ -145,7 +146,7 @@ export async function loadCfg() {
   }
 }
 export function applyUpg() {
-  S.UP = {
+  S.UP = S.vyzva ? silaVyzvy() : {
     rychlost: upLvl('rychlost'),
     ohen: upLvl('ohen'),
     zivot: upLvl('zivot'),

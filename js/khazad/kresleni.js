@@ -1,4 +1,5 @@
 /* Khazad-dûm: kreslení trpaslíků, bosse a celé scény. */
+import { kresliTmu, pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { exLayers, exMesh, exMeshWhip, exPose, exZareBic } from './balrog-kresleni.js';
 import { exDrawGh } from './boj.js';
@@ -390,6 +391,10 @@ export function drawEx() {
     ctx.fill();
   });
   ctx.restore();
+  if (pr('tma')) {
+    const k = exK(EX.y);
+    kresliTmu(ctx, EX.x - EX.cx, EX.y - EX.cy - 250 * k, 1150 * k + 150, -20, -20, S.VW + 20, S.VH + 20);
+  }
   ctx.restore();
   exDrawPops();
   exHud();

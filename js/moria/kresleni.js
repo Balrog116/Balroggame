@@ -1,4 +1,5 @@
 /* Moria: kreslení scény, nepřátel, Balroga, efektů. */
+import { kresliTmu, pr } from '../ukoly/pravidla.js';
 import { ohnivyText } from '../zaklad/pismo.js';
 import { dropZaKolo, kresliDropy } from '../ucet/predmety.js';
 import { S } from '../zaklad/stav.js';
@@ -219,6 +220,8 @@ export function draw() {
       di(img.boom, S.boom.x, S.boom.y, 180, 180 * (img.boom.naturalHeight / img.boom.naturalWidth || 1));
       ctx.globalAlpha = 1;
     }
+    if (pr('tma') && S.balrog)
+      kresliTmu(ctx, S.balrog.x + S.balrog.w / 2, S.balrog.y + S.balrog.h / 2, 370, -20, -20, W + 20, S.H + 20);
     if (kam) {
       ctx.restore();
       kam = false;

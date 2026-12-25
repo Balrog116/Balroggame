@@ -23,6 +23,8 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
   `snimky.js` (omezení fps na telefonu, Kvalita), výkon a měření: `docs/VYKON_TELEFON.md`, bot `--vyska`, `--raster`, scénář `okna`
 - `js/ucet/` Supabase (`rpc`), účet (nick+PIN), žebříček a ukládání skóre (`zebricek.js`), inventář, předměty/dropy
 - `js/moria/` level Moria (vlny, Gandalf) · `js/khazad/` Khazad-dûm (mapa, Durin, editor) · `js/sit/` online/coop
+- `js/ukoly/` Úkoly a výzvy: `vyzva.js` (server, hlášky, tituly), `okno.js` (HTML okno), `pravidla.js` (pravidla denní výzvy `pr('…')`,
+  `S.vyzva`); definice úkolů, výzev a úspěchů na serveru `supabase/ukoly.sql` · bot `vyzvy vyzvy_vlny vyzvy_akcni staty`
 - `js/mesto/` strategické město (HTML vrstva) – viz `docs/STINY_STREDOZEME.md`
 - **Registr levelů** `js/zaklad/registr-levelu.js`: jeden seznam pro karty Levelů, mapu světa, záložky žebříčku a bota.
   Akční levely, engine i město se stahují až při vstupu (dynamický `import()`; `spustLevel(id)`), ne při startu.

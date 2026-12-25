@@ -3,6 +3,7 @@
    přehrazují láva, valící se balvany a zavřené brány (mříže je třeba rozbít). V truhlách se vybírá vylepšení
    (1 ze 3). Na konci doupě lávového červa (boss, cerv.js). Data: data.js · zásahy: boj.js · kreslení: kresba.js.
    Souřadnice: pixely světa (jako Balrog v engine.js), polohy z dat v násobcích výšky obrazovky h. */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { sfx } from '../zaklad/zvuk.js';
 import { BUILD, CFG } from '../config.js';
@@ -334,8 +335,8 @@ export function hlKrok(dt, o) {
   // nepřátelé: přicházejí zezadu (od závalu) i zepředu
   const zije = nep.filter(e => e.hp > 0).length;
   if (H.stav === 'utek' || H.stav === 'boss') {
-    spawnT -= dt;
-    if (spawnT <= 0 && zije < us.max) {
+    spawnT -= dt * pr('pocet');
+    if (spawnT <= 0 && zije < us.max * pr('pocet')) {
       spawnT = us.spawn * (0.7 + Math.random() * 0.6);
       const typ = nahodnyTyp(us.mix);
       const zepredu = Math.random() < us.zepredu;
@@ -346,7 +347,7 @@ export function hlKrok(dt, o) {
       else if (xz > bx + h * 0.6) vyvolej(typ, xz, h);
     }
   }
-  nepratele(dt, o);
+  nepratele(dt * pr('rychlost'), o);
   ohenZasahy(dt, o);
   // sebrání dropu
   const vzal = seberDropy('hlubiny', bx, bTelo[1] + h * 0.1, h * 0.16);

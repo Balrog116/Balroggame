@@ -1,4 +1,5 @@
 /* Moria: spawn nepřátel, skurut a šípy. */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { nearB } from './coop.js';
 import { ENDW } from './prubeh.js';
@@ -23,12 +24,12 @@ function edgeU(side) {
 }
 export function spawn(c) {
   if (S.enemies.length > (S.wave === ENDW ? 230 : 170)) return;
-  for (let i = 0; i < c.count; i++) {
+  for (let i = 0; i < c.count * pr('pocet'); i++) {
     const s = c.sides[Math.floor(Math.random() * c.sides.length)],
       t = Math.random() < c.troll,
       z = (t ? 240 : 100) * scl(),
       zw = (t ? 175 : 100) * scl(),
-      sp = (t ? rnd(1.3, 1.8) : rnd(2.5, 5)) * c.spd * (S.coop ? 0.8 : 1);
+      sp = (t ? rnd(1.3, 1.8) : rnd(2.5, 5)) * c.spd * (S.coop ? 0.8 : 1) * pr('rychlost');
     const e = { w: zw, h: z, troll: t, hp: t ? c.thp : 1, vx: 0, vy: 0, ph: rnd(0, 6.28) };
     if (t) S.trollSeen = true;
     if (s === 'L') {

@@ -27,6 +27,7 @@ const veHre = () => S.state === 'play' || S.paused || EX.on || S.ereborOpen || N
 const otevreneOkno = () =>
   S.mapOpen ||
   S.mestoOpen ||
+  S.ukolyOpen ||
   S.mestoInv ||
   S.mestoVideo ||
   S.invOpen ||

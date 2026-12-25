@@ -9,6 +9,7 @@
  * khazad/loziska.js: EXDF
  * khazad/mapa.js: EXM
  * khazad/svet.js: EXZ, VH, VW
+ * ukoly/pravidla.js: vyzva · ukoly/vyzva.js: ukolyOpen
  * mesto/mesto.js: mestoOpen
  * moria/coop.js: TF, teamCD, tfT
  * moria/hra.js: ENDL, FCD, animT, balrog, bannerT, bannerW, best, bolts, boom, boomT, bvx, bvy, combo, comboPulse,

@@ -9,12 +9,14 @@ import { txt } from '../zaklad/grafika.js';
 import { cpos } from '../zaklad/menu.js';
 import { W, ctx, touch } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
+import { nactiTituly, poKole, titul } from '../ukoly/vyzva.js';
 
 export async function loadBoard(m) {
   m = m || 'moria';
   S.boardFor = m;
   S.board = null;
   S.boardMsg = 'Načítám…';
+  nactiTituly();
   if (m === 'urovne') {
     // úroveň z celkového počtu zabitých nepřátel ze všech kol (server, RPC zebricek_urovne)
     try {
@@ -71,10 +73,11 @@ export async function loadBoard(m) {
     S.boardMsg = 'Žebříček se nepodařilo načíst.';
   }
 }
-// řádek žebříčku Morie / Khazad-dûm: nový (ulozit_skore), nebo navýšení existujícího (navysit_skore, id řádku)
+// řádek žebříčku Morie / Khazad-dûm: nový (ulozit_skore), nebo navýšení existujícího (navysit_skore, id řádku);
+// vyzva = S.vyzva v době konce kola (Khazad odesílá až po čekání, kdy už může být pryč)
 export function ulozSkore(
   a,
-  { id = null, skore, dokonceno = false, vlna, skret = 0, troll = 0, skurut = 0, mapa = null }
+  { id = null, skore, dokonceno = false, vlna, skret = 0, troll = 0, skurut = 0, mapa = null, vyzva = S.vyzva }
 ) {
   const spol = {
     p_nick: a.nick,
@@ -85,8 +88,12 @@ export function ulozSkore(
     p_troll: troll,
     p_skurut: skurut
   };
-  if (id) return rpc('navysit_skore', { ...spol, p_id: id });
-  return rpc('ulozit_skore', { ...spol, p_dokonceno: !!dokonceno, ...(mapa ? { p_mapa: mapa } : {}) });
+  const p = id
+    ? rpc('navysit_skore', { ...spol, p_id: id })
+    : rpc('ulozit_skore', { ...spol, p_dokonceno: !!dokonceno, ...(mapa ? { p_mapa: mapa } : {}) });
+  // po uložení: denní výzva a splněné úkoly (volající si nejdřív převezme svoji odpověď)
+  p.then(r => r && r.ok && poKole(a, mapa || 'moria', vyzva, id || r.id)).catch(e => varuj('ucet/ukoly', e));
+  return p;
 }
 export async function submitScore(won) {
   S.tokMsg = '';
@@ -134,7 +141,8 @@ export async function submitScore(won) {
 // (supabase/ulozit_level.sql). tokeny = kolik z skóre přičíst (null = celé skóre).
 // Vrací 'predmet' (padl nový předmět), true (uloženo) nebo false.
 export async function submitLevel(level, skore, vyhra, kombo, tokeny = null) {
-  const a = S.acct;
+  const a = S.acct,
+    vyzva = S.vyzva;
   if (!a || !a.pin || !(skore > 0)) return false;
   try {
     const r = await rpc('ulozit_level', {
@@ -147,6 +155,7 @@ export async function submitLevel(level, skore, vyhra, kombo, tokeny = null) {
       p_tokeny: tokeny == null ? null : Math.max(0, Math.min(50000, Math.round(tokeny)))
     });
     if (r && r.ok) {
+      poKole(a, level, vyzva, null).catch(e => varuj('ucet/ukoly', e));
       prevezmi(r); // tokeny a inventář (Dračí křídla, Prsten Angmaru)
       return r.novy_predmet ? 'predmet' : true;
     }
@@ -160,6 +169,12 @@ export const submitErebor = (skore, vyhra, kombo) => submitLevel('erebor', skore
 // Angmar: tokeny = jen přírůstek skóre od posledního odeslání (nekonečný režim po bossovi se posílá zvlášť)
 export const submitAngmar = (skore, vyhra, kombo, tokeny) =>
   submitLevel('angmar', skore, vyhra, kombo, tokeny);
+// nick v žebříčku; hráč s titulem (Úkoly a výzvy → Úspěchy) ho má drobně pod jménem
+function nickTxt(nick, x, y, c) {
+  const t = titul(nick);
+  txt(String(nick), x, t ? y - 8 : y, t ? 24 : 26, c, 'left');
+  if (t) txt(t, x, y + 8, 15, '#ffb45a', 'left');
+}
 S.boardPending = false;
 export function openBoard(m) {
   if (S.state === 'play' && !S.paused) return; // z pauzy kola jde žebříček otevřít
@@ -267,7 +282,7 @@ export function drawBoard() {
       ctx.fillRect(x0 - 10, y - 30, 720, 42);
       const c = me ? '#ffd23a' : '#fff';
       txt(String(i + 1), x0 + 30, y, 26, c, 'center');
-      txt(String(r.nick), x0 + cw[0], y, 26, c, 'left');
+      nickTxt(r.nick, x0 + cw[0], y, c);
       txt(String(r.skore), x0 + 390, y, 26, c, 'right');
       txt(
         r.vlna ? (ER ? '×' + r.vlna : !KH && r.vlna >= 12 ? '∞' : String(r.vlna)) : '–',
@@ -316,7 +331,7 @@ function drawBoardUrovne() {
       ctx.fillRect(x0 - 10, y - 28, 620, 37);
       const c = me ? '#ffd23a' : '#fff';
       txt(String(i + 1), x0 + 30, y, 26, c, 'center');
-      txt(String(r.nick), x0 + 70, y, 26, c, 'left');
+      nickTxt(r.nick, x0 + 70, y, c);
       txt(String(r.uroven), x0 + 400, y, 26, c, 'right');
       txt(String(r.zabito), x0 + 600, y, 26, c, 'right');
     });
@@ -352,7 +367,7 @@ function drawBoardStiny() {
       ctx.fillRect(x0 - 10, y - 30, 620, 42);
       const c = me ? '#ffd23a' : '#fff';
       txt(String(i + 1), x0 + 30, y, 26, c, 'center');
-      txt(String(r.nick), x0 + 70, y, 26, c, 'left');
+      nickTxt(r.nick, x0 + 70, y, c);
       txt(String(r.mest), x0 + 450, y, 26, c, 'right');
       txt(String(r.body), x0 + 600, y, 26, c, 'right');
     });

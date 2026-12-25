@@ -1,4 +1,5 @@
 /* Akční levely – akce Balroga z kláves/tlačítek: přepnutí postavy, režim, bič, oheň, skok, lano, křídla. */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { sfx } from '../zaklad/zvuk.js';
 import { varuj } from '../zaklad/util.js';
@@ -48,7 +49,7 @@ export function bic() {
 }
 export function ohen() {
   if (ES.aktivni === 'drak') return L.ukazka.akce('ohen') && setTimeout(() => zvuk('fire'), 450);
-  if ((B.ohen >= 0 && B.ohen < 0.6) || !muze()) return;
+  if ((B.ohen >= 0 && B.ohen < 0.6) || !muze() || !pr('ohen')) return;
   if (G.rezim === 'hra') {
     if (G.ohenCd > 0) return; // oheň se nabíjí jako ve všech kolech
     G.ohenMax = 1.6 + (S.FCD || 480) / 60; // pauza po skončení plamene

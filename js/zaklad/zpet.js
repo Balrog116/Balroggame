@@ -14,6 +14,7 @@ const vKoreni = () =>
   !S.menuSub &&
   !S.ereborOpen &&
   !S.mestoOpen &&
+  !S.ukolyOpen &&
   !EX.on &&
   !LOC.stage &&
   !NET.stage &&

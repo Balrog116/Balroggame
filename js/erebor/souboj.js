@@ -3,6 +3,7 @@
    posunutý o kameru). Drak je ohnivzdorný – Balrogův oheň ho skoro nebolí; dračí oheň Balroga
    jen málo pálí a hlavně mu plní ohnivý měřič. Plný měřič = ohnivá vlna (F).
    Rozhodování draka (AI) je v drak-ai.js, jeho útoky a komba v drak-data.js. */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { sfx } from '../zaklad/zvuk.js';
 export const hrej = k => {
@@ -152,7 +153,7 @@ export function zranBalroga(n, bTelo, nezr = 0.7) {
     text(bTelo[0], bTelo[1] - 40, 'Vykryto!', '#6cf');
     return;
   }
-  n *= ZMENA;
+  n *= ZMENA * pr('zraneni');
   if (nezr) n *= 1 - OBRANA_REZ * CL((S.UP && S.UP.obrana) | 0, 0, 5); // Obrana: rezistence, nepřátelé ubírají méně životů
   if (nezr) komboKonec('Kombo přerušeno', bTelo); // útok draka přeruší kombo
   G.zB = Math.max(0, G.zB - n);

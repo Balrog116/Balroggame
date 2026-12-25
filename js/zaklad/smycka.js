@@ -203,8 +203,8 @@ export function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  // město (Stíny Středozemě) je neprůhledná HTML vrstva přes celou obrazovku – plátno pod ním nekreslit (baterie)
-  if (S.mestoOpen && vMenu) {
+  // město (Stíny Středozemě) a Úkoly jsou neprůhledná HTML vrstva přes celou obrazovku – plátno pod ním nekreslit (baterie)
+  if ((S.mestoOpen || S.ukolyOpen) && vMenu) {
     last = now;
     zpetTik();
     requestAnimationFrame(loop);
@@ -247,7 +247,7 @@ export function loop(now) {
   // joystick a tlačítka schopností jen při skutečném hraní: ne v menu, na konci kola, při načítání ani nad nabídkou
   const okno =
     S.boardOpen || S.helpOpen || S.setOpen || S.invOpen || S.shopOpen || S.nickOpen || S.skinOpen || S.mapOpen ||
-    S.lvlOpen || S.navrhOpen || S.mestoOpen;
+    S.lvlOpen || S.navrhOpen || S.mestoOpen || S.ukolyOpen;
   const ovl =
     !okno &&
     !S.paused &&

@@ -1,4 +1,5 @@
 /* Khazad-dûm: ovládání Balroga (pohyb, oheň, bič, skok). */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { CFG } from '../config.js';
 import { exWaves } from './balrog-kresleni.js';
@@ -90,7 +91,7 @@ export function exPStep(dt) {
   const FR = exFR(k);
   EX.frv = Math.round(FR);
   if (I.fire && !pv.fi && EX.np > 1) exRevTry();
-  if (I.fire && !pv.fi && EX.fl <= 0 && EX.flC <= 0) {
+  if (I.fire && !pv.fi && EX.fl <= 0 && EX.flC <= 0 && pr('ohen')) {
     EX.fl = S.KFD;
     EX.fh = 0;
     EX.fon = 1;

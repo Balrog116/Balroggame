@@ -28,6 +28,14 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
   každý enchant nasazeného prstenu +3 %.
 - Žebříček (`js/ucet/zebricek.js`): záložky `BLOCS` v `js/ucet/ucet.js`; ukládání přes `ulozSkore` / `submitLevel`.
 
+- **Úkoly a výzvy** (`js/ukoly/`, menu Hra → Úkoly a výzvy, `supabase/ukoly.sql`): 3 denní + 2 týdenní úkoly, denní výzva
+  se zvláštním pravidlem a vlastním pořadím, 40 úspěchů, tituly, síň slávy. Postup se počítá na serveru ze záznamů `skore`
+  (klient nic nehlásí), odměny = jen tokeny a svitky, vyplácí je `ukoly_vyhodnot` při každém `ukoly_stav`. Každý den po–ne aspoň
+  1 denní úkol nebo výzva → 1× Blessed Enchant za týden. Texty, cíle, odměny i pořadí výzev se mění jen v `ukoly_def` /
+  `uspechy_def` na serveru (bez nového BUILD); pravidla výzev v `js/ukoly/pravidla.js` (`pr('…')`, `S.vyzva`). Ve výzvě mají
+  všichni stejného Balroga; její záznam ve `skore` je `skryty` (nejde do běžného žebříčku).
+- Poškození a Obrana z Inventáře platí ve všech levelech (bot: scénář `staty`).
+
 ## Supabase
 - Projekt `uwgeroezmjgmvwkcynej` (eu-west-1). Claude mění DB přes Supabase konektor (migrace v `list_migrations`).
   Zdroj pravdy je databáze; `supabase/*.sql` jsou přehledné kopie.
@@ -57,7 +65,7 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
 
 ## Známé dluhy a otevřené věci
 - Tokeny se přičítají i za nedohranou hru (lze „farmit“) – zatím záměr.
-- Poškození/Obrana z inventáře platí v Morii a Khazad-dûmu, v Ereboru/Angmaru zatím ne.
+- Úkoly a výzvy: vzhled okna (HTML) neověřen v prohlížeči; obtížnost cílů výzev je odhad ze statistik – doladit v `ukoly_def`.
 - Nevyzkoušeno na reálném zařízení: iPhone appka na ploše (videa), vibrace ovladače.
 - Další kroky: `docs/PLAN_DALSI_KROKY.md` (zbývající velké soubory, sdílení nepřátel, přejmenování `G.angmar`).
 - Záložka Středozem města se v Node testu (`mesto_porovnani`) zasekne – v prohlížeči funguje; netestováno botem.

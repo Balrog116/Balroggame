@@ -131,13 +131,14 @@ export async function exSubmit(won, partial) {
   EX.ptsSub = celk;
   const sidP = EX.sidP, // id řádku z průběžného uložení (Promise), čte se před await – EX patří tomuto hráči
     vlna = Math.max(1, Math.min(99, EX.wave | 0)),
-    skret = EX.sc | 0;
+    skret = EX.sc | 0,
+    vyzva = S.vyzva;
   let tok = '';
   EX.tok = 'Ukládám skóre…';
   const ulozit = async () => {
     const sid = sidP ? await sidP : null;
     // navýšení posílá celkové skóre kola, nový řádek jen tento díl
-    return ulozSkore(acct, { id: sid, skore: sid ? celk : s, dokonceno: won, vlna, skret, mapa: 'khazad' });
+    return ulozSkore(acct, { id: sid, skore: sid ? celk : s, dokonceno: won, vlna, skret, mapa: 'khazad', vyzva });
   };
   const pr = ulozit();
   if (partial) EX.sidP = pr.then(r => (r && r.ok && r.id) || null).catch(() => null);

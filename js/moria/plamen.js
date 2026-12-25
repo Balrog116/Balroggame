@@ -1,4 +1,5 @@
 /* Moria: ohnivý dech – míření a zásahy. */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { gOdraz, hitBoss } from './boss-zasah.js';
 import { burst, killEnemy } from './zasahy.js';
@@ -13,6 +14,7 @@ export function flameOrigin() {
   return [S.balrog.x + S.balrog.w * m[0], S.balrog.y + S.balrog.h * m[1]];
 }
 export function startFlame() {
+  if (!pr('ohen')) return; // denní výzva bez ohně
   const o = snd[SFX_SOUBORY.fire];
   let dur = 120;
   const du = o && (o.buf ? o.buf.duration : o.a.duration);

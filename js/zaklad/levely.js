@@ -51,6 +51,11 @@ const KROK = () => Math.min(150, 606 / Math.max(1, LEVELY.length)),
   ZPET = () => ({ x: W / 2 - 110, y: 718, w: 220, h: 50 }),
   uvnitr = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
+// spuštění levelu podle id (denní výzva)
+export function hrajLevel(id) {
+  const i = KARTY.findIndex(r => r.id === id);
+  if (i >= 0) LEVELY[i].go();
+}
 export function levelyOpen() {
   for (const r of KARTY)
     if (r.obrazek && !obrKarty[r.id]) {

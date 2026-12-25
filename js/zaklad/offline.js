@@ -44,7 +44,7 @@ addEventListener('appinstalled', () => {
 // tlačítko jen na úvodní obrazovce (volá hlavní smyčka)
 export function instalTik() {
   if (!tl) return;
-  const ukaz = !!vyzva && S.state === 'title' && !S.menuSub && !S.ereborOpen && !S.mestoOpen && !S.mapOpen;
+  const ukaz = !!vyzva && S.state === 'title' && !S.menuSub && !S.ereborOpen && !S.mestoOpen && !S.ukolyOpen && !S.mapOpen;
   const d = ukaz ? 'block' : 'none';
   if (tl.style.display !== d) tl.style.display = d;
 }

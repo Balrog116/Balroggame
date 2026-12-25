@@ -334,6 +334,7 @@ export function novaHra() {
 }
 export function ereborClose() {
   L.zavri();
+  S.vyzva = null; // odchod z levelu = konec denní výzvy
   S.ereborOpen = false;
   hlaskyStop();
   if (cv) cv.style.display = pomoc.style.display = 'none';

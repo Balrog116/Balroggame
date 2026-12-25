@@ -1,4 +1,5 @@
 /* AI draka v souboji (Erebor): přesuny, výběr a průběh útoků, zuřivost. Data útoků: drak-data.js. */
+import { pr } from '../ukoly/pravidla.js';
 import { D, drakAkce } from './drak.js';
 import { G, ZIVOT_D, hra, hrej, o, text } from './souboj.js';
 import { KOMBA, RAGE_DALSI, RAGE_NALET, STRM_D, STRM_N, UTOKY } from './drak-data.js';
@@ -100,6 +101,7 @@ export function drakRizeni(dt, B, w, h, svet) {
     if (ai.stav === 'utok') ai.t = Math.min(ai.t, 0.01);
     return ai.smer || D.smer;
   }
+  if (ai.stav !== 'utok') dt *= pr('rychlost'); // denní výzva Zběsilost: rychlejší přílety a kratší pauzy
   ai.t -= dt;
   ai.imunita = Math.max(0, (ai.imunita || 0) - dt);
   if (ai.zona) ai.zona.t += dt;

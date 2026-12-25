@@ -19,6 +19,7 @@ import { W, ctx, cv, cvY, touch, vOff } from './platno.js';
 import { rumble } from './vstup.js';
 import { ac, menuTik } from './zvuk.js';
 import { mestoOdemceno, mestoOpen } from './mapa-sveta.js';
+import { ukolyOtevri } from '../ukoly/vyzva.js';
 import { invOpen } from '../ucet/inventar.js';
 import { navrhOpen } from '../ucet/inventar-navrh.js';
 import { varuj } from './util.js';
@@ -38,6 +39,7 @@ export function tryStart() {
   }
 }
 export function goTitle() {
+  S.vyzva = null; // odchod z kola = konec denní výzvy
   EX.on = false;
   EX.gst = false;
   if (NET.on) netLeave();
@@ -57,7 +59,7 @@ S.menuSub = 0; // 0 = hlavní menu, 1 = podmenu Hra
 S.menuMsg = '';
 S.menuMsgT = 0;
 export const mn = () => menuItems().length,
-  MBOX = i => ({ x: W / 2 - 170, y: 338 + i * 58, w: 340, h: 48 }); // pod hlavou Balroga na pozadí
+  MBOX = i => ({ x: W / 2 - 170, y: 338 + i * (mn() > 7 ? 52 : 58), w: 340, h: 48 }); // pod hlavou Balroga na pozadí
 // Esc / B v menu: z podmenu Hra zpět do hlavního menu
 export function menuZpet() {
   if (!S.menuSub) return false;
@@ -248,8 +250,8 @@ export function drawSet() {
   ctx.restore();
 }
 const HLAVNI = ['Hra', 'Více hráčů', 'Příběh', 'Nápověda', 'Nastavení'],
-  HRA = ['Levely', 'Mapa', 'Stíny Středozemě', 'Inventář', 'Žebříčky', 'Zpět'],
-  HRA_TEST = ['Levely', 'Mapa', 'Stíny Středozemě', 'Inventář', 'Inventář Návrh', 'Žebříčky', 'Zpět'];
+  HRA = ['Levely', 'Mapa', 'Úkoly a výzvy', 'Stíny Středozemě', 'Inventář', 'Žebříčky', 'Zpět'],
+  HRA_TEST = ['Levely', 'Mapa', 'Úkoly a výzvy', 'Stíny Středozemě', 'Inventář', 'Inventář Návrh', 'Žebříčky', 'Zpět'];
 // „Inventář Návrh“ vidí jen účet TEST
 const jeTestUcet = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
 function menuItems() {
@@ -259,30 +261,29 @@ function menuZprava(s) {
   S.menuMsg = s;
   S.menuMsgT = performance.now();
 }
-function hraAct(i) {
-  if (i === 0) {
-    if (!S.acct) askNick(levelyOpen);
-    else levelyOpen();
-    return;
-  }
-  i--;
-  if (i === 0) {
-    // mapa se otevře hned; prolog patří k Morii (pustí se při výběru Morie na mapě nebo v Levelech)
-    if (!S.acct) askNick(worldOpen);
-    else worldOpen();
-  } else if (i === 1) {
-    // Stíny Středozemě (město Khazad-dûm) – odemkne ho Durinův prsten
-    const mesto = () => {
+// okna jen pro přihlášené: nepřihlášeného nejdřív pošle na přihlášení
+const prihlaseny = fn => (S.acct ? fn() : askNick(fn));
+const HRA_AKCE = {
+  Levely: () => prihlaseny(levelyOpen),
+  Mapa: () => prihlaseny(worldOpen), // prolog patří k Morii (pustí se při výběru Morie na mapě nebo v Levelech)
+  'Úkoly a výzvy': () =>
+    prihlaseny(() => {
+      if (S.acct && S.acct.pin) ukolyOtevri();
+      else menuZprava('Pro úkoly a výzvy se nejdřív přihlas');
+    }),
+  'Stíny Středozemě': () =>
+    prihlaseny(() => {
       if (mestoOdemceno()) mestoOpen();
       else menuZprava('Pro Stíny Středozemě se nejdřív přihlas');
-    };
-    if (!S.acct) askNick(mesto);
-    else mesto();
-  } else if (i === 2)
-    invOpen(); // obchod je součástí Inventáře
-  else if (i === 3 && jeTestUcet()) navrhOpen();
-  else if (i === (jeTestUcet() ? 4 : 3)) openBoard();
-  else menuZpet();
+    }),
+  Inventář: () => invOpen(), // obchod je součástí Inventáře
+  'Inventář Návrh': () => navrhOpen(),
+  Žebříčky: () => openBoard(),
+  Zpět: () => menuZpet()
+};
+function hraAct(i) {
+  const akce = HRA_AKCE[menuItems()[i]];
+  if (akce) akce();
 }
 export function menuAct(i) {
   ac();
@@ -367,7 +368,7 @@ export function drawMenu() {
   const zt = performance.now() - S.menuMsgT;
   if (S.menuMsg && zt < 3500) {
     ctx.globalAlpha = Math.min(1, (3500 - zt) / 500);
-    txt(S.menuMsg, W / 2, MBOX(mn() - 1).y + 100, 22, '#ffd23a');
+    txt(S.menuMsg, W / 2, Math.min(MBOX(mn() - 1).y + 100, S.H - 14), 22, '#ffd23a');
     ctx.globalAlpha = 1;
   }
   ctx.restore();

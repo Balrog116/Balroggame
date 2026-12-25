@@ -3,6 +3,7 @@
    Po zabití nepřítele v Morii nebo Khazad-dûmu s mizivou šancí (0,05 %) vypadne na zem bič nebo křídla;
    přejitím se seberou do Inventáře. Přihlášený hráč má vše na serveru (hraci.inventar), jinak jen v prohlížeči.
    Enchant (náhoda) losuje jen server: +1 až +3 bez rizika, pak roste šance, že věc rupne (zmizí). */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { ctx as ctxHlavni } from '../zaklad/platno.js';
 import { varuj } from '../zaklad/util.js';
@@ -117,11 +118,13 @@ export function nasazenyEnchant(typ) {
 }
 // má nasazená křídla? (opakované mávnutí ve vzduchu)
 export function maKridla() {
+  if (S.vyzva) return true; // denní výzva: všichni mají stejnou výbavu
   const u = (inv().nasazeno || {}).kridla;
   return !!(u && veci().find(x => x.u === u));
 }
 // násobek přebíjecí doby podle nasazené věci daného typu ('bic' / 'kridla')
 export function predmetCD(typ) {
+  if (S.vyzva) return pr('cd');
   const u = (inv().nasazeno || {})[typ],
     v = u && veci().find(x => x.u === u);
   if (!v) return 1;
@@ -129,6 +132,7 @@ export function predmetCD(typ) {
 }
 // násobek přebíjecí doby ohně od nasazeného Prstenu ohně (Narya, prsten Morie): −20 % a −3 % za každý enchant, ve všech levelech
 export function prstenOhenCD() {
+  if (S.vyzva) return pr('cd');
   let id = '';
   try {
     id =

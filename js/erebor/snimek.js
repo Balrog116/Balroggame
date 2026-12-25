@@ -1,4 +1,5 @@
 /* Akční levely – jeden snímek: smyčka, logika pohybu, kamera a vykreslení scény (volá háčky levelu L). */
+import { kresliTmu, pr } from '../ukoly/pravidla.js';
 import { ohFill } from '../zaklad/pismo.js';
 import { S } from '../zaklad/stav.js';
 import { SET } from '../zaklad/nastaveni.js';
@@ -646,6 +647,7 @@ function snimek(now) {
   kresliCastice(ctx);
   hudSvet(ctx);
   if (L.editor) L.editor.kresliSvet(o);
+  if (pr('tma')) kresliTmu(ctx, bTelo[0], bTelo[1], h * 0.52, bTelo[0] - w * 3, -h * 2, bTelo[0] + w * 3, h * 3);
   ctx.restore(); // svět
   L.popredi(o);
   ctx.restore(); // otřes

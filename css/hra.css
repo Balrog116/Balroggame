@@ -615,3 +615,36 @@ body.klav #nickbox::before,
 body.klav #nickbox small {
   display: none;
 }
+
+/* hláška o splněném úkolu, výzvě nebo úspěchu (js/ukoly/vyzva.js) – nad hrou, neblokuje ovládání */
+#ukolhlaska {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  z-index: 70;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: min(92vw, 520px);
+  padding: 9px 16px;
+  border: 1px solid #a2601f;
+  border-radius: 10px;
+  background: rgba(20, 10, 4, 0.92);
+  color: #f1e2c6;
+  font: 15px/1.35 Georgia, 'Times New Roman', serif;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -14px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+#ukolhlaska.je {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#ukolhlaska b {
+  color: #ffb44a;
+  font-size: 17px;
+}

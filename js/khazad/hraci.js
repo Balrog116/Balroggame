@@ -1,4 +1,5 @@
 /* Khazad-dûm: stav hráčů, přepínání kontextu, vstupy, oživování, kolize. */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { exHurt, exPop } from './boj.js';
 import { exNearest } from './cesty.js';
@@ -212,6 +213,7 @@ export function exMitHeal() {
   if (NET.on && NET.host) NET.ev.push(['s', 'level']);
 }
 export function exRevive() {
+  if (!pr('zivotNavic')) return; // denní výzva s jediným životem
   for (let i = 0; i < EX.np; i++)
     exAs(i, () => {
       if (!EX.out) EX.hp = Math.min(7, 1 + EX.hp); // bonusové životy až 2 nad maximem z vylepšení

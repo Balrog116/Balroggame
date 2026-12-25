@@ -1,4 +1,5 @@
 /* Moria – průběh hry: start, vlny, nekonečný boj, uložení rekordu a rozehrané hry. */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { CFG } from '../config.js';
 import { BOSSW, wcfg } from './konfig.js';
@@ -85,7 +86,7 @@ export function startGame(co) {
   initRun(co);
   if (NET.host && NET.joined) netAfterInit();
   // testovací účet TEST: po úvodním videu začne Morie rovnou nekonečným bojem (Gandalf už poražen)
-  if (!S.coop && !NET.on && S.acct && String(S.acct.nick || '').toLowerCase() === 'test') {
+  if (!S.coop && !NET.on && !S.vyzva && S.acct && String(S.acct.nick || '').toLowerCase() === 'test') {
     playVideo(
       'uvod_morie',
       () => {
@@ -210,7 +211,7 @@ export function finishWave() {
   });
   S.gainLife = false;
   eachP(() => {
-    if ([3, 6, 9].includes(S.wave) && S.lives < 1 + S.UP.zivot + 2) {
+    if (pr('zivotNavic') && [3, 6, 9].includes(S.wave) && S.lives < 1 + S.UP.zivot + 2) {
       S.lives++;
       S.gainLife = true;
     }

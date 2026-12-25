@@ -145,6 +145,10 @@ async function vyhodnotPorovnani() {
 // herní plátno Ereboru / Angmaru: vložené do stránky a viditelné
 const ereborPlatno = () => [...P.vlozena].find(c => c.style.display !== 'none');
 
+const over = (co, ok) => {
+  if (!ok) throw new Error('výzvy: ' + co);
+};
+const vyzva = (level, pravidlo, m = 'skore', cil = 100) => ({ level, pravidlo, m, cil, den: '2026-12-25', n: pravidlo, d: 'Popis.', tok: 3000, sv: 1 });
 const SCENARE = {
   uvodmenu() {
     kroky(90);
@@ -337,6 +341,193 @@ const SCENARE = {
     ER.ereborClose();
     kroky(10);
     if (!truhly) console.log('  (Hlubiny: bot nedošel k truhle)');
+  },
+  // Úkoly a denní výzva: okno (s napodobeným serverem), spuštění výzvy z okna, všechna pravidla v levelech, zápis výsledku
+  // (vyzvy = okno a server, vyzvy_vlny = pravidla v Morii a Khazad-dûmu, vyzvy_akcni = Erebor a Hlubiny)
+  async vyzvy() {
+    const { O, ukolyOpen } = await imp('js/ukoly/okno.js'),
+      ZE = await imp('js/ucet/zebricek.js');
+    const u = (n, stav, cil) => ({ id: n, n, m: 'zabito', stav, cil, tok: 1000, sv: 1 }),
+      us = (id, ma, t) => ({ id, sk: 'Boj', n: id, d: 'Popis', cil: 10, stav: 4, b: 10, tok: 500, sv: 0, ma, ...(t ? { t } : {}) });
+    const volani = [],
+      stav = {
+        ok: true, tokeny: 777, inventar: TEST_UCET().inventar, titul: '', den: '2026-12-25', do_pulnoci: 5000, den_i: 4, blessed: false,
+        nove: [{ druh: 'den', n: 'Úkol', tok: 1000, sv: 1 }, { druh: 'uspech', n: 'Metla', tok: 500, sv: 0, t: 'Metla skřetů' }],
+        dny: [true, true, false, true, false, false, false],
+        denni: [u('Lehký <b>', 5, 10), u('Hotový', 10, 10)], tydenni: [u('Týdenní', 1, 3)],
+        vyzva: { ...vyzva('moria', 'zbesili', 'vlna', 6), nej: 0, stav: 0 },
+        uspechy: [us('ma', true, 'Metla skřetů'), us('nema', false)], statistiky: { zabito: 1234567 }
+      },
+      odpoved = {
+        ukoly_stav: () => stav,
+        vyzva_zebricek: () => [{ nick: 'TEST', skore: 1500, titul: 'Drakobijec' }],
+        sin_slavy: () => [{ nick: 'TEST', titul: '', body: 35, pocet: 3 }],
+        tituly: () => ({ TEST: 'Drakobijec' }),
+        vyzva_start: () => ({ ok: true, vyzva: vyzva('moria', 'zbesili', 'vlna', 6) }),
+        vyzva_zapsat: () => ({ ok: true, skore: 900, cil: 8, splneno: true }),
+        nastav_titul: () => ({ ok: true, titul: 'Metla skřetů' }),
+        ulozit_skore: () => ({ ok: true, id: 55, tokeny: 700 }),
+        ulozit_level: () => ({ ok: true, tokeny: 700 })
+      },
+      sit = globalThis.fetch;
+    globalThis.fetch = (url, o) => {
+      const fn = String(url).split('/rpc/')[1];
+      if (!odpoved[fn]) return sit(url, o);
+      volani.push([fn, JSON.parse(o.body)]);
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(odpoved[fn]()) });
+    };
+    const ceka = async () => {
+      for (let i = 0; i < 4; i++) await cekej(10);
+    };
+    try {
+      M.goTitle();
+      S.acct = TEST_UCET();
+      S.launched = true;
+      S.menuSub = 1;
+      kroky(5);
+      ulozSnimek('vyzvy_menu');
+      ukolyOpen();
+      await ceka();
+      kroky(5);
+      const html = () => String(O.koren.innerHTML);
+      over('okno se neotevřelo', S.ukolyOpen && html().includes('Týden bez vynechání'));
+      over('text ze serveru není ošetřený', !html().includes('Lehký <b>'));
+      over('tokeny ze serveru se nepřevzaly', S.acct.tokeny === 777);
+      over('pořadí výzvy chybí', html().includes('Drakobijec'));
+      for (const [z, t] of [['uspechy', 'Nosit titul'], ['staty', '1\u00a0234\u00a0567'], ['sin', '35 b.'], ['dnes', 'Denní výzva']]) {
+        O.klik({ target: { closest: () => ({ dataset: { a: 'zal:' + z } }) } });
+        await ceka();
+        over('záložka ' + z, html().includes(t));
+      }
+      klavesa('Escape');
+      klavesa('Escape', 'keyup');
+      over('Esc okno nezavřel', !S.ukolyOpen);
+      ukolyOpen();
+      await ceka();
+      O.klik({ target: { closest: () => ({ dataset: { a: 'hrat' } }) } });
+      await ceka();
+      kroky(80);
+      over('výzva z okna nespustila Morii', S.state === 'play' && S.vyzva && S.vyzva.pravidlo === 'zbesili' && !S.ukolyOpen);
+      over('ve výzvě běží nekonečný boj účtu TEST', !S.ENDL);
+      over('ve výzvě platí vylepšení z účtu', S.UP.ohen === 2 && S.UP.dash === 3);
+      // zápis výsledku: Moria pozná řádek podle id, akční level podle posledního záznamu
+      volani.length = 0;
+      S.score = 900;
+      await ZE.submitScore(false);
+      M.goTitle();
+      over('po odchodu do menu výzva pokračuje', !S.vyzva);
+      await ceka();
+      const z = volani.find(v => v[0] === 'vyzva_zapsat');
+      over('výsledek se nezapsal', z && z[1].p_id === 55 && z[1].p_den === '2026-12-25');
+      over('úkoly se po kole nevyhodnotily', volani.some(v => v[0] === 'ukoly_stav'));
+      volani.length = 0;
+      await ZE.submitScore(false);
+      await ceka();
+      over('běžná hra se zapsala jako výzva', !volani.some(v => v[0] === 'vyzva_zapsat'));
+      // žebříček s titulem
+      S.boardFor = S.boardMap = 'moria';
+      S.boardOpen = true;
+      S.board = [{ nick: 'TEST', skore: 5, vlna: 3 }, { nick: 'Jiný', skore: 4, vlna: 2 }];
+      S.boardMsg = '';
+      await (await imp('js/ukoly/vyzva.js')).nactiTituly(true);
+      kroky(3);
+      ulozSnimek('vyzvy_zebricek');
+      S.boardOpen = false;
+    } finally {
+      globalThis.fetch = sit;
+      S.vyzva = null;
+    }
+  },
+  async vyzvy_vlny() {
+    const { spustVyzvu } = await imp('js/ukoly/okno.js');
+    S.acct = TEST_UCET();
+    for (const p of ['bez_ohne', 'tma', 'horda', 'jeden_zivot', 'tezky_dech']) {
+      spustVyzvu(vyzva('moria', p, 'vlna', 5));
+      kroky(40);
+      over('Moria ' + p + ' se nespustila', S.state === 'play' && S.vyzva);
+      if (p === 'jeden_zivot') over('Moria: víc životů než jeden (' + S.lives + ')', S.lives === 1);
+      bota(N(120), HRA);
+      if (p === 'bez_ohne') over('Moria: oheň jde použít', !S.flame);
+      if (p === 'tma') ulozSnimek('vyzvy_moria_tma');
+      M.goTitle();
+    }
+    for (const p of ['horda', 'jeden_zivot', 'bez_ohne', 'tma', 'zbesili']) {
+      spustVyzvu(vyzva('khazad', p, 'zabito', 100));
+      kroky(20);
+      over('Khazad ' + p + ' se nespustil', EX.on && S.vyzva);
+      if (p === 'jeden_zivot') over('Khazad: víc životů než jeden (' + EX.hp + ')', EX.hp === 1);
+      if (p === 'bez_ohne') EX.hp = 99;
+      bota(N(40), HRA);
+      if (p === 'tma') ulozSnimek('vyzvy_khazad_tma');
+      K.exClose();
+      over('Khazad: výzva zůstala po odchodu', !S.vyzva);
+    }
+  },
+  // Poškození a Obrana z Inventáře platí i v akčních levelech (účet bez vylepšení proti účtu se stupněm 5)
+  async staty() {
+    const SO = await imp('js/erebor/souboj.js'),
+      ZA = await imp('js/angmar/zasahy.js'),
+      AN = await imp('js/angmar/angmar.js'),
+      { D } = await imp('js/erebor/drak.js'),
+      nahoda = Math.random,
+      vysl = {};
+    for (const l of ['erebor', 'angmar'])
+      for (const st of [0, 5]) {
+        M.goTitle();
+        S.acct = { ...TEST_UCET(), inventar: { veci: [], nasazeno: {}, svitky: 0 }, vylepseni: { zivot: 4, poskozeni: st, obrana: st } };
+        await R.spustLevel(l);
+        await cekej();
+        kroky(30);
+        if (AN.A) AN.A.stav = 'vlna';
+        Math.random = () => 0.99; // bez vykrytí a kritických zásahů
+        const G = SO.G;
+        G.rezim = 'hra';
+        G.nezr = 0;
+        G.zB = G.zBmax;
+        const z0 = G.zB;
+        SO.zranBalroga(1, [300, 300]);
+        const e = { hp: 1e6, hpMax: 1e6, x: 100, g: 0, t: { vys: 0.2, body: 0 }, led: 0, hit: 0, stun: 0, typ: 'troll', smer: 1 };
+        if (l === 'angmar') ZA.zranE(e, 10, 0, 0);
+        const d0 = G.zD;
+        if (l === 'erebor') SO.ohnivaVlna(D.telo || (D.telo = [300, 300]), 720); // ohnivá vlna křídel u draka
+        vysl[l + st] = [z0 - G.zB, l === 'angmar' ? 1e6 - e.hp : d0 - G.zD];
+        Math.random = nahoda;
+        ER.ereborClose();
+      }
+    console.log('  staty [ztráta Balroga, zranění nepřítele]:', JSON.stringify(vysl));
+    for (const l of ['erebor', 'angmar']) {
+      over(l + ': Obrana neubírá zranění', vysl[l + 5][0] < vysl[l + 0][0] * 0.85);
+      over(l + ': Poškození nepřidává', vysl[l + 5][1] > vysl[l + 0][1] * 1.2);
+    }
+  },
+  async vyzvy_akcni() {
+    const { spustVyzvu } = await imp('js/ukoly/okno.js'),
+      { pr } = await imp('js/ukoly/pravidla.js'),
+      SO = await imp('js/erebor/souboj.js'),
+      G = SO.G;
+    S.acct = TEST_UCET();
+    for (const [l, p] of [['erebor', 'drtive'], ['erebor', 'bez_ohne'], ['erebor', 'zbesili'], ['erebor', 'tezky_dech'], ['erebor', 'jeden_zivot'],
+      ['hlubiny', 'tma'], ['hlubiny', 'horda'], ['hlubiny', 'zbesili'], ['hlubiny', 'jeden_zivot'], ['hlubiny', 'bez_ohne']]) {
+      spustVyzvu(vyzva(l, p));
+      await cekej();
+      await cekej();
+      kroky(60);
+      over(l + ' ' + p + ' se nespustil', S.ereborOpen && S.vyzva);
+      over(l + ' ' + p + ': počet životů', S.UP.zivot === (p === 'jeden_zivot' ? 0 : 2));
+      if (p === 'bez_ohne') {
+        klavesa('KeyE');
+        kroky(3);
+        klavesa('KeyE', 'keyup');
+        over(l + ': oheň jde použít', !(ER.B.ohen >= 0 && ER.B.ohen < 0.6));
+      }
+      if (p === 'tezky_dech') over('dobíjení se neprodloužilo', pr('cd') === 1.8);
+      bota(N(60), EREBOR);
+      if (p === 'tma') ulozSnimek('vyzvy_' + l + '_tma', [...P.vlozena].filter(c => c.style.display !== 'none' && c.width > 0).pop());
+      G.skore = 500;
+      ER.ereborClose();
+      over(l + ': výzva zůstala po odchodu', !S.vyzva);
+      kroky(5);
+    }
   },
   // Angmar: šipka dolů + Shift = propadnutí o patro níž; na nejnižší úrovni pod mapu (nahoře znovu, −1000 životů)
   async propad() {

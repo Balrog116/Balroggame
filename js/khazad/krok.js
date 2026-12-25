@@ -1,4 +1,5 @@
 /* Khazad-dûm – jeden krok logiky (exStep) a epilog po vítězství. */
+import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { exPStep } from './balrog.js';
 import { exFxStep, exHurt } from './boj.js';
@@ -94,7 +95,7 @@ export function exStep(dt) {
     if (EX.wt <= 0) exWave(EXPH[EX.wave] ? EXPH[EX.wave][1] + 1 : EX.wave + 1);
   } else if ((EX.wst === 'run' || (EX.wst === 'intro' && EX.rush)) && EXPH[EX.wave]) {
     const PI = EX.wave === 1 ? [45, 40, 70] : EX.wave === 6 ? [50, 32, 56] : [55, 26, 46];
-    EX.sp -= dt;
+    EX.sp -= dt * pr('pocet');
     EX.pq = (EX.pq || []).filter(q => {
       q.t -= dt;
       if (q.t > 0) return true;
@@ -125,7 +126,7 @@ export function exStep(dt) {
     }
   } else if (EX.wst === 'run' && EX.wave === 11 && EX.bs && EX.bs.hp > 0) {
     // trvalý příliv trpaslíků během souboje s Durinem – řidší a s nižším stropem než v dřívějších vlnách
-    EX.sp -= dt;
+    EX.sp -= dt * pr('pocet');
     if (EX.sp <= 0 && alive < 55) {
       exSpawn(exPickH());
       EX.sp = rnd(26, 46) * EXSPF * 1.7;
@@ -134,13 +135,13 @@ export function exStep(dt) {
     // epilog po Durinovi: spawn zrychluje a roste strop, ~2 min a nikdo to nepřežije; hodně trpaslíků se štítem a kuší
     EX.epiT += dt;
     const t = Math.min(1, EX.epiT / 7200);
-    EX.sp -= dt;
+    EX.sp -= dt * pr('pocet');
     if (EX.sp <= 0) {
       if (alive < 70 + 110 * t) for (let i = 0; i < 1 + Math.floor(t * 3); i++) exSpawn(exPickH());
       EX.sp = (22 - 18 * t) * rnd(0.8, 1.2);
     }
   } else if (EX.wst === 'run' && EX.wave < 11) {
-    EX.sp -= dt;
+    EX.sp -= dt * pr('pocet');
     const cap = Math.min(30, 8 + 2 * EX.wave);
     if (EX.left > 0 && EX.sp <= 0 && alive < cap) {
       exSpawn(EX.spN[Math.floor(Math.random() * EX.spN.length)]);
@@ -166,7 +167,8 @@ export function exStep(dt) {
   EX.nag = 0;
   for (const d of EX.dw) if (!d.dead && d.ag) EX.nag++;
   const D = EX.flow,
-    v0 = 1.6 + 0.03 * EX.wave;
+    v0 = 1.6 + 0.03 * EX.wave,
+    vyzvaV = pr('rychlost');
   EX.dw.forEach(d => {
     if (d.dead) return;
     exAs(exTgt(d.x, d.y), () => {
@@ -182,7 +184,7 @@ export function exStep(dt) {
       const kk = exK(d.y),
         dd = Math.hypot(EX.x - d.x, (EX.y - d.y) * 1.4),
         ar = 760 * kk,
-        v = (v0 + 2.8 * kk) * dt * (EX.wave <= 5 ? 0.5 : 1) * 1.44,
+        v = (v0 + 2.8 * kk) * dt * (EX.wave <= 5 ? 0.5 : 1) * 1.44 * vyzvaV,
         R = 260 * kk + 25 + 80 * k * exSc();
       if (d.al > 0) d.al -= dt;
       if (d.sk > 0) d.sk -= dt;
