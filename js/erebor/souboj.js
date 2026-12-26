@@ -12,7 +12,7 @@ export const hrej = k => {
   } catch (e) {}
 };
 import { CFG, CL } from '../config.js';
-import { predmetCD } from '../ucet/predmety.js';
+import { bicSerie, cdE, dosahBice, dosahSkoku, letSerie } from '../ucet/staty-boje.js';
 import { D, drakSrazit } from './drak.js';
 import { UTOKY } from './drak-data.js';
 import { rekni } from './hlasky.js';
@@ -182,18 +182,10 @@ function vDrakovi(x, y, h, rez = 1, pridej = 0) {
 
 /* ---- Balrogovy útoky ---- */
 // lusknutí biče: bič opisuje kruh kolem Balroga (střed těla bTelo) – zasáhne, co je v jeho dosahu
-// sjednocené přebíjecí doby: základ × Přebíjecí doby × nasazený předmět
-export const cdE = (zakl, typ) =>
-  zakl * Math.max(0.4, 1 - (CFG.cdm / 100) * ((S.UP && S.UP.ohen) | 0)) * predmetCD(typ);
-// dosah úskoku 80–120 % a biče 80–120 % podle stupně
-export const dosahSkoku = () => 0.8 + 0.1 * CL(((S.UP && S.UP.dash) | 0) - 1, 0, 4);
-export const dosahBice = () => 0.8 + 0.1 * CL(((S.UP && S.UP.bic) | 0) - 1, 0, 4);
-// série biče: 1–5 švihů podle stupně vylepšení Bič (nad 5 je to moc)
-// počet mávnutí křídel (opakovaných skoků ve vzduchu) s nasazenými křídly: 1–5 podle stupně vylepšení Skok
-export const letSerie = () => CL((S.UP && S.UP.dash) | 0, 1, 5);
+// přebíjecí doby, dosahy a série podle vylepšení a vybavení počítá js/ucet/staty-boje.js
+export { bicSerie, cdE, dosahBice, dosahSkoku, letSerie };
 // Obrana: o kolik méně životů nepřátelé ubírají za každý stupeň (kromě šance zásah vykrýt)
 export const OBRANA_REZ = 0.04;
-export const bicSerie = () => CL((S.UP && S.UP.bic) | 0, 1, 5);
 // kombo skončí: útok draka zasáhl Balroga, nebo 5 s bez zásahu draka (série biče se tím nijak neruší)
 export function komboKonec(zprava = '', poz = D.telo) {
   if (G.bicKombo <= 0) return;

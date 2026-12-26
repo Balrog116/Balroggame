@@ -42,6 +42,8 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
   Hlubiny (Útěk z hlubin, mapa Mlžných hor): `js/hlubiny/` – `hlubiny.js` (trať, zával, nepřátelé, truhly),
   `boj.js`, `cerv.js` (boss), `kresba.js`, data `data.js`; grafika `obrazky/Hlubiny/`.
   Editor Angmaru (klávesa O, TEST): `js/angmar/editor.js`, data levelů na serveru přes `js/erebor/level-mapy.js`.
+- **Balrog 3D** (zkouška, kartu vidí jen účet TEST): `js/balrog3d/` – `level.js` (ovládání, pohyb, kamera; ladění `LADENI`), `boj.js` (skřeti a vlny; ladění `VLNY`, `SKRET`), `sin.js` (kreslení síně a skřetů, tvary `modely/sin.json` z `3d/sin/sin.py`), `zare.js` (záře podle enchantu), `plamen.js` (chrlení ohně), `model.js` (GLB a WebGL2
+  bez knihoven); model `modely/balrog.glb` staví Blender z `3d/balrog/hra.py`. Neběží na enginu akčních levelů, ale klávesy, ukazatele, životy, nabíjení, pauzu a tlačítka má společné s nimi (`G`, `soubojKrok`, `hud.js`) – neduplikovat. Bot ho neumí (nemá WebGL).
 - `supabase/` SQL (RPC funkce, SECURITY DEFINER, ověření nick+PIN) · `tools/` skripty · `testy/` (README)
 - `docs/ARCHITEKTURA.md` architektura · `docs/PLAN_DALSI_KROKY.md` plán optimalizací a budoucích levelů
 - `docs/POZNAMKY_VYVOJAR.md` aktuální stav (krátký); stará historie `docs/archiv/POZNAMKY_VYVOJAR_historie.md` – jen grep.

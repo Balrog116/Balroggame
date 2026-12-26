@@ -13,7 +13,9 @@
      Pořadí seznamu = pořadí záložek žebříčku (zhruba po mapě Středozemě).
      obrazek   obrázek karty (cesta), nebo obr: () => Image ze společné grafiky
      prihlasit level jde hrát jen přihlášený (server ukládá skóre)
-     modul     akční level: () => import('…') s default exportem levelu */
+     modul     akční level: () => import('…') s default exportem levelu
+     samo      kolo s vlastním enginem: () => import('…') s funkcí otevri()
+     jenTest   kartu vidí jen účet TEST (zkoušky) */
 
 export const REGISTR = [
   {
@@ -56,6 +58,15 @@ export const REGISTR = [
     obrazek: 'obrazky/mesto/mesta/erebor.webp',
     modul: () => import('../erebor/level-erebor.js')
   },
+  {
+    id: 'balrog3d',
+    n: 'Balrog 3D',
+    d: 'Síň v Morii ve 3D · vlny skřetů · jen účet TEST',
+    karta: 6,
+    jenTest: true,
+    obrazek: 'obrazky/balrog3d/karta.webp',
+    samo: () => import('../balrog3d/level.js')
+  },
   { n: 'Železný pas', zebricek: true },
   { n: 'Minas Tirith', zebricek: true },
   { n: 'Minas Morgul', zebricek: true },
@@ -77,6 +88,10 @@ export function nactiLevel(id) {
   return nacteno.get(id);
 }
 // otevře akční level (vrací Promise – bot na ni čeká)
-export const spustLevel = id => nactiLevel(id).then(({ E, lv }) => E.otevriLevel(lv));
+export const spustLevel = id => {
+  const r = levelPodle(id);
+  if (r && r.samo) return r.samo().then(m => m.otevri());
+  return nactiLevel(id).then(({ E, lv }) => E.otevriLevel(lv));
+};
 // stáhne kód i obrázky předem (mapa světa), aby se level otevřel hned
 export const predNactiLevel = id => nactiLevel(id).then(({ E, lv }) => E.predNacti(lv));
