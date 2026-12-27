@@ -1,11 +1,13 @@
 """Zvuky Hry 2: zvuky/*.mp3 (hudba.mp3 = smyčka na pozadí)
 
 Spouští se v Blenderu (má knihovny aud a numpy, nic dalšího není potřeba):
-  blender --background --factory-startup --python-exit-code 1 --python 3d/zvuky/zvuky.py -- <složka s nahrávkami>
+  blender --background --factory-startup --python-exit-code 1 --python 3d/zvuky/zvuky.py -- <složka s nahrávkami> [--bez-hudby] [--jen uskok,klik]
 
 Nahrávky (ElevenLabs): bic, lano, ohen, vlna_ohne, skok, zraneni, prohra, hudba – tady se jen oříznou, srovnají
 hlasitost a u hudby se udělá neslyšný spoj smyčky. Ostatní zvuky skládá skript (syntéza a úpravy těch samých nahrávek).
-Když přibude nahrávka se jménem některého skládaného zvuku (třeba krok.mp3), vezme se místo něj.
+Když přibude nahrávka se jménem některého skládaného zvuku (třeba rev.mp3), vezme se místo něj. Ze společné nahrávky
+(krok.mp3 pro krok1–3, stejně zasah, skret_smrt, skret_rev) se udělají tři verze s jinou výškou.
+Zatím skládané (nahrávka chybí): posledni_vlna, klik, okoli, tlukot, vyhra.
 """
 import os
 import sys
@@ -254,11 +256,47 @@ Z["okoli"] = norm(norm(hukot, 0.8) + norm(vitr, 0.25) + norm(plam, 0.4) + zrnka(
 
 # ---------- uložit ----------
 SMYCKA = {"okoli"}
+VERZE = {"1": 1.0, "2": 0.88, "3": 1.13}  # výška tří verzí jedné nahrávky
+
+
+def nahravka(j):
+    """vlastní nahrávka místo skládaného zvuku, nebo None"""
+    x = nacti(j)
+    if x is not None:
+        if j == "skret_sek":
+            x = pasmo(x, 300, 12000)  # v nahrávce je silné hučení
+        if j == "vlna_hotova":
+            x = x - 0.75 * pasmo(x, 20, 200)  # skoro samé basy, na telefonu by nebyla slyšet
+        if j == "uskok":  # nahrávka pomalu sílí a duní: pozpátku začne hned a doznívá, bez dunění je slyšet i na telefonu
+            x = pasmo(x, 220, 12000)[::-1].copy()
+            m = int(0.05 * SR)
+            x[:m] *= np.linspace(0, 1, m) ** 2
+            return sin_dozvuk(x, 0.7, 0.2, 5000)
+        return orez(x)
+    x = nacti(j[:-1]) if j[-1] in VERZE else None
+    return None if x is None else vyska(orez(x), VERZE[j[-1]])
+
+
+def sila(x):
+    """hlasitost nejhlasitější desetiny vteřiny"""
+    return float(np.sqrt(np.convolve(x**2, np.ones(4410) / 4410, "same").max()))
+
+
+def srovnej(x, vzor):
+    """nahrávku zhutní, ať zní stejně hlasitě jako skládaný zvuk, na který je vyladěná hlasitost ve hře"""
+    x, cil = norm(x), sila(norm(vzor)) * 0.95
+    k = 1.0
+    while sila(norm(drive(x, k))) < cil and k < 6:
+        k *= 1.08
+    return norm(drive(x, k)) if k > 1 else x
+
+
 SILA = {"okoli": 0.6, "klik": 0.6, "skret_sek": 0.7}
 os.makedirs(VEN, exist_ok=True)
-for j in sorted(Z):
-    vlastni = nacti(j)
-    x = norm(orez(vlastni) if vlastni is not None and j not in N else Z[j], 0.92 * SILA.get(j, 1))
+JEN = sys.argv[sys.argv.index("--jen") + 1].split(",") if "--jen" in sys.argv else sorted(Z)
+for j in JEN:
+    vlastni = None if j in N else nahravka(j)
+    x = norm(Z[j] if vlastni is None else srovnej(vlastni, Z[j]), 0.92 * SILA.get(j, 1))
     if j not in SMYCKA:
         k = np.where(np.abs(x) > 0.004)[0][-1]
         x = x[: k + 1]
@@ -269,7 +307,7 @@ for j in sorted(Z):
     print("%-14s %5.2f s  hlasitost %.3f  začne za %3d ms  %3d kB" % (j, len(x) / SR, np.sqrt((x**2).mean()), prvni * 1000, os.path.getsize(os.path.join(VEN, j + ".mp3")) // 1024))
 
 # hudba: najde stejné místo na začátku a na konci skladby (rytmus i harmonie ve 24 pásmech) a prolne je
-h = nacti("hudba", True)
+h = None if "--bez-hudby" in sys.argv or "--jen" in sys.argv else nacti("hudba", True)
 if h is not None:
     k = np.where(np.abs(h).max(1) > 0.02)[0]
     h = h[k[0] : k[-1] + 1]

@@ -14,7 +14,7 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
 ## Vydání
 1. `node hra2/tools/verze.mjs` – nová verze (`js/verze.js`, importmapa a modulepreload v `index.html`; ty ručně neupravovat). Nutné i po přidání modulu.
 2. `git fetch`, případně rebase (pushuje i jiná session), commit jen souborů z `hra2/`, push rovnou do `main` – když to uživatel chce.
-- Velké pracovní soubory z `3d/` (`*.blend`, mezikroky `*.glb`, rendery, textury, videa) jsou v `.gitignore`: jen na počítači uživatele.
+- Velké pracovní soubory z `3d/` (`*.blend`, mezikroky `*.glb`, rendery, textury, videa, `3d/zvuky/nahravky/` = zdroj pro `zvuky.py`) jsou v `.gitignore`: jen na počítači uživatele.
 
 ## Kde co je (`js/`)
 - `main.js` start, kdo smí hrát, systémové Zpět, service worker · `menu.js` hlavní menu a nastavení · `verze.js` BUILD
