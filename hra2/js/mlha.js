@@ -10,7 +10,10 @@ const ZIVOT = 2.8, // s, jak dlouho žije jeden chomáč
   HUSTOTA = 0.8, // krytí chomáče za tělem
   PRED = 0.42, // podíl krytí před tělem
   ZEM = 0.92, // krytí mlhy u země
-  POLOMER = 6.2; // m, mlha u země
+  POLOMER = 6.2, // m, mlha u země
+  PREDEK = 0.5, // jak daleko z toho sahá před Balroga,
+  BOK = 0.7, // do stran (pod křídla)
+  VZADU = 0.7; // a za něj, když stojí; za běhu se vzadu natáhne až na celou vzdálenost
 
 const HLAVICKA = `#version 300 es
 precision highp float;`;
@@ -42,20 +45,23 @@ const V_ZEM = `${HLAVICKA}
 layout(location=0) in vec2 aR; uniform mat4 uPV; uniform vec3 uKde; out vec2 vR,vS;
 void main(){ vR=aR; vec3 p=uKde+vec3(aR.x,0.,aR.y)*${POLOMER.toFixed(1)}; vS=p.xz; gl_Position=uPV*vec4(p,1.); }`;
 const F_ZEM = `${HLAVICKA}
-in vec2 vR,vS; out vec4 ven; uniform sampler2D uSum; uniform float uCas,uKryti;
+in vec2 vR,vS; out vec4 ven; uniform sampler2D uSum; uniform float uCas,uKryti; uniform vec2 uSmer; uniform float uVzadu;
 void main(){
-  float d=length(vR); if(d>=1.) discard;
+  float vpred=dot(vR,uSmer),bok=vR.x*uSmer.y-vR.y*uSmer.x;
+  float d=length(vec2(bok/${BOK.toFixed(2)},vpred/(vpred>0.?${PREDEK.toFixed(2)}:uVzadu))); if(d>=1.) discard;
   float s=texture(uSum,vS*.10+vec2(uCas*.022,-uCas*.015)).r*.6+texture(uSum,vS*.24-vec2(uCas*.03,uCas*.02)).r*.4;
   float a=smoothstep(.22,.70,s+.50-d*.62)*(1.-smoothstep(.45,1.,d))*uKryti;
   float hreben=smoothstep(.45,.85,s); ven=vec4(mix(vec3(.008,.005,.006),vec3(.095,.048,.043),hreben*hreben)*a,a);
 }`;
 
-// opakovatelný měkký šum 128 × 128 (čtyři zjemnění), roztažený na celý rozsah
+// opakovatelný měkký šum 128 × 128 (čtyři zjemnění), roztažený na celý rozsah; losuje se vždy stejně, ať je kouř po každém načtení stejně hustý
 function sum(gl) {
   const n = 128,
     d = new Float32Array(n * n);
+  let semeno = 7;
+  const nahoda = () => (semeno = (semeno * 16807) % 2147483647) / 2147483647;
   for (let m = 4, sila = 1; m <= 32; m *= 2, sila *= 0.52) {
-    const b = Float32Array.from({ length: m * m }, Math.random),
+    const b = Float32Array.from({ length: m * m }, nahoda),
       hl = t => t * t * (3 - 2 * t);
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++) {
@@ -103,7 +109,8 @@ export function novaMlha(gl) {
     data = new Float32Array(POCET * 8),
     buf = gl.createBuffer(),
     vao = gl.createVertexArray(),
-    kdeZem = [0, 0.32, 0];
+    kdeZem = [0, 0.32, 0],
+    smer = [0, 1]; // kam Balrog kouká
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -122,24 +129,28 @@ export function novaMlha(gl) {
     dluh = 0,
     cas = 0,
     nova = true,
-    kryti = 1;
+    kryti = 1,
+    uhel = 0, // natočení mlhy, plynule dojíždí za Balrogem
+    vzadu = VZADU;
   // jeden chomáč někde u těla; vic = jak dávno vznikl (s)
   const chomac = (k, vic) => {
     const o = dalsi * 8,
       a = Math.random() * Math.PI * 2,
       r = 0.4 + Math.random() * 1.1,
       vys = Math.random() ** 1.4 * 3.8,
-      bok = Math.sin(a) * r * 1.9,
-      vpred = Math.cos(a) * r * 0.8 - 0.35, // víc za zády
+      bok = Math.sin(a) * r * 1.9 * BOK,
+      dopredu = Math.cos(a) * r * 0.8 - 0.35, // víc za zády
+      vpred = dopredu * (dopredu > 0 ? PREDEK : vzadu),
       s = Math.sin(k.uhel),
       c = Math.cos(k.uhel);
     data[o] = k.x + c * bok + s * vpred - k.vx * vic;
     data[o + 1] = k.y + 0.25 + vys;
     data[o + 2] = k.z - s * bok + c * vpred - k.vz * vic;
     data[o + 3] = cas - vic;
-    data[o + 4] = (c * bok + s * vpred) * 0.55 + k.vx * 0.15; // rozlévá se od těla a kus ho běh strhne s sebou
+    const odplouva = dopredu > 0 ? 0 : vpred; // dopředu se nerozlévá
+    data[o + 4] = (c * bok + s * odplouva) * 0.55 + k.vx * 0.15; // rozlévá se od těla a kus ho běh strhne s sebou
     data[o + 5] = 0.25 + Math.random() * 0.75;
-    data[o + 6] = (-s * bok + c * vpred) * 0.55 + k.vz * 0.15;
+    data[o + 6] = (-s * bok + c * odplouva) * 0.55 + k.vz * 0.15;
     data[o + 7] = Math.random();
     dalsi = (dalsi + 1) % POCET;
   };
@@ -151,6 +162,7 @@ export function novaMlha(gl) {
         nova = false;
         kdeZem[0] = k.x;
         kdeZem[2] = k.z;
+        uhel = k.uhel;
         for (let i = pul ? 24 : 48; i > 0; i--) chomac(k, (i / (pul ? 24 : 48)) * ZIVOT); // začíná už zahalený
       }
       cas += dt;
@@ -165,6 +177,11 @@ export function novaMlha(gl) {
       const f = 1 - Math.exp(-dt * 9);
       kdeZem[0] += (k.x - kdeZem[0]) * f; // mlha u země za ním kousek zaostává
       kdeZem[2] += (k.z - kdeZem[2]) * f;
+      const zbyva = k.uhel - uhel;
+      uhel += Math.atan2(Math.sin(zbyva), Math.cos(zbyva)) * (1 - Math.exp(-dt * 6)); // kratší stranou, bez přeskočení
+      smer[0] = Math.sin(uhel);
+      smer[1] = Math.cos(uhel);
+      vzadu += (VZADU + (1 - VZADU) * b - vzadu) * (1 - Math.exp(-dt * 3));
       kryti = 1 / (1 + k.y * 0.6);
       dluh = Math.min(6, dluh + dt * (17 + 21 * b) * (pul ? 0.5 : 1));
       for (; dluh >= 1; dluh--) chomac(k, Math.random() * dt);
@@ -184,6 +201,8 @@ export function novaMlha(gl) {
         gl.useProgram(zem.p);
         gl.uniformMatrix4fv(zem.u.uPV, false, kam.PV);
         gl.uniform3fv(zem.u.uKde, kdeZem);
+        gl.uniform2fv(zem.u.uSmer, smer);
+        gl.uniform1f(zem.u.uVzadu, vzadu);
         gl.uniform1i(zem.u.uSum, 0);
         gl.uniform1f(zem.u.uCas, cas);
         gl.uniform1f(zem.u.uKryti, ZEM * kryti);

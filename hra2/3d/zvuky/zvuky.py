@@ -7,7 +7,7 @@ Nahrávky (ElevenLabs): bic, lano, ohen, vlna_ohne, skok, zraneni, prohra, hudba
 hlasitost a u hudby se udělá neslyšný spoj smyčky. Ostatní zvuky skládá skript (syntéza a úpravy těch samých nahrávek).
 Když přibude nahrávka se jménem některého skládaného zvuku (třeba rev.mp3), vezme se místo něj. Ze společné nahrávky
 (krok.mp3 pro krok1–3, stejně zasah, skret_smrt, skret_rev) se udělají tři verze s jinou výškou.
-Zatím skládané (nahrávka chybí): posledni_vlna, klik, okoli, tlukot, vyhra.
+Zatím skládané (nahrávka chybí): posledni_vlna, klik, okoli, tlukot.
 """
 import os
 import sys

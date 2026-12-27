@@ -1,16 +1,16 @@
-/* Volba Hra 1 / Hra 2 po prvním kliknutí na úvodní obrazovce. Hra 1 = tahle původní hra, Hra 2 = samostatná hra ve složce hra2/
+/* Volba Hra 1 / Hra 2: objeví se, až dohraje úvodní ukázka (uvod.js). Hra 1 = tahle původní hra, Hra 2 = samostatná hra ve složce hra2/
    (vlastní stránka, kód i pokyny, nic odsud nepoužívá). Dokud se Hra 2 chystá, volbu vidí jen účet TEST; ostatní jdou rovnou do Hry 1. */
 import { S } from './stav.js';
 
 let okno = null,
-  hotovo = false,
   vyber = 0,
   potvrdVyber = null;
-const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
+export const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
 const CSS = `
+@keyframes volbahry{from{opacity:0}}
 #volbahry{position:fixed;inset:0;z-index:90;display:grid;place-content:center;gap:max(14px,2.4vmin);padding:16px;overflow:auto;
  background:radial-gradient(ellipse at 50% 60%,#2a0d06,#070302 70%);-webkit-user-select:none;user-select:none}
-#volbahry button{position:relative;width:min(680px,90vw);height:min(250px,38vh);padding:0 30px;border:2px solid #7a3a16;border-radius:8px;
+#volbahry button{animation:volbahry .9s ease-out;position:relative;width:min(680px,90vw);height:min(250px,38vh);padding:0 30px;border:2px solid #7a3a16;border-radius:8px;
  overflow:hidden;background:#140a07 center/cover;color:#fff1dc;text-align:left;cursor:pointer;touch-action:manipulation}
 #volbahry button::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,3,2,.92),rgba(8,3,2,.55) 45%,transparent 80%)}
 #volbahry button.je{border-color:#ffc46b;box-shadow:0 0 28px rgba(255,110,20,.45)}
@@ -18,13 +18,16 @@ const CSS = `
 #volbahry b{font:700 clamp(34px,8vmin,58px)/1.1 'Palatino Linotype',Palatino,Georgia,serif;text-shadow:0 2px 8px #000}
 #volbahry span{margin-top:6px;font:600 clamp(15px,3vmin,19px)/1.3 'Segoe UI',system-ui,sans-serif;color:#ffd0a0}`;
 
-/* Vrátí true, když se teprve vybírá (úvod se zatím nemá pustit). dal() = pokračovat do Hry 1. */
+/* Otevřená volba: klik, klávesa nebo ovladač na úvodní obrazovce potvrdí označenou hru. Vrátí true, když je otevřená. */
+export function potvrdVolbu() {
+  if (!okno) return false;
+  potvrdVyber();
+  return true;
+}
+/* Otevře volbu; vrátí false, když hráč nevybírá (není TEST). dal() = pokračovat do Hry 1. */
 export function volbaHry(dal) {
-  if (hotovo || !jeTest()) return false;
-  if (okno) {
-    potvrdVyber(); // ovladač: tlačítko potvrdí vybranou hru
-    return true;
-  }
+  if (!jeTest()) return false;
+  if (okno) return true;
   okno = document.createElement('div');
   okno.id = 'volbahry';
   okno.innerHTML = `<style>${CSS}</style>
@@ -39,9 +42,9 @@ export function volbaHry(dal) {
       location.href = 'hra2/index.html';
       return;
     }
-    hotovo = true;
     removeEventListener('keydown', klavesa, true);
     okno.remove();
+    okno = null;
     dal();
   }
   potvrdVyber = potvrd;
@@ -70,7 +73,7 @@ export function volbaHry(dal) {
   return true;
 }
 
-// návrat z Hry 2 (adresa s #volba): výběr se otevře hned, bez klikání na úvod
+// návrat z Hry 2 (adresa s #volba): výběr se otevře hned, bez klikání a bez ukázky
 export function volbaHned(dal) {
   if (typeof location === 'undefined' || location.hash !== '#volba') return;
   history.replaceState(null, '', location.pathname);

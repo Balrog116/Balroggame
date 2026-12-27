@@ -1,5 +1,6 @@
 /* Úvodní obrazovka „klikni a začni“: tmavý první snímek videa menu_top, Balrog zahalený kouřem a ohněm;
-   po kliknutí se přehraje video (zvuk 50 %) a plynule se prolne do statického menu. */
+   po kliknutí se přehraje video (zvuk 50 %) a plynule se prolne do statického menu
+   (účtu TEST do volby Hra 1 / Hra 2, volba-hry.js). */
 import { S } from './stav.js';
 import { LOGO_POS, goTitle } from './menu.js';
 import { img } from './grafika.js';
@@ -7,7 +8,7 @@ import { W, ctx, cv } from './platno.js';
 import { playVideo, vid } from './video.js';
 import { ac } from './zvuk.js';
 import { barvaEnchantu, chuchvalec } from './aura.js';
-import { volbaHned, volbaHry } from './volba-hry.js';
+import { jeTest, potvrdVolbu, volbaHned, volbaHry } from './volba-hry.js';
 
 const HLASITOST = 0.5,
   PRECHOD = 1.1, // s před koncem videa, kdy se začne prolínat do menu (video na konci tmavne do černé, prolnutí má skončit dřív)
@@ -238,9 +239,16 @@ function prechodVidea(od, ke, s, easing) {
   vid.style.opacity = String(ke); // po skončení animace zůstane konečná hodnota
   vid.animate([{ opacity: od }, { opacity: ke }], { duration: s * 1000, easing, fill: 'backwards' });
 }
+// po volbě Hry 1: menu se rozsvítí z černé
+function doHry1() {
+  ac();
+  S.launched = true;
+  goTitle();
+  S.menuFadeT = performance.now();
+}
 /* ---- spuštění úvodu (klik / klávesa / ovladač na úvodní obrazovce) ---- */
 export function launchIntro() {
-  if (S.launched || volbaHry(launchIntro)) return;
+  if (S.launched || potvrdVolbu()) return;
   ac();
   S.launched = true;
   S.uvodBezi = true;
@@ -263,7 +271,10 @@ export function launchIntro() {
       vid.style.transition = vid.style.opacity = '';
       schovejLogo(false);
       schovejOhen();
-      if (!prechod) {
+      if (volbaHry(doHry1)) {
+        S.launched = false; // čeká se na volbu: klávesy a ovladač jdou do potvrdVolbu()
+        goTitle();
+      } else if (!prechod) {
         // přeskočeno nebo video chybí: menu se rozsvítí z černé
         goTitle();
         S.menuFadeT = performance.now();
@@ -289,9 +300,9 @@ export function launchIntro() {
     },
     { once: true }
   );
-  // kousek před koncem: pod videem už je menu a video se rozplyne
+  // kousek před koncem: pod videem už je menu a video se rozplyne (před volbou her dohraje celé)
   vid.ontimeupdate = () => {
-    if (prechod || !vid.duration || vid.currentTime < vid.duration - PRECHOD) return;
+    if (prechod || jeTest() || !vid.duration || vid.currentTime < vid.duration - PRECHOD) return;
     prechod = true;
     S.uvodBezi = false;
     goTitle();
@@ -299,7 +310,7 @@ export function launchIntro() {
     prechodVidea(isNaN(ted) ? 1 : ted, 0, PRECHOD, 'ease-in-out');
   };
 }
-volbaHned(launchIntro);
+volbaHned(doHry1);
 // černé překrytí menu při rozsvícení z černé (1 s)
 export function drawMenuFade() {
   if (!S.menuFadeT) return;

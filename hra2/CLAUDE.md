@@ -23,14 +23,14 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
 - `souboj.js` stav hráče `G` (životy, dobíjení, kombo, skóre, konec) · `boj.js` skřeti, vlny, zásahy
 - `rozhrani.js` ukazatele ve hře, okna pauzy a konce · `dotyk.js` joystick · `zvuky.js` zvuky a hudba
 - `stav.js` drobný sdílený stav `S` · `nastaveni.js` `SET`, rekord, vibrace · `vykon.js` rozlišení podle rychlosti telefonu · `ucet.js`
-- kreslení: `model.js` (GLB + pohyby), `sin.js` (místnost, skřeti, světlo), `plamen.js`, `mlha.js`, `zare.js`
+- kreslení: `model.js` (GLB + pohyby), `sin.js` (místnost, skřeti, světlo), `plamen.js`, `mlha.js` (volný kouř a mlha u země), `zavoj.js` (kouřová skořepina na těle), `zare.js`
 - `css/hra.css` vše o vzhledu · `modely/`, `zvuky/`, `obrazky/` hotová data
 - `3d/` skripty pro Blender 5.3 (postava `balrog.py` → `pohyby.py` → `ohen.py` → `hra.py` = export do `modely/`; `sin/sin.py`; `zvuky/zvuky.py`).
   Spuštění je v hlavičce každého, z kořene `hra2/`.
 
 ## Co uživatel chce
 - Ovládání: WASD/šipky, **mezerník = oheň**, **skok jen Shift** (podruhé let), E = bič, Q = přitažení, Esc = pauza; na telefonu joystick a 4 tlačítka.
-- Balrog je mohutný temný démon: skoro černá kůže s žhnoucími žilami, kouř, ne „hračka“ ani „kámen“.
+- Balrog je mohutný temný démon: skoro černá kůže s žhnoucími žilami, schovaný v husté černé mlze (asi 66 %, prosvítají jen oči, žíly a oheň; mlha u země vepředu krátká, pod křídly malá, vzadu se protáhne jen za běhu), ne „hračka“ ani „kámen“.
 - **Musí běžet plynule na telefonu**: rozhraní je HTML/CSS nebo přímé kreslení, žádné rozmazávání ani tvorba objektů v každém snímku.
 - Telefon na výšku i na šířku je stejně důležitý jako počítač.
 

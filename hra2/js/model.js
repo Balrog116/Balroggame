@@ -2,6 +2,7 @@
    ve WebGL2. Umí jen to, co modely/balrog.glb potřebuje (staví ho 3d/balrog/hra.py): souvislé vzorky po stejných
    krocích, barva + záře, průhledný oheň. Osy: Y nahoru, postava v klidu kouká na +Z. */
 
+import { novyZavoj } from './zavoj.js';
 import { F_ZARE, mistaZare, V_ZARE } from './zare.js';
 
 /* ---- matice 4×4 po sloupcích ---- */
@@ -346,6 +347,7 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
 }
 
 /* ---- kreslení ---- */
+const KOUR_KUZE = 0.45; // jak moc kouř zakrývá samotnou kůži (0–1)
 export const MLHA = '.016,.008,.007'; // barva dálky (lineární)
 const SPOLECNE = `#version 300 es
 precision highp float;`;
@@ -367,7 +369,7 @@ float h(vec2 p){ p=fract(p*vec2(.3183,.3678)+.1); p+=dot(p,p+19.19); return frac
 float sum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
 const F_TELO = `${SPOLECNE}
 in vec3 vN,vP; in vec2 vU; out vec4 ven;
-uniform sampler2D uB,uZ,uR; uniform float uSila,uCas; uniform bool uRelief; uniform vec3 uOko;
+uniform sampler2D uB,uZ,uR,uSum; uniform float uSila,uCas,uZavoj; uniform bool uRelief; uniform vec3 uOko;
 ${DOLADENI}
 ${SUM}
 void main(){
@@ -384,7 +386,10 @@ void main(){
   vec3 c=b.rgb*(vec3(2.4,2.1,2.0)*hlavni+mix(vec3(1.2,.36,.14),vec3(.45,.42,.50),nebe));
   c+=obrys*vec3(.110,.018,.004)*(.25+1.9*zar*zar);
   if(uRelief){ c+=vec3(.0085,.0036,.0026)*pow(max(dot(n,normalize(o+normalize(vec3(-.45,.8,.4)))),0.),14.); z*=.55+1.05*zar; } // žíly pulzují
-  ven=vec4(dolad(c+z),1.);
+  // kouř přímo na kůži (druhá půlka je zavoj.js): valí se vzhůru, žhavé oči a jádra žil jím prosvítají
+  vec2 q=vec2((vP.x+vP.z*.8)*.20,vP.y*.17-uCas*.05); float s=texture(uSum,q).r*.6+texture(uSum,q*2.7+vec2(.3,-uCas*.05)).r*.4;
+  float kryt=uZavoj*(.72+.28*smoothstep(.25,.60,s))*(1.-.75*smoothstep(.35,1.1,z.g)), hr=smoothstep(.46,.84,s);
+  ven=vec4(dolad(mix(c+z,vec3(.006,.004,.004)+vec3(.012,.006,.005)*hr,kryt)),1.);
 }`;
 // oheň na těle má vlastní program (v jednom s tělem brzdil celou postavu): šum ho rozežírá od špičky
 // a okraje se ztrácejí, aby nevypadal jako papírový kužel
@@ -503,7 +508,8 @@ export function novyKreslic(gl, M) {
   gl.bindVertexArray(plocha);
   pole(0, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2);
   gl.bindVertexArray(null);
-  const zare = program(gl, V_ZARE, F_ZARE),
+  const zavoj = novyZavoj(gl, M, kosti),
+    zare = program(gl, V_ZARE, F_ZARE),
     svetla = mistaZare(M).map(s => {
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
@@ -562,15 +568,26 @@ export function novyKreslic(gl, M) {
       gl.uniform1i(u.uZ, 1);
       gl.uniform1i(u.uKosti, 2);
       gl.uniform1f(u.uCas, svit.cas % 100);
-      if (p === telo.p) gl.uniform1i(u.uR, 3);
+      if (p === telo.p) {
+        gl.uniform1i(u.uR, 3);
+        gl.uniform1i(u.uSum, 4);
+      }
     }
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, svit.mlha.textura);
     gl.activeTexture(gl.TEXTURE2);
     kosti.forEach((t, i) => {
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, M.kuze[i].kosti.length, gl.RGBA, gl.FLOAT, P.kosti[i]);
     });
+    let zahaleny = false;
     for (const c of casti) {
       const u = (c.pruhledna ? ohen : telo).u;
+      if (c.pruhledna && !zahaleny) {
+        zahaleny = true;
+        nasob(m, kde, P.svet[M.hlava]);
+        zavoj(kam, kde, [m[12], m[13], m[14]], svit); // po těle, před ohněm: plameny kouřem svítí
+      }
       if (c.pruhledna) gl.useProgram(ohen.p);
       gl.uniform1i(u.uKuze, c.kuze >= 0 ? 1 : 0);
       gl.uniformMatrix4fv(u.uM, false, c.kuze >= 0 ? kde : nasob(m, kde, P.svet[c.uzel]));
@@ -583,6 +600,7 @@ export function novyKreslic(gl, M) {
       gl.bindTexture(gl.TEXTURE_2D, textury[c.barva]);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, textury[c.zare]);
+      if (!c.pruhledna) gl.uniform1f(u.uZavoj, c.jmeno === 'Balrog' ? KOUR_KUZE : 0);
       if (!c.pruhledna) gl.uniform1i(u.uRelief, c.relief >= 0 ? 1 : 0);
       if (c.relief >= 0) {
         gl.activeTexture(gl.TEXTURE3);

@@ -31,10 +31,11 @@ export const IKONY = {
   skok: svg('<path d="M24 3l16 17h-9v9H17v-9H8z"/><path d="M17 33h14v4H17zM19 41h10v3.500H19z" opacity=".65"/>'),
   kridla: svg(dvakrat('<path d="M23 15C20 8 11 5 1 8c5 5 6 11 5 20 4-4 8-3 10 3 2-4 4-3 7 4z"/>') + '<path d="M24 11l3 5-1 24-2 4-2-4-1-24z"/>'),
   lebka: svg('<path d="M24 5C13 5 7 12 7 21c0 6 3 9 6 11v7h5v-4h3v4h6v-4h3v4h5v-7c3-2 6-5 6-11C41 12 35 5 24 5z"/><path class="tma" d="M13 20l8 3c0 5-7 6-8 2zM35 20l-8 3c0 5 7 6 8 2zM24 27l2 5h-4z"/>'),
+  // rohy jako na hlavě modelu: z čela nahoru, širokým obloukem ven a špičkou dovnitř pod bradu (ne beraní spirála)
   znak: svg(
     dvakrat(
-      '<path d="M22 13C15 6 4 7 2 18c-1 9 5 15 10 14 3-1 3-5 0-6-3 0-5-3-4-6 1-4 6-4 9 0z"/><path d="M24 12l-9 6-1 9 5 5 1 8 4 4z"/>'
-    ) + '<path class="zar" d="M16 24l6 3-1 2-5-2zM32 24l-6 3 1 2 5-2zM22 34l1 3h2l1-3z"/>'
+      '<path d="M22 14C19 7 12 4 7 8 0 14 2 31 16 43 11 34 8 25 10 18c1-4 5-4 8 0z"/><path d="M7 9.500L6.500 3.500 12 6zM3.700 15L.5 9.500l5.500.5z"/><path d="M24 15l-6 4-2 5 2 6 2 2 0 7 2-3 2 1z"/>'
+    ) + '<path class="zar" d="M17.500 21l5.500 3.500-1 2-4-1.500zM30.500 21L25 24.500l1 2 4-1.500zM22 31l1 2.500h2l1-2.500z"/>'
   ),
   hrat: svg('<path d="M12 6l28 18-28 18z"/>'),
   zvuk: svg('<path d="M5 18h9l11-9v30l-11-9H5z"/><path fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" d="M31 17c4 4 4 10 0 14M36 11c8 7 8 19 0 26"/>'),
