@@ -3,6 +3,7 @@ import { SET, ulozNastaveni } from './nastaveni.js';
 import { IKONY } from './rozhrani.js';
 import { celaObrazovka, DOTYK, prepniObrazovku, S } from './stav.js';
 import { zvuk } from './zvuky.js';
+import { srovnejPohled, vypniVR, zjistiVR } from './vr.js';
 
 const POLOZKY = [
   ['hrat', 'hrat', 'Hrát'],
@@ -18,16 +19,17 @@ const VOLBY = [
   ...(DOTYK
     ? [
         ['tlacitka', 'Velikost tlačítek', 'pruh', [70, 130, 5]],
-        ['levak', 'Joystick vpravo', 'prepinac'],
-        ['vibrace', 'Vibrace', 'prepinac']
+        ['levak', 'Joystick vpravo', 'prepinac']
       ]
     : []),
+  ['vibrace', 'Vibrace', 'prepinac'],
+  ...(DOTYK ? [['vrPosun', 'VR: půlky obrazu k sobě', 'pruh', [-20, 20, 2]]] : []),
   ['fps', 'Ukazovat snímky za sekundu', 'prepinac']
 ];
 let menu, okno;
 
 const VEN = '../index.html#volba'; // výběr mezi Hrou 1 a Hrou 2
-export function postavMenu(obal, { nick, hraj }) {
+export function postavMenu(obal, { nick, hraj, vr }) {
   menu = document.createElement('div');
   menu.className = 'm2';
   menu.hidden = true;
@@ -40,6 +42,7 @@ export function postavMenu(obal, { nick, hraj }) {
   okno.hidden = true;
   okno.innerHTML = `<div class="m2-karta" role="dialog" aria-label="Nastavení"><h2>Nastavení</h2>${VOLBY.map(radek).join('')}
     <label class="m2-radek"><span>Celá obrazovka</span><input type="checkbox" data-cela></label>
+    <button data-vr type="button"><span>VR brýle</span><em>zapnout</em></button><p class="m2-vrp" hidden></p>
     <button data-zavri class="je"><span>Hotovo</span></button></div>`;
   obal.append(menu, okno);
   const akce = {
@@ -70,6 +73,24 @@ export function postavMenu(obal, { nick, hraj }) {
     if ('cela' in e.target.dataset) prepniObrazovku();
     zvuk('klik');
   });
+  const vrB = okno.querySelector('[data-vr]'),
+    vrP = okno.querySelector('.m2-vrp');
+  zjistiVR();
+  vrB.addEventListener('click', async () => {
+    zvuk('klik');
+    const h = await vr();
+    vrB.lastChild.textContent = S.vr ? 'vypnout' : 'zapnout';
+    vrP.hidden = !h;
+    vrP.textContent = h;
+    if (S.vr) zavriNastaveni();
+  });
+  // na telefonu v brýlích: křížek a srovnání pohledu mezi půlkami obrazu
+  const listy = document.createElement('div');
+  listy.id = 'vrlista';
+  listy.innerHTML = '<button aria-label="Srovnat pohled">◎</button><button aria-label="Vypnout VR">×</button><p>Otoč telefon na šířku a vlož ho do brýlí</p>';
+  document.body.append(listy);
+  listy.children[0].addEventListener('click', srovnejPohled);
+  listy.children[1].addEventListener('click', vypniVR);
   okno.addEventListener('click', e => (e.target === okno || e.target.closest('[data-zavri]')) && zavriNastaveni());
   addEventListener('keydown', e => {
     if (S.nastaveni) {
@@ -106,6 +127,7 @@ export const ukazMenu = () => (menu.hidden = false);
 export function otevriNastaveni() {
   S.nastaveni = true;
   okno.querySelector('[data-k=zaZady]').checked = !!SET.zaZady; // mění se i klávesou Z
+  okno.querySelector('[data-vr] em').textContent = S.vr ? 'vypnout' : 'zapnout';
   okno.querySelector('[data-cela]').checked = celaObrazovka();
   okno.hidden = false;
 }

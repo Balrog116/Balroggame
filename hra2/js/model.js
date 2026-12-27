@@ -3,6 +3,7 @@
    krocích, barva + záře, průhledný oheň. Osy: Y nahoru, postava v klidu kouká na +Z. */
 
 import { novyZavoj } from './zavoj.js';
+import { novaHriva } from './hriva.js';
 import { F_ZARE, mistaZare, V_ZARE } from './zare.js';
 
 /* ---- matice 4×4 po sloupcích ---- */
@@ -184,6 +185,20 @@ export async function nactiModel(url, postup, signal) {
   M.hlava = M.jmena.indexOf('hlava');
   M.celist = M.jmena.indexOf('celist');
   M.rohy = najdiRohy(casti.find(c => c.jmeno === 'Balrog'));
+  {
+    // mohutnější rohy: u hlavy drží, dál od ní jsou o třetinu větší
+    const m = casti.find(c => c.jmeno === 'Balrog').misto;
+    for (let i = 0; i < M.rohy.length; i++) {
+      if (!M.rohy[i]) continue;
+      const o = i * 3,
+        x = Math.abs(m[o]),
+        t = Math.min(1, Math.max(0, (x - 0.12) / 0.4)),
+        k = 1 + 0.36 * t * t * (3 - 2 * t);
+      m[o] = Math.sign(m[o]) * (0.12 + (x - 0.12) * k);
+      m[o + 1] = 3.4 + (m[o + 1] - 3.4) * k + 0.05 * t;
+      m[o + 2] = 0.74 + (m[o + 2] - 0.74) * k;
+    }
+  }
   M.pazeMec = M.jmena.indexOf('paze.L');
   M.loketMec = M.jmena.indexOf('predlokti.L');
   M.trup = M.jmena.indexOf('hrud');
@@ -194,6 +209,9 @@ export async function nactiModel(url, postup, signal) {
   M.krk = M.jmena.indexOf('krk');
   M.letky = M.jmena.map(n => (/^kridlo1/.test(n) ? (/L$/.test(n) ? 1 : -1) : 0));
   M.ohen = Uint8Array.from(M.jmena, n => (/^(plamen|jiskra)/.test(n) ? 1 : 0));
+  // hříva: uprostřed a po zádech vysoká, na ramenou jen nízké jazyky (pořadí plamenů je z ohen.py: střední, levé, pravé)
+  M.plamen = M.jmena.map(n => /^plamen/.test(n) && [+n.slice(6, 8), +n.slice(9)]);
+  M.hrudnik = M.jmena.indexOf('hrud');
   return M;
 }
 // které body těla patří rohům: souvislé kusy sítě po stranách hlavy (rohy a jejich trny); { [bod]: 1 }
@@ -360,6 +378,8 @@ function otoceni(m, u) {
     m[i + 2] = c * z - s * x;
   }
 }
+const MOHUTNY = 1.1; // o kolik je trup s hlavou, rukama a křídly větší než nohy
+const HRIVA = [0.45, 0.8, 1.5, 1.7, 1.6, 1.45, 1.3, ...Array(2).fill([0.45, 1.3, 1.15, 0.62, 0.5, 0.45, 1.5, 1.4]).flat()]; // délka jednotlivých plamenů
 const LETKY = -0.85; // o kolik se křídla při plachtění sklopí (rad)
 // slozky: [[jméno, čas, váha], …] celé tělo; vrstvy: totéž, ale jen přes část kostí –
 // výchozí M.horni (švih bičem za běhu, jen otočení), nebo čtvrtá položka M.ohen (oheň hoří dál i ve vzduchu)
@@ -428,6 +448,23 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
       else if (i === M.trup) predklon(P.svet[i], P.cuk[2]);
     }
     if (P.bezBice && i === M.bic) for (let c = 0; c < 12; c++) P.svet[i][c] *= 0.001; // bič je zrovna natažený
+    if (i === M.hrudnik) for (let c = 0; c < 12; c++) c % 4 < 3 && (P.svet[i][c] *= MOHUTNY);
+    if (M.letky[i]) {
+      // křídla: větší a zvednutá do stran jako stín za rameny
+      const v = 1 + 0.24 * (1 - (P.let || 0) * 0.6);
+      for (let c = 0; c < 12; c++) c % 4 < 3 && (P.svet[i][c] *= v);
+      naklon(P.svet[i], M.letky[i] * 0.34 * (1 - (P.let || 0)));
+    }
+    if (M.plamen[i]) {
+      const [cislo, k] = M.plamen[i];
+      if (!k) P.pata = i;
+      else {
+        const f = HRIVA[cislo] - 1,
+          a = P.svet[P.pata],
+          b = P.svet[i];
+        for (let c = 12; c < 15; c++) b[c] += (b[c] - a[c]) * f;
+      }
+    }
     if (P.let) {
       // plachtění: nohy natažené dozadu, hlava kouká dopředu, křídla naplocho do stran
       if (M.stehna.includes(i)) predklon(P.svet[i], 0.7 * P.let);
@@ -446,6 +483,7 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
 
 /* ---- kreslení ---- */
 const LAVA = [1, 0.12, 0.012]; // žár v nasazených rozích bez enchantu
+const ZHAVE = [0.30, 0.036, 0.004]; // a ve vlastních
 const KOUR_KUZE = 0.45; // jak moc kouř zakrývá samotnou kůži (0–1)
 export const MLHA = '.016,.008,.007'; // barva dálky (lineární)
 const SPOLECNE = `#version 300 es
@@ -468,7 +506,7 @@ float h(vec2 p){ p=fract(p*vec2(.3183,.3678)+.1); p+=dot(p,p+19.19); return frac
 float sum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
 const F_TELO = `${SPOLECNE}
 in vec3 vN,vP; in vec2 vU; out vec4 ven;
-uniform sampler2D uB,uZ,uR,uSum; uniform float uSila,uCas,uZavoj; uniform bool uRelief; uniform vec3 uOko;
+uniform sampler2D uB,uZ,uR,uSum; uniform float uSila,uCas,uZavoj; uniform bool uRelief; uniform vec3 uOko,uHriva; uniform float uHori;
 ${DOLADENI}
 ${SUM}
 void main(){
@@ -484,25 +522,21 @@ void main(){
   float zar=sum(vec2((vP.x+vP.z)*2.6,vP.y*1.9-uCas*1.5));
   vec3 c=b.rgb*(vec3(2.4,2.1,2.0)*hlavni+mix(vec3(1.2,.36,.14),vec3(.45,.42,.50),nebe));
   c+=obrys*vec3(.110,.018,.004)*(.25+1.9*zar*zar);
-  if(uRelief){ c+=vec3(.0085,.0036,.0026)*pow(max(dot(n,normalize(o+normalize(vec3(-.45,.8,.4)))),0.),14.); z*=.55+1.05*zar; } // žíly pulzují
+  if(uRelief){ c+=vec3(.0085,.0036,.0026)*pow(max(dot(n,normalize(o+normalize(vec3(-.45,.8,.4)))),0.),14.); z*=(.95+1.75*zar)*(.12+.88*uHori)*mix(.30,1.,smoothstep(3.1,1.7,length(uHriva-vP))); } // žíly pulzují
+  // hořící hříva osvětluje hlavu, rohy, ramena a kořeny křídel: z tmy vystoupí mohutný tvar
+  vec3 l=uHriva-vP; float dl=length(l), sviti=max(dot(n,l/dl)*.75+.25,0.)/(1.+dl*dl*.55);
+  c+=(b.rgb*9.+vec3(.030,.026,.024))*vec3(2.9,.62,.10)*sviti*sviti*(1.1+1.5*zar)*uHori;
   // kouř přímo na kůži (druhá půlka je zavoj.js): valí se vzhůru, žhavé oči a jádra žil jím prosvítají
   vec2 q=vec2((vP.x+vP.z*.8)*.20,vP.y*.17-uCas*.05); float s=texture(uSum,q).r*.6+texture(uSum,q*2.7+vec2(.3,-uCas*.05)).r*.4;
-  float kryt=uZavoj*(.72+.28*smoothstep(.25,.60,s))*(1.-.75*smoothstep(.35,1.1,z.g)), hr=smoothstep(.46,.84,s);
+  float kryt=uZavoj*(.72+.28*smoothstep(.25,.60,s))*(1.-.75*smoothstep(.35,1.1,z.g))*mix(1.,.30,smoothstep(2.6,1.0,dl)), hr=smoothstep(.46,.84,s);
   ven=vec4(dolad(mix(c+z,vec3(.006,.004,.004)+vec3(.012,.006,.005)*hr,kryt)),1.);
 }`;
-// oheň na těle má vlastní program (v jednom s tělem brzdil celou postavu): šum ho rozežírá od špičky
-// a okraje se ztrácejí, aby nevypadal jako papírový kužel
-const F_OHEN = `${SPOLECNE}
+// jiskry, které z Balroga létají (plameny kreslí hriva.js)
+const F_JISKRY = `${SPOLECNE}
 in vec3 vN,vP; in vec2 vU; out vec4 ven;
-uniform sampler2D uB,uZ; uniform float uSila,uCas; uniform vec3 uOko;
 ${DOLADENI}
-${SUM}
-void main(){
-  float okraj=smoothstep(.12,.85,abs(dot(normalize(vN),normalize(uOko-vP))));
-  float x=(vP.x+vP.z)*4.+sin(vP.y*3.-uCas*4.)*.3, s=.65*sum(vec2(x,vP.y*2.6-uCas*5.))+.35*sum(vec2(x*2.3+7.,vP.y*6.-uCas*9.));
-  float sila=smoothstep(.10,.50,s+.24-(1.-vU.y)*.70)*okraj; // v GLB je kořen plamene na v = 1
-  ven=vec4(dolad(texture(uZ,vU).rgb*uSila*.62*(.45+.95*sila*sila)),min(1.,texture(uB,vU).a*1.3)*sila);
-}`;
+void main(){ ven=vec4(dolad(vec3(1.9,.52,.07)),1.); }`;
+const JISKRY = 26 * 4 * 3; // poslední body sítě Ohen (ohen.py: 26 jisker po čtyřech trojúhelnících)
 // nasazené rohy (predmety.js, typ rohy): o něco mohutnější a rozžhavené, v prasklinách teče láva (barva podle enchantu)
 const V_ROHY = V_TELO.replace('vec4 p=m*vec4(aP,1.);', 'vQ=aP; vec4 p=m*vec4(aP+aN*.022,1.);').replace('out vec2 vU;', 'out vec2 vU; out vec3 vQ;');
 const F_ROHY = `${SPOLECNE}
@@ -515,8 +549,8 @@ void main(){
   float konec=smoothstep(3.45,2.6,vQ.y)*smoothstep(.2,.6,abs(vQ.x)); // 0 u hlavy, 1 ke špičce
   vec2 q=vec2(vQ.x*sign(vQ.x)+vQ.z*.7,vQ.y); float a=sum(q*5.)*.72+sum(q*13.+3.)*.28;
   float zila=smoothstep(.05,.0,abs(a-.5))*(.15+.85*sum(q*3.-uCas*.5)), obrys=pow(1.-max(dot(n,o),0.),2.5);
-  vec3 c=texture(uB,vU).rgb*(1.2+2.2*max(dot(n,normalize(vec3(-.45,.8,.4))),0.))+vec3(.012,.008,.007);
-  c+=uZar*(zila*(.40+.55*konec)+obrys*(.05+.16*konec)+.035*konec*konec);
+  vec3 c=texture(uB,vU).rgb*(1.2+2.2*max(dot(n,normalize(vec3(-.45,.8,.4))),0.))+vec3(.007,.005,.0045);
+  c+=uZar*(zila*(.40+.55*konec)+obrys*(.02+.10*konec)+.035*konec*konec);
   ven=vec4(dolad(c),1.);
 }`;
 const V_ZEM = `${SPOLECNE}
@@ -575,7 +609,7 @@ export function program(gl, v, f) {
 }
 export function novyKreslic(gl, M) {
   const telo = program(gl, V_TELO, F_TELO),
-    ohen = program(gl, V_TELO, F_OHEN),
+    ohen = program(gl, V_TELO, F_JISKRY),
     zem = program(gl, V_ZEM, F_ZEM),
     nebe = program(gl, V_NEBE, F_NEBE),
     rohy = program(gl, V_ROHY, F_ROHY);
@@ -637,6 +671,7 @@ export function novyKreslic(gl, M) {
   pole(0, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2);
   gl.bindVertexArray(null);
   const zavoj = novyZavoj(gl, M, kosti),
+    hriva = novaHriva(gl, M),
     zare = program(gl, V_ZARE, F_ZARE),
     svetla = mistaZare(M).map(s => {
       const vao = gl.createVertexArray();
@@ -664,7 +699,7 @@ export function novyKreslic(gl, M) {
     gl.uniformMatrix4fv(r.uM, false, kde);
     gl.uniform3fv(r.uOko, kam.oko);
     gl.uniform1f(r.uCas, svit.cas % 100);
-    gl.uniform3fv(r.uZar, svit.rohy || LAVA);
+    gl.uniform3fv(r.uZar, svit.rohy || (svit.maRohy ? LAVA : ZHAVE));
     gl.uniform1i(r.uKuze, 1);
     gl.uniform1i(r.uKosti, 2);
     gl.uniform1i(r.uB, 0);
@@ -725,6 +760,10 @@ export function novyKreslic(gl, M) {
       if (p === telo.p) {
         gl.uniform1i(u.uR, 3);
         gl.uniform1i(u.uSum, 4);
+        gl.uniform1f(u.uHori, svit.hori);
+        nasob(m, kde, P.svet[M.hrudnik]);
+        const h = P.svet[M.hlava];
+        gl.uniform3f(u.uHriva, m[12] * 0.35 + (kde[0] * h[12] + kde[4] * h[13] + kde[8] * h[14] + kde[12]) * 0.65, m[13] + 1.35, m[14] * 0.35 + (kde[2] * h[12] + kde[6] * h[13] + kde[10] * h[14] + kde[14]) * 0.65);
       }
     }
     gl.activeTexture(gl.TEXTURE4);
@@ -741,7 +780,9 @@ export function novyKreslic(gl, M) {
         zahaleny = true;
         nasob(m, kde, P.svet[M.hlava]);
         zavoj(kam, kde, [m[12], m[13], m[14]], svit); // po těle, před ohněm: plameny kouřem svítí
-        if (svit.maRohy) kresliRohy(kam, kde, svit);
+        kresliRohy(kam, kde, svit); // i vlastní rohy mají žhavý lem, ať jsou v kouři vidět
+        hriva(kam, kde, P.svet, svit, svit.hori);
+        if (svit.hori < 0.5) continue;
       }
       if (c.pruhledna) gl.useProgram(ohen.p);
       gl.uniform1i(u.uKuze, c.kuze >= 0 ? 1 : 0);
@@ -769,7 +810,8 @@ export function novyKreslic(gl, M) {
         gl.depthMask(false);
       }
       gl.bindVertexArray(c.vao);
-      gl.drawElements(gl.TRIANGLES, c.n, c.typ, 0);
+      if (c.pruhledna) gl.drawElements(gl.TRIANGLES, JISKRY, c.typ, (c.n - JISKRY) * (c.typ === gl.UNSIGNED_INT ? 4 : c.typ === gl.UNSIGNED_SHORT ? 2 : 1));
+      else gl.drawElements(gl.TRIANGLES, c.n, c.typ, 0);
     }
     svit.mlha.kresli(kam, true);
     let zapnuto = false;

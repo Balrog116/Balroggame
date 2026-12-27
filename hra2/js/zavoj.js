@@ -23,7 +23,7 @@ void main(){
   if(aS.y<.5){ vA=1.; p+=.08*vec3(sin(uCas*.9+o),sin(uCas*.7+o*2.),cos(uCas*.8+o)); o+=uCas*(fract(aS.x*5.)-.5)*.3; } // drží na těle
   else { float n=uCas*(.30+.25*fract(aS.x*3.7))+aS.x,v=fract(n);                                                    // odvaluje se vzhůru
     p+=vec3(.35*sin(v*3.+o*6.),.95*v,.35*cos(v*2.6+o*5.))*sqrt(v)+uVitr*v; r*=mix(.7,1.45,sqrt(v)); o+=floor(n)*2.4+v; vA=smoothstep(0.,.2,v)*(1.-v)*1.25; }
-  p.y=max(p.y,r*.35); vA*=smoothstep(.25,1.25,distance(p,uTvar)); // před tváří je kouř řidší, ať svítí oči
+  p.y=max(p.y,r*.35); vA*=smoothstep(.6,2.1,distance(p,uTvar)); // kolem hlavy a ramen je kouř řidší, ať je vidět tvář, rohy a svaly v záři hřívy
   vR=aR; vT=mat2(cos(o),sin(o),-sin(o),cos(o))*aR*.20+aS.x*vec2(5.,9.);
   gl_Position=uPV*vec4(p+(uPrava*aR.x+uNahoru*aR.y)*r,1.);
   vec4 bliz=uPV*vec4(p+normalize(uOko-p)*${VPRED.toFixed(2)},1.); gl_Position.z=bliz.z/bliz.w*gl_Position.w;

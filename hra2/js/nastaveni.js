@@ -1,8 +1,8 @@
 /* Nastavení Hry 2 a čtení / zápis uložených dat (jen v tomhle prohlížeči, klíče začínají hra2_). Se starou hrou nic nesdílí. */
-import { varuj } from './stav.js';
+import { S, varuj } from './stav.js';
 
-// kvalita: 0 automatická, 1 nízká, 2 vysoká · levak: joystick vpravo · tlacitka: velikost dotykových tlačítek v % · zaZady: kamera drží za Balrogem (klávesa Z)
-export const SET = { hudba: 50, efekty: 80, ticho: 0, kvalita: 0, vibrace: 1, levak: 0, tlacitka: 100, zaZady: 0, fps: 0 };
+// kvalita: 0 automatická, 1 nízká, 2 vysoká · levak: joystick vpravo · tlacitka: velikost dotykových tlačítek v % · vrPosun: jak moc jsou půlky obrazu ve VR u sebe (%) · zaZady: kamera drží za Balrogem (klávesa Z)
+export const SET = { hudba: 50, efekty: 80, ticho: 0, kvalita: 0, vibrace: 1, levak: 0, tlacitka: 100, zaZady: 0, fps: 0, vrPosun: 0 };
 export const cti = k => {
   try {
     return JSON.parse(localStorage.getItem('hra2_' + k));
@@ -26,4 +26,9 @@ export function ulozNastaveni() {
   pis('nastaveni', SET);
   pouzijNastaveni();
 }
-export const vibruj = v => SET.vibrace && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive) && navigator.vibrate(v);
+const zatres = v => {
+  const p = S.vibrator && S.vibrator.playEffect && S.vibrator.playEffect('dual-rumble', { duration: Array.isArray(v) ? 380 : v * 2, strongMagnitude: 0.8, weakMagnitude: 0.6 });
+  if (p && p.catch) p.catch(() => {});
+};
+export const vibruj = v => SET.vibrace && (S.pad ? zatres(v) : vibrujTelefon(v));
+const vibrujTelefon = v => navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive) && navigator.vibrate(v);

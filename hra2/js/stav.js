@@ -9,6 +9,11 @@ export const S = {
   okno: '', // otevřené okno postavy: 'vybava' | 'skilly' | 'obchod' (inventar.js) | 'mapa' (mapa.js)
   joyX: 0, // joystick −1 až 1
   joyY: 0,
+  pad: false, // hraje se na ovladači (ovladac.js)
+  padX: 0,
+  padY: 0,
+  vr: '', // '' | 'telefon' | 'xr' (vr.js)
+  hlava: 0, // o kolik je hlava ve VR otočená proti kameře (rad)
   tempo: 1 // rychlost hudby
 };
 export function nastavPauzu(on) {

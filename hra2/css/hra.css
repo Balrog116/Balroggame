@@ -2231,3 +2231,29 @@ body.lev #btns {
 .b3-prelet { position: absolute; inset: 0; pointer-events: none; border: solid #000; border-width: 9vh 0; background: rgba(0, 0, 0, var(--tma, 0)); color: #ffe2b8; text-align: center; }
 .b3-prelet b { position: absolute; left: 0; right: 0; bottom: 5vh; font-size: clamp(26px, 5vw, 54px); letter-spacing: .06em; text-shadow: 0 2px 14px #000, 0 0 30px #a33a08; }
 .b3-prelet small { position: absolute; right: 14px; bottom: calc(-9vh + 10px); color: #b9a58c; font-size: 13px; }
+
+/* ovladač: popisky tlačítek místo kláves a rámeček výběru v oknech */
+body.pad kbd[data-pad] { font-size: 0; }
+kbd[data-pad]:empty::after, body.pad kbd[data-pad]::after { content: attr(data-pad); font-size: 11px; font-weight: 700; }
+body.ps kbd[data-pad]:empty::after, body.ps.pad kbd[data-pad]::after { content: attr(data-ps); }
+body.pad #joy { visibility: hidden; }
+body.pad #btns button::after { content: attr(data-pad); position: absolute; right: -4px; bottom: -4px; min-width: 16px; padding: 1px 4px; border-radius: 8px; background: #120806e6; color: #ffdca6; font: 700 11px/1.3 system-ui, sans-serif; }
+body.pad.ps #btns button::after { content: attr(data-ps); }
+.ov { outline: 3px solid #ffb84d !important; outline-offset: 2px; box-shadow: 0 0 18px #ff8a2acc !important; }
+.b3-padrada { display: none; position: fixed; z-index: 90; left: 50%; bottom: 6px; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; background: #0b0504d9; color: #d9c3a4; font-size: 13px; pointer-events: none; white-space: nowrap; }
+.b3-padrada span { display: none; }
+body.pad:not(.hraje) .b3-padrada { display: block; }
+body[data-okno="vybava"] .b3-padrada span, body[data-okno="skilly"] .b3-padrada span { display: inline; }
+body.pad .b3-rada { display: none; }
+
+/* VR brýle: stránka je neviditelná (visí v prostoru, obtisk.js), na telefonu zůstane uprostřed křížek a srovnání pohledu */
+body.vr #hra > :not(#svet) { opacity: 0 !important; }
+#vrlista { display: none; position: fixed; z-index: 200; left: 50%; bottom: 0; transform: translateX(-50%); text-align: center; }
+body.vr-telefon #vrlista { display: block; }
+body.vr-telefon::after { content: ''; position: fixed; z-index: 199; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: #000; }
+#vrlista button { width: 34px; height: 34px; margin: 2px; border: 0; border-radius: 50%; background: #000a; color: #b9a58c; font-size: 18px; }
+#vrlista p { display: none; }
+@media (orientation: portrait) { body.vr-telefon #vrlista { bottom: 45%; } #vrlista p { display: block; width: 80vw; padding: 10px; border-radius: 10px; background: #000d; color: #ffdca6; } }
+.m2-karta [data-vr] { justify-content: space-between; }
+.m2-karta [data-vr] em { font-style: normal; color: var(--zlato); }
+.m2-vrp { margin: 4px 0; color: #ffb48a; font-size: 14px; }

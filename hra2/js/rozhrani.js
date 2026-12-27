@@ -65,10 +65,15 @@ const ZAKLAD = [['pritah', 'bQ', 'Q'], ['bic', 'bE', 'E'], ['dash', 'bF', 'Shift
 export const znak = n => `<img src="obrazky/${n}.webp?v=${BUILD}" alt="" draggable="false">`;
 const VNITREK = i => `<i class="b3-kruh"></i><span class="b3-ik">${IKONY[i]}</span><b class="b3-cd"></b><span class="b3-poc"></span>`;
 
+// popisek klávesy; při hraní na ovladači se místo ní ukáže jeho tlačítko (css body.pad, body.ps = PlayStation)
+const PAD = { Q: ['LB', 'L1'], E: ['X', '□'], Shift: ['B', '○'], Mezerník: ['A', '✕'], 1: ['RB', 'R1'], 2: ['Y', '△'], 3: ['RT', 'R2'], 4: ['LT', 'L2'], F: ['▲', '▲'], I: ['Back', 'Share'] },
+  padDo = kl => (PAD[kl] ? ` data-pad="${PAD[kl][0]}" data-ps="${PAD[kl][1]}"` : ''),
+  kbd = kl => `<kbd${padDo(kl)}>${kl}</kbd>`;
+
 export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
   const r = document.createElement('div');
   r.className = 'b3' + (DOTYK ? ' b3-dotyk' : '');
-  const slot = a => `<div class="b3-slot" title="${a.jm}"><div class="b3-tl" data-s="${a.id}">${VNITREK(a.id)}</div><kbd>${a.kl}</kbd></div>`;
+  const slot = a => `<div class="b3-slot" title="${a.jm}"><div class="b3-tl" data-s="${a.id}">${VNITREK(a.id)}</div>${kbd(a.kl)}</div>`;
   r.innerHTML = `
   <div class="b3-slabost"></div><div class="b3-bolest"></div>
   <div class="b3-hra">
@@ -79,15 +84,16 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     <section class="b3-vlna"><div class="b3-vt" data-vlna></div><div class="b3-pul" data-puly></div>
       <div class="b3-zbyva">${IKONY.lebka}<b data-zbyva></b></div></section>
     <section class="b3-cil" hidden><div><b data-ciln></b><span data-cilu></span></div><div class="b3-zivot"><i data-cilz></i></div></section>
-    <section class="b3-skore"><button class="b3-brasna" aria-label="Inventář">${IKONY.brasna}<em data-body hidden></em>${DOTYK ? '' : '<kbd>I</kbd>'}</button>
+    <section class="b3-skore"><button class="b3-brasna" aria-label="Inventář">${IKONY.brasna}<em data-body hidden></em>${DOTYK ? '' : kbd('I')}</button>
       <span class="b3-zlato">${IKONY.zlato}<b data-zlato></b></span><div class="b3-kombo"><b data-kombo></b><span>kombo</span><i data-kombot></i></div></section>
-    <button class="b3-pouzij" hidden>${DOTYK ? '' : '<kbd>F</kbd>'}<span data-pouzij></span></button>
+    <button class="b3-pouzij" hidden>${DOTYK ? '' : kbd('F')}<span data-pouzij></span></button>
     ${DOTYK ? '' : `<section class="b3-akce">${SCHOPNOSTI.slice(0, 4).map(slot).join('')}<hr>${SCHOPNOSTI.slice(4).map(slot).join('')}${Array.from({ length: VOLNA - CISLA.length }, (_, i) => `<div class="b3-slot b3-volny"><div class="b3-tl"></div><kbd>${CISLA.length + 1 + i}</kbd></div>`).join('')}</section>`}
     <div class="b3-titul"><small></small><b></b></div>
   </div>
   <div class="b3-okno b3-pauza" hidden></div><div class="b3-okno b3-konec" hidden></div>
   <div class="b3-nacti"><div class="b3-znak">${znak('znak-ohen')}</div><h2>Balrog</h2><div class="b3-nactip"><i></i></div><p>Probouzím Balroga…</p></div>
   <div class="b3-prelet" hidden><b></b><small>${DOTYK ? 'ťukni a hraj' : 'mezerník = přeskočit'}</small></div>
+  <div class="b3-padrada"><kbd data-pad="A" data-ps="✕"></kbd> vybrat <kbd data-pad="B" data-ps="○"></kbd> zpět <span><kbd data-pad="LB" data-ps="L1"></kbd><kbd data-pad="RB" data-ps="R1"></kbd> karta</span></div>
   <div class="b3-fps" hidden></div>`;
   obal.appendChild(r);
   const q = s => r.querySelector(s),
@@ -106,7 +112,10 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     preletE = q('.b3-prelet');
   const tlac = SCHOPNOSTI.map(a => {
     const b = DOTYK ? document.getElementById(a.bt) : q(`[data-s="${a.id}"]`);
-    if (DOTYK) b.innerHTML = VNITREK(a.id);
+    if (DOTYK) {
+      b.innerHTML = VNITREK(a.id);
+      [b.dataset.pad, b.dataset.ps] = PAD[a.kl];
+    }
     b.setAttribute('aria-label', a.jm);
     return { b, kruh: b.querySelector('.b3-kruh'), ik: b.querySelector('.b3-ik'), cd: b.querySelector('.b3-cd'), poc: b.querySelector('.b3-poc'), v: {} };
   });
@@ -331,6 +340,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       }
       pauza();
       konec();
+      if (zmena('oknoj', S.okno)) document.body.dataset.okno = S.okno;
       if (zmena('okno', !!S.okno)) r.classList.toggle('b3-voknu', !!S.okno);
       const f = SET.fps ? Math.round(k.fps) + ' FPS' : '';
       if (performance.now() - minuly > 300 && zmena('fps', f)) {

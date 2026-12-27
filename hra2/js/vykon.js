@@ -1,13 +1,13 @@
 /* Plynulost: omezení snímků na telefonu a automatická nízká kvalita. */
 import { SET } from './nastaveni.js';
-import { DOTYK } from './stav.js';
+import { DOTYK, S } from './stav.js';
 
 const o = { posl: 0, zamek30: 0, dlouhe: 0, n: 0 };
 let pomalu = 0, // s, jak dlouho to nestíhá
   slaby = false;
 // úsporné kreslení (rozlišení 1:1, méně kouře a skřetů)
 export const nizka = () => SET.kvalita === 1 || (SET.kvalita === 0 && slaby);
-export const pulka = () => nizka() || (DOTYK && SET.kvalita !== 2);
+export const pulka = () => nizka() || !!S.vr || (DOTYK && SET.kvalita !== 2);
 export const rozliseni = () => Math.min(nizka() ? 1 : pulka() ? 1.5 : 2, devicePixelRatio || 1);
 export function hlidejVykon(fps, dt) {
   pomalu = fps < 38 && !document.hidden ? pomalu + dt : 0;

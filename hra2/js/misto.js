@@ -88,12 +88,12 @@ const V_NEBE = `${HLAVA}
 layout(location=0) in vec2 aP; out vec2 vS; void main(){ vS=aP; gl_Position=vec4(aP,1.,1.); }`;
 // obloha: u obzoru barva mlhy, nahoře uNebe; záře (měsíc, sopka), mraky a hvězdy
 const F_NEBE = `${HLAVA}
-in vec2 vS; out vec4 ven; uniform vec3 uPrava,uNahoru,uVpred,uNebe; uniform vec2 uPul; uniform float uCas,uMraky,uHvezdy,uMesic,uBlesk;
+in vec2 vS; out vec4 ven; uniform vec3 uPrava,uNahoru,uVpred,uNebe; uniform vec4 uPul; uniform float uCas,uMraky,uHvezdy,uMesic,uBlesk;
 ${DOLADENI}
 ${SUM}
 ${SVETLO}
 void main(){
-  vec3 d=normalize(uVpred+uPrava*vS.x*uPul.x+uNahoru*vS.y*uPul.y); float y=max(d.y,0.),k=max(dot(d,uZareS),0.);
+  vec3 d=normalize(uVpred+uPrava*(vS.x*uPul.x+uPul.z)+uNahoru*(vS.y*uPul.y+uPul.w)); float y=max(d.y,0.),k=max(dot(d,uZareS),0.);
   vec3 c=mix(uMlhaB+uZareB*.22*pow(k,4.),uNebe,1.-exp(-y*3.2));
   if(uHvezdy>0.){ vec2 q=d.xz/(d.y+.35)*46.; float s=h(floor(q)); c+=uHvezdy*step(.988,s)*smoothstep(.35,.0,length(fract(q)-.5))*smoothstep(.06,.3,y)*(.5+.5*sin(uCas*2.+s*400.)); }
   c+=uZareB*(pow(k,12.)*.55+pow(k,90.)*.9); if(uMesic>0.) c+=uMesic*smoothstep(.9990,.9994,k)*(.75+.25*sum(d.xy*60.));
@@ -508,13 +508,13 @@ export function novaMista(gl, KUZE) {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
       const n = nebe.u,
-        z = [kam.cil[0] - kam.oko[0], kam.cil[1] - kam.oko[1], kam.cil[2] - kam.oko[2]],
+        z = kam.vpred || [kam.cil[0] - kam.oko[0], kam.cil[1] - kam.oko[1], kam.cil[2] - kam.oko[2]],
         l = Math.hypot(...z) || 1;
       gl.useProgram(nebe.p);
       gl.uniform3fv(n.uPrava, kam.prava);
       gl.uniform3fv(n.uNahoru, kam.nahoru);
       gl.uniform3f(n.uVpred, z[0] / l, z[1] / l, z[2] / l);
-      gl.uniform2f(n.uPul, kam.pul[0], kam.pul[1]);
+      gl.uniform4f(n.uPul, kam.pul[0], kam.pul[1], kam.pul[2] || 0, kam.pul[3] || 0);
       gl.uniform3fv(n.uNebe, W.nebe);
       gl.uniform1f(n.uCas, cas);
       gl.uniform1f(n.uMraky, W.mraky || 0);

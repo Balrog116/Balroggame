@@ -1,6 +1,7 @@
 /* Hra 2 – jádro: smyčka, ovládání, pohyb Balroga, schopnosti, přechod mezi lokacemi a kamera. Vlastní WebGL2 kreslení je v model.js a sin.js.
    Klávesy: WSAD běh, mezerník skok (ve vzduchu znovu; se směrem letu sám plachtí), Shift posun, E bič, Q přitažení, 1 přískok k označenému, 2 meč, 3 oheň,
    Tab / kliknutí označí nepřítele, F použít (brána, obchod), I inventář, K schopnosti, Z kamera za Balroga, Esc / P pauza; tažení otáčí kameru, kolečko přibližuje.
+   Ovladač řeší ovladac.js (NA_OVLADACI = co z něj hra umí).
    Na dotyku tlačítka #btns a joystick (dotyk.js). S.menu = za hlavním menu se Balrog jen ukazuje. Ladění pohybu: LADENI. */
 import { DRUHY } from './druhy.js';
 import { MISTA, poskladej } from './mista.js';
@@ -11,6 +12,7 @@ import { novaMlha } from './mlha.js';
 import { otevriMapu } from './mapa.js';
 import { nactiModel, nasob, novaPoza, novyKreslic, perspektiva, pohled, spocitejPozu } from './model.js';
 import { SET, ulozNastaveni } from './nastaveni.js';
+import { ovladacKrok } from './ovladac.js';
 import { CHRLI, novyPlamen } from './plamen.js';
 import { preletKrok, zacniPrelet } from './prelet.js';
 import { nasazena, SKILLY } from './postava.js';
@@ -21,6 +23,7 @@ import { DOTYK, nastavPauzu, prepniObrazovku, S, varuj } from './stav.js';
 import { novaStopa } from './stopa.js';
 import { BUILD } from './verze.js';
 import { pozy } from './nepratele.js';
+import { kresliTabuli, naTabuli, oci, pripravTabuli, tabule, VR_VYSKA } from './vr.js';
 import { hlidejVykon, preskocSnimek, pulka, rozliseni } from './vykon.js';
 import { barvyVybaveni } from './zare.js';
 import { ac, zvuk, zvukyKrok } from './zvuky.js';
@@ -102,6 +105,7 @@ export function priprav(obal, { menu, nastaveni }) {
       sirka: 1,
       bTelo: [0, 0], // střed Balroga na obrazovce
       naObraz: (x, y, z) => {
+        if (S.vr && k.tabule) return naTabuli(k.tabule, x, y, z, k.sirka, k.vyska);
         const w = PV[3] * x + PV[7] * y + PV[11] * z + PV[15] || 1;
         return [
           ((PV[0] * x + PV[4] * y + PV[8] * z + PV[12]) / w / 2 + 0.5) * k.sirka,
@@ -120,7 +124,7 @@ export function priprav(obal, { menu, nastaveni }) {
         Object.assign(k.svit, barvyVybaveni(), { maRohy: !!nasazena('rohy') });
         k.rychlost = HRDINA.rychlost;
       },
-      svit: { kruhy: [], cas: 0, vitr: [0, 0, 0], pul: false }
+      svit: { kruhy: [], cas: 0, vitr: [0, 0, 0], pul: false, hori: 1 } // hori = síla ohně na těle (0 = uhašený v jezeře)
     });
   k.hud = noveRozhrani(obal, { volba, odejit: doMenu, znovu: () => vejdi('mesto'), pouzij, okno: co => stiskOkno(co) });
   let gl = null;
@@ -185,7 +189,7 @@ export function vejdi(id, kolo = 1) {
   k.dal = DOTYK ? 14.5 : 13.5;
   k.cil = [k.x, 2.5, k.z];
   hlas(k.boj, kolo > 1 ? 'Kolo ' + kolo : 'Vstupuješ', L.n);
-  k.prelet = kolo === 1 ? zacniPrelet(id) : null;
+  k.prelet = kolo === 1 && !S.vr ? zacniPrelet(id) : null;
   if (k.prelet) return k.hud.prelet(1, L.n); // nejdřív se kamera porozhlédne, vstup dokončí konecPreletu
   vstup(k);
 }
@@ -345,6 +349,34 @@ const KLAVESY = {
 };
 const TLACITKA = { bD: 'skok', bF: 'dash', bE: 'bic', bQ: 'pritah', b1: 'priskok', b2: 'mec', b3: 'ohen', b4: 'vlna' };
 const stisk = (k, co) => !S.pauza && !S.okno && !G.konec && (k.pamet[co] = PAMET);
+function zaZady(k) {
+  SET.zaZady = SET.zaZady ? 0 : 1;
+  ulozNastaveni();
+  k.srovnej = SET.zaZady ? 0.7 : 0; // hned po zapnutí se kamera rychle otočí za záda
+  text(k.sirka / 2, k.vyska * 0.3, SET.zaZady ? 'Kamera drží za Balrogem' : 'Kamera volná', '#ffe680');
+  zvuk('klik');
+}
+const NA_OVLADACI = {
+  stisk: (k, co) => stisk(k, co),
+  pouzij: () => (K.misto ? pouzij() : mavni(K)),
+  pauza,
+  zaZady,
+  konecPreletu,
+  oznac: k => oznac(k),
+  okno: co => stiskOkno(co),
+  kamera(k, x, y, dt) {
+    if (S.vr) {
+      // v brýlích se otáčí skokem, plynulé otáčení dělá nevolno
+      if (Math.abs(x) > 0.6 && !k.skokem) k.kamUhel -= (Math.sign(x) * Math.PI) / 6;
+      k.skokem = Math.abs(x) > (k.skokem ? 0.3 : 0.6);
+      return;
+    }
+    k.kamUhel -= x * Math.abs(x) * dt * 3.4;
+    k.kamVyska = Math.max(0.12, Math.min(1.25, k.kamVyska + y * dt * 1.3));
+    if (x) k.padT = 0.8; // hráč si kameru natočil sám, chvíli ji nerovnat
+    else k.padT = Math.max(0, (k.padT || 0) - dt);
+  }
+};
 const mavni = k => !S.pauza && !G.konec && !(k.mava >= 0 && k.mava < 0.6) && (k.mava = 0);
 function ovladani(k) {
   addEventListener(
@@ -373,11 +405,7 @@ function ovladani(k) {
       else if (c === 'KeyK') stiskOkno('skilly');
       else if (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'z' : c === 'KeyZ') {
         // podle písmene, ne podle místa: na české klávesnici je Z tam, kde má anglická Y
-        SET.zaZady = SET.zaZady ? 0 : 1;
-        ulozNastaveni();
-        k.srovnej = SET.zaZady ? 0.7 : 0; // hned po zapnutí se kamera rychle otočí za záda
-        text(k.sirka / 2, k.vyska * 0.3, SET.zaZady ? 'Kamera drží za Balrogem' : 'Kamera volná', '#ffe680');
-        zvuk('klik');
+        zaZady(k);
       } else if (c === 'Tab') oznac(k);
       else if (c === 'KeyF') k.misto ? pouzij() : mavni(k);
     }
@@ -386,7 +414,7 @@ function ovladani(k) {
   addEventListener('blur', () => (k.kl = {})); // přepnutí okna: klávesa by jinak zůstala „stisknutá“
   document.addEventListener('visibilitychange', () => {
     k.kl = {};
-    if (document.hidden && !S.menu && !G.konec) nastavPauzu(true);
+    if (document.hidden && S.vr !== 'xr' && !S.menu && !G.konec) nastavPauzu(true);
   });
   // dotyková tlačítka schopností a ⏸
   for (const id in TLACITKA) {
@@ -446,6 +474,10 @@ function smer(k) {
   const q = k.kl;
   let x = (q.KeyD || q.ArrowRight ? 1 : 0) - (q.KeyA || q.ArrowLeft ? 1 : 0),
     y = (q.KeyW || q.ArrowUp ? 1 : 0) - (q.KeyS || q.ArrowDown ? 1 : 0);
+  if (!x && !y && (S.padX || S.padY)) {
+    x = S.padX;
+    y = -S.padY;
+  }
   if (!x && !y) {
     x = S.joyX || 0;
     y = -(S.joyY || 0);
@@ -722,14 +754,14 @@ function ohenKrok(k, dt) {
 }
 export function krok(k, dt) {
   const [doprava, dopredu] = smer(k),
-    s = Math.sin(k.kamUhel),
-    c = Math.cos(k.kamUhel),
+    s = Math.sin(k.kamUhel + S.hlava),
+    c = Math.cos(k.kamUhel + S.hlava),
     sx = s * dopredu - c * doprava,
     sz = c * dopredu + s * doprava,
     rychle = k.rychlost * (k.plachti ? 1.25 : 1) * (k.zpomalen > 0 ? 0.5 : 1),
     jede = !!(doprava || dopredu),
     // se zamčenou kamerou do stran zatáčí obloukem, ať je pořád vidět zezadu (Shift uhýbá přímo do strany)
-    bocne = SET.zaZady && !k.tahne && dopredu > -0.3 ? Math.atan2(doprava, Math.max(0, dopredu)) * 0.6 : 0,
+    bocne = SET.zaZady && !S.vr && !k.tahne && dopredu > -0.3 ? Math.atan2(doprava, Math.max(0, dopredu)) * 0.6 : 0,
     sb = Math.sin(bocne),
     cb = Math.cos(bocne),
     cx = (sx * cb + sz * sb) * rychle,
@@ -810,19 +842,31 @@ const PV = new Float32Array(16),
   kde = new Float32Array(16);
 function smycka(cas) {
   const k = K;
-  if (!k.kresli) return;
+  if (!k.kresli || S.vr === 'xr') return; // brýle mají vlastní smyčku
   k.raf = requestAnimationFrame(smycka);
-  if (preskocSnimek(cas)) return;
-  const dt = k.posl ? Math.min(0.05, (cas - k.posl) / 1000) : 1 / 60,
+  if (!preskocSnimek(cas)) snimek(cas);
+}
+// smyčka pro brýle (vr.js): snímek na jejich povel a návrat na obrazovku
+export const smyckaXR = {
+  snimek: cas => K.kresli && snimek(cas),
+  konec() {
+    K.posl = 0;
+    K.raf = requestAnimationFrame(smycka);
+  }
+};
+function snimek(cas) {
+  const k = K;
+  const dt = k.posl ? Math.max(0, Math.min(0.05, (cas - k.posl) / 1000)) : 1 / 60,
     hraje = !S.menu && !S.pauza && !S.okno && !G.konec && !k.prelet;
   if (k.posl) k.fps += (1000 / Math.max(1, cas - k.posl) - k.fps) * 0.05;
   k.posl = cas;
+  ovladacKrok(k, dt, NA_OVLADACI);
   hlidejVykon(k.fps, dt);
   if (k.hraje !== hraje) document.body.classList.toggle('hraje', (k.hraje = hraje)); // tlačítka a joystick
   try {
     if (S.menu) {
       k.tKlid = (k.tKlid + dt) % k.pohyby.Klid.delka;
-      k.kamUhel = Math.PI + 0.45 * Math.sin(k.cas * 0.16);
+      k.kamUhel = S.vr ? Math.PI : Math.PI + 0.45 * Math.sin(k.cas * 0.16);
       const uzky = k.sirka < k.vyska;
       k.stranou = uzky ? [0, -1.5] : [-2.6, 0];
     } else {
@@ -847,7 +891,7 @@ const rozmer = (c, w, h) => {
 function ukazatele(k, dt) {
   zvukyKrok(k, { hudba: k.lokace === 'mesto' && !S.menu ? 'hudba_moria' : 'hudba', ticho: S.menu || S.pauza || S.okno || !!G.konec, slabost: S.menu ? 0 : k.hud.krok(k, dt) });
   const { ctx, sirka: w, vyska: h } = k,
-    dpr = Math.min(2, devicePixelRatio || 1),
+    dpr = S.vr ? 1 : Math.min(2, devicePixelRatio || 1),
     novy = rozmer(k.hc, Math.round(w * dpr), Math.round(h * dpr)),
     { mista } = k,
     neco = (G.texty.length > 0 || k.boj.dropy.length > 0 || mista.length > 0) && !k.prelet && !S.menu && !S.pauza && !S.okno && !(G.konec && G.konecT > 0.9);
@@ -866,7 +910,7 @@ function kresli(k, dt) {
   k.vyska = Math.max(1, cv.clientHeight);
   const w = Math.round(k.sirka * dpr),
     h = Math.round(k.vyska * dpr);
-  rozmer(cv, w, h);
+  if (S.vr !== 'xr') rozmer(cv, w, h);
   gl.viewport(0, 0, w, h);
   const y = k.y,
     zv = k.skokZv * k.skokZv,
@@ -909,7 +953,7 @@ function kresli(k, dt) {
   k.cil[1] += (2.5 + y * 0.4 + Math.max(0, y - 2) * 0.4 - k.cil[1]) * f;
   k.cil[2] += (k.z - k.cil[2]) * f;
   k.cas = (k.cas + dt) % 1000;
-  if (SET.zaZady && !k.tahne && !S.menu && !S.okno) {
+  if (SET.zaZady && !S.vr && !k.tahne && !(k.padT > 0) && !S.menu && !S.okno) {
     // kamera za zády: za běhu dojíždí podle zatáčky (couvání ji neotočí), ve stoje se srovná úplně
     const r = kUhlu(k.kamUhel, k.uhel),
       bezi = Math.hypot(k.vx, k.vz) > 0.5;
@@ -917,14 +961,14 @@ function kresli(k, dt) {
     k.kamUhel += k.srovnej > 0 ? r * (1 - Math.exp(-9 * dt)) : bezi ? Math.sin(r) * Math.min(1, dt * 3.2) : r * (1 - Math.exp(-6 * dt));
   }
   // otevřený inventář: kamera se plynule otočí k Balrogovi zepředu a posune ho vedle okna
-  k.okno = blizko(k.okno, S.okno ? 1 : 0, dt * 3.5);
+  k.okno = blizko(k.okno, S.okno && !S.vr ? 1 : 0, dt * 3.5);
   const pomer = w / h,
     q = k.okno * k.okno * (3 - 2 * k.okno),
     kamUhel = k.kamUhel + kUhlu(k.kamUhel, k.uhel + Math.PI) * q,
-    kamVyska = k.kamVyska + (0.12 - k.kamVyska) * q,
-    dal = (k.dal + ((pomer < 1 ? 13 : 10.5) - k.dal) * q) * (pomer < 1 ? 1.35 : 1), // na výšku se jinak křídla nevejdou
+    kamVyska = S.vr ? VR_VYSKA : k.kamVyska + (0.12 - k.kamVyska) * q,
+    dal = S.vr ? 12.5 : (k.dal + ((pomer < 1 ? 13 : 10.5) - k.dal) * q) * (pomer < 1 ? 1.35 : 1), // na výšku se jinak křídla nevejdou
     v = Math.cos(kamVyska) * dal,
-    tr = k.otres * k.otres * 0.35,
+    tr = S.vr ? 0 : k.otres * k.otres * 0.35,
     [bok, vys] = pomer < 1 ? [k.stranou[0], k.stranou[1] - 4.6 * q] : [k.stranou[0] + 3.3 * q, k.stranou[1] + 0.4 * q],
     cil = [
       k.cil[0] + tr * Math.sin(k.cas * 71) - bok * Math.cos(kamUhel),
@@ -984,14 +1028,30 @@ function kresli(k, dt) {
       napeti: k.lano.cukl ? 1 : 0
     };
   }
+  if (S.vr) return vObouOcich(k, w, h, oko, cil, kamUhel, y);
   k.kresli(
     k.poza,
-    { PV, oko, cil, daleko: pl ? 2.6 : 1, obzor: Math.tan(kamVyska) / Math.tan(FOV / 2), prava: [po[0], po[4], po[8]], nahoru: [po[1], po[5], po[9]], pul: [(Math.tan(FOV / 2) * k.sirka) / k.vyska, Math.tan(FOV / 2)] },
+    { PV, oko, cil, daleko: pl ? 2.6 : 1, obzor: (oko[1] - cil[1]) / Math.max(0.1, Math.hypot(cil[0] - oko[0], cil[2] - oko[2])) / Math.tan(FOV / 2), prava: [po[0], po[4], po[8]], nahoru: [po[1], po[5], po[9]], pul: [(Math.tan(FOV / 2) * k.sirka) / k.vyska, Math.tan(FOV / 2)] },
     kde,
     [k.x, 0, k.z],
     y,
     sv
   );
+}
+// VR: totéž dvakrát, pro každé oko, a před tím tabule s ukazateli
+function vObouOcich(k, w, h, oko, cil, uhel, y) {
+  const { gl, sirka, vyska } = k;
+  k.tabule = tabule(oko, uhel, sirka, vyska);
+  pripravTabuli(performance.now(), k.tabule, k.neco ? k.hc : null, sirka, vyska);
+  gl.enable(gl.SCISSOR_TEST);
+  for (const o of oci(oko, uhel, w, h)) {
+    gl.viewport(o.x, o.y, o.w, o.h);
+    gl.scissor(o.x, o.y, o.w, o.h);
+    const sklon = -o.vpred[1] / Math.max(0.05, Math.hypot(o.vpred[0], o.vpred[2]));
+    k.kresli(k.poza, { ...o, cil, daleko: 0.85, obzor: sklon / o.pul[1] }, kde, [k.x, 0, k.z], y, k.svit);
+    kresliTabuli(o, k.tabule);
+  }
+  gl.disable(gl.SCISSOR_TEST);
 }
 // na ladění z konzole
 export const svet = () => K;
