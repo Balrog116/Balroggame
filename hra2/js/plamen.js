@@ -1,4 +1,4 @@
-/* Chrlení ohně z tlamy (mezerník / tlačítko ohně). Délka a šířka plamene: hrdina.js (ohen).
+/* Chrlení ohně z tlamy (klávesa 3 / tlačítko ohně). Délka a šířka plamene: hrdina.js (ohen).
    Levné kreslení: procesor jen zapíše pár nových plamínků za snímek (místo, směr, čas vzniku), jejich let, růst,
    barvu a vyhasnutí počítá grafická karta. Jedno volání kreslení a jen po dobu, co oheň hoří. */
 import { HRDINA } from './hrdina.js';

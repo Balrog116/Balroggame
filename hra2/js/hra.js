@@ -136,7 +136,7 @@ export function priprav(obal, { menu, nastaveni }) {
     k.data = { mesto, sin };
     k.poza = novaPoza(M);
     k.svit.plamen = novyPlamen(gl, M);
-    k.svit.sin = novaSin(gl, k.data, { ...Object.fromEntries(skreti.druhy.map((s, i) => ['skret' + i, { ...s, klouby: skreti.klouby, vel: 1 }])), troll: { ...troll, vel: 3 } });
+    k.svit.sin = novaSin(gl, k.data, { ...Object.fromEntries(skreti.druhy.map((s, i) => ['skret' + i, { ...s, klouby: skreti.klouby, vel: 1 }])), troll: { ...troll, vel: 3.4 } });
     k.svit.mlha = novaMlha(gl);
     k.poza.usta = 0; // 0–1 otevřená tlama
     k.kresli = novyKreslic(gl, M);
@@ -214,7 +214,7 @@ function novaHra(k, id, kolo) {
     misto: null, // co jde právě použít (LOKACE.mista)
     skokZ: 0, // plynulé navázání animace při mávnutí: odkud a zbývající váha
     skokZv: 0,
-    pamet: { skok: 0, dash: 0, bic: 0, pritah: 0, priskok: 0, mec: 0, ohen: 0 },
+    pamet: { skok: 0, dash: 0, bic: 0, pritah: 0, priskok: 0, mec: 0, ohen: 0, vlna: 0 },
     bic: -1, // čas animace švihu, -1 = nešvihá
     druh: SVIH.E,
     prasklo: false,
@@ -223,7 +223,7 @@ function novaHra(k, id, kolo) {
     bicZv: 0,
     ohen: -1, // s od začátku chrlení, -1 = nechrlí
     mava: -1, // s od F (rozmáchnutí křídel)
-    vlna: null, // ohnivá vlna { x, z, r, v }
+    vlna: null, // tlaková vlna { x, z, r, v }
     lano: null, // natažený bič { t, e, cukl, pustil }
     otres: 0,
     jde: 0, // 0–1 váha běhu
@@ -281,9 +281,10 @@ const KLAVESY = {
   KeyQ: 'pritah',
   Digit1: 'priskok',
   Digit2: 'mec',
-  Digit3: 'ohen'
+  Digit3: 'ohen',
+  Digit4: 'vlna'
 };
-const TLACITKA = { bD: 'skok', bF: 'dash', bE: 'bic', bQ: 'pritah', b1: 'priskok', b2: 'mec', b3: 'ohen' };
+const TLACITKA = { bD: 'skok', bF: 'dash', bE: 'bic', bQ: 'pritah', b1: 'priskok', b2: 'mec', b3: 'ohen', b4: 'vlna' };
 const stisk = (k, co) => !S.pauza && !S.okno && !G.konec && (k.pamet[co] = PAMET);
 const mavni = k => !S.pauza && !G.konec && !(k.mava >= 0 && k.mava < 0.6) && (k.mava = 0);
 function ovladani(k) {
@@ -311,9 +312,11 @@ function ovladani(k) {
       else if (KLAVESY[c]) stisk(k, KLAVESY[c]);
       else if (c === 'KeyI') stiskOkno('vybava');
       else if (c === 'KeyK') stiskOkno('skilly');
-      else if (c === 'KeyZ') {
+      else if (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'z' : c === 'KeyZ') {
+        // podle písmene, ne podle místa: na české klávesnici je Z tam, kde má anglická Y
         SET.zaZady = SET.zaZady ? 0 : 1;
         ulozNastaveni();
+        k.srovnej = SET.zaZady ? 0.7 : 0; // hned po zapnutí se kamera rychle otočí za záda
         text(k.sirka / 2, k.vyska * 0.3, SET.zaZady ? 'Kamera drží za Balrogem' : 'Kamera volná', '#ffe680');
         zvuk('klik');
       } else if (c === 'Tab') oznac(k);
@@ -599,7 +602,7 @@ function bicKrok(k, dt) {
   if (k.bic >= k.druh.konec) k.bic = -1;
   k.bicVaha = blizko(k.bicVaha, k.bic >= 0 && k.bic < k.druh.konec - 0.25 ? 1 : 0, dt * (k.bic >= 0 ? 12 : 6));
 }
-// oheň: s plným měřičem ohnivá vlna, jinak chrlení (jde za běhu i ve vzduchu, míří tam, kam je natočený)
+// oheň: chrlení (jde za běhu i ve vzduchu, míří tam, kam je natočený)
 function ohenKrok(k, dt) {
   const p = k.pamet;
   if (p.ohen > 0 && !HRDINA.ohen.ma) {
@@ -612,20 +615,26 @@ function ohenKrok(k, dt) {
     G.stit = CHRLI;
     const cil = nejblizsi(k, 12);
     if (cil) k.mir = Math.atan2(cil.x - k.x, cil.z - k.z); // ve stoje se otočí k nejbližšímu
-    if (G.zar >= 100) {
-      G.zar = 0;
-      zvuk('vlna_ohne');
-      bojVlna(k);
-    } else {
-      k.ohen = 0;
-      k.svit.plamen.zacni();
-      zvuk('ohen');
-    }
+    k.ohen = 0;
+    k.svit.plamen.zacni();
+    zvuk('ohen');
   } else if (k.ohen >= 0) {
     if (k.ohen > 0.15) bojOhen(k, dt);
     if ((k.ohen += dt) >= CHRLI || G.konec === 'prohra') k.ohen = -1;
   }
   k.poza.usta = blizko(k.poza.usta, k.ohen >= 0 ? 1 : 0, dt * (k.ohen >= 0 ? 12 : 5));
+  // tlaková vlna: nemá dobíjení, chce plný ohnivý ukazatel
+  if (p.vlna > 0) {
+    p.vlna = 0;
+    if (!HRDINA.vlna.ma) text(k.bTelo[0], k.bTelo[1] - 60, `Tlakovou vlnu se naučíš od úrovně ${SKILLY.find(s => s.id === 'vlna').od} (klávesa K)`, '#ffe680');
+    else if (G.zar < 100) text(k.bTelo[0], k.bTelo[1] - 60, `Vlna je nabitá na ${Math.floor(G.zar)} %`, '#ffe680');
+    else {
+      G.zar = 0;
+      k.mava = 0; // rozmáchne křídla
+      zvuk('vlna_ohne');
+      bojVlna(k);
+    }
+  }
   if (k.vlna) {
     k.vlna.v += dt / 0.55;
     k.vlna.r = 0.5 + k.vlna.dosah * Math.sqrt(k.vlna.v);
@@ -639,9 +648,13 @@ export function krok(k, dt) {
     sx = s * dopredu - c * doprava,
     sz = c * dopredu + s * doprava,
     rychle = k.rychlost * (k.plachti ? 1.25 : 1),
-    cx = sx * rychle,
-    cz = sz * rychle,
     jede = !!(doprava || dopredu),
+    // se zamčenou kamerou do stran zatáčí obloukem, ať je pořád vidět zezadu (Shift uhýbá přímo do strany)
+    bocne = SET.zaZady && !k.tahne && dopredu > -0.3 ? Math.atan2(doprava, Math.max(0, dopredu)) * 0.6 : 0,
+    sb = Math.sin(bocne),
+    cb = Math.cos(bocne),
+    cx = (sx * cb + sz * sb) * rychle,
+    cz = (sz * cb - sx * sb) * rychle,
     vzduch = k.plachti ? 0.7 : k.leti ? LADENI.veVzduchu : 1;
   for (const i in k.pamet) k.pamet[i] = Math.max(0, k.pamet[i] - dt);
   dashKrok(k, dt, jede, sx, sz);
@@ -814,7 +827,8 @@ function kresli(k, dt) {
     // kamera za zády: za běhu dojíždí podle zatáčky (couvání ji neotočí), ve stoje se srovná úplně
     const r = kUhlu(k.kamUhel, k.uhel),
       bezi = Math.hypot(k.vx, k.vz) > 0.5;
-    k.kamUhel += bezi ? Math.sin(r) * Math.min(1, dt * 2.4) : r * (1 - Math.exp(-5 * dt));
+    k.srovnej = Math.max(0, (k.srovnej || 0) - dt);
+    k.kamUhel += k.srovnej > 0 ? r * (1 - Math.exp(-9 * dt)) : bezi ? Math.sin(r) * Math.min(1, dt * 3.2) : r * (1 - Math.exp(-6 * dt));
   }
   // otevřený inventář: kamera se plynule otočí k Balrogovi zepředu a posune ho vedle okna
   k.okno = blizko(k.okno, S.okno ? 1 : 0, dt * 3.5);

@@ -22,22 +22,23 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
 - `postava.js` co hráč má (úroveň, zlato, strom schopností `SKILLY`, pasivky `PASIVKY`, každé mají svůj bod za úroveň; věci; účet TEST má po načtení vše na maximu) a uložení (zatím localStorage `hra2_postava_<nick>`); `prepocitej()` z toho plní
   `hrdina.js` (`HRDINA` = hodnoty pro boj; `enchant` řídí barvu a sílu záře)
 - `predmety.js` věci, svitky, šance dropů a enchantu (převzaté z Hry 1, bossové mají vlastní tabulku `BOSSOVE`) · `mapa.js` mapa Středozemě u teleportéru (místo se otevře přidáním `lok` = klíč z `LOKACE`) · `inventar.js` okno Výbava / Schopnosti (Aktivní, Pasivní) / Obchod a enchant (výsledek se nesmí prozradit před animací) · `ohnostroj.js` jiskry a ohňostroj enchantu z Hry 1
-- `souboj.js` stav hráče `G` (životy, dobíjení, kombo, konec) · `boj.js` skřeti z děr, boss troll v poslední síni, cesta místnostmi (`mistnosti` v `modely/sin.json`), zásahy, kořist, těžší kolo · `nepratele.js` pózy a útoky nepřátel (tři druhy skřetů, každý tři útoky v tabulce `UTOKY`, klíčové pózy)
+- `souboj.js` stav hráče `G` (životy, dobíjení, kombo, konec) · `boj.js` skřeti z děr, boss troll v poslední síni, cesta místnostmi (`mistnosti` v `modely/sin.json`), zásahy, kořist, těžší kolo · `nepratele.js` pózy a útoky nepřátel (tři druhy skřetů, každý tři útoky v tabulce `UTOKY`; troll čtyři v `TROLL`, klíčové pózy)
 - `rozhrani.js` ukazatele ve hře, okna pauzy a konce · `dotyk.js` joystick · `zvuky.js` zvuky a hudba (`hudba_moria` klidná do Morie, `hudba` dramatická do síní a menu)
 - `stav.js` drobný sdílený stav `S` · `nastaveni.js` `SET`, rekord, vibrace · `vykon.js` rozlišení podle rychlosti telefonu · `ucet.js`
 - kreslení: `model.js` (GLB + pohyby), `sin.js` (místa, nepřátelé, světlo, kruhy na zemi), `plamen.js`, `mlha.js` (volný kouř a mlha u země), `zavoj.js` (kouřová skořepina na těle), `zare.js`
 - `server/postava.sql` návrh uložení na server (nenasazeno, dokud to uživatel neschválí)
 - `css/hra.css` vše o vzhledu · `modely/`, `zvuky/`, `obrazky/` hotová data
-- `3d/` skripty pro Blender 5.3 (postava `balrog.py` → `pohyby.py` → `ohen.py` → `hra.py` = export do `modely/`; `sin/sin.py` = síně: místnosti, sloupy, díry a ohně jsou v tabulkách nahoře v části „velké síně“; `sin/skreti.py` = tři druhy skřetů; `sin/mesto.py` = Moria s teleporterem a troll; `zvuky/zvuky.py`).
+- `3d/` skripty pro Blender 5.3 (postava `balrog.py` → `pohyby.py` → `ohen.py` → `hra.py` = export do `modely/`; `sin/sin.py` = síně: místnosti, sloupy, díry a ohně jsou v tabulkách nahoře v části „velké síně“; `sin/skreti.py` = tři druhy skřetů; `sin/troll.py` = troll (podrobné tělo, vrásky a stíny přenesené do textur `troll_barva` a `troll_normala`, jemné zrno `troll_kuze`); `sin/mesto.py` = Moria s teleporterem; `zvuky/zvuky.py`).
   Spuštění je v hlavičce každého, z kořene `hra2/`.
 
 ## Co uživatel chce
 - Ovládání: WASD/šipky, mezerník = skok (víckrát podle stupně; se směrem letu se ve vzduchu sám položí a plachtí), Shift = posun, E = bič (skoro bez dobíjení), Q = přitažení (bič nepřítele omotá, Balrog cukne rukou dozadu, přitáhne ho a pustí; časy `LANO` v `hra.js`),
-  1 = přískok k označenému (Tab / klik), 2 = meč, 3 = oheň, další schopnosti na 4–8, F = použít, I = inventář, K = schopnosti, Z = kamera drží za Balrogem (i v Nastavení), Esc = pauza;
+  1 = přískok k označenému (Tab / klik), 2 = meč, 3 = oheň (jen chrlení), 4 = tlaková vlna (nemá dobíjení, nabíjí ji ohnivý ukazatel `G.zar` ze zásahů), další schopnosti na 5–8, F = použít, I = inventář, K = schopnosti, Z = kamera drží za Balrogem (i v Nastavení; podle písmene `e.key`, na české klávesnici je Z na místě Y; do stran pak zatáčí obloukem), Esc = pauza;
   na telefonu joystick a tlačítka.
 - Balrog je mohutný temný démon: skoro černá kůže s žhnoucími žilami, schovaný v husté černé mlze (asi 66 %, prosvítají jen oči, žíly a oheň; mlha u země vepředu krátká, pod křídly malá, vzadu se protáhne jen za běhu), ne „hračka“ ani „kámen“.
 - Šance dropů jsou přesně jako v Hře 1 (blessed 0,01 %), účet TEST nemá žádné zvýšené. Zásah bičem je nejčastější zvuk: krátký, měkký, jeden za švih.
-- Rohy (model i ikonka `znak`): tlusté rovnou do stran, ohnuté dolů, špička pod bradu; ikonka je obkreslená z modelu, ne od oka, žádný beran. Řev při vstupu jen tam, kde se bojuje (ne v Morii).
+- Rohy: tlusté rovnou do stran, ohnuté dolů, špička pod bradu, žádný beran. Ikonky hlavy jsou obrázky, které uživatel dodal hotové (`obrazky/znak*.webp`); kreslené ikonky třikrát odmítl, nekreslit vlastní.
+- Nepřátelé nesmí vypadat hranatě jako Minecraft ani jako pro děti: hladké tvary, děsiví, kůže s texturou (troll podle jeskynního trolla z filmového Pána prstenů: holá kulatá hlava nízko před hrbem, malá očka, tupé zuby, dlouhé ruce, břicho, obojek, palcát; žádné kly, bodliny ani lebky). Řev při vstupu jen tam, kde se bojuje (ne v Morii).
 - **Musí běžet plynule na telefonu**: rozhraní je HTML/CSS nebo přímé kreslení, žádné rozmazávání ani tvorba objektů v každém snímku.
 - Telefon na výšku i na šířku je stejně důležitý jako počítač.
 

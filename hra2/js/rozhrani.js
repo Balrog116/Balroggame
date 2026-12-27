@@ -25,6 +25,7 @@ export const IKONY = {
   ohen: svg(
     '<path d="M25 3c1 7 11 12 13 23 2 11-5 19-14 19S9 38 10 28c0-6 4-9 5-14 3 2 5 5 5 8 4-5 6-11 5-19z"/><path class="tma" d="M25 24c0 5 6 7 6 13 0 4-3 7-7 7s-7-3-7-7c0-3 2-4 2-7 2 1 3 2 3 4 2-3 3-6 3-10z"/>'
   ),
+  vlna: svg('<path d="M24 14c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-7 1 1 2 2 2 3 1-3 2-5 1-8z"/><path fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" d="M14 14a14 14 0 0 0 0 20M34 14a14 14 0 0 1 0 20M7 8a23 23 0 0 0 0 32M41 8a23 23 0 0 1 0 32"/>'),
   bic: svg(
     '<g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="6" d="M7 42l9-10"/><path stroke-width="3.6" d="M16 32C24 23 31 33 38 28c6-5 3-17-7-18-11-1-15 9-8 12 5 2 9-3 6-6"/><path stroke-width="2" d="M29 16c-3-3-9-3-14-10"/></g><path d="M17 1l-1 7-8-3 5-1z"/>'
   ),
@@ -48,22 +49,6 @@ export const IKONY = {
   zlato: svg('<circle cx="24" cy="24" r="19"/><circle class="tma" cx="24" cy="24" r="13.500"/><path d="M24 14l7 10-7 10-7-10z"/>'),
   kridla: svg(dvakrat('<path d="M23 15C20 8 11 5 1 8c5 5 6 11 5 20 4-4 8-3 10 3 2-4 4-3 7 4z"/>') + '<path d="M24 11l3 5-1 24-2 4-2-4-1-24z"/>'),
   lebka: svg('<path d="M24 5C13 5 7 12 7 21c0 6 3 9 6 11v7h5v-4h3v4h6v-4h3v4h5v-7c3-2 6-5 6-11C41 12 35 5 24 5z"/><path class="tma" d="M13 20l8 3c0 5-7 6-8 2zM35 20l-8 3c0 5 7 6 8 2zM24 27l2 5h-4z"/>'),
-  // hlava s rohy obkreslená z modelu (3d/balrog/balrog.py: hlava, rohy) v pohledu zepředu: rohy jdou tlusté rovnou do stran, ohnou se
-  // dolů a špičkou míří pod bradu; tmavé čárky jsou články rohu. Neměnit od oka, jen podle modelu
-  znak: svg(
-    dvakrat(
-      '<path opacity=".82" d="M20.500 14.300L17.500 12.800 14.900 11.800 11.900 11.500 10.800 12.200 8.800 10.900 9.200 13 7.700 13.100 6.800 14.100 3.900 13.500 5.400 15.500 4.200 15.900 3.700 17.400.900 17.700 3 19.200 2.100 20.300 2.300 21.600 0 23.300 2.500 23.700 2.400 25 3.100 26.300 1.900 28.300 4.100 27.700 4.500 29 5.700 29.900 5.500 32.300 7.200 31.200 9.300 32.300 9.800 34.400 10.900 33.200 13.200 33.800 14.600 34.700 16.200 37.500 16.300 34 15 31.200 12 29.400 9.700 27.400 8.500 25.400 8.100 23 8.800 21.500 10.300 20.300 12 19.800 14 19.800 17.500 20.500z"/>' +
-        '<path fill="none" stroke="#1b0c07" stroke-width=".7" stroke-opacity=".7" d="M12.700 14Q12.300 17 13.200 19.800M8.700 15.500Q9.200 18.200 10.700 20.200M5.700 18.800Q7 20.500 9.100 21.200M4.500 23.200Q6.200 23.500 8.100 22.800M5.500 27.300Q7.300 26.800 8.500 25.300M8.200 30.300Q9.500 29.300 9.900 27.600"/>'
-    ) +
-      dvakrat(
-        '<path stroke="#1b0c07" stroke-width="1.100" stroke-linejoin="round" d="M24.300 12.400L23 13.600H20.400L20.500 15 17.300 15.200 15.500 16.300 15.700 17.800 18.200 19.600 18 21 18.900 22.600 19 25.600 19.500 28.200 20.200 30.200 20.300 32.400 22.700 33.700H24.300z"/>'
-      ) +
-      dvakrat('<path d="M24.300 12.400L23 13.600H20.400L20.500 15 17.300 15.200 15.500 16.300 15.700 17.800 18.200 19.600 18 21 18.900 22.600 19 25.600 19.500 28.200 20.200 30.200 20.300 32.400 22.700 33.700H24.300z"/>') +
-      dvakrat(
-        '<path class="tma" d="M16.200 17.800L18.400 19.700 23.300 22.400 24 21.600 24 22.900 22 22.600 18.300 21.100zM20 25.600H24.100V31.800H22.300L21.500 30.300 21 32 20.600 29.600z"/><path d="M20.900 25.400l.5 2.200.6-2.200zM22.600 25.400l.4 1.500.5-1.500z"/>'
-      ) +
-      dvakrat('<path class="zar" d="M18.300 19.500L22.300 21.800 21.500 22.600 19 21.600zM23.400 23l.300 1.700-1.100-.3zM24.050 27.400L22.700 29.300 24.050 31.400z"/>')
-  ),
   hrat: svg('<path d="M12 6l28 18-28 18z"/>'),
   zvuk: svg('<path d="M5 18h9l11-9v30l-11-9H5z"/><path fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" d="M31 17c4 4 4 10 0 14M36 11c8 7 8 19 0 26"/>'),
   cela: svg('<path fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" d="M7 17V7h10M31 7h10v10M41 31v10H31M17 41H7V31"/>'),
@@ -73,9 +58,11 @@ export const IKONY = {
 };
 // tlačítka schopností: id jako v postava.js, bt = dotykové tlačítko; čísla mají na liště volná místa pro další
 const ZAKLAD = [['pritah', 'bQ', 'Q'], ['bic', 'bE', 'E'], ['dash', 'bF', 'Shift'], ['skok', 'bD', 'Mezerník']],
-  CISLA = [['priskok', 'b1', '1'], ['mec', 'b2', '2'], ['ohen', 'b3', '3']],
+  CISLA = [['priskok', 'b1', '1'], ['mec', 'b2', '2'], ['ohen', 'b3', '3'], ['vlna', 'b4', '4']],
   SCHOPNOSTI = [...ZAKLAD, ...CISLA].map(([id, bt, kl]) => ({ id, bt, kl, jm: SKILLY.find(s => s.id === id).n })),
   VOLNA = 8; // kolik čísel lišta ukazuje
+// hlava Balroga: obrázky dodal uživatel (znak = v kosočtverci, znak-ohen = v plamenech, znak-padl = šedá), nepřekreslovat
+export const znak = n => `<img src="obrazky/${n}.webp?v=${BUILD}" alt="" draggable="false">`;
 const VNITREK = i => `<i class="b3-kruh"></i><span class="b3-ik">${IKONY[i]}</span><b class="b3-cd"></b><span class="b3-poc"></span>`;
 
 export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
@@ -85,10 +72,10 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
   r.innerHTML = `
   <div class="b3-slabost"></div><div class="b3-bolest"></div>
   <div class="b3-hra">
-    <section class="b3-hrac"><div class="b3-znak">${IKONY.znak}<b class="b3-ur" data-uroven></b></div><div class="b3-pruhy">
+    <section class="b3-hrac"><div class="b3-znak">${znak('znak')}<b class="b3-ur" data-uroven></b></div><div class="b3-pruhy">
       <div class="b3-radek"><span>Balrog</span><span class="b3-cislo"><b data-zivot></b> / <i data-max></i></span></div>
       <div class="b3-zivot"><i data-duch></i><i data-plny></i><span data-dilky></span></div>
-      <div class="b3-xp"><i data-xp></i></div><div class="b3-hnev"><i data-hnev></i></div><div class="b3-pripraveno">Ohnivá vlna připravena</div></div></section>
+      <div class="b3-xp"><i data-xp></i></div><div class="b3-hnev"><i data-hnev></i></div><div class="b3-pripraveno">Tlaková vlna připravena</div></div></section>
     <section class="b3-vlna"><div class="b3-vt" data-vlna></div><div class="b3-pul" data-puly></div>
       <div class="b3-zbyva">${IKONY.lebka}<b data-zbyva></b></div></section>
     <section class="b3-cil" hidden><div><b data-ciln></b><span data-cilu></span></div><div class="b3-zivot"><i data-cilz></i></div></section>
@@ -99,7 +86,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     <div class="b3-titul"><small></small><b></b></div>
   </div>
   <div class="b3-okno b3-pauza" hidden></div><div class="b3-okno b3-konec" hidden></div>
-  <div class="b3-nacti"><div class="b3-znak">${IKONY.znak}</div><h2>Balrog</h2><div class="b3-nactip"><i></i></div><p>Probouzím Balroga…</p></div>
+  <div class="b3-nacti"><div class="b3-znak">${znak('znak-ohen')}</div><h2>Balrog</h2><div class="b3-nactip"><i></i></div><p>Probouzím Balroga…</p></div>
   <div class="b3-fps" hidden></div>`;
   obal.appendChild(r);
   const q = s => r.querySelector(s),
@@ -186,7 +173,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     hra.classList.toggle('b3-pryc', je);
     if (!je) return;
     const udaj = (n, h) => `<div><span>${n}</span><b>${h}</b></div>`;
-    oknoK.innerHTML = `<div class="b3-zaver"><div class="b3-znak">${IKONY.znak}</div><h1>Balrog padl</h1>
+    oknoK.innerHTML = `<div class="b3-zaver"><div class="b3-znak">${znak('znak-padl')}</div><h1>Balrog padl</h1>
       <p>O nic jsi nepřišel. Věci, zlato i zkušenosti ti zůstávají.</p>
       <div class="b3-udaje">${udaj('Zkušenosti', '+' + G.xp.toLocaleString('cs'))}${udaj('Zlato', '+' + G.zlato.toLocaleString('cs'))}${udaj('Zabití nepřátelé', G.zabito)}${udaj('Nejvyšší kombo', '×' + G.bicKomboMax)}</div>
       <div class="b3-volby"><button data-znovu class="je">${IKONY.znovu}<span>Vstát ve městě</span>${DOTYK ? '' : '<kbd>Enter</kbd>'}</button><button data-odejit>${IKONY.odejit}<span>Do menu</span>${DOTYK ? '' : '<kbd>Esc</kbd>'}</button></div></div>`;
@@ -260,11 +247,11 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       if (zar !== G.zar >= 100) {
         zar = !zar;
         r.classList.toggle('b3-zar', zar);
-        if (zar && !G.konec) zvuk('nabito');
+        if (zar && !G.konec && HRDINA.vlna.ma) zvuk('nabito');
       }
       pis('uroven', String(P.uroven));
       sirka('xp', P.xp / xpNa(P.uroven));
-      if (zmena('umiOhen', HRDINA.ohen.ma)) r.classList.toggle('b3-bezohne', !HRDINA.ohen.ma);
+      if (zmena('umiVlnu', HRDINA.vlna.ma)) r.classList.toggle('b3-bezvlny', !HRDINA.vlna.ma);
       const bodu = P.body + P.bodyP;
       if (zmena('bodu', bodu)) {
         e.body.hidden = !bodu;
@@ -318,7 +305,8 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       schopnost(3, vzduch ? { dil: G.letNab / mavnuti, jde: G.letNab > 0, pocet: G.letNab, max: mavnuti, ikona: 'kridla' } : { dil: 1, jde: true, ikona: 'skok' });
       schopnost(4, cd('priskok'));
       schopnost(5, cd('mec'));
-      schopnost(6, HRDINA.ohen.ma ? { ...cd('ohen'), ...(G.stit > 0 ? { dil: G.stit / CHRLI, cd: 0 } : {}), zvlast: G.zar >= 100 } : { dil: 0, jde: false });
+      schopnost(6, HRDINA.ohen.ma ? { ...cd('ohen'), ...(G.stit > 0 ? { dil: G.stit / CHRLI, cd: 0 } : {}) } : { dil: 0, jde: false });
+      schopnost(7, { dil: HRDINA.vlna.ma ? G.zar / 100 : 0, jde: HRDINA.vlna.ma && G.zar >= 100, zvlast: HRDINA.vlna.ma && G.zar >= 100 });
 
       const bj = k.boj;
       if (bj.napis && nadpis !== bj.napis) {

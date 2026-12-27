@@ -61,9 +61,6 @@ body {
 #btns .tma {
   fill: #1a0b07;
 }
-.b3 .zar {
-  fill: #ffb13d;
-}
 .b3-hra {
   position: absolute;
   inset: 0;
@@ -97,39 +94,31 @@ body {
   position: relative;
   flex: none;
   z-index: 1;
-  width: 74px;
-  height: 74px;
-  padding: 15px;
-  box-sizing: border-box;
-  color: #e8d9c6;
+  width: 104px;
+  height: 104px;
 }
-.b3-znak svg {
-  transform: scale(1.4);
+.b3-znak img,
+.m3-ik img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.b3-znak::before,
-.b3-znak::after {
+.b3-znak::before {
   content: '';
   position: absolute;
-  inset: 10px;
+  inset: -12%;
   z-index: -1;
-  transform: rotate(45deg);
-  background: linear-gradient(135deg, #3a1710, #120807 60%);
-  border: 1.5px solid #c8672a;
-  border-radius: 5px;
-}
-.b3-znak::after {
-  inset: 5px;
-  background: none;
-  border: 1px solid rgba(255, 150, 70, 0.28);
+  background: radial-gradient(closest-side, rgba(255, 150, 40, 0.75), transparent);
+  opacity: 0;
 }
 .b3-zar .b3-hrac .b3-znak::before {
-  background: linear-gradient(135deg, #ff9a2e, #8e1f08 70%);
-  border-color: #ffd58a;
+  opacity: 1;
+  animation: b3-tep 0.9s ease-in-out infinite;
 }
 .b3-pruhy {
   flex: 1;
   min-width: 0;
-  margin-left: -8px;
+  margin-left: -14px;
 }
 .b3-radek {
   display: flex;
@@ -288,8 +277,8 @@ body {
   background: linear-gradient(90deg, #7d8cff, #c9d2ff);
   transform-origin: left;
 }
-.b3-bezohne .b3-hnev,
-.b3-bezohne .b3-pripraveno {
+.b3-bezvlny .b3-hnev,
+.b3-bezvlny .b3-pripraveno {
   display: none;
 }
 
@@ -692,9 +681,8 @@ body {
   animation: b3-vstup 0.5s ease-out;
 }
 .b3-zaver .b3-znak {
-  width: 96px;
-  height: 96px;
-  padding: 20px;
+  width: 170px;
+  height: 170px;
 }
 .b3-zaver h1 {
   font-size: clamp(34px, 8vmin, 64px);
@@ -763,9 +751,8 @@ body {
   background: radial-gradient(ellipse at 50% 60%, #3a1008, #0a0403 65%);
 }
 .b3-nacti .b3-znak {
-  width: 130px;
-  height: 130px;
-  padding: 27px;
+  width: 210px;
+  height: 210px;
   animation: b3-tep 1.8s ease-in-out infinite;
 }
 .b3-nactip {
@@ -1070,7 +1057,8 @@ body {
 }
 #btns #b1,
 #btns #b2,
-#btns #b3 {
+#btns #b3,
+#btns #b4 {
   width: 52px;
   height: 52px;
 }
@@ -1085,6 +1073,10 @@ body {
 #btns #b3 {
   inset-block-end: 150px;
   inset-inline-end: 78px;
+}
+#btns #b4 {
+  inset-block-end: 170px;
+  inset-inline-end: 16px;
 }
 /* leváci: joystick vpravo, tlačítka zrcadlově vlevo */
 body.lev #joy {
@@ -1114,12 +1106,8 @@ body.lev #btns {
   width: min(290px, 36vw);
 }
 .b3-dotyk .b3-hrac .b3-znak {
-  width: 56px;
-  height: 56px;
-  padding: 12px;
-}
-.b3-dotyk .b3-hrac .b3-znak::before {
-  inset: 8px;
+  width: 78px;
+  height: 78px;
 }
 .b3-dotyk .b3-radek {
   padding-left: 14px;
@@ -1170,11 +1158,19 @@ body.lev #btns {
 }
 @media (orientation: portrait) {
   .b3-dotyk .b3-hrac {
-    width: 54vw;
+    width: 58vw;
+  }
+  .b3-dotyk .b3-hrac .b3-znak {
+    width: 68px;
+    height: 68px;
+  }
+  .b3-dotyk .b3-cislo {
+    font-size: 12px;
+    white-space: nowrap;
   }
   .b3-dotyk .b3-vlna {
     left: var(--l);
-    top: calc(var(--t) + 76px);
+    top: calc(var(--t) + 88px);
     transform: none;
     justify-items: start;
     gap: 6px;
@@ -1192,7 +1188,7 @@ body.lev #btns {
     margin-top: 40px;
   }
   .b3-dotyk .b3-cil {
-    top: calc(var(--t) + 142px);
+    top: calc(var(--t) + 154px);
     width: 62vw;
   }
   .b3-dotyk .b3-boss {
@@ -1882,14 +1878,10 @@ body.lev #btns {
 .m3 svg {
   fill: currentColor;
 }
-.m3-ik svg {
-  display: block;
-  width: 38px;
-  height: 38px;
-  color: #ff9a3c;
-}
-.m3-ik .tma {
-  fill: #140a07;
+.m3-ik {
+  flex: none;
+  width: 56px;
+  height: 56px;
 }
 .m3-karta div {
   flex: 1;

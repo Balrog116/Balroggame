@@ -1,7 +1,7 @@
-"""Hra 2 – Moria, počáteční městečko (obchod, chalupy, teleporter, brána do síní) a troll.
+"""Hra 2 – Moria, počáteční městečko (obchod, chalupy, teleporter, brána do síní).
 
 Spuštění (z kořene hra2):  blender --background --factory-startup --python-exit-code 1 --python 3d/sin/mesto.py
-Uloží modely/mesto.json a modely/troll.json (stejný formát jako modely/sin.json, viz sin.py). Tvary a barvy bere ze sin.py.
+Uloží modely/mesto.json (stejný formát jako modely/sin.json, viz sin.py). Tvary a barvy bere ze sin.py.
 """
 import importlib.util
 import json
@@ -16,7 +16,7 @@ sp = importlib.util.spec_from_file_location('sin_zaklad', TADY / 'sin.py')
 z = importlib.util.module_from_spec(sp)
 sp.loader.exec_module(z)
 Sit, KAMEN, KAMEN2, KOST, ZELEZO, SATY, KOZE, OCEL, HRANA = z.Sit, z.KAMEN, z.KAMEN2, z.KOST, z.ZELEZO, z.SATY, z.KOZE, z.OCEL, z.HRANA
-DREVO, PLACHTA, OKNO, TROLL, BRICHO = (0.10, 0.055, 0.030), (0.20, 0.030, 0.022), (1.0, 0.36, 0.06), (0.135, 0.150, 0.125), (0.20, 0.19, 0.15)
+DREVO, PLACHTA, OKNO = (0.10, 0.055, 0.030), (0.20, 0.030, 0.022), (1.0, 0.36, 0.06)
 
 
 def kvadr(m, a, b, barva, cast=0, sviti=0):
@@ -117,57 +117,6 @@ def teleporter():
     return m
 
 
-def troll():
-    """Jeskynní troll v měřítku skřeta (výška asi 1,8), ve hře se zvětší. Čelem k -Y, kyj v pravé ruce."""
-    m = Sit()
-    m.loft([((0, 0.04, 0.60), 0.25, 0.20), ((0, 0.0, 0.80), 0.33, 0.29), ((0, -0.05, 1.02), 0.37, 0.31), ((0, -0.07, 1.24), 0.40, 0.27), ((0, -0.10, 1.40), 0.27, 0.19), ((0, -0.13, 1.47), 0.12, 0.10)], 9, TROLL)
-    m.loft([((0, -0.17, 0.70), 0.17, 0.13), ((0, -0.21, 0.86), 0.22, 0.16), ((0, -0.21, 1.04), 0.15, 0.12)], 8, BRICHO)
-    m.loft([((0, 0.05, 0.46), 0.34, 0.27), ((0, 0.04, 0.62), 0.30, 0.25), ((0, 0.03, 0.70), 0.27, 0.22)], 8, SATY, vrch=False)
-    m.loft([((0, 0.03, 0.66), 0.285, 0.235), ((0, 0.03, 0.73), 0.29, 0.25)], 8, KOZE)
-    for i, (q, y) in enumerate(((1.44, 0.06), (1.28, 0.17), (1.10, 0.23), (0.92, 0.25))):  # kamenné trny na zádech
-        for s in (-1, 1):
-            m.kon((s * (0.07 + 0.03 * i), y - 0.05, q), (s * (0.11 + 0.05 * i), y + 0.15, q + 0.12), 0.065, 0.0, 4, KAMEN)
-    # hlava nízko mezi rameny: široká čelist s kly, malé žhavé oči
-    m.loft([((0, -0.27, 1.27), 0.11, 0.09), ((0, -0.32, 1.33), 0.155, 0.15), ((0, -0.29, 1.44), 0.135, 0.14), ((0, -0.24, 1.55), 0.10, 0.11), ((0, -0.20, 1.60), 0.02, 0.03)], 8, TROLL, 1)
-    m.loft([((0, -0.33, 1.475), 0.135, 0.13), ((0, -0.33, 1.505), 0.125, 0.12)], 7, KAMEN2, 1)
-    for s in (-1, 1):
-        m.kon((s * 0.055, -0.41, 1.45), (s * 0.06, -0.455, 1.445), 0.026, 0.012, 5, (1.0, 0.30, 0.04), 1, 1)
-        m.kon((s * 0.085, -0.425, 1.32), (s * 0.105, -0.47, 1.45), 0.026, 0.0, 4, KOST, 1)
-        m.kon((s * 0.12, -0.25, 1.44), (s * 0.24, -0.19, 1.50), 0.042, 0.0, 4, TROLL, 1)
-        m.kon((s * 0.07, -0.24, 1.55), (s * 0.13, -0.27, 1.70), 0.04, 0.0, 5, KOST, 1)
-    m.kon((0, -0.42, 1.42), (0, -0.475, 1.385), 0.036, 0.018, 5, TROLL, 1)
-    # dlouhé ruce s kamennými pláty na ramenou
-    for s, c in ((-1, 2), (1, 3)):
-        rameno, loket, dlan = V((s * 0.38, -0.08, 1.27)), V((s * 0.55, -0.05, 0.93)), V((s * 0.52, -0.30, 0.66))
-        m.loft([((s * 0.41, -0.08, 1.14), 0.16, 0.16), ((s * 0.42, -0.08, 1.28), 0.17, 0.17), ((s * 0.37, -0.08, 1.40), 0.09, 0.09)], 7, TROLL, c)
-        m.kon(rameno, loket, 0.135, 0.095, 7, TROLL, c, bricho=1.1)
-        m.kon(loket, dlan, 0.12, 0.085, 7, TROLL, c + 6, bricho=1.15)
-        m.loft([(dlan + V((0, 0.02, -0.09)), 0.08, 0.09), (dlan, 0.11, 0.115), (dlan + V((0, 0.0, 0.08)), 0.085, 0.09)], 6, TROLL, c + 6)
-        m.kon((s * 0.45, -0.06, 1.34), (s * 0.60, -0.04, 1.50), 0.07, 0.0, 4, KAMEN, c)
-    ruka, kam = V((-0.52, -0.32, 0.66)), V((-0.10, -0.80, 0.58)).normalized()
-    m.kon(ruka - kam * 0.22, ruka + kam * 0.45, 0.042, 0.055, 6, DREVO, 8)
-    m.kon(ruka + kam * 0.42, ruka + kam * 1.02, 0.075, 0.145, 7, DREVO, 8)
-    m.loft([(ruka + kam * a, r, r) for a, r in ((0.60, 0.125), (0.66, 0.130))], 7, ZELEZO, 8, osa=kam)
-    m.loft([(ruka + kam * a, r, r) for a, r in ((0.88, 0.150), (0.95, 0.155))], 7, ZELEZO, 8, osa=kam)
-    u = kam.cross(V((1, 0, 0))).normalized()
-    w = kam.cross(u)
-    for i in range(8):
-        a = math.pi / 4 * i
-        k, st = u * math.cos(a) + w * math.sin(a), ruka + kam * (0.77 if i % 2 else 0.98)
-        m.kon(st + k * 0.09, st + k * 0.26, 0.035, 0.0, 4, OCEL, 8)
-    for s, a, b in ((-1, 4, 6), (1, 5, 7)):
-        kyc, kol, kot = V((s * 0.17, 0.03, 0.62)), V((s * 0.22, -0.06, 0.36)), V((s * 0.22, 0.02, 0.09))
-        m.kon(kyc, kol, 0.165, 0.12, 7, TROLL, a, bricho=1.05)
-        m.kon(kol + V((0, 0, 0.04)), kot, 0.125, 0.10, 7, TROLL, b, bricho=1.12)
-        m.loft([((s * 0.225, -0.07, 0.0), 0.12, 0.18), ((s * 0.225, -0.05, 0.08), 0.11, 0.15), ((s * 0.22, 0.02, 0.13), 0.09, 0.09)], 7, TROLL, b, dno=False)
-        for q in (-1, 0, 1):
-            m.kon((s * 0.225 + q * 0.07, -0.21, 0.035), (s * 0.225 + q * 0.08, -0.29, 0.015), 0.03, 0.0, 4, KOST, b)
-    return m
-
-
-KLOUBY_T = [(0, 0.02, 0.66), (0, -0.16, 1.42), (-0.38, -0.08, 1.27), (0.38, -0.08, 1.27), (-0.17, 0.03, 0.62), (0.17, 0.03, 0.62), (-0.22, -0.06, 0.36), (0.22, -0.06, 0.36), (-0.55, -0.05, 0.93), (0.55, -0.05, 0.93)]
-
-
 def main():
     s, kruhy, svetla = Sit(), [], []
     s.pridej(z.stena())
@@ -192,10 +141,8 @@ def main():
     s.pridej(z.kosti(3), 1, (11.5, -3.5, 0))
     hra = lambda p: [round(p[0], 3), round(-p[1], 3)]
     ven = {'polomer': z.R_SIN, 'sin': s.data(), 'kruhy': [[*hra(k), round(k[2], 2)] for k in kruhy], 'ohne': [hra(p) for p in svetla], 'brany': [[0, 19.4]]}
-    t = troll()
     (KOREN / 'modely' / 'mesto.json').write_text(json.dumps(ven, separators=(',', ':')), encoding='utf-8')
-    (KOREN / 'modely' / 'troll.json').write_text(json.dumps({**t.data(True), 'klouby': [[x, q, -y] for x, y, q in KLOUBY_T]}, separators=(',', ':')), encoding='utf-8')
-    print('MESTO', len(s.t), 'troll', len(t.t), 'trojuhelniku')
+    print('MESTO', len(s.t), 'trojuhelniku')
 
 
 main()

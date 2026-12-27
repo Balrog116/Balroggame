@@ -1,14 +1,18 @@
-/* Lokace (Moria, velké síně) a nepřátelé (skřet, troll): kreslení. Tvary jsou v modely/*.json (staví 3d/sin/sin.py, skreti.py a mesto.py), bez textur.
+/* Lokace (Moria, velké síně) a nepřátelé (skřet, troll): kreslení. Tvary jsou v modely/*.json (staví 3d/sin/sin.py, skreti.py, troll.py a mesto.py), bez textur; jen troll má hladkou síť a kůži z textur (troll_*.webp).
    Levné pro telefon: celá lokace je jedno volání kreslení a světlo ohnišť má spočítané předem; každý druh skřeta je
    jedno volání a klouby ohýbá grafická karta (každý bod ví, ke které části těla patří; pózu počítá nepratele.js). Místo stínů tmavá kola. */
 import { DOLADENI, MLHA, program } from './model.js';
 import { POZA } from './nepratele.js';
+import { BUILD } from './verze.js';
 
 export const MAX_SKRETU = 40;
 const NA_SKRETA = 24, // čísel na skřeta: x, y, z, úhel | zásah, hoří, světlo, pád | 16 čísel pózy
   BOD = 0.37, // m na jeden bod předem spočítaného světla na zemi
   DALEKO = 60, // vzdálenější místnosti se nekreslí (stejně by zmizely ve tmě)
-  PLAMENU = 7; // na jedno ohniště
+  PLAMENU = 7, // na jedno ohniště
+  BARVA = 5, // jednotky textur jen pro trolla: barva se stíny, vrásky (normály), jemné zrno kůže
+  VRASKY = 6,
+  KUZE = 7;
 
 export const nactiSin = (url, signal) =>
   fetch(url, { signal }).then(r => {
@@ -50,42 +54,55 @@ void main(){
 }`;
 // póza (nepratele.js) je v aK–aN: trup a hlava | ruce | lokty a stehna | kolena a posun; otočka celého těla je už v úhlu aI.w
 const V_SKRET = `${HLAVA}
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aB; layout(location=3) in float aC;
-layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; layout(location=6) in vec4 aK; layout(location=7) in vec4 aL; layout(location=8) in vec4 aM; layout(location=9) in vec4 aO;
-uniform mat4 uPV; uniform vec3 uKl[10],uOko,uBal; uniform float uVel,uPredni; out vec3 vP,vN; flat out vec4 vB; flat out vec3 vL;
-vec3 p,n;
-void ohni(vec3 k,float u){ float s=sin(u),c=cos(u); p-=k; p.yz=vec2(c*p.y-s*p.z,s*p.y+c*p.z); p+=k; n.yz=vec2(c*n.y-s*n.z,s*n.y+c*n.z); }
-void toc(vec3 k,float u){ float s=sin(u),c=cos(u); p-=k; p.xz=vec2(c*p.x+s*p.z,-s*p.x+c*p.z); p+=k; n.xz=vec2(c*n.x+s*n.z,-s*n.x+c*n.z); }
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aB; layout(location=3) in float aC;
+layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; layout(location=6) in vec4 aK; layout(location=7) in vec4 aL; layout(location=8) in vec4 aM; layout(location=9) in vec4 aO; layout(location=10) in vec2 aU;
+uniform mat4 uPV; uniform vec3 uKl[10],uOko,uBal; uniform float uVel,uPredni; out vec3 vP,vN; out vec3 vR,vM,vX,vY; out vec2 vU; out vec4 vB; flat out vec3 vL;
+vec3 p,n,ex,ey; // ex, ey = kam se natočily osy těla, podle nich se natočí vrásky z textury
+void ohni(vec3 k,float u){ float s=sin(u),c=cos(u); p-=k; p.yz=vec2(c*p.y-s*p.z,s*p.y+c*p.z); p+=k; n.yz=vec2(c*n.y-s*n.z,s*n.y+c*n.z); ex.yz=vec2(c*ex.y-s*ex.z,s*ex.y+c*ex.z); ey.yz=vec2(c*ey.y-s*ey.z,s*ey.y+c*ey.z); }
+void toc(vec3 k,float u){ float s=sin(u),c=cos(u); p-=k; p.xz=vec2(c*p.x+s*p.z,-s*p.x+c*p.z); p+=k; n.xz=vec2(c*n.x+s*n.z,-s*n.x+c*n.z); ex.xz=vec2(c*ex.x+s*ex.z,-s*ex.x+c*ex.z); ey.xz=vec2(c*ey.x+s*ey.z,-s*ey.x+c*ey.z); }
 void main(){
   if((dot(aI.xz-uBal.xz,uOko.xz-uBal.xz)>0.?1.:0.)!=uPredni){ gl_Position=vec4(2.,2.,2.,1.); return; }
-  p=aP; n=aN; int d=int(aC+.5); float pad=aJ.w;
+  p=aP; n=aN.xyz; vR=aP; vM=n; vU=aU; ex=vec3(1.,0.,0.); ey=vec3(0.,1.,0.); float w=aN.w; int d=int(aC+.5); float pad=aJ.w;
   if(d>=4&&d<8){
-    if(d>=6) ohni(uKl[d],d==6?aO.x:aO.y);
+    if(d>=6) ohni(uKl[d],(d==6?aO.x:aO.y)*w);
     ohni(uKl[d>=6?d-2:d],(d==4||d==6)?aM.z:aM.w);
   } else {
-    if(d>=8) ohni(uKl[d],d==8?aM.x:aM.y);
+    if(d>=8) ohni(uKl[d],(d==8?aM.x:aM.y)*w);
     if(d==2||d==8){ ohni(uKl[2],aL.x); toc(uKl[2],aL.y); }
     if(d==3||d==9){ ohni(uKl[3],aL.z); toc(uKl[3],aL.w); }
-    if(d==1){ ohni(uKl[1],aK.w); toc(uKl[1],-.75*aK.y); }
+    if(d==1){ ohni(uKl[1],aK.w*w); toc(uKl[1],-.75*aK.y*w); }
     toc(uKl[0],aK.y);
-    float s=sin(aK.z),c=cos(aK.z); p-=uKl[0]; p.xy=vec2(c*p.x+s*p.y,-s*p.x+c*p.y); p+=uKl[0]; n.xy=vec2(c*n.x+s*n.y,-s*n.x+c*n.y);
+    float s=sin(aK.z),c=cos(aK.z); p-=uKl[0]; p.xy=vec2(c*p.x+s*p.y,-s*p.x+c*p.y); p+=uKl[0]; n.xy=vec2(c*n.x+s*n.y,-s*n.x+c*n.y); ex.xy=vec2(c*ex.x+s*ex.y,-s*ex.x+c*ex.y); ey.xy=vec2(c*ey.x+s*ey.y,-s*ey.x+c*ey.y);
     ohni(uKl[0],aK.x);
   }
   p.yz+=aO.zw;
   ohni(vec3(0.),-1.5*pad); p.y+=.17*pad; p*=uVel;
   toc(vec3(0.),aI.w);
-  p+=aI.xyz; vP=p; vN=n; vB=vec4(aB.rgb*aB.rgb,aB.a); vL=aJ.xyz; gl_Position=uPV*vec4(p,1.);
+  p+=aI.xyz; vP=p; vN=n; vX=ex; vY=ey; vB=vec4(aB.rgb*aB.rgb,aB.a); vL=aJ.xyz; gl_Position=uPV*vec4(p,1.);
 }`;
 const F_SKRET = `${HLAVA}
-in vec3 vP,vN; flat in vec4 vB; flat in vec3 vL; out vec4 ven; uniform vec3 uOko,uBal;
+in vec3 vP,vN,vR,vM,vX,vY; in vec2 vU; in vec4 vB; flat in vec3 vL; out vec4 ven; uniform vec3 uOko,uBal; uniform sampler2D uKuze,uBarva,uVrasky; uniform float uHladka; const float SKLON=40.;
 ${DOLADENI}
 void main(){
-  vec3 n=normalize(vN),o=normalize(uOko-vP),k=uBal-vP; float d2=dot(k,k);
+  vec3 n=normalize(vN),o=normalize(uOko-vP),k=uBal-vP; float d2=dot(k,k),lesk=0.; vec3 zakl=vB.rgb;
+  if(uHladka>.5){
+    bool telo=vB.a>.9; // tělo má barvu a vrásky z textur, výstroj barvu bodů
+    if(telo){ vec3 q=texture(uVrasky,vU).xyz*2.-1.; zakl=texture(uBarva,vU).rgb; zakl*=zakl*.625; n=normalize(vX*q.x+vY*q.y+cross(vX,vY)*q.z); }
+    // jemné zrno kůže ze tří stran: natočí normálu a ztmaví spáry
+    vec3 t=pow(abs(vM),vec3(4.)); t/=t.x+t.y+t.z; vec3 r=vR*(telo?6.:3.7);
+    vec3 kx=texture(uKuze,r.zy).rgb*t.x,ky=texture(uKuze,r.xz+.37).rgb*t.y,kz=texture(uKuze,r.xy+.71).rgb*t.z;
+    vec3 g=(vec3(0.,kx.b,kx.g)+vec3(ky.g,0.,ky.b)+vec3(kz.g,kz.b,0.)-.5*(1.-t))*SKLON; float h=kx.r+ky.r+kz.r,sila=telo?.45:vB.a*1.25;
+    vec3 a=dFdx(vP),b=dFdy(vP),q=cross(b,n),w=cross(n,a); float det=dot(a,q);
+    n=normalize(abs(det)*n-.036*sila*sign(det)*(dot(g,dFdx(r))*q+dot(g,dFdy(r))*w));
+    zakl*=mix(1.,.38+1.1*h,sila);
+    vec3 sv=normalize(normalize(k)+o),sh=normalize(vec3(-.41,.73,.55)+o);
+    lesk=(pow(max(dot(n,sv),0.),22.)*1.1/(1.+d2*.05)+pow(max(dot(n,sh),0.),16.)*.10)*(.35+.65*h);
+  }
   float obrys=pow(1.-max(dot(n,o),0.),3.);
-  vec3 c=vB.rgb*(vec3(2.1,1.75,1.6)*max(dot(n,vec3(-.41,.73,.55)),0.)+vec3(.8,.62,.6)*(.6+.4*n.y)
+  vec3 c=zakl*(vec3(2.1,1.75,1.6)*max(dot(n,vec3(-.41,.73,.55)),0.)+vec3(.8,.62,.6)*(.6+.4*n.y)
     +vL.z*4.*vec3(1.,.42,.14)*(.5+.5*n.y)+vec3(3.4,1.05,.26)*max(dot(n,k)/sqrt(d2)*.7+.3,0.)/(1.+d2*.12));
   c+=obrys*vec3(.13,.055,.03);
-  if(vB.a>.5) c=vB.rgb*1.1;
+  c+=lesk*vec3(.34,.17,.08); if(vB.a>.9&&uHladka<.5) c=vB.rgb*1.1;
   c+=vL.y*vec3(.75,.17,.02)*(.35+.65*max(n.y,0.)+obrys);
   c+=vL.x*vec3(.42,.15,.06);
   float f=1.-exp(-pow(length(vP-uOko)/46.,2.));
@@ -185,9 +202,79 @@ export function novaSin(gl, lokace, druhy) {
     return { vao, n, E };
   };
   const CTVEREC = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
+  // hladká síť (3d/sin/troll.py): body po 20 bajtech (místo, část těla, váha kloubu, normála, barva, místo v textuře) a trojúhelníky
+  const hladka = s => {
+    const bajty = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)),
+      B = bajty(s.body),
+      T = bajty(s.troj),
+      q = new DataView(B.buffer),
+      P = new Float32Array(s.n * 3),
+      N = new Float32Array(s.n * 4),
+      C = new Uint8Array(s.n * 4),
+      E = new Uint8Array(s.n),
+      U = new Float32Array(s.n * 2);
+    for (let i = 0; i < s.n; i++) {
+      const o = i * 20;
+      for (let c = 0; c < 3; c++) {
+        P[i * 3 + c] = q.getInt16(o + c * 2, true) / 10000;
+        N[i * 4 + c] = q.getInt8(o + 8 + c) / 127;
+      }
+      E[i] = B[o + 6];
+      N[i * 4 + 3] = B[o + 7] / 255;
+      for (let c = 0; c < 4; c++) C[i * 4 + c] = B[o + 12 + c];
+      for (let c = 0; c < 2; c++) U[i * 2 + c] = q.getUint16(o + 16 + c * 2, true) / 65535;
+    }
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    pole(0, P, 3);
+    pole(1, N, 4);
+    pole(2, C, 4, true);
+    pole(10, U, 2);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, T, gl.STATIC_DRAW);
+    return { vao, n: T.length / 2, E, hladka: true };
+  };
+  // textury trolla (než se stáhnou, je hladký a šedý)
+  const textura = (jedn, soubor, zatim, uprav) => {
+    const t = gl.createTexture(),
+      s = f => {
+        gl.activeTexture(gl.TEXTURE0 + jedn);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        f();
+        gl.activeTexture(gl.TEXTURE0);
+      };
+    s(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(zatim)));
+    const obr = new Image();
+    obr.onload = () => {
+      const w = obr.width,
+        c = Object.assign(document.createElement('canvas'), { width: w, height: w }).getContext('2d', { willReadFrequently: true });
+      c.drawImage(obr, 0, 0);
+      const D = c.getImageData(0, 0, w, w).data;
+      if (uprav) uprav(D, w);
+      s(() => {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, w, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(D.buffer));
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      });
+    };
+    obr.src = 'modely/' + soubor + '.webp?v=' + BUILD;
+  };
+  textura(BARVA, 'troll_barva', [110, 112, 112, 255]);
+  textura(VRASKY, 'troll_normala', [128, 200, 200, 255]);
+  // R = výška, G a B = sklon do obou stran (0,5 = rovně); ze sklonu je zrno ostré i zblízka
+  textura(KUZE, 'troll_kuze', [150, 128, 128, 255], (D, w) => {
+    const V = Uint8Array.from({ length: w * w }, (_, i) => D[i * 4]),
+      sklon = (a, b) => 127.5 + (((V[a] - V[b]) / 255) * (w / 2) * 255) / 40; // 40 = SKLON v shaderu
+    for (let y = 0; y < w; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        D[i * 4 + 1] = sklon(y * w + ((x + 1) % w), y * w + ((x + w - 1) % w));
+        D[i * 4 + 2] = sklon(((y + 1) % w) * w + x, ((y + w - 1) % w) * w + x);
+      }
+  });
   // jeden druh nepřátel = jedna síť kreslená najednou pro všechny
   const druh = s => {
-    const K = sit(s, i => s.d[i]);
+    const K = s.body ? hladka(s) : sit(s, i => s.d[i]);
     pole(3, K.E, 1);
     const kusu = s.vel > 1 ? 4 : MAX_SKRETU,
       data = new Float32Array(kusu * NA_SKRETA),
@@ -313,12 +400,17 @@ export function novaSin(gl, lokace, druhy) {
       gl.uniform3fv(skret.u.uOko, kam.oko);
       gl.uniform3fv(skret.u.uBal, cil);
       gl.uniform1f(skret.u.uPredni, predni);
+      gl.uniform1i(skret.u.uKuze, KUZE);
+      gl.uniform1i(skret.u.uBarva, BARVA);
+      gl.uniform1i(skret.u.uVrasky, VRASKY);
       for (const K of vsechny) {
         if (!K.pocet) continue;
         gl.uniform3fv(skret.u['uKl[0]'], K.klouby);
         gl.uniform1f(skret.u.uVel, K.vel);
         gl.bindVertexArray(K.vao);
-        gl.drawArraysInstanced(gl.TRIANGLES, 0, K.n, K.pocet);
+        gl.uniform1f(skret.u.uHladka, K.hladka ? 1 : 0);
+        if (K.hladka) gl.drawElementsInstanced(gl.TRIANGLES, K.n, gl.UNSIGNED_SHORT, 0, K.pocet);
+        else gl.drawArraysInstanced(gl.TRIANGLES, 0, K.n, K.pocet);
       }
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);

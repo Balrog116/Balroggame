@@ -90,13 +90,42 @@ const UTOKY = [
     )
   ]
 ];
+const ROZKROK = { stehnoP: 0.35, kolenoP: 0.3, stehnoL: -0.55, kolenoL: 0.5, vys: -0.05 };
 const TROLL = [
-  utok('kyjem', 1, [0.62], 1, [
-    [0.45, { trup: -0.12, toc: -0.25, rukaP: -1.9 }],
-    [0.52, { trup: -0.12, toc: -0.25, rukaP: -1.95 }],
-    [0.68, { trup: 0.32, toc: 0.2, rukaP: 0.6 }],
-    [0.8, { trup: 0.25, toc: 0.15, rukaP: 0.45 }]
-  ])
+  utok('kyjem shora', 1.05, [0.62], 1.1, [
+    [0.42, { trup: -0.35, toc: -0.35, hlava: 0.25, rukaP: -2.3, stranaP: 0.2, loketP: -0.4, rukaL: -0.7, stranaL: 0.3, stehnoP: 0.2, stehnoL: -0.3, kolenoL: 0.3 }],
+    [0.52, { trup: -0.42, toc: -0.4, hlava: 0.3, rukaP: -2.5, stranaP: 0.2, loketP: -0.5, rukaL: -0.8, stranaL: 0.3, stehnoP: 0.2, stehnoL: -0.4, kolenoL: 0.4 }],
+    [0.64, { trup: 0.55, toc: 0.3, hlava: -0.4, rukaP: -0.35, loketP: 0.6, rukaL: 0.6, vpred: 0.12, ...ROZKROK }],
+    [0.84, { trup: 0.6, toc: 0.3, hlava: -0.4, rukaP: -0.25, loketP: 0.6, rukaL: 0.6, vpred: 0.12, ...ROZKROK }]
+  ]),
+  utok('rozmach', 1.15, [0.58], 0.9, [
+    [0.4, { trup: 0.15, toc: -1.25, bok: -0.18, hlava: 0.1, rukaP: -0.9, stranaP: -0.9, loketP: 0.7, rukaL: -0.6, stranaL: -0.3, stehnoP: 0.35, stehnoL: -0.35, kolenoL: 0.35, vys: -0.04 }],
+    [0.5, { trup: 0.15, toc: -1.4, bok: -0.2, rukaP: -0.9, stranaP: -1, loketP: 0.75, rukaL: -0.6, stranaL: -0.3, stehnoP: 0.35, stehnoL: -0.35, kolenoL: 0.35, vys: -0.05 }],
+    [0.66, { trup: 0.25, toc: 1.1, bok: 0.16, rukaP: -0.95, stranaP: 0.7, loketP: 0.95, rukaL: 0.7, stranaL: 0.6, vpred: 0.1, ...ROZKROK }],
+    [0.84, { trup: 0.2, toc: 1.4, bok: 0.12, rukaP: -0.8, stranaP: 0.9, loketP: 0.8, rukaL: 0.7, stranaL: 0.5, vpred: 0.1, ...ROZKROK }]
+  ]),
+  utok('pěstí a kyjem', 1.3, [0.4, 0.74], 0.65, [
+    [0.27, { trup: -0.1, toc: 0.8, rukaL: -1.9, loketL: -0.7, rukaP: 0.4, stehnoP: -0.4, kolenoP: 0.4, stehnoL: 0.3 }],
+    [0.42, { trup: 0.5, toc: -0.7, hlava: -0.3, rukaL: -0.9, loketL: 0.7, rukaP: 0.5, loketP: -0.3, vpred: 0.1, ...ROZKROK }],
+    [0.6, { trup: -0.25, toc: -0.8, rukaP: -2.1, stranaP: -0.4, loketP: -0.3, rukaL: 0.4, vpred: 0.12, stehnoP: 0.2, stehnoL: -0.2, kolenoL: 0.2 }],
+    [0.76, { trup: 0.5, toc: 0.7, hlava: -0.35, rukaP: -0.5, stranaP: 0.4, loketP: 0.7, rukaL: 0.6, vpred: 0.18, stehnoL: 0.35, kolenoL: 0.3, stehnoP: -0.55, kolenoP: 0.5, vys: -0.05 }],
+    [0.86, { trup: 0.5, toc: 0.75, hlava: -0.35, rukaP: -0.4, stranaP: 0.4, loketP: 0.6, rukaL: 0.6, vpred: 0.15, stehnoL: 0.35, kolenoL: 0.3, stehnoP: -0.55, kolenoP: 0.5, vys: -0.05 }]
+  ]),
+  // rozběhne se s hlavou dolů a nabere Balroga ramenem
+  utok(
+    'rozběh',
+    1.25,
+    [0.66],
+    1.1,
+    [
+      [0.3, { trup: 0.6, hlava: -0.55, toc: 0.3, rukaP: 0.8, loketP: 0.2, rukaL: -0.3, loketL: -0.5, stehnoP: 0.5, kolenoP: 0.5, stehnoL: -0.5, kolenoL: 0.7, vys: -0.08 }],
+      [0.42, { trup: 0.7, hlava: -0.6, toc: -0.3, rukaP: 0.9, loketP: 0.2, rukaL: -0.6, loketL: -0.6, stehnoP: -0.8, kolenoP: 0.8, stehnoL: 0.6, kolenoL: 0.4 }],
+      [0.54, { trup: 0.7, hlava: -0.6, toc: -0.5, rukaP: 0.9, loketP: 0.2, rukaL: -0.7, loketL: -0.7, stehnoP: 0.6, kolenoP: 0.4, stehnoL: -0.8, kolenoL: 0.8 }],
+      [0.67, { trup: 0.35, hlava: -0.3, toc: -0.95, rukaP: 0.8, rukaL: -1.1, loketL: -0.5, vpred: 0.25, ...ROZKROK }],
+      [0.84, { trup: 0.3, hlava: -0.2, toc: -0.8, rukaP: 0.5, rukaL: -0.8, loketL: -0.3, vpred: 0.15, ...ROZKROK }]
+    ],
+    { dal: 12, skok: [0.3, 0.64], jenDalka: true }
+  )
 ];
 const DUPNUTI = [
   [0.5, poza({ trup: -0.25, rukaP: -2.1, rukaL: -2.1, stehnoP: -0.9, kolenoP: 0.9 })],
@@ -111,7 +140,7 @@ export const TYPY = [
 export const nahodnyTyp = () => [0, 0, 0, 0, 1, 1, 1, 2, 2, 2][Math.floor(Math.random() * 10)];
 // vybere útok; rozbeh = jen ten, který umí začít z dálky d. Neopakuje pořád ten samý
 export function vyberUtok(e, d, rozbeh) {
-  const L = (e.T.boss ? TROLL : UTOKY[e.typ]).filter(u => (rozbeh ? u.dal > d : true)),
+  const L = (e.T.boss ? TROLL : UTOKY[e.typ]).filter(u => (rozbeh ? u.dal > d : !u.jenDalka)),
     jine = L.filter(u => u !== e.druhUtoku);
   return (jine.length ? jine : L)[Math.floor(Math.random() * (jine.length || L.length))];
 }
@@ -147,10 +176,32 @@ function postoj(e, cas) {
   dej(0, 0.05 * dych * st);
   dej(3, 0.08 * Math.sin(cas * 1.3 + e.z) - 0.12 * b);
   if (typ < 0) {
-    dej(0, 0.26 * b);
-    dej(1, 0.12 * s * b);
-    dej(4, 0.45 * s * b);
-    dej(6, -0.35 * s * b);
+    // troll: těžká kolébavá chůze, ve stoje funí a pohupuje kyjem
+    const h = Math.sin(cas * 1.4);
+    dej(0, 0.28 * b + 0.12 * st);
+    dej(1, 0.24 * s * b + 0.08 * h * st);
+    dej(2, 0.12 * c * b + 0.05 * h * st);
+    dej(3, -0.18);
+    dej(4, 0.5 * s * b + 0.12 * h * st);
+    dej(5, -0.18);
+    dej(6, -0.55 * s * b - 0.1 * h * st);
+    dej(7, 0.2);
+    dej(10, 0.2 * st);
+    dej(11, -0.25 * st);
+    dej(12, 0.2 * st);
+    dej(13, 0.35 * st);
+    dej(14, -0.02 * st);
+    if (e.hrozi > 0) {
+      // zařve a bije se do prsou
+      const w = Math.min(1, e.hrozi * 4) * st;
+      dej(0, -0.35 * w);
+      dej(3, 0.25 * w);
+      dej(6, (-0.75 + 0.35 * Math.sin(cas * 16)) * w);
+      dej(7, -0.9 * w);
+      dej(9, -0.7 * w);
+      dej(4, -0.9 * w);
+      dej(5, -0.7 * w);
+    }
     return;
   }
   dej(1, 0.2 * s * b);

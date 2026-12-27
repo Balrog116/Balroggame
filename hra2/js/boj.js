@@ -15,11 +15,10 @@ import { zvuk } from './zvuky.js';
 // tl = o kolik je tlustší než skřet, r = poloměr proti zdem, vys = kde má hlavu, vaha = jak moc odolá odhození a omráčení
 const DRUHY = {
   skret: { n: 'Skřet', hp: 110, hpVlna: 25, v: 3.9, dmg: 95, dosah: 2.7, sek: 0.85, cd: 1.1, tl: 0, r: 0.35, vys: 1.9, vaha: 1, xp: 8, zlato: 6, hlas: 1 },
-  troll: { n: 'Jeskynní troll', hp: 13000, hpVlna: 0, v: 3.4, dmg: 340, dosah: 5, sek: 1.5, cd: 1.3, tl: 1.5, r: 1.3, vys: 5.4, vaha: 0.12, xp: 260, zlato: 400, hlas: 0.45, boss: true }
+  troll: { n: 'Jeskynní troll', hp: 13000, hpVlna: 0, v: 3.4, dmg: 340, dosah: 5, sek: 1.5, cd: 1.3, tl: 1.65, r: 1.3, vys: 6.1, vaha: 0.12, xp: 260, zlato: 400, hlas: 0.45, boss: true }
 };
 const NARAZ = () => (nizka() || DOTYK ? 22 : MAX_SKRETU - 6), // nejvíc živých najednou
   DIRA = { dosah: 20, za: 0.4, leze: 0.6 }, // kdy z díry začnou lézt, s mezi skřety, s než jeden vyleze
-  VLNA_DOSAH = 9,
   DUP = { priprava: 1.5, cd: 9, dosah: 9, dmg: 420 }; // dupnutí trolla: kruh na zemi, jde vyskočit nebo utéct
 
 export const novyBoj = (D, klid, kolo = 1) => {
@@ -398,16 +397,16 @@ export function bojPust(k, e) {
   zvuk('zasah', { ...e, vyska: 0.9 });
   zranE(k, e, 60);
 }
-// ohnivá vlna z plného měřiče
+// tlaková vlna z plného ohnivého ukazatele
 export function bojVlna(k) {
   for (const e of zivi(k)) {
-    if (daleko(k, e) > VLNA_DOSAH) continue;
-    zranE(k, e, 300);
+    if (daleko(k, e) > HRDINA.vlna.dosah) continue;
+    zranE(k, e, HRDINA.vlna.dmg);
     odhod(k, e, 15);
     omrac(e, 1.2);
     e.hori = 1;
   }
-  k.vlna = { x: k.x, z: k.z, r: 0.5, v: 0, dosah: VLNA_DOSAH };
+  k.vlna = { x: k.x, z: k.z, r: 0.5, v: 0, dosah: HRDINA.vlna.dosah };
   k.otres = 0.9;
 }
 // dopad z výšky (m)
@@ -526,10 +525,11 @@ export function bojKrok(k, dt) {
           dmg = T.dmg * zlost * U.dmg * TYPY[e.typ].dmg;
         e.utok += dt / (T.sek * U.sek * TYPY[e.typ].sek);
         // rozběh nebo skok na Balroga
-        if (U.skok && e.utok > U.skok[0] && e.utok < U.skok[1] && d > 2.1) {
-          const kus = Math.min(d - 2.1, 9 * dt);
-          e.x += (dx / d) * kus;
-          e.z += (dz / d) * kus;
+        const u = T.boss ? 3.8 : 2.1; // kde se zastaví
+        if (U.skok && e.utok > U.skok[0] && e.utok < U.skok[1] && d > u) {
+          const kus = Math.min(d - u, (T.boss ? 14 : 9) * dt);
+          e.x += (T.boss ? Math.sin(e.uhel) : dx / d) * kus; // troll běží rovně, jde mu uhnout
+          e.z += (T.boss ? Math.cos(e.uhel) : dz / d) * kus;
         }
         if (e.svihu < U.rany.length && e.utok >= U.rany[e.svihu] - 0.13) {
           e.svihu++;
@@ -554,7 +554,7 @@ export function bojKrok(k, dt) {
         if (e.utok >= 1) {
           e.utok = -1;
           e.cd = T.cd * (0.8 + Math.random() * 0.8);
-          if (!T.boss && Math.random() < 0.35) e.hrozi = e.cd * 0.8;
+          if (Math.random() < 0.35) e.hrozi = e.cd * 0.8;
         }
       } else if (G.konec) jde = 0;
       else if (d > 45) jde = 0; // moc daleko: čeká
@@ -562,7 +562,7 @@ export function bojKrok(k, dt) {
         const rozbeh = d > T.dosah - 0.25;
         if (rozbeh) jde = 1;
         // z dálky jen občas a jen ve stejné místnosti
-        if (e.cd <= 0 && (!rozbeh || (d < 5 && !T.boss && e.m === kde && Math.random() < dt * 1.2))) {
+        if (e.cd <= 0 && (!rozbeh || (d < (T.boss ? 12 : 5) && (!T.boss || d > 6) && e.m === kde && Math.random() < dt * (T.boss ? 0.7 : 1.2)))) {
           const U = vyberUtok(e, d, rozbeh);
           if (U) {
             e.druhUtoku = U;

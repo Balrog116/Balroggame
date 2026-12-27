@@ -2,7 +2,7 @@
    Kam se dá cestovat, říká lok (klíč do LOKACE v hra.js); bez něj je místo zamčené. Na telefonu se mapa posouvá prstem,
    na počítači tažením, kolečko a tlačítka přibližují. Vzhled css/hra.css (.m3). */
 import { S } from './stav.js';
-import { IKONY } from './rozhrani.js';
+import { znak } from './rozhrani.js';
 import { BUILD } from './verze.js';
 import { zvuk } from './zvuky.js';
 
@@ -121,5 +121,5 @@ function priblizit(kolik, x = innerWidth / 2, y = innerHeight / 2) {
 function vyber() {
   const m = MISTA.find(q => q.id === vybrano);
   okno.querySelectorAll('.m3-misto').forEach((b, i) => b.classList.toggle('je', MISTA[i] === m));
-  okno.querySelector('.m3-karta').innerHTML = `<span class="m3-ik">${IKONY.znak}</span><div><h3>${m.n}</h3><p>${m.id === TADY ? 'Tady jsi. Vyber, kam se chceš přenést.' : m.lok ? 'Portál je otevřený.' : 'Portál je zatím zavřený. Tohle místo se připravuje.'}</p></div>${m.lok ? `<button data-a="jdi:${m.id}">Přenést se</button>` : ''}`;
+  okno.querySelector('.m3-karta').innerHTML = `<span class="m3-ik">${znak('znak-ohen')}</span><div><h3>${m.n}</h3><p>${m.id === TADY ? 'Tady jsi. Vyber, kam se chceš přenést.' : m.lok ? 'Portál je otevřený.' : 'Portál je zatím zavřený. Tohle místo se připravuje.'}</p></div>${m.lok ? `<button data-a="jdi:${m.id}">Přenést se</button>` : ''}`;
 }

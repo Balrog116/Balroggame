@@ -16,5 +16,6 @@ export const HRDINA = {
   mec: { dmg: 260, dosah: 4.6, dobijeni: 2.4 },
   priskok: { dmg: 120, dosah: 11, dobijeni: 6 },
   ohen: { ma: false, delka: 6, sire: 1, dobijeni: 8, dmg: 18 },
+  vlna: { ma: false, dmg: 220, dosah: 7.5 }, // nabíjí ji ohnivý ukazatel (G.zar), ne čas
   enchant: { kridla: 0, bic: 0, mec: 0 } // barevný kouř od +4 do +11 (zare.js)
 };

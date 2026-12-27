@@ -9,7 +9,7 @@ export function soubojReset() {
   Object.assign(G, {
     zB: HRDINA.zivoty,
     zBmax: HRDINA.zivoty,
-    zar: 0, // ohnivý měřič 0–100, plný = ohnivá vlna
+    zar: 0, // ohnivý měřič 0–100, plný = jde tlaková vlna (4)
     nezr: 0, // s nezranitelnosti
     bolest: 0, // rudý záblesk
     cd: { dash: 0, pritah: 0, priskok: 0, mec: 0, ohen: 0 }, // s do dalšího použití
