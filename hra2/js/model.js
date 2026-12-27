@@ -684,6 +684,7 @@ export function novyKreslic(gl, M) {
       gl.bindVertexArray(s.vao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, svit.pul ? s.n >> 1 : s.n);
     }
+    svit.sin.nepratele(kam, kam.cil, 1);
     svit.sin.efekty(kam, svit.cas, svit.vlna, svit.lano, svit.kruhy);
     svit.plamen.kresli(kam);
     gl.depthMask(true);

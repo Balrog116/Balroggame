@@ -14,7 +14,7 @@ import { zvuk } from './zvuky.js';
 
 // tl = o kolik je tlustší než skřet, r = poloměr proti zdem, vys = kde má hlavu, vaha = jak moc odolá odhození a omráčení
 const DRUHY = {
-  skret: { n: 'Skřet', hp: 110, hpVlna: 25, v: 3.9, dmg: 95, dosah: 2.2, sek: 0.85, cd: 1.1, tl: 0, r: 0.35, vys: 1.9, vaha: 1, xp: 8, zlato: 6, hlas: 1 },
+  skret: { n: 'Skřet', hp: 110, hpVlna: 25, v: 3.9, dmg: 95, dosah: 2.7, sek: 0.85, cd: 1.1, tl: 0, r: 0.35, vys: 1.9, vaha: 1, xp: 8, zlato: 6, hlas: 1 },
   troll: { n: 'Jeskynní troll', hp: 13000, hpVlna: 0, v: 3.4, dmg: 340, dosah: 5, sek: 1.5, cd: 1.3, tl: 1.5, r: 1.3, vys: 5.4, vaha: 0.12, xp: 260, zlato: 400, hlas: 0.45, boss: true }
 };
 const NARAZ = () => (nizka() || DOTYK ? 22 : MAX_SKRETU - 6), // nejvíc živých najednou
@@ -526,8 +526,8 @@ export function bojKrok(k, dt) {
           dmg = T.dmg * zlost * U.dmg * TYPY[e.typ].dmg;
         e.utok += dt / (T.sek * U.sek * TYPY[e.typ].sek);
         // rozběh nebo skok na Balroga
-        if (U.skok && e.utok > U.skok[0] && e.utok < U.skok[1] && d > 1.7) {
-          const kus = Math.min(d - 1.7, 9 * dt);
+        if (U.skok && e.utok > U.skok[0] && e.utok < U.skok[1] && d > 2.1) {
+          const kus = Math.min(d - 2.1, 9 * dt);
           e.x += (dx / d) * kus;
           e.z += (dz / d) * kus;
         }
@@ -599,7 +599,7 @@ export function bojKrok(k, dt) {
         f.z -= z * p;
       }
     }
-    const blizko = 1.3 + T.tl;
+    const blizko = T.boss ? 1.3 + T.tl : 1.9; // skřet nestojí v Balrogovi, ať je na něj vidět
     if (d < blizko && k.y < 1.5) {
       e.x -= (dx / d) * (blizko - d);
       e.z -= (dz / d) * (blizko - d);

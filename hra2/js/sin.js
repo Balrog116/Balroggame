@@ -52,11 +52,12 @@ void main(){
 const V_SKRET = `${HLAVA}
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aB; layout(location=3) in float aC;
 layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; layout(location=6) in vec4 aK; layout(location=7) in vec4 aL; layout(location=8) in vec4 aM; layout(location=9) in vec4 aO;
-uniform mat4 uPV; uniform vec3 uKl[10]; uniform float uVel; out vec3 vP,vN; flat out vec4 vB; flat out vec3 vL;
+uniform mat4 uPV; uniform vec3 uKl[10],uOko,uBal; uniform float uVel,uPredni; out vec3 vP,vN; flat out vec4 vB; flat out vec3 vL;
 vec3 p,n;
 void ohni(vec3 k,float u){ float s=sin(u),c=cos(u); p-=k; p.yz=vec2(c*p.y-s*p.z,s*p.y+c*p.z); p+=k; n.yz=vec2(c*n.y-s*n.z,s*n.y+c*n.z); }
 void toc(vec3 k,float u){ float s=sin(u),c=cos(u); p-=k; p.xz=vec2(c*p.x+s*p.z,-s*p.x+c*p.z); p+=k; n.xz=vec2(c*n.x+s*n.z,-s*n.x+c*n.z); }
 void main(){
+  if((dot(aI.xz-uBal.xz,uOko.xz-uBal.xz)>0.?1.:0.)!=uPredni){ gl_Position=vec4(2.,2.,2.,1.); return; }
   p=aP; n=aN; int d=int(aC+.5); float pad=aJ.w;
   if(d>=4&&d<8){
     if(d>=6) ohni(uKl[d],d==6?aO.x:aO.y);
@@ -81,9 +82,9 @@ ${DOLADENI}
 void main(){
   vec3 n=normalize(vN),o=normalize(uOko-vP),k=uBal-vP; float d2=dot(k,k);
   float obrys=pow(1.-max(dot(n,o),0.),3.);
-  vec3 c=vB.rgb*(vec3(1.7,1.4,1.3)*max(dot(n,vec3(-.41,.73,.55)),0.)+vec3(.55,.42,.42)*(.6+.4*n.y)
+  vec3 c=vB.rgb*(vec3(2.1,1.75,1.6)*max(dot(n,vec3(-.41,.73,.55)),0.)+vec3(.8,.62,.6)*(.6+.4*n.y)
     +vL.z*4.*vec3(1.,.42,.14)*(.5+.5*n.y)+vec3(3.4,1.05,.26)*max(dot(n,k)/sqrt(d2)*.7+.3,0.)/(1.+d2*.12));
-  c+=obrys*vec3(.05,.022,.012);
+  c+=obrys*vec3(.13,.055,.03);
   if(vB.a>.5) c=vB.rgb*1.1;
   c+=vL.y*vec3(.75,.17,.02)*(.35+.65*max(n.y,0.)+obrys);
   c+=vL.x*vec3(.42,.15,.06);
@@ -302,13 +303,16 @@ export function novaSin(gl, lokace, druhy) {
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, K.data, 0, K.pocet * NA_SKRETA);
       }
     },
-    // neprůhledné věci (před Balrogem); cil = kam kouká kamera, cas = s
-    kresli(kam, cil, cas) {
+    // nepřátelé: za Balrogem (predni 0) se kreslí před ním, ti mezi ním a kamerou (1) až po jeho kouři, ať je vidět, jak útočí
+    nepratele(kam, cil, predni) {
       gl.enable(gl.CULL_FACE);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
       gl.useProgram(skret.p);
       gl.uniformMatrix4fv(skret.u.uPV, false, kam.PV);
       gl.uniform3fv(skret.u.uOko, kam.oko);
       gl.uniform3fv(skret.u.uBal, cil);
+      gl.uniform1f(skret.u.uPredni, predni);
       for (const K of vsechny) {
         if (!K.pocet) continue;
         gl.uniform3fv(skret.u['uKl[0]'], K.klouby);
@@ -316,6 +320,16 @@ export function novaSin(gl, lokace, druhy) {
         gl.bindVertexArray(K.vao);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, K.n, K.pocet);
       }
+      gl.disable(gl.CULL_FACE);
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+    },
+    // neprůhledné věci (před Balrogem); cil = kam kouká kamera, cas = s
+    kresli(kam, cil, cas) {
+      this.nepratele(kam, cil, 0);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.enable(gl.CULL_FACE);
       gl.useProgram(sin.p);
       gl.uniformMatrix4fv(sin.u.uPV, false, kam.PV);
       gl.uniform3fv(sin.u.uOko, kam.oko);
