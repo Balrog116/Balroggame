@@ -10,17 +10,18 @@ const TADY = 'moria';
 // x, y = díl šířky a výšky mapy; s = strana popisku (l, r, u, d); obr = má obrázek
 const MISTA = [
   { id: 'moria', n: 'Moria', x: 0.5198, y: 0.3395, s: 'r', obr: true },
-  { id: 'angmar', n: 'Angmar', x: 0.4651, y: 0.1115, s: 'r', obr: true },
-  { id: 'erebor', n: 'Erebor', x: 0.6703, y: 0.2083, s: 'u', obr: true },
-  { id: 'roklinka', n: 'Roklinka', x: 0.5092, y: 0.2409, s: 'r', obr: true },
+  { id: 'most', lok: 'most', n: 'Most Khazad-dûm', x: 0.5445, y: 0.3795, s: 'r' },
+  { id: 'angmar', lok: 'angmar', n: 'Angmar', x: 0.4651, y: 0.1115, s: 'r', obr: true },
+  { id: 'erebor', lok: 'erebor', n: 'Erebor', x: 0.6703, y: 0.2083, s: 'u', obr: true },
+  { id: 'roklinka', lok: 'roklinka', n: 'Roklinka', x: 0.5092, y: 0.2409, s: 'r', obr: true },
   { id: 'mithlond', n: 'Šedé přístavy', x: 0.2562, y: 0.2287, s: 'u', obr: true },
   { id: 'stary_hvozd', n: 'Starý hvozd', x: 0.4036, y: 0.273, s: 'l' },
-  { id: 'fangorn', n: 'Fangorn', x: 0.5267, y: 0.4415, s: 'r' },
-  { id: 'zelezny_pas', n: 'Železný pas', x: 0.4879, y: 0.4614, s: 'l', obr: true },
-  { id: 'minas_tirith', n: 'Minas Tirith', x: 0.6134, y: 0.6088, s: 'l', obr: true },
-  { id: 'minas_morgul', n: 'Minas Morgul', x: 0.6566, y: 0.6333, s: 'd', obr: true },
-  { id: 'cirith_ungol', n: 'Cirith Ungol', x: 0.656, y: 0.5622, s: 'u' },
-  { id: 'barad_dur', n: 'Mordor', x: 0.7296, y: 0.57, s: 'r', obr: true }
+  { id: 'fangorn', lok: 'fangorn', n: 'Fangorn', x: 0.5267, y: 0.4415, s: 'r' },
+  { id: 'zelezny_pas', lok: 'zelezny_pas', n: 'Železný pas', x: 0.4879, y: 0.4614, s: 'l', obr: true },
+  { id: 'minas_tirith', lok: 'minas_tirith', n: 'Minas Tirith', x: 0.6134, y: 0.6088, s: 'l', obr: true },
+  { id: 'minas_morgul', lok: 'minas_morgul', n: 'Minas Morgul', x: 0.6566, y: 0.6333, s: 'd', obr: true },
+  { id: 'cirith_ungol', lok: 'cirith_ungol', n: 'Cirith Ungol', x: 0.656, y: 0.5622, s: 'u' },
+  { id: 'barad_dur', lok: 'mordor', n: 'Mordor', x: 0.7296, y: 0.57, s: 'r', obr: true }
 ];
 let okno,
   jdi = () => {},

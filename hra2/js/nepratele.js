@@ -127,6 +127,144 @@ const TROLL = [
     { dal: 12, skok: [0.3, 0.64], jenDalka: true }
   )
 ];
+// ---- nová místa ----
+const LUK = [
+  utok('výstřel', 1, [0.62], 1, [
+    [0.25, { toc: -0.55, rukaL: -0.45, loketL: 0.15, stranaL: -0.25, rukaP: -0.5, stranaP: 0.5, loketP: 0.1, stehnoP: 0.25, stehnoL: -0.25, kolenoL: 0.2 }],
+    [0.55, { toc: -0.75, rukaL: -0.6, loketL: 0.3, stranaL: -0.45, rukaP: -0.7, stranaP: -0.35, loketP: -0.5, hlava: 0.05, stehnoP: 0.3, stehnoL: -0.35, kolenoL: 0.3 }],
+    [0.64, { toc: -0.7, rukaL: -0.55, loketL: 0.3, stranaL: -0.45, rukaP: -0.5, stranaP: -0.8, loketP: -0.3, stehnoP: 0.3, stehnoL: -0.35, kolenoL: 0.3 }]
+  ], { strela: true }),
+  utok('nožem', 0.8, [0.5], 0.8, [
+    [0.3, { trup: -0.1, toc: -0.8, rukaP: -1.3, stranaP: -0.6, loketP: -0.2 }],
+    [0.52, { trup: 0.35, toc: 0.7, rukaP: -0.7, stranaP: 0.6, loketP: 0.6, vpred: 0.2, ...VYPAD }]
+  ], { zblizka: true })
+];
+const KOPI = [
+  utok('bodnutí', 0.95, [0.52], 1, [
+    [0.34, { trup: 0.05, toc: -0.8, rukaP: 0.6, loketP: -0.5, rukaL: -0.4, stehnoP: 0.35, stehnoL: -0.3, kolenoL: 0.3 }],
+    [0.53, { trup: 0.4, toc: 0.6, rukaP: -0.7, loketP: 0.65, rukaL: 0.3, vpred: 0.5, ...VYPAD }],
+    [0.7, { trup: 0.35, toc: 0.5, rukaP: -0.6, loketP: 0.6, vpred: 0.45, ...VYPAD }]
+  ]),
+  utok('dvojité bodnutí', 1.25, [0.4, 0.72], 0.65, [
+    [0.26, { toc: -0.7, rukaP: 0.5, loketP: -0.5, rukaL: -0.4 }],
+    [0.42, { trup: 0.3, toc: 0.5, rukaP: -0.7, loketP: 0.6, vpred: 0.3, ...VYPAD }],
+    [0.58, { toc: -0.6, rukaP: 0.4, loketP: -0.5, vpred: 0.2 }],
+    [0.74, { trup: 0.45, toc: 0.7, rukaP: -0.9, loketP: 0.75, vpred: 0.55, ...VYPAD_P }]
+  ]),
+  utok('výpad', 1, [0.6], 1.2, [
+    [0.3, { trup: 0.35, toc: -0.4, rukaP: 0.3, loketP: -0.3 }],
+    [0.6, { trup: 0.5, toc: 0.6, rukaP: -0.8, loketP: 0.75, vpred: 0.5, ...VYPAD }]
+  ], { dal: 6.5, skok: [0.3, 0.6] })
+];
+// čtvernožec: ruce = přední nohy
+const ZVER = [
+  utok('kousnutí', 0.9, [0.5], 1, [
+    [0.3, { trup: -0.12, hlava: -0.45, rukaP: 0.15, rukaL: 0.15, stehnoP: -0.2, stehnoL: -0.2, vpred: -0.15 }],
+    [0.5, { trup: 0.1, hlava: 0.4, rukaP: -0.35, rukaL: 0.25, vpred: 0.35, stehnoP: 0.4, stehnoL: 0.3 }],
+    [0.68, { trup: 0.05, hlava: 0.15, toc: 0.35, vpred: 0.3, stehnoP: 0.3, stehnoL: 0.2 }]
+  ]),
+  utok('tlapou', 1, [0.55], 0.9, [
+    [0.35, { trup: -0.45, hlava: 0.2, rukaP: -1.2, loketP: 0.5, rukaL: -0.3, stehnoP: 0.3, stehnoL: 0.3 }],
+    [0.56, { trup: 0.1, hlava: 0.1, toc: 0.4, rukaP: -0.5, loketP: -0.2, vpred: 0.3 }],
+    [0.72, { trup: 0.05, toc: 0.3, rukaP: 0.1, vpred: 0.2 }]
+  ]),
+  utok('skok', 1.05, [0.62], 1.25, [
+    [0.26, { trup: 0.12, hlava: -0.2, rukaP: 0.3, rukaL: 0.3, loketP: 0.5, loketL: 0.5, stehnoP: -0.6, stehnoL: -0.6, kolenoP: 0.8, kolenoL: 0.8, vys: -0.16 }],
+    [0.45, { trup: -0.35, hlava: 0.1, rukaP: -1.0, rukaL: -0.9, loketP: 0.3, loketL: 0.3, stehnoP: 0.7, stehnoL: 0.7, vys: 0.55 }],
+    [0.64, { trup: 0.2, hlava: 0.35, rukaP: -0.5, rukaL: -0.4, vys: 0.05, vpred: 0.3, stehnoP: -0.4, stehnoL: -0.4 }]
+  ], { dal: 7.5, skok: [0.26, 0.6] })
+];
+const PAVOUK = [
+  utok('kusadla', 0.9, [0.5], 1, [
+    [0.32, { trup: -0.3, hlava: -0.25, rukaP: -0.7, rukaL: -0.7, vys: 0.05, vpred: -0.15 }],
+    [0.52, { trup: 0.22, hlava: 0.25, rukaP: 0.1, rukaL: 0.1, vpred: 0.4, vys: -0.06 }]
+  ]),
+  utok('nohama', 1.1, [0.42, 0.72], 0.6, [
+    [0.28, { trup: -0.25, rukaP: -1.1, loketP: -0.4, toc: 0.2 }],
+    [0.44, { trup: 0.1, rukaP: 0.1, loketP: 0.1, rukaL: -1.0, loketL: -0.4, vpred: 0.2 }],
+    [0.74, { trup: 0.1, rukaL: 0.1, rukaP: -0.2, vpred: 0.3, toc: -0.2 }]
+  ]),
+  utok('skok', 1, [0.6], 1.2, [
+    [0.26, { vys: -0.22, trup: 0.1, stehnoP: -0.2, stehnoL: 0.2 }],
+    [0.44, { vys: 0.7, trup: -0.35, rukaP: -0.8, rukaL: -0.8 }],
+    [0.62, { vys: 0, trup: 0.2, hlava: 0.2, vpred: 0.3 }]
+  ], { dal: 8, skok: [0.26, 0.58] })
+];
+const DRAK = [
+  utok('kousnutí', 0.95, [0.52], 1.1, [
+    [0.34, { trup: -0.14, hlava: -0.5, rukaP: 0.35, rukaL: 0.35, vpred: -0.15 }],
+    [0.52, { trup: 0.16, hlava: 0.55, rukaP: 0.1, rukaL: 0.1, vpred: 0.35 }],
+    [0.7, { trup: 0.12, hlava: 0.3, toc: 0.3, vpred: 0.3 }]
+  ]),
+  utok('křídlem', 1.15, [0.55], 0.85, [
+    [0.38, { toc: -0.7, trup: -0.1, hlava: -0.1, rukaP: 0.75, stranaP: -0.5, loketP: 0.25 }],
+    [0.56, { toc: 0.7, trup: 0.1, rukaP: -0.45, stranaP: 0.6, loketP: -0.35, vpred: 0.15 }],
+    [0.74, { toc: 0.8, rukaP: -0.35, stranaP: 0.5 }]
+  ]),
+  utok('ocasem', 1.4, [0.55, 0.75], 0.7, [
+    [0.25, { toc: -0.5, trup: 0.1, hlava: 0.1, rukaP: 0.5, rukaL: 0.5, vys: -0.05 }],
+    [0.55, { otocka: 3.3, vys: 0.05, rukaP: 0.3, rukaL: 0.3 }],
+    [0.8, { otocka: 6.283, rukaP: 0.2, rukaL: 0.2 }]
+  ])
+];
+const OLIFANT = [
+  utok('kly', 1, [0.55], 1, [
+    [0.36, { trup: 0.05, toc: -0.5, hlava: 0.35 }],
+    [0.56, { trup: -0.08, toc: 0.5, hlava: -0.45, vpred: 0.15 }],
+    [0.74, { toc: 0.6, hlava: -0.3 }]
+  ]),
+  utok('dupnutí', 1.15, [0.62], 1.15, [
+    [0.4, { trup: -0.42, hlava: -0.2, rukaP: -0.8, rukaL: -0.7, loketP: 0.8, loketL: 0.8 }],
+    [0.52, { trup: -0.48, hlava: -0.25, rukaP: -0.9, rukaL: -0.8, loketP: 0.9, loketL: 0.9 }],
+    [0.63, { trup: 0.06, hlava: 0.2 }]
+  ]),
+  utok('rozběh', 1.5, [0.7], 1.3, [
+    [0.25, { hlava: 0.4, rukaP: -0.4, stehnoP: 0.4, stehnoL: -0.4, rukaL: 0.4 }],
+    [0.4, { hlava: 0.45, rukaP: 0.4, stehnoP: -0.4, stehnoL: 0.4, rukaL: -0.4 }],
+    [0.55, { hlava: 0.45, rukaP: -0.4, stehnoP: 0.4, stehnoL: -0.4, rukaL: 0.4 }],
+    [0.72, { hlava: -0.45, vpred: 0.15 }]
+  ], { dal: 20, skok: [0.2, 0.68], jenDalka: true })
+];
+const STROM = [
+  utok('větví', 1, [0.6], 1, [
+    [0.4, { trup: -0.2, toc: -0.5, rukaP: -1.6, loketP: -0.4, rukaL: -0.4 }],
+    [0.62, { trup: 0.35, toc: 0.5, rukaP: 0.2, loketP: 0.3 }]
+  ]),
+  utok('oběma', 1.2, [0.6], 1.3, [
+    [0.42, { trup: -0.3, rukaP: -1.7, rukaL: -1.7, loketP: -0.4, loketL: -0.4 }],
+    [0.62, { trup: 0.45, rukaP: 0.25, rukaL: 0.25, loketP: 0.3, loketL: 0.3 }]
+  ])
+];
+const SADY = { mec: UTOKY[0], obe: UTOKY[1], dyky: UTOKY[2], troll: TROLL, ent: TROLL, luk: LUK, kopi: KOPI, zver: ZVER, pavouk: PAVOUK, drak: DRAK, olifant: OLIFANT, strom: STROM, nic: [] };
+// pózy kouzel (boss.js): útok bez ran, v čase vypust se kouzlo stane
+const kouzlo = (cas, vypust, klice, dalsi) => ({ ...utok('kouzlo', 1, [], 0, klice), cas, vypust, ...dalsi });
+export const KOUZLIT = {
+  hul: kouzlo(1.25, 0.6, [
+    [0.4, { trup: -0.15, rukaL: -1.7, loketL: -0.2, rukaP: 0.3, stranaP: -0.5, stehnoP: 0.2, stehnoL: -0.2, hlava: -0.1 }],
+    [0.6, { trup: 0.25, rukaL: -0.5, loketL: 0.4, rukaP: 0.4, stranaP: -0.6, vpred: 0.15, ...VYPAD }],
+    [0.85, { trup: 0.2, rukaL: -0.5, loketL: 0.4, rukaP: 0.3, stranaP: -0.5, ...VYPAD }]
+  ]),
+  ruka: kouzlo(1.25, 0.6, [
+    [0.4, { trup: -0.2, toc: -0.4, rukaP: -1.9, loketP: -0.3, rukaL: 0.2, stranaL: 0.4 }],
+    [0.6, { trup: 0.25, toc: 0.4, rukaP: -0.8, loketP: 0.6, rukaL: 0.4, stranaL: 0.5, vpred: 0.2, ...VYPAD }],
+    [0.85, { trup: 0.2, toc: 0.3, rukaP: -0.8, loketP: 0.6, ...VYPAD }]
+  ]),
+  obe: kouzlo(1.6, 0.62, [
+    [0.45, { trup: -0.35, hlava: -0.2, rukaP: -2.2, rukaL: -2.2, stranaP: -0.3, stranaL: 0.3, stehnoP: 0.2, stehnoL: -0.2 }],
+    [0.62, { trup: 0.55, hlava: -0.2, rukaP: -0.3, rukaL: -0.3, vys: -0.12, stehnoP: -0.5, kolenoP: 0.7, stehnoL: -0.5, kolenoL: 0.7 }],
+    [0.85, { trup: 0.5, rukaP: -0.3, rukaL: -0.3, vys: -0.12, stehnoP: -0.5, kolenoP: 0.7, stehnoL: -0.5, kolenoL: 0.7 }]
+  ]),
+  rev: kouzlo(1.7, 0.45, [
+    [0.35, { trup: -0.3, hlava: -0.5, rukaP: 0.5, rukaL: 0.5 }],
+    [0.8, { trup: -0.2, hlava: -0.45, rukaP: 0.45, rukaL: 0.45 }]
+  ]),
+  dech: kouzlo(2.6, 0.3, [
+    [0.24, { trup: -0.15, hlava: -0.6, rukaP: 0.5, rukaL: 0.5 }],
+    [0.34, { trup: 0.08, hlava: 0.28, toc: -0.5, rukaP: 0.3, rukaL: 0.3 }],
+    [0.6, { trup: 0.08, hlava: 0.28, toc: 0.5, rukaP: 0.3, rukaL: 0.3 }],
+    [0.85, { trup: 0.08, hlava: 0.28, toc: -0.3, rukaP: 0.3, rukaL: 0.3 }]
+  ], { trva: [0.3, 0.86] })
+};
 const DUPNUTI = [
   [0.5, poza({ trup: -0.25, rukaP: -2.1, rukaL: -2.1, stehnoP: -0.9, kolenoP: 0.9 })],
   [1, poza({ trup: -0.3, rukaP: -2.3, rukaL: -2.3, stehnoP: -1.1, kolenoP: 1 })]
@@ -140,7 +278,7 @@ export const TYPY = [
 export const nahodnyTyp = () => [0, 0, 0, 0, 1, 1, 1, 2, 2, 2][Math.floor(Math.random() * 10)];
 // vybere útok; rozbeh = jen ten, který umí začít z dálky d. Neopakuje pořád ten samý
 export function vyberUtok(e, d, rozbeh) {
-  const L = (e.T.boss ? TROLL : UTOKY[e.typ]).filter(u => (rozbeh ? u.dal > d : !u.jenDalka)),
+  const L = (SADY[e.T.sada] || UTOKY[e.typ]).filter(u => (rozbeh ? u.dal > d : !u.jenDalka && (!e.T.strela || (d < 3.4) === !!u.zblizka))),
     jine = L.filter(u => u !== e.druhUtoku);
   return (jine.length ? jine : L)[Math.floor(Math.random() * (jine.length || L.length))];
 }
@@ -163,8 +301,10 @@ function postoj(e, cas) {
     b = e.beh,
     st = 1 - b,
     dych = Math.sin(cas * 2.1 + e.x),
-    typ = e.T && e.T.boss ? -1 : e.typ;
+    post = e.T && e.T.postoj,
+    typ = post === 'troll' ? -1 : e.typ;
   C.fill(0);
+  if (POSTOJE[post]) return POSTOJE[post](e, cas, f, b, st, dych);
   // běh: nohy, protipohyb trupu, houpání
   const s = Math.sin(f),
     c = Math.cos(f);
@@ -175,6 +315,11 @@ function postoj(e, cas) {
   dej(14, 0.07 * Math.abs(c) * b);
   dej(0, 0.05 * dych * st);
   dej(3, 0.08 * Math.sin(cas * 1.3 + e.z) - 0.12 * b);
+  if (e.T && e.T.plast) {
+    // dlouhé roucho: spíš pluje, než běží
+    for (const i of [10, 11, 12, 13]) C[i] *= 0.45;
+    dej(14, 0.03 * Math.sin(cas * 2 + e.x));
+  }
   if (typ < 0) {
     // troll: těžká kolébavá chůze, ve stoje funí a pohupuje kyjem
     const h = Math.sin(cas * 1.4);
@@ -264,6 +409,112 @@ function postoj(e, cas) {
   }
 }
 
+// postoje těl, která nejsou člověk ani skřet
+const POSTOJE = {
+  nic() {},
+  // lučištník a kopiník stojí jako lidé, jen jinak drží zbraň
+  luk(e, cas, f, b, st, dych) {
+    nohy(f, b, st, e, cas);
+    dej(0, 0.2 * b + 0.05 * st);
+    dej(1, -0.35 * st);
+    dej(4, 0.45 * Math.sin(f) * b + 0.3 * st + 0.04 * dych);
+    dej(8, -0.3);
+    dej(6, 0.15 - 0.15 * Math.sin(f) * b);
+    dej(9, 0.25);
+  },
+  kopi(e, cas, f, b, st, dych) {
+    nohy(f, b, st, e, cas);
+    dej(0, 0.28 * b + 0.12 * st);
+    dej(1, -0.4 * st);
+    dej(4, 0.2 + 0.05 * dych);
+    dej(8, -0.25);
+    dej(6, -0.15);
+    dej(7, -0.3);
+    if (e.hrozi > 0) dej(4, (-0.25 + 0.2 * Math.sin(cas * 12)) * Math.min(1, e.hrozi * 4) * st);
+  },
+  zver(e, cas, f, b, st, dych) {
+    const v = [0, 0.7, 3.3, 4.0]; // cval: přední pár, zadní pár
+    dej(4, -0.85 * Math.sin(f + v[0]) * b);
+    dej(6, -0.85 * Math.sin(f + v[1]) * b);
+    dej(8, (0.15 + 0.95 * Math.max(0, Math.cos(f + v[0]))) * b);
+    dej(9, (0.15 + 0.95 * Math.max(0, Math.cos(f + v[1]))) * b);
+    dej(10, -0.8 * Math.sin(f + v[2]) * b);
+    dej(11, -0.8 * Math.sin(f + v[3]) * b);
+    dej(12, (0.1 + 0.8 * Math.max(0, Math.cos(f + v[2]))) * b);
+    dej(13, (0.1 + 0.8 * Math.max(0, Math.cos(f + v[3]))) * b);
+    dej(0, 0.13 * Math.sin(f + 1) * b + 0.02 * dych * st);
+    dej(14, 0.07 * Math.sin(f + 2.2) * b);
+    dej(3, 0.12 * b - 0.1 * Math.sin(f + 1) * b + (0.1 + 0.07 * Math.sin(cas * 1.7 + e.z)) * st);
+    dej(1, 0.12 * Math.sin(cas * 0.9 + e.x) * st);
+    if (e.hrozi > 0) dej(3, -0.35 * Math.min(1, e.hrozi * 4) * st);
+  },
+  olifant(e, cas, f, b, st, dych) {
+    for (const [i, j, p] of [[4, 8, 0], [6, 9, Math.PI], [10, 12, Math.PI + 0.6], [11, 13, 0.6]]) {
+      dej(i, -0.38 * Math.sin(f + p) * b);
+      dej(j, 0.45 * Math.max(0, Math.cos(f + p)) * b);
+    }
+    dej(2, 0.05 * Math.sin(f) * b);
+    dej(3, 0.1 * Math.sin(cas * 1.1 + e.x) + 0.05 * dych);
+    dej(1, 0.1 * Math.sin(cas * 0.7) * st);
+  },
+  pavouk(e, cas, f, b, st, dych) {
+    const g = f * 1.6;
+    dej(5, 0.32 * Math.sin(g) * b);
+    dej(7, 0.32 * Math.sin(g + 2.6) * b);
+    dej(4, -0.18 * Math.max(0, Math.cos(g)) * b);
+    dej(6, -0.18 * Math.max(0, Math.cos(g + 2.6)) * b);
+    dej(10, 0.3 * Math.sin(g + 1.6) * b);
+    dej(11, 0.3 * Math.sin(g + 4.4) * b);
+    dej(14, 0.02 * Math.sin(cas * 2.3 + e.x) + 0.02 * Math.abs(Math.sin(g)) * b);
+    dej(3, 0.06 * Math.sin(cas * 5 + e.z) * st);
+    if (e.hrozi > 0) {
+      const w = Math.min(1, e.hrozi * 4) * st;
+      dej(0, -0.25 * w);
+      dej(4, (-0.7 + 0.15 * Math.sin(cas * 14)) * w);
+      dej(6, (-0.7 - 0.15 * Math.sin(cas * 14)) * w);
+    }
+  },
+  // drak na zemi drží křídla napůl složená, ve vzduchu (e.y) mává
+  drak(e, cas, f, b, st, dych) {
+    const l = Math.min(1, e.y / 2),
+      m = Math.sin(cas * 5.2);
+    dej(10, -0.55 * Math.sin(f) * b * (1 - l) + 0.7 * l);
+    dej(11, 0.55 * Math.sin(f) * b * (1 - l) + 0.7 * l);
+    dej(12, (0.55 * Math.max(0, Math.cos(f)) * b) * (1 - l) + 0.5 * l);
+    dej(13, (0.55 * Math.max(0, -Math.cos(f)) * b) * (1 - l) + 0.5 * l);
+    dej(14, 0.03 * Math.abs(Math.cos(f)) * b);
+    for (const [r, o] of [[4, 8], [6, 9]]) {
+      dej(r, (0.42 + 0.05 * dych) * (1 - l) + 0.75 * m * l);
+      dej(o, -0.55 * (1 - l) + 0.35 * Math.sin(cas * 5.2 - 0.9) * l);
+    }
+    dej(3, 0.1 * Math.sin(cas * 1.2) * st + 0.12 * b);
+    dej(1, 0.14 * Math.sin(cas * 0.8) * st + 0.08 * Math.sin(f) * b);
+    dej(0, 0.03 * dych);
+    if (e.hrozi > 0) dej(3, -0.45 * Math.min(1, e.hrozi * 4) * st);
+  },
+  strom(e, cas, f, b, st, dych) {
+    dej(10, -0.3 * Math.sin(f) * b);
+    dej(11, 0.3 * Math.sin(f) * b);
+    dej(0, 0.12 * b + 0.04 * dych);
+    dej(2, 0.09 * Math.sin(f) * b + 0.05 * Math.sin(cas * 0.9 + e.x) * st);
+    dej(4, 0.15 * Math.sin(cas * 1.1 + e.z));
+    dej(6, 0.15 * Math.sin(cas * 1.3 + e.x));
+  }
+};
+// nohy a houpání člověka v běhu, na místě pokrčený postoj
+function nohy(f, b, st, e, cas) {
+  const s = Math.sin(f),
+    c = Math.cos(f),
+    pre = Math.sin(cas * 3 + e.x) * st;
+  dej(10, -0.9 * s * b + 0.25 * st);
+  dej(11, 0.9 * s * b - 0.35 * st);
+  dej(12, (0.18 + 1.1 * Math.max(0, c)) * b + 0.2 * st);
+  dej(13, (0.18 + 1.1 * Math.max(0, -c)) * b + 0.4 * st);
+  dej(14, 0.07 * Math.abs(c) * b + (-0.05 + 0.01 * pre) * st);
+  dej(1, 0.18 * s * b);
+  dej(3, 0.07 * Math.sin(cas * 1.3 + e.z) - 0.1 * b);
+}
+
 let predtim = 0;
 // spočítá pózu všem; volá se jednou za snímek před kreslením
 export function pozy(nep, cas) {
@@ -291,12 +542,17 @@ export function pozy(nep, cas) {
       dej(6, 0.3);
     }
     if (e.hit > 0) {
-      const h = Math.min(1, e.hit / 0.15) * (e.T.boss ? 0.35 : 1);
+      const h = Math.min(1, e.hit / 0.15) * (e.T.boss || e.T.velky || e.T.mini ? 0.3 : 1) * (e.T.stat ? 0.04 : POSTOJE[e.T.postoj] ? 0.5 : 1);
       dej(0, -0.6 * h);
       dej(1, 0.6 * e.strana * h);
       dej(3, -0.4 * h);
     }
-    if (e.pad > 0) {
+    if (e.pad > 0 && POSTOJE[e.T.postoj]) {
+      // zvíře se svalí na bok, nohy povolí
+      const q = e.pad;
+      for (let j = 0; j < POZA; j++) C[j] *= 1 - q;
+      if (!e.T.stat) for (const [i, u] of [[4, -0.4], [6, -0.7], [8, 0.6], [9, 0.8], [10, 0.4], [11, 0.7], [12, 0.5], [13, 0.8], [3, 0.3]]) dej(i, u * q * (e.T.kridla && i < 10 && i !== 3 ? -0.5 : 1));
+    } else if (e.pad > 0) {
       // padá na záda: rozhodí ruce a pokrčí jednu nohu
       const q = e.pad;
       for (let j = 0; j < POZA; j++) C[j] *= 1 - q;

@@ -1,0 +1,67 @@
+/* Druhy nepřátel: všechno, čím se liší. Boj je v boj.js, kouzla bossů v boss.js, pohyby v nepratele.js, tvary v modely/nep (3d/nepratele/*.py).
+   n jméno · model soubor v modely/nep (bez něj skřet nebo troll) · vel zvětšení proti modelu (člověk 1,8 m) · sada útoků a postoj (nepratele.js)
+   hp, hpVlna (přídavek za každou další část místa) · v rychlost · dmg rána · dosah · sek s na útok · cd s mezi útoky · tl o kolik je tlustší než skřet
+   r poloměr proti zdem · vys výška hlavy · vaha jak odolá odhození (menší = těžší) · hlas výška hlasu · velky otáčí se pomalu a běhá rovně
+   strela { v, dmg, r, b barva } · ohen násobek zranění ohněm · stat jen stojí (brána, síť) · kouzla viz boss.js */
+const clovek = o => ({ vel: 1.25, sada: 'mec', postoj: 'mec', hp: 190, hpVlna: 30, v: 4, dmg: 105, dosah: 2.9, sek: 0.85, cd: 1.1, tl: 0.15, r: 0.42, vys: 2.5, vaha: 0.8, xp: 12, zlato: 9, hlas: 0.9, ...o });
+const boss = o => ({ boss: true, vel: 2, sada: 'mec', postoj: 'mec', hp: 16000, hpVlna: 0, v: 4.2, dmg: 260, dosah: 4, sek: 1.1, cd: 1.1, tl: 0.6, r: 0.75, vys: 4, vaha: 0.1, xp: 320, zlato: 500, hlas: 0.7, ...o });
+const SIP = { v: 24, dmg: 70, r: 0.09, b: [0.75, 0.62, 0.42], smouha: 1.1 };
+
+export const DRUHY = {
+  skret: { n: 'Skřet', vel: 1, hp: 110, hpVlna: 25, v: 3.9, dmg: 95, dosah: 2.7, sek: 0.85, cd: 1.1, tl: 0, r: 0.35, vys: 1.9, vaha: 1, xp: 8, zlato: 6, hlas: 1 },
+  troll: { n: 'Jeskynní troll', vel: 3.4, sada: 'troll', postoj: 'troll', hp: 13000, hpVlna: 0, v: 3.4, dmg: 340, dosah: 5, sek: 1.5, cd: 1.3, tl: 1.65, r: 1.3, vys: 6.1, vaha: 0.12, xp: 260, zlato: 400, hlas: 0.45, boss: true, velky: true, dupe: true },
+
+  // Moria a Erebor
+  trpaslik: clovek({ n: 'Trpaslík', model: 'trpaslik', hp: 210, v: 3.6, dmg: 110, vys: 2.1, vaha: 0.6, hlas: 0.8 }),
+  trpaslik_tezky: clovek({ n: 'Železný gardista', model: 'trpaslik_tezky', sada: 'obe', postoj: 'obe', hp: 480, hpVlna: 60, v: 3.1, dmg: 170, dosah: 3.2, sek: 1, vys: 2.2, vaha: 0.35, xp: 22, zlato: 24, hlas: 0.65, ohen: 0.7 }),
+  gandalf: boss({ n: 'Gandalf Šedý', model: 'gandalf', kouzla: ['blesk', 'vejir_svetla', 'prstenec', 'odraz'], hp: 17000, hlas: 0.75, plast: true }),
+  smak: boss({ n: 'Šmak', model: 'smak', kridla: true, naBok: true, vel: 3.3, sada: 'drak', postoj: 'drak', hp: 34000, v: 4, dmg: 380, dosah: 7.5, sek: 1.5, cd: 1.2, tl: 2.6, r: 2, vys: 6.5, vaha: 0.03, xp: 700, zlato: 2500, hlas: 0.35, velky: true, ohen: 0.35, usta: [5.6, 5.6], kouzla: ['dech', 'nalet', 'ohnive_koule', 'dupnuti'] }),
+
+  // Angmar
+  vrrk: clovek({ n: 'Vrrk', model: 'vrrk', naBok: true, vel: 1.45, sada: 'zver', postoj: 'zver', hp: 170, v: 6.2, dmg: 90, dosah: 2.8, sek: 0.75, tl: 0.6, r: 0.6, vys: 2, vaha: 0.7, xp: 12, zlato: 4, hlas: 0.7 }),
+  duch: clovek({ n: 'Mrtvý z Karn Dûmu', model: 'duch', duch: true, plast: true, hp: 160, v: 3.4, dmg: 120, vys: 2.4, vaha: 0.5, hlas: 1.35, ohen: 1.6, zlato: 10 }),
+  angmar: boss({ n: 'Černokněžný král', model: 'angmar', vel: 2.25, plast: true, hp: 21000, dmg: 300, vys: 4.6, hlas: 0.55, kouzla: ['ledove_ostny', 'snehova_boure', 'duchove', 'zmizeni'] }),
+
+  // Roklinka
+  elf_mec: clovek({ n: 'Elfí šermíř', model: 'elf_mec', hp: 200, v: 4.8, dmg: 120, sek: 0.7, cd: 0.8, vys: 2.7, hlas: 1.25 }),
+  elf_luk: clovek({ n: 'Elfí lučištník', model: 'elf_luk', sada: 'luk', postoj: 'luk', hp: 130, v: 4.2, dmg: 70, dosah: 17, cd: 1.5, sek: 1.25, strela: SIP, vys: 2.6, hlas: 1.3 }),
+  glorfindel: boss({ n: 'Glorfindel', model: 'glorfindel', vel: 2.1, hp: 23000, v: 5.4, dmg: 280, sek: 0.85, cd: 0.8, vys: 4.3, hlas: 1.1, kouzla: ['vypad', 'slunce', 'vejir_svetla', 'prstenec'] }),
+
+  // Železný pas
+  uruk: clovek({ n: 'Skurut-hai', model: 'uruk', hp: 260, hpVlna: 35, v: 4.2, dmg: 125, vaha: 0.6, hlas: 0.75, xp: 15 }),
+  uruk_kopi: clovek({ n: 'Kopiník skurut-hai', model: 'uruk_kopi', sada: 'kopi', postoj: 'kopi', hp: 240, dmg: 130, dosah: 4, hlas: 0.75, xp: 15 }),
+  vrrk_jezdec: clovek({ n: 'Jezdec na vrrkovi', model: 'vrrk_jezdec', naBok: true, vel: 1.45, sada: 'zver', postoj: 'zver', hp: 420, v: 7, dmg: 150, dosah: 3, sek: 0.8, tl: 0.7, r: 0.65, vys: 3.3, vaha: 0.45, xp: 26, zlato: 20, hlas: 0.65 }),
+  saruman: boss({ n: 'Saruman', model: 'saruman', vel: 2.1, plast: true, hp: 22000, v: 3.6, dmg: 220, vys: 4.3, hlas: 0.8, odstup: 8, kouzla: ['vejir_ohne', 'blesk', 'odraz', 'skuruti', 'kameny'] }),
+
+  // Fangorn
+  huorn: clovek({ n: 'Huorn', model: 'huorn', vel: 1.9, sada: 'strom', postoj: 'strom', hp: 520, hpVlna: 40, v: 1.7, dmg: 150, dosah: 3.8, sek: 1.4, tl: 0.7, r: 0.7, vys: 4, vaha: 0.1, xp: 22, zlato: 12, hlas: 0.4, ohen: 2.6 }),
+  ent: clovek({ n: 'Ent', model: 'ent', vel: 2.6, sada: 'ent', postoj: 'troll', hp: 1500, hpVlna: 120, v: 3.1, dmg: 230, dosah: 4.4, sek: 1.4, cd: 1.5, tl: 1.0, r: 0.9, vys: 5.6, vaha: 0.12, xp: 60, zlato: 45, hlas: 0.4, ohen: 2.4, velky: true }),
+  stromovous: boss({ n: 'Stromovous', model: 'stromovous', vel: 3.5, sada: 'ent', postoj: 'troll', hp: 36000, v: 3.6, dmg: 360, dosah: 5.6, sek: 1.45, tl: 1.5, r: 1.3, vys: 7.4, vaha: 0.04, xp: 420, zlato: 600, hlas: 0.33, velky: true, ohen: 1.8, kouzla: ['dupnuti', 'koreny', 'huorni', 'balvan'] }),
+
+  // Cirith Ungol
+  pavouk: clovek({ n: 'Pavouk', model: 'pavouk', vel: 1.15, sada: 'pavouk', postoj: 'pavouk', hp: 130, v: 5.2, dmg: 80, dosah: 2.7, sek: 0.7, tl: 0.6, r: 0.6, vys: 1.6, vaha: 0.8, xp: 10, zlato: 4, hlas: 1.6, ohen: 1.7 }),
+  odula: boss({ n: 'Odula', model: 'odula', vel: 3.5, sada: 'pavouk', postoj: 'pavouk', hp: 27000, v: 5, dmg: 330, dosah: 5.8, sek: 1.1, tl: 2.6, r: 1.9, vys: 4.6, vaha: 0.05, xp: 450, zlato: 500, hlas: 1.15, velky: true, ohen: 1.4, kouzla: ['jed', 'pavouci', 'skok', 'site'] }),
+
+  // Minas Morgul
+  nazgul: clovek({ n: 'Nazgúl', model: 'nazgul', plast: true, vel: 1.6, hp: 1900, hpVlna: 160, v: 4.3, dmg: 210, dosah: 3.4, sek: 0.95, tl: 0.4, r: 0.55, vys: 3.4, vaha: 0.25, xp: 70, zlato: 60, hlas: 1.45, ohen: 1.4, kouzla: ['zmizeni_maly'] }),
+  okridlenec: boss({ n: 'Nazgúl na okřídlené stvůře', model: 'okridlenec', kridla: true, naBok: true, vel: 2.7, sada: 'drak', postoj: 'drak', hp: 30000, v: 4.6, dmg: 340, dosah: 6.4, sek: 1.25, tl: 2, r: 1.7, vys: 6.8, vaha: 0.04, xp: 520, zlato: 800, hlas: 1.3, velky: true, usta: [5, 4.6], kouzla: ['nalet', 'skrek', 'zelene_koule', 'dupnuti'] }),
+
+  // Minas Tirith
+  gondor: clovek({ n: 'Gondorský voják', model: 'gondor', hp: 240, dmg: 115, vaha: 0.65, vys: 2.6, hlas: 1.05, xp: 14, zlato: 12 }),
+  gondor_kopi: clovek({ n: 'Kopiník Citadely', model: 'gondor_kopi', sada: 'kopi', postoj: 'kopi', hp: 230, dmg: 125, dosah: 4.1, vys: 2.6, hlas: 1.05, xp: 14, zlato: 12 }),
+  legolas: clovek({ n: 'Legolas', model: 'legolas', vel: 1.5, sada: 'luk', postoj: 'luk', hp: 5200, v: 5.6, dmg: 90, dosah: 18, sek: 0.62, cd: 0.45, strela: { ...SIP, v: 30, dmg: 80, ks: 2 }, tl: 0.3, r: 0.5, vys: 3.1, vaha: 0.2, xp: 160, zlato: 220, hlas: 1.3, mini: true }),
+  gimli: clovek({ n: 'Gimli', model: 'gimli', vel: 1.6, sada: 'obe', postoj: 'obe', hp: 7000, v: 4.4, dmg: 230, dosah: 3.5, sek: 0.95, cd: 0.7, tl: 0.4, r: 0.6, vys: 2.7, vaha: 0.15, xp: 160, zlato: 220, hlas: 0.7, mini: true }),
+  aragorn: boss({ n: 'Aragorn', model: 'aragorn', vel: 2.1, hp: 30000, v: 5.2, dmg: 320, sek: 0.85, cd: 0.75, vys: 4.3, hlas: 0.95, ohen: 0.6, kouzla: ['vypad', 'ohnivy_sek', 'mrtvi', 'prstenec'] }),
+
+  // Mordor
+  haradsky: clovek({ n: 'Haradský', model: 'haradsky', hp: 250, v: 4.7, dmg: 120, sek: 0.75, vys: 2.6, hlas: 1, xp: 15, zlato: 16 }),
+  troll_zbroj: { n: 'Obrněný troll', model: 'troll_zbroj', sTrollem: true, vel: 3.4, sada: 'troll', postoj: 'troll', hp: 3200, hpVlna: 200, v: 3.6, dmg: 280, dosah: 4.6, sek: 1.4, cd: 1.3, tl: 1.4, r: 1.15, vys: 5.3, vaha: 0.1, xp: 110, zlato: 90, hlas: 0.45, velky: true, ohen: 0.8 },
+  olifant: clovek({ n: 'Olifant', model: 'olifant', naBok: true, vel: 3.4, sada: 'olifant', postoj: 'olifant', hp: 6500, hpVlna: 0, v: 4.2, dmg: 330, dosah: 8, sek: 1.6, cd: 1.6, tl: 2.7, r: 2, vys: 7.5, vaha: 0.02, xp: 220, zlato: 260, hlas: 0.35, velky: true }),
+  sauron: boss({ n: 'Sauron', model: 'sauron', vel: 3, hp: 48000, v: 4.2, dmg: 420, dosah: 5.6, sek: 1.25, cd: 0.9, tl: 1.1, r: 1.05, vys: 6.6, vaha: 0.03, xp: 1200, zlato: 4000, hlas: 0.4, ohen: 0.4, kouzla: ['rozmach', 'ohnive_sloupy', 'vejir_ohne', 'nazgulove', 'zmizeni'] }),
+
+  // věci, které stojí a dají se rozbít
+  vrata: clovek({ n: 'Brána', model: 'vrata', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 1500, hpVlna: 350, tl: 2.2, r: 1.3, vys: 5.5, vaha: 0, xp: 15, zlato: 30, hlas: 0.4, ohen: 1.6 }),
+  sit: clovek({ n: 'Pavučina', model: 'sit', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 320, hpVlna: 0, tl: 1.6, r: 1.3, vys: 4, vaha: 0, xp: 2, zlato: 0, hlas: 1.6, ohen: 9 }),
+  kokon: clovek({ n: 'Vajíčka', model: 'kokon', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 240, hpVlna: 0, tl: 0.5, r: 0.8, vys: 1.8, vaha: 0, xp: 5, zlato: 4, hlas: 1.6, ohen: 5, vypusti: ['pavouk', 2] })
+};
+for (const j in DRUHY) DRUHY[j].id = j;

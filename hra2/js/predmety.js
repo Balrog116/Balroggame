@@ -47,10 +47,23 @@ const SANCE = 0.0005, // za zabitého nepřítele (věc)
   SANCE_BLESSED = 0.0001; // 0,01 %; účet TEST má šance stejné jako všichni
 // boss má vlastní, mnohem větší šance: svitku = kolik svitků padne vždy, veci = šance na každou věc zvlášť
 const BOSSOVE = {
-  troll: { svitku: 2, blessed: 0.1, veci: { mec: 0.12, bic: 0.12, kridla: 0.12, rohy: 0.12, prsten_ohne: 0.1, prsten_khazad: 0.05 } }
+  troll: { svitku: 2, blessed: 0.1, veci: { mec: 0.12, bic: 0.12, kridla: 0.12, rohy: 0.12, prsten_ohne: 0.1, prsten_khazad: 0.05 } },
+  // nová místa: čím těžší boss, tím víc svitků a větší naděje na legendární věc
+  mini: { svitku: 1, blessed: 0.03, veci: { mec: 0.05, bic: 0.05, kridla: 0.05, rohy: 0.05 } },
+  gandalf: { svitku: 3, blessed: 0.12, veci: { mec: 0.15, bic: 0.12, rohy: 0.12, prsten_ohne: 0.2 } },
+  angmar: { svitku: 3, blessed: 0.14, veci: { mec: 0.12, kridla: 0.12, prsten_angmar: 0.2 } },
+  glorfindel: { svitku: 3, blessed: 0.14, veci: { mec: 0.15, bic: 0.12, kridla: 0.12, kridla_andela: 0.03 } },
+  saruman: { svitku: 4, blessed: 0.15, veci: { bic: 0.15, rohy: 0.15, prsten_ohne: 0.1, bic_masostip: 0.03 } },
+  stromovous: { svitku: 4, blessed: 0.16, veci: { mec: 0.12, bic: 0.12, rohy: 0.12, kridla_andela: 0.03 } },
+  smak: { svitku: 6, blessed: 0.22, veci: { kridla_draci: 0.15, prsten_khazad: 0.15, mec: 0.12, bic_masostip: 0.04 } },
+  odula: { svitku: 4, blessed: 0.17, veci: { kridla: 0.15, bic: 0.15, bic_masostip: 0.04 } },
+  okridlenec: { svitku: 5, blessed: 0.2, veci: { kridla: 0.18, prsten_angmar: 0.1, kridla_andela: 0.05 } },
+  aragorn: { svitku: 5, blessed: 0.22, veci: { mec: 0.25, rohy: 0.15, bic_masostip: 0.05, kridla_andela: 0.05 } },
+  sauron: { svitku: 8, blessed: 0.35, veci: { mec: 0.25, bic_masostip: 0.1, kridla_andela: 0.1, prsten_ohne: 0.25, prsten_angmar: 0.2, prsten_khazad: 0.2 } }
 };
 // co z nepřítele vypadne; boss = jeho druh, nebo nic; ma = id věcí, které už hráč má nebo leží na zemi (ty podruhé nepadají)
-export function losujDrop({ boss, ma }) {
+export function losujDrop({ boss, stat, ma }) {
+  if (stat) return []; // brána, pavučina
   const n = Math.random,
     ven = [],
     vec = L => {

@@ -1,0 +1,240 @@
+/* Nová místa Středozemě: jména částí, nepřátelé, boss, vzhled a zvláštnost místa. Mapy (modely/mista/<id>.json) staví 3d/mista/.
+   Hra je stahuje až při první cestě (nactiMisto v hra.js). Lokace: n jméno · siny jména částí · nepratele tabulka { druh: počet } pro každou část ·
+   sila násobek životů · uroven základ úrovně · vitez hláška po bossovi · vzhled viz misto.js · krok(k, dt) co místo dělá Balrogovi. */
+import { DRUHY } from './druhy.js';
+import { vTekutine } from './boj.js';
+import { G, text } from './souboj.js';
+
+const sm = (x, y, z) => {
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l];
+};
+const vzhled = o => ({ venku: true, ohen: [1, 0.42, 0.14], hloubka: [0.02, 0.015, 0.02], zareN: o.smerN, ...o });
+const napis = (k, s, barva) => text(k.bTelo[0], k.bTelo[1] - 70, s, barva);
+// jednou za s sekund (čas místa)
+const kazdych = (k, jmeno, s, dt) => {
+  const q = (k.hodiny ||= {});
+  if ((q[jmeno] = (q[jmeno] ?? s) - dt) > 0) return false;
+  q[jmeno] = s;
+  return true;
+};
+// ubírá životy bez nezranitelnosti a přerušení komba (mlha, mráz); nikdy nezabije
+const ubirej = (n, dt) => {
+  G.zB = Math.max(Math.min(G.zB, G.zBmax * 0.12), G.zB - n * dt);
+  G.klid = 0;
+};
+const uOhne = (k, r) => k.D.ohne.some(o => Math.hypot(o[0] - k.x, o[1] - k.z) < r) || k.boj.pozary.some(o => Math.hypot(o.x - k.x, o.z - k.z) < r);
+
+export const MISTA = {
+  most: {
+    n: 'Most Khazad-dûm',
+    boss: 'gandalf', sila: 1.1, uroven: 4, vitez: 'Čaroděj spadl do stínu',
+    siny: ['Západní brána', 'Síň předků', 'Zatopené doly', 'Trpasličí kovárny', 'Mazarbulova komnata', 'Druhá síň', 'Durinův most'],
+    nepratele: [
+      { skret: 10 },
+      { skret: 9, trpaslik: 6 },
+      { skret: 14, trpaslik: 3 },
+      { trpaslik: 12, trpaslik_tezky: 2 },
+      { trpaslik: 9, trpaslik_tezky: 3 },
+      { skret: 14, trpaslik: 6, trpaslik_tezky: 3 },
+      { trpaslik: 6, trpaslik_tezky: 2 }
+    ],
+    vzhled: vzhled({ venku: false, stmav: -14, klic: [0.52, 0.46, 0.54], smerN: sm(-0.4, 0.75, 0.5), okoli: [0.17, 0.145, 0.17], mlha: [0.014, 0.010, 0.013], dal: 52, zare: [0.25, 0.07, 0.015], zareN: sm(0, -0.4, 1), nebe: [0.004, 0.003, 0.005], zem: { typ: 0, a: [0.075, 0.068, 0.07], b: [0.11, 0.095, 0.085], cesta: [0.15, 0.12, 0.09] }, tekut: [0.012, 0.03, 0.035], hloubka: [0.10, 0.022, 0.006], opar: [0.10, 0.085, 0.09, 0.32], pocasi: { n: 70, vitr: [0.1, 0.5, 0.1], vel: 0.035, barva: [1.6, 0.6, 0.15, 0.7] } })
+  },
+  angmar: {
+    n: 'Angmar',
+    boss: 'angmar', sila: 1.2, uroven: 6, vitez: 'Karn Dûm mlčí',
+    siny: ['Zmrzlá stezka', 'Tábor vrrků', 'Ledové jezero', 'Mohylové pole', 'Brána Karn Dûmu', 'Nádvoří mrtvých', 'Trůn Černokněžníka'],
+    nepratele: [
+      { vrrk: 8, skret: 4 },
+      { vrrk: 9, skret: 10 },
+      { vrrk: 8, duch: 5 },
+      { duch: 14 },
+      { skret: 14, vrrk: 6 },
+      { duch: 12, skret: 8 },
+      { duch: 6 }
+    ],
+    vzhled: vzhled({ klic: [0.34, 0.45, 0.66], smerN: sm(-0.5, 0.62, 0.6), okoli: [0.13, 0.17, 0.25], mlha: [0.060, 0.082, 0.120], dal: 44, zare: [0.22, 0.45, 0.42], zareN: sm(0.2, 0.35, 1), nebe: [0.012, 0.02, 0.04], mraky: 0.5, zem: { typ: 1, a: [0.42, 0.48, 0.58], b: [0.60, 0.66, 0.74], cesta: [0.24, 0.25, 0.28] }, tekut: [0.10, 0.20, 0.27], hloubka: [0.10, 0.14, 0.2], pokryv: [0.62, 0.68, 0.76, 0.52], opar: [0.15, 0.18, 0.23, 0.24], pocasi: { n: 420, vitr: [-5.5, -2.6, -2.2], vel: 0.055, barva: [0.55, 0.62, 0.72, 0.7] } }),
+    // mráz: ohnivý ukazatel vyhasíná, u ohně se drží; občas přijde poryv
+    krok(k, dt) {
+      const u = uOhne(k, 7);
+      if (u) G.zar = Math.min(100, G.zar + 4 * dt);
+      else G.zar = Math.max(0, G.zar - 1.6 * dt);
+      if (kazdych(k, 'poryv', 17, dt) && !u && k.boj.sin >= 0) {
+        k.zpomalen = Math.max(k.zpomalen, 1.8);
+        napis(k, 'Poryv mrazu! Zahřej se u ohně', '#a8d8ff');
+      }
+    }
+  },
+  roklinka: {
+    n: 'Roklinka',
+    boss: 'glorfindel', sila: 1.3, uroven: 8, vitez: 'Poslední domácký dům hoří',
+    siny: ['Brod Bruinen', 'Borová stezka', 'Zahrady', 'Vodopády', 'Síň ohně', 'Elrondovo nádvoří'],
+    nepratele: [
+      { elf_mec: 6, elf_luk: 4 },
+      { elf_luk: 8, elf_mec: 6 },
+      { elf_mec: 12, elf_luk: 5 },
+      { elf_luk: 9, elf_mec: 8 },
+      { elf_mec: 14, elf_luk: 4 },
+      { elf_mec: 6, elf_luk: 4 }
+    ],
+    vzhled: vzhled({ klic: [0.62, 0.78, 1.15], smerN: sm(0.45, 0.7, 0.55), okoli: [0.17, 0.205, 0.31], ohen: [1, 0.62, 0.26], mlha: [0.045, 0.062, 0.10], dal: 60, zare: [0.55, 0.65, 0.9], zareN: sm(0.45, 0.42, 0.8), nebe: [0.010, 0.016, 0.04], hvezdy: 1.2, mesic: 2.2, mraky: 0.25, zem: { typ: 2, a: [0.055, 0.085, 0.045], b: [0.105, 0.085, 0.045], cesta: [0.36, 0.35, 0.34] }, tekut: [0.03, 0.08, 0.13], hloubka: [0.06, 0.10, 0.15], opar: [0.30, 0.38, 0.5, 0.20], pocasi: { n: 110, vitr: [0.8, -1.0, 0.3], vel: 0.09, toc: 1, barva: [0.62, 0.30, 0.08, 0.95] } })
+  },
+  zelezny_pas: {
+    n: 'Železný pas',
+    boss: 'saruman', sila: 1.45, uroven: 10, vitez: 'Orthank je tvůj',
+    siny: ['Brána Železného pasu', 'Vykácené pole', 'Jámy', 'Kovárny', 'Líheň skurut-hai', 'Zbrojnice', 'Orthank'],
+    nepratele: [
+      { uruk: 8, vrrk_jezdec: 1 },
+      { vrrk_jezdec: 5, uruk: 6 },
+      { uruk: 10, uruk_kopi: 6 },
+      { uruk: 12, uruk_kopi: 4 },
+      { uruk: 16, vrrk: 4 },
+      { uruk_kopi: 10, uruk: 6, vrrk_jezdec: 2 },
+      { uruk: 6, uruk_kopi: 4 }
+    ],
+    vzhled: vzhled({ klic: [0.62, 0.60, 0.70], smerN: sm(-0.45, 0.65, 0.6), okoli: [0.22, 0.20, 0.22], mlha: [0.036, 0.029, 0.027], dal: 56, zare: [0.55, 0.19, 0.05], zareN: sm(0.1, 0.12, 1), nebe: [0.03, 0.028, 0.035], mraky: 1, blesky: true, zem: { typ: 3, a: [0.085, 0.072, 0.062], b: [0.13, 0.11, 0.095], cesta: [0.17, 0.15, 0.135] }, tekut: [1.0, 0.15, 0.015], lava: true, hloubka: [0.22, 0.06, 0.012], opar: [0.20, 0.16, 0.13, 0.30], pocasi: { n: 170, vitr: [1.2, 0.7, 0.6], vel: 0.04, barva: [1.4, 0.5, 0.12, 0.8] } })
+  },
+  fangorn: {
+    n: 'Fangorn',
+    boss: 'stromovous', sila: 1.55, uroven: 12, vitez: 'Prastarý les je popel',
+    siny: ['Okraj lesa', 'Stará stezka', 'Entí koupel', 'Temný háj', 'Kamenný kruh', 'Studánkov'],
+    nepratele: [
+      { huorn: 6 },
+      { huorn: 9, ent: 1 },
+      { huorn: 8, ent: 2 },
+      { huorn: 12, ent: 2 },
+      { huorn: 7, ent: 4 },
+      { huorn: 5, ent: 1 }
+    ],
+    vzhled: vzhled({ klic: [0.85, 1.0, 0.72], smerN: sm(0.4, 0.8, 0.45), okoli: [0.26, 0.32, 0.24], mlha: [0.045, 0.062, 0.042], dal: 42, zare: [0.30, 0.42, 0.20], zareN: sm(0.3, 0.45, 1), nebe: [0.03, 0.045, 0.03], zem: { typ: 2, a: [0.045, 0.062, 0.025], b: [0.105, 0.068, 0.032], cesta: [0.13, 0.095, 0.06] }, tekut: [0.02, 0.05, 0.035], pokryv: [0.055, 0.095, 0.03, 0.62], opar: [0.20, 0.27, 0.19, 0.34], pocasi: { n: 120, vitr: [0.5, -0.8, 0.4], vel: 0.08, toc: 1, barva: [0.30, 0.26, 0.07, 0.95] } }),
+    krok(k) {
+      if (!k.hodiny) {
+        k.hodiny = {};
+        napis(k, 'Stromy hoří: zapal je ohněm (3)', '#ffb060');
+      }
+    }
+  },
+  erebor: {
+    n: 'Erebor',
+    boss: 'smak', sila: 1.75, uroven: 15, vitez: 'Poslední velký drak padl',
+    siny: ['Přední brána', 'Síň králů', 'Lávové hutě', 'Královské doly', 'Trůnní síň Thrórova', 'Strážnice pokladu', 'Šmakův poklad'],
+    nepratele: [
+      { trpaslik_tezky: 5, trpaslik: 6 },
+      { trpaslik_tezky: 6, trpaslik: 10 },
+      { trpaslik_tezky: 8, trpaslik: 8 },
+      { trpaslik: 18, trpaslik_tezky: 3 },
+      { trpaslik_tezky: 10, trpaslik: 6 },
+      { trpaslik_tezky: 12 },
+      { trpaslik_tezky: 3 }
+    ],
+    vzhled: vzhled({ venku: false, klic: [0.72, 0.60, 0.48], smerN: sm(-0.35, 0.78, 0.5), okoli: [0.23, 0.185, 0.145], ohen: [1, 0.46, 0.13], mlha: [0.016, 0.011, 0.007], dal: 58, zare: [0.34, 0.13, 0.025], zareN: sm(0, -0.2, 1), nebe: [0.006, 0.004, 0.003], zem: { typ: 0, a: [0.055, 0.075, 0.062], b: [0.09, 0.10, 0.082], cesta: [0.26, 0.17, 0.06] }, tekut: [1.0, 0.17, 0.018], lava: true, hloubka: [0.28, 0.07, 0.012], opar: [0.24, 0.13, 0.05, 0.24], pocasi: { n: 120, vitr: [0.1, 0.7, 0.1], vel: 0.035, barva: [1.7, 0.75, 0.18, 0.8] } }),
+    // láva Balrogovi neubližuje, naopak ho dobíjí
+    krok(k, dt) {
+      if (k.y > 1.5 || !vTekutine(k.D, k.x, k.z)) return;
+      G.zar = Math.min(100, G.zar + 22 * dt);
+      G.zB = Math.min(G.zBmax, G.zB + G.zBmax * 0.03 * dt);
+      if (kazdych(k, 'lava', 6, dt)) napis(k, 'Láva tě sílí', '#ffb060');
+    }
+  },
+  cirith_ungol: {
+    n: 'Cirith Ungol',
+    boss: 'odula', sila: 1.9, uroven: 18, vitez: 'Tma v tunelu utichla',
+    siny: ['Nekonečné schody', 'Ústí tunelu', 'Pavoučí chodby', 'Líheň', 'Skřetí věž', 'Síň kostí', 'Odulino doupě'],
+    nepratele: [
+      { skret: 10 },
+      { pavouk: 10 },
+      { pavouk: 16 },
+      { pavouk: 14 },
+      { skret: 20 },
+      { pavouk: 14, skret: 6 },
+      { pavouk: 6 }
+    ],
+    vzhled: vzhled({ venku: false, klic: [0.62, 0.72, 0.92], smerN: sm(-0.3, 0.85, 0.4), okoli: [0.22, 0.26, 0.33], mlha: [0.012, 0.015, 0.021], dal: 34, zare: [0.10, 0.14, 0.2], zareN: sm(0, 0.2, 1), nebe: [0.004, 0.005, 0.009], zem: { typ: 3, a: [0.055, 0.056, 0.062], b: [0.085, 0.082, 0.085], cesta: [0.10, 0.095, 0.095] }, tekut: [0.05, 0.10, 0.02], opar: [0.13, 0.15, 0.18, 0.40], pocasi: { n: 60, vitr: [0.1, -0.15, 0.1], vel: 0.03, barva: [0.5, 0.55, 0.6, 0.5] } }),
+    // pavučiny brzdí, dokud neshoří
+    krok(k, dt) {
+      if (!k.boj.nep.some(e => e.T.id === 'sit' && e.hp > 0 && Math.hypot(e.x - k.x, e.z - k.z) < 2.6)) return;
+      k.zpomalen = Math.max(k.zpomalen, 0.35);
+      if (kazdych(k, 'sit', 5, dt)) napis(k, 'Pavučina! Spal ji ohněm (3)', '#dfe6ee');
+    }
+  },
+  minas_morgul: {
+    n: 'Minas Morgul',
+    boss: 'okridlenec', sila: 2.05, uroven: 21, vitez: 'Měsíční světlo zhaslo',
+    siny: ['Morgulské údolí', 'Louka mrtvých květů', 'Bílý most', 'Brána s tesáky', 'Dolní město', 'Věž měsíce'],
+    nepratele: [
+      { skret: 14 },
+      { skret: 10, duch: 8 },
+      { nazgul: 2, duch: 8 },
+      { nazgul: 2, skret: 14 },
+      { nazgul: 3, duch: 12 },
+      { nazgul: 2, duch: 4 }
+    ],
+    vzhled: vzhled({ klic: [0.62, 0.95, 0.80], smerN: sm(0.3, 0.7, 0.65), okoli: [0.20, 0.31, 0.26], ohen: [0.42, 1, 0.42], mlha: [0.030, 0.066, 0.050], dal: 50, zare: [0.30, 0.75, 0.45], zareN: sm(0, 0.25, 1), nebe: [0.010, 0.018, 0.020], mraky: 0.9, plamen: [[0.45, 1, 0.35], [0.05, 0.5, 0.12]], zem: { typ: 3, a: [0.045, 0.055, 0.052], b: [0.075, 0.085, 0.078], cesta: [0.22, 0.25, 0.235] }, tekut: [0.04, 0.16, 0.08], hloubka: [0.03, 0.11, 0.065], opar: [0.14, 0.42, 0.20, 0.42], pocasi: { n: 90, vitr: [0.3, 0.25, 0.2], vel: 0.04, barva: [0.3, 1.1, 0.45, 0.6] } }),
+    // zelená mlha ubírá životy
+    krok(k, dt) {
+      const v = (k.D.mlhy || []).some(m => Math.hypot(m[0] - k.x, m[1] - k.z) < m[2]);
+      if (!v || k.y > 3.5) return;
+      ubirej(G.zBmax * 0.035, dt);
+      if (kazdych(k, 'mlha', 3, dt)) napis(k, 'Jedovatá mlha!', '#8dff7a');
+    }
+  },
+  minas_tirith: {
+    n: 'Minas Tirith',
+    boss: 'aragorn', sila: 2.25, uroven: 24, vitez: 'Bílé město padlo',
+    siny: ['Pelennor', 'První patro', 'Druhé patro', 'Třetí patro', 'Domy uzdravování', 'Citadela', 'Nádvoří Bílého stromu'],
+    nepratele: [
+      { gondor: 10, gondor_kopi: 6 },
+      { gondor: 14, elf_luk: 3 },
+      { gondor_kopi: 10, gondor: 8 },
+      { gondor: 10, gondor_kopi: 4, legolas: 1 },
+      { gondor: 10, gondor_kopi: 6, gimli: 1 },
+      { gondor_kopi: 14, gondor: 8 },
+      { gondor_kopi: 6 }
+    ],
+    vzhled: vzhled({ klic: [0.95, 0.62, 0.42], smerN: sm(-0.55, 0.42, 0.5), okoli: [0.20, 0.21, 0.28], mlha: [0.105, 0.075, 0.070], dal: 78, zare: [1.0, 0.36, 0.11], zareN: sm(-0.5, 0.16, 0.8), nebe: [0.030, 0.034, 0.062], mraky: 0.9, zem: { typ: 0, a: [0.155, 0.150, 0.150], b: [0.225, 0.212, 0.200], cesta: [0.31, 0.295, 0.27] }, tekut: [0.05, 0.09, 0.13], hloubka: [0.25, 0.2, 0.18], opar: [0.17, 0.13, 0.12, 0.24], pocasi: { n: 130, vitr: [1.4, -0.3, 0.5], vel: 0.045, barva: [0.32, 0.29, 0.28, 0.85] } })
+  },
+  mordor: {
+    n: 'Mordor',
+    boss: 'sauron', sila: 2.5, uroven: 28, vitez: 'Nový Temný pán: ty',
+    siny: ['Černá brána', 'Pláň Gorgoroth', 'Haradský tábor', 'Popelavé hřbety', 'Lávová pole', 'Most k Barad-dûru', 'Úpatí Temné věže'],
+    nepratele: [
+      { uruk: 10, troll_zbroj: 2 },
+      { haradsky: 12, olifant: 1 },
+      { haradsky: 18, olifant: 1 },
+      { uruk: 12, uruk_kopi: 6, vrrk_jezdec: 3 },
+      { troll_zbroj: 4, uruk: 10 },
+      { troll_zbroj: 2, uruk_kopi: 12, nazgul: 1 },
+      { uruk: 8 }
+    ],
+    vzhled: vzhled({ klic: [0.85, 0.52, 0.38], smerN: sm(0.35, 0.6, 0.7), okoli: [0.25, 0.18, 0.17], mlha: [0.062, 0.026, 0.017], dal: 66, zare: [1.5, 0.45, 0.10], zareN: sm(0.35, 0.10, 1), nebe: [0.035, 0.018, 0.018], mraky: 1, blesky: true, zem: { typ: 3, a: [0.062, 0.050, 0.047], b: [0.105, 0.082, 0.072], cesta: [0.12, 0.10, 0.09] }, tekut: [1.1, 0.14, 0.012], lava: true, hloubka: [0.32, 0.07, 0.01], opar: [0.20, 0.11, 0.08, 0.30], pocasi: { n: 260, vitr: [1.6, -0.5, 0.7], vel: 0.05, barva: [0.30, 0.24, 0.23, 0.85] } }),
+    krok(k, dt) {
+      if (k.y > 1.5 || !vTekutine(k.D, k.x, k.z)) return;
+      G.zar = Math.min(100, G.zar + 22 * dt);
+      G.zB = Math.min(G.zBmax, G.zB + G.zBmax * 0.03 * dt);
+      if (kazdych(k, 'lava', 6, dt)) napis(k, 'Láva tě sílí', '#ffb060');
+    }
+  }
+};
+// koho je potřeba stáhnout: tabulka místa, boss, jeho posily a věci na mapě
+const POSILY = { angmar: ['duch'], saruman: ['uruk', 'uruk_kopi'], stromovous: ['huorn'], odula: ['pavouk', 'kokon', 'sit'], aragorn: ['duch', 'vrata'], sauron: ['nazgul', 'vrata'] };
+for (const id in MISTA) {
+  const L = MISTA[id];
+  L.druhy = [...new Set([...L.nepratele.flatMap(Object.keys), L.boss, ...(POSILY[L.boss] || []), 'vrata'])].filter(j => DRUHY[j].model || DRUHY[j].sTrollem);
+  L.start = [0, 0, 0];
+  L.mista = [];
+  L.lide = [];
+}
+// po stažení mapy: start, portály a vzhled
+export function poskladej(L, D) {
+  const id = Object.keys(MISTA).find(j => MISTA[j] === L),
+    [x, z, u] = D.start;
+  D.vzhled = L.vzhled;
+  L.start = D.start;
+  L.mista = [
+    { x: x - Math.sin(u) * 5, z: z - Math.cos(u) * 5, r: 3.6, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto' },
+    { x: D.vychod[0], z: D.vychod[1], r: 4.5, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto', po: true },
+    { x: D.vychod[2], z: D.vychod[3], r: 4.5, vys: 6.4, n: 'Znovu a těžší', akce: 'Znovu (těžší kolo)', jdi: id, dal: true, po: true }
+  ];
+}
+

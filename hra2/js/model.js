@@ -690,7 +690,10 @@ export function novyKreslic(gl, M) {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     // nejdřív síň, pak země a pozadí: co zakryje stěna nebo sloup, se nepočítá
     svit.sin.kresli(kam, kam.cil, svit.cas);
+    const nove = svit.sin.nove; // nová místa mají vlastní zem a oblohu (misto.js)
+    if (nove) svit.sin.zem(kam, stred, vyska, svit.plamen.svetlo, svit.cas);
     gl.bindVertexArray(plocha);
+    if (!nove) {
     gl.useProgram(zem.p);
     gl.uniformMatrix4fv(zem.u.uPV, false, kam.PV);
     gl.uniform3fv(zem.u.uStred, stred);
@@ -708,6 +711,7 @@ export function novyKreslic(gl, M) {
     gl.useProgram(nebe.p);
     gl.uniform1f(nebe.u.uObzor, kam.obzor);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
     svit.sin.stiny(kam);
     svit.mlha.kresli(kam, false);
     for (const { p, u } of [ohen, telo]) {
@@ -798,7 +802,7 @@ export function novyKreslic(gl, M) {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, svit.pul ? s.n >> 1 : s.n);
     }
     svit.sin.nepratele(kam, kam.cil, 1);
-    svit.sin.efekty(kam, svit.cas, svit.vlna, svit.lano, svit.kruhy);
+    svit.sin.efekty(kam, svit.cas, svit.vlna, svit.lano, svit.kruhy, svit.pozary, svit.strely, svit.pul);
     svit.plamen.kresli(kam);
     svit.stopa.kresli(kam, svit.mec);
     gl.depthMask(true);

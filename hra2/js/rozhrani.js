@@ -199,7 +199,11 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
   });
 
   return {
-    nacitani(p, chyba) {
+    nacitani(p, chyba, misto) {
+      if (misto) {
+        q('.b3-nacti').hidden = false;
+        q('.b3-nacti p').textContent = 'Cesta: ' + misto;
+      }
       q('.b3-nactip i').style.transform = `scaleX(${p})`;
       if (chyba) {
         q('.b3-nacti').classList.add('b3-chyba');
@@ -262,7 +266,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       if (p) {
         const s = Math.max(0, p.sin),
           dil = p.siny.map(q => (q.celkem ? q.zabito / q.celkem : 1).toFixed(3));
-        pis('vlna', (p.kolo > 1 ? `Kolo ${p.kolo} · ` : '') + (s === p.siny.length - 1 ? 'Boss' : `Síň ${s + 1} / ${p.siny.length}`));
+        pis('vlna', (p.kolo > 1 ? `Kolo ${p.kolo} · ` : '') + (s === p.siny.length - 1 ? 'Boss' : `${p.slovo} ${s + 1} / ${p.siny.length}`));
         pis('zbyva', String(p.zbyva));
         if (zmena('puly', s + '/' + dil)) e.puly.innerHTML = dil.map((d, i) => `<i style="--d:${d}"${i === s ? ' class="je"' : ''}></i>`).join('');
       }

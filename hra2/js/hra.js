@@ -2,7 +2,9 @@
    Klávesy: WSAD běh, mezerník skok (ve vzduchu znovu; se směrem letu sám plachtí), Shift posun, E bič, Q přitažení, 1 přískok k označenému, 2 meč, 3 oheň,
    Tab / kliknutí označí nepřítele, F použít (brána, obchod), I inventář, K schopnosti, Z kamera za Balroga, Esc / P pauza; tažení otáčí kameru, kolečko přibližuje.
    Na dotyku tlačítka #btns a joystick (dotyk.js). S.menu = za hlavním menu se Balrog jen ukazuje. Ladění pohybu: LADENI. */
-import { bojBic, bojCukni, bojDopad, bojKrok, bojMec, bojOhen, bojPriskok, bojPritah, bojPust, bojVlna, daleko, hlas, hrozba, mimoPrekazky, nejblizsi, novyBoj, oznac, seber } from './boj.js';
+import { DRUHY } from './druhy.js';
+import { MISTA, poskladej } from './mista.js';
+import { bojBic, bojCukni, bojDopad, bojKrok, bojMec, bojOhen, bojPriskok, bojPritah, bojPust, bojVlna, daleko, hlas, hrozba, mimoPrekazky, nadPropasti, nejblizsi, novyBoj, oznac, seber } from './boj.js';
 import { HRDINA } from './hrdina.js';
 import { otevriOkno } from './inventar.js';
 import { novaMlha } from './mlha.js';
@@ -46,7 +48,8 @@ export const LOKACE = {
       { x: 56, z: 132.5, r: 4.5, vys: 6.8, n: 'Hlouběji', akce: 'Jít hlouběji (těžší kolo)', jdi: 'sin', dal: true, po: true }
     ],
     lide: []
-  }
+  },
+  ...MISTA // nová místa Středozemě (mista.js)
 };
 const LADENI = {
   rozjezd: 26, // zrychlení (m/s²)
@@ -170,6 +173,7 @@ export function hraj() {
 export function vejdi(id, kolo = 1) {
   const k = K,
     L = LOKACE[id];
+  if (L.vzhled && !k.data[id]) return nactiMisto(k, id, kolo);
   if (!S.menu && !G.konec) seber(k, true);
   novaHra(k, id, kolo);
   S.menu = false;
@@ -181,12 +185,42 @@ export function vejdi(id, kolo = 1) {
   k.hud.ukaz(true);
   if (!L.klid) zvuk('rev'); // zařve až tam, kde se bojuje
 }
+// nové místo se stahuje až při první cestě: mapa a nepřátelé, kteří tam žijí
+function nactiMisto(k, id, kolo) {
+  if (k.nacita) return;
+  k.nacita = true;
+  const L = LOKACE[id],
+    chce = L.druhy.map(j => DRUHY[j].model && DRUHY[j]).filter(T => T && !k.svit.sin.maDruh(T.model));
+  let hotovo = 0;
+  const stahni = u =>
+    nactiSin(`modely/${u}.json?v=${BUILD}`).then(d => {
+      k.hud.nacitani(++hotovo / (chce.length + 1), '', L.n);
+      return d;
+    });
+  k.hud.nacitani(0.02, '', L.n);
+  Promise.all([stahni('mista/' + id), ...chce.map(T => stahni('nep/' + T.model))])
+    .then(([D, ...modely]) => {
+      modely.forEach((s, i) => k.svit.sin.pridejDruh(chce[i].model, { ...s, uv: false, vel: chce[i].vel, kridla: chce[i].kridla, naBok: chce[i].naBok, duch: chce[i].duch }));
+      k.data[id] = D;
+      poskladej(L, D);
+      k.nacita = false;
+      k.hud.nacteno();
+      vejdi(id, kolo);
+    })
+    .catch(e => {
+      k.nacita = false;
+      k.hud.nacteno();
+      varuj('misto', e);
+      text(k.sirka / 2, k.vyska * 0.3, 'Místo se nepodařilo načíst', '#ff8a5a');
+    });
+}
 function novaHra(k, id, kolo) {
   soubojReset();
   S.tempo = 1;
   nastavPauzu(false);
   const L = LOKACE[id];
-  k.D = k.data[id];
+  const boj = novyBoj(k.data[id], L.klid, kolo, L);
+  k.D = boj.D;
   k.svit.sin.lokace(id);
   k.vybaveno();
   Object.assign(k, {
@@ -238,7 +272,13 @@ function novaHra(k, id, kolo) {
     siny: L.siny,
     mista: L.mista.filter(m => !m.po),
     lide: L.lide.map(l => ({ sit: 'skret2', typ: 2, klid: true, y: 0, faze: 0, beh: 0, pad: 0, hit: 0, hori: 0, ...l })),
-    boj: novyBoj(k.D, L.klid, kolo),
+    nazev: L.n,
+    vitez: L.vitez,
+    zpomalen: 0, // s, jak dlouho ještě vázne v síti nebo v mrazu
+    odhozX: 0, // odhození kouzlem (m/s)
+    odhozZ: 0,
+    nad: false, // je nad propastí
+    boj,
     kopyto: 0 // které kopyto došláplo naposled (zvuk kroku)
   });
   k.hud.nova();
@@ -407,6 +447,16 @@ function skokKrok(k, dt, jede) {
   k.skokZv = Math.max(0, k.skokZv - dt * 8);
   k.plachti = false;
   if (k.priskok) return;
+  // nad propastí ho křídla nesou: nespadne a může přejít
+  if ((k.nad = !!k.D.saly && nadPropasti(k.D, k.x, k.z)) && k.y < 1.15) {
+    if (k.skok < 0 || k.skok > SKOK.let) {
+      k.skok = SKOK.mav;
+      zvuk('kridla', { sila: 0.7 });
+    }
+    k.leti = true;
+    k.vrchol = 0;
+    k.vy = Math.max(k.vy, (1.25 - k.y) * 7);
+  }
   if (p.skok > 0 && k.leti && G.letNab > 0 && !(k.vy < 0 && k.y < 0.5)) {
     p.skok = 0;
     G.letNab--;
@@ -435,10 +485,11 @@ function skokKrok(k, dt, jede) {
     k.vy -= TIHA * dt;
     k.vrchol = Math.max(k.vrchol, k.y);
     // se směrem letu se hned položí a plachtí sám, bez směru jen když hráč drží skok; těsně nad zemí se narovná na dopad
-    k.plachti = (jede && (k.vy > 0 || k.y > 0.7)) || (k.vy < 0 && !!(k.kl.Space || k.drzi));
+    k.plachti = (jede && (k.vy > 0 || k.y > 0.7 || k.nad)) || (k.vy < 0 && !!(k.kl.Space || k.drzi));
     if (k.plachti) k.vy = Math.max(k.vy, -PLACHTENI);
     else if (k.mavl) k.vy = Math.max(k.vy, -PAD);
     k.skok = Math.min(k.skok, SKOK.let); // křídla drží rozevřená, dokud nedopadne
+    if (k.nad) k.y = Math.max(k.y, 0.05);
     if (k.y <= 0) {
       k.y = k.vy = 0;
       k.leti = false;
@@ -512,7 +563,7 @@ function priskokKrok(k, dt) {
   k.y = 0;
   k.skok = SKOK.dopad;
   zvuk('dopad');
-  mimoPrekazky(k.D, k, 0.95);
+  mimoPrekazky(k.D, k, 0.95, 0, true);
   bojPriskok(k, q.e);
 }
 // 2: rána mečem před sebe; ve stoje se otočí k nepříteli
@@ -659,7 +710,7 @@ export function krok(k, dt) {
     c = Math.cos(k.kamUhel),
     sx = s * dopredu - c * doprava,
     sz = c * dopredu + s * doprava,
-    rychle = k.rychlost * (k.plachti ? 1.25 : 1),
+    rychle = k.rychlost * (k.plachti ? 1.25 : 1) * (k.zpomalen > 0 ? 0.5 : 1),
     jede = !!(doprava || dopredu),
     // se zamčenou kamerou do stran zatáčí obloukem, ať je pořád vidět zezadu (Shift uhýbá přímo do strany)
     bocne = SET.zaZady && !k.tahne && dopredu > -0.3 ? Math.atan2(doprava, Math.max(0, dopredu)) * 0.6 : 0,
@@ -687,9 +738,13 @@ export function krok(k, dt) {
   const x0 = k.x,
     z0 = k.z,
     uhel0 = k.uhel;
-  k.x += k.vx * dt;
-  k.z += k.vz * dt;
-  if (!k.priskok) mimoPrekazky(k.D, k, 0.95, k.y);
+  k.x += (k.vx + k.odhozX) * dt;
+  k.z += (k.vz + k.odhozZ) * dt;
+  const brzdi = Math.exp(-dt * 4);
+  k.odhozX *= brzdi;
+  k.odhozZ *= brzdi;
+  k.zpomalen = Math.max(0, k.zpomalen - dt);
+  if (!k.priskok) mimoPrekazky(k.D, k, 0.95, k.y, true);
   if (jede && !k.priskok) {
     k.uhel += kUhlu(k.uhel, Math.atan2(cx, cz)) * (1 - Math.exp(-LADENI.otaceni * vzduch * dt));
     k.mir = null;
@@ -709,6 +764,7 @@ export function krok(k, dt) {
   soubojKrok(dt, k.skok < 0 && !k.leti, k.bTelo);
   const byl = G.konec;
   bojKrok(k, dt);
+  if (LOKACE[k.lokace].krok && !G.konec) LOKACE[k.lokace].krok(k, dt);
   if (!byl && G.konec === 'prohra') {
     S.tempo = 0.8;
     zvuk('prohra');
@@ -874,11 +930,17 @@ function kresli(k, dt) {
   sv.mlha.krok(k, dt, sv.pul);
   const nep = k.lide.length ? k.lide : k.boj.nep;
   pozy(nep, k.cas);
-  sv.sin.nastav(nep);
+  sv.sin.nastav(nep.some(e => e.sit2) ? [...nep, ...nep.filter(e => e.sit2).map(e => ({ ...e, sit: e.sit2 }))] : nep, [k.x, k.z]);
   sv.kruhy.length = 0;
   if (k.oznac && k.oznac.hp > 0) sv.kruhy.push([k.oznac.x, k.oznac.z, 0.95 + k.oznac.T.tl, -1]);
   const hr = hrozba(k.boj);
   if (hr) sv.kruhy.push(hr);
+  const { hrozby, prstence, strely, oblaky, pozary } = k.boj;
+  for (const h of hrozby) if (h.t > 0 && sv.kruhy.length < 26) sv.kruhy.push([h.x, h.z, h.r, h.t / h.T, h.b]);
+  for (const p of prstence) if (p.r > 0.5) sv.kruhy.push([p.x, p.z, p.r, 0.02, p.b]);
+  sv.pozary = pozary;
+  sv.strely = strely.filter(s => !(s.za > 0));
+  for (const o of oblaky) for (let i = 0; i < 6; i++) sv.strely.push({ x: o.x + Math.sin(i * 1.05) * o.t * 4, y: 0.6 + i * 0.5, z: o.z + Math.cos(i * 1.05) * o.t * 4, r: 0.9 * (1 - o.t / 0.6), b: [0.3, 0.12, 0.45] });
   sv.vlna = k.vlna;
   sv.lano = null;
   if (k.lano && k.ruka >= 0) {
@@ -899,7 +961,7 @@ function kresli(k, dt) {
   }
   k.kresli(
     k.poza,
-    { PV, oko, cil, obzor: Math.tan(kamVyska) / Math.tan(FOV / 2), prava: [po[0], po[4], po[8]], nahoru: [po[1], po[5], po[9]] },
+    { PV, oko, cil, obzor: Math.tan(kamVyska) / Math.tan(FOV / 2), prava: [po[0], po[4], po[8]], nahoru: [po[1], po[5], po[9]], pul: [(Math.tan(FOV / 2) * k.sirka) / k.vyska, Math.tan(FOV / 2)] },
     kde,
     [k.x, 0, k.z],
     y,
