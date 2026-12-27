@@ -10,11 +10,12 @@ import { otevriMapu } from './mapa.js';
 import { nactiModel, nasob, novaPoza, novyKreslic, perspektiva, pohled, spocitejPozu } from './model.js';
 import { SET, ulozNastaveni } from './nastaveni.js';
 import { CHRLI, novyPlamen } from './plamen.js';
-import { SKILLY } from './postava.js';
+import { nasazena, SKILLY } from './postava.js';
 import { cisla, noveRozhrani, pauzaPolozky, znacky } from './rozhrani.js';
 import { nactiSin, novaSin } from './sin.js';
 import { G, nabij, soubojKrok, soubojReset, text } from './souboj.js';
 import { DOTYK, nastavPauzu, prepniObrazovku, S, varuj } from './stav.js';
+import { novaStopa } from './stopa.js';
 import { BUILD } from './verze.js';
 import { pozy } from './nepratele.js';
 import { hlidejVykon, preskocSnimek, pulka, rozliseni } from './vykon.js';
@@ -66,7 +67,7 @@ const SKOK = { odraz: 3 / 30, mav: 5 / 30, let: 23 / 30, dopad: 25 / 30, konec: 
   PLACHTENI = 2.4, // m/s klesání při plachtění; vodorovně letí o čtvrtinu rychleji, takže výška = dálka
   DASH = 0.2, // s, jak dlouho trvá posun
   CUK = [2.5, -0.9, -0.38], // rad, póza cuknutí: rameno, loket, trup
-  MEC = { zasah: 0.32, konec: 0.62 }, // s rány mečem
+  MEC = { zasah: 0.31, konec: 0.66 }, // s rány mečem
   // švih bičem (animace Svih_bicem): E krátký a rychlý, Q natažený bič; dalsi = od kdy jde švihnout znovu
   SVIH = {
     E: { od: 11 / 30, dalsi: 30 / 30, konec: 46 / 30, tempo: 2 },
@@ -112,7 +113,7 @@ export function priprav(obal, { menu, nastaveni }) {
       okno: 0, // 0–1 kamera u otevřeného inventáře
       // po změně výbavy a schopností: nová barva záře a rychlost
       vybaveno: () => {
-        Object.assign(k.svit, barvyVybaveni());
+        Object.assign(k.svit, barvyVybaveni(), { maRohy: !!nasazena('rohy') });
         k.rychlost = HRDINA.rychlost;
       },
       svit: { kruhy: [], cas: 0, vitr: [0, 0, 0], pul: false }
@@ -136,6 +137,7 @@ export function priprav(obal, { menu, nastaveni }) {
     k.data = { mesto, sin };
     k.poza = novaPoza(M);
     k.svit.plamen = novyPlamen(gl, M);
+    k.svit.stopa = novaStopa(gl, M);
     k.svit.sin = novaSin(gl, k.data, { ...Object.fromEntries(skreti.druhy.map((s, i) => ['skret' + i, { ...s, klouby: skreti.klouby, vel: 1 }])), troll: { ...troll, vel: 3.4 } });
     k.svit.mlha = novaMlha(gl);
     k.poza.usta = 0; // 0–1 otevřená tlama
@@ -210,6 +212,7 @@ function novaHra(k, id, kolo) {
     priskok: null, // přískok k nepříteli { e, t, T, x, z, y }
     mec: -1, // s od začátku rány mečem, -1 = nic
     mecBil: false,
+    mecStrana: -1, // 1 = seká zleva nahoře doprava dolů, -1 = zprava nahoře doleva dolů; každá rána z druhé strany
     oznac: null, // označený nepřítel
     misto: null, // co jde právě použít (LOKACE.mista)
     skokZ: 0, // plynulé navázání animace při mávnutí: odkud a zbývající váha
@@ -520,6 +523,7 @@ function mecKrok(k, dt) {
     nabij('mec', HRDINA.mec.dobijeni);
     k.mec = 0;
     k.mecBil = false;
+    k.mecStrana = -k.mecStrana;
     const e = nejblizsi(k, HRDINA.mec.dosah + 1);
     if (e) k.mir = Math.atan2(e.x - k.x, e.z - k.z);
     zvuk('bic', { vyska: 0.6 });
@@ -532,14 +536,22 @@ function mecKrok(k, dt) {
   }
   if (k.mec >= MEC.konec) k.mec = -1;
 }
-// úhly [rameno, loket, trup] pro kreslení: nápřah nad hlavu, sek dolů, návrat
-function pozaMece(t) {
+// úhly pro kreslení (model.js, P.mec): nápřah nahoře na jedné straně, šikmý sek přes tělo dolů na druhou, návrat
+const SEK = [0.2, 0.34], // s, kdy čepel letí
+  // [rameno, loket, trup, sklon rány do strany, zatočení paže, zatočení trupu] při nápřahu a po seku
+  ZLEVA = [[-0.04, -0.81, -0.2, 0.24, -0.16, 0.43], [-0.36, 0.52, 0.35, -0.27, -0.88, -0.45]],
+  ZPRAVA = [[-1.14, 0.2, -0.16, 0.51, -0.68, -0.45], [0.3, 0.02, 0.32, 0.07, -0.13, 0.31]],
+  uhlyMece = new Float32Array(6);
+function pozaMece(t, strana) {
   if (t < 0) return null;
-  const nahoru = Math.min(1, t / 0.2),
-    dolu = Math.max(0, Math.min(1, (t - 0.22) / 0.1)),
-    zpet = Math.max(0, Math.min(1, (t - 0.4) / 0.22)),
-    h = (a, b) => (a * nahoru * (2 - nahoru) * (1 - dolu) + b * dolu) * (1 - zpet * zpet * (3 - 2 * zpet));
-  return [h(-2.1, -0.5), h(-0.5, 0.25), h(-0.16, 0.28)];
+  const hl = x => x * x * (3 - 2 * x),
+    od = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))),
+    nahoru = od(0, 0.18),
+    dolu = od(...SEK),
+    zpet = 1 - hl(od(0.44, MEC.konec)),
+    [A, B] = strana > 0 ? ZLEVA : ZPRAVA;
+  for (let i = 0; i < 6; i++) uhlyMece[i] = (A[i] * nahoru * (2 - nahoru) * (1 - hl(dolu)) + B[i] * hl(dolu)) * zpet;
+  return uhlyMece;
 }
 // Q: rameno, loket a trup při cuknutí bičem dozadu
 function pozaCuku(l) {
@@ -786,7 +798,7 @@ function kresli(k, dt) {
   const y = k.y,
     zv = k.skokZv * k.skokZv,
     f0 = k.mava >= 0 ? Math.min(1, k.mava * 8, (1 - k.mava) * 5) : 0;
-  k.poza.mec = pozaMece(k.mec);
+  k.poza.mec = pozaMece(k.mec, k.mecStrana);
   k.poza.cuk = pozaCuku(k.lano);
   k.poza.bezBice = !!k.lano; // natažený bič kreslí sin.js
   k.poza.let = k.let > 0.01 ? k.let : 0;
@@ -817,6 +829,7 @@ function kresli(k, dt) {
   kde[12] = k.x - kde[4] * HRUD;
   kde[13] = y + HRUD - kde[5] * HRUD;
   kde[14] = k.z - kde[6] * HRUD;
+  k.svit.stopa.krok(k.poza, kde, dt, k.mec > SEK[0] - 0.02 && k.mec < SEK[1] + 0.05);
   // kamera jede za Balrogem s malým zpožděním, skok sleduje jen zčásti (je vidět, jak vysoko je)
   const f = 1 - Math.exp(-9 * dt);
   k.cil[0] += (k.x - k.cil[0]) * f;

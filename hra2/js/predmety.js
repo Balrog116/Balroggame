@@ -8,6 +8,7 @@ export const PREDMETY = [
   { id: 'mec', typ: 'mec', n: 'Plamenný meč', sila: 0.2, cena: 1200, d: 'Meč z podzemních kováren.' },
   { id: 'bic', typ: 'bic', n: 'Ohnivý bič', sila: 0.2, cena: 1500, d: 'Vzácná kořist z boje.' },
   { id: 'kridla', typ: 'kridla', n: 'Křídla stínu', sila: 0.2, cena: 1500, d: 'Vzácná kořist z boje.' },
+  { id: 'rohy', typ: 'rohy', n: 'Rohy podsvětí', sila: 0.2, cena: 1500, d: 'Rozžhavené rohy, vzácná kořist z boje.' },
   { id: 'bic_masostip', typ: 'bic', n: 'Bič Masoštíp', sila: 0.3, cena: 12000, src: 'bic', f: 'hue-rotate(-35deg) saturate(1.8) brightness(.9)', d: 'Legendární bič.' },
   { id: 'kridla_andela', typ: 'kridla', n: 'Křídla padlého anděla', sila: 0.3, cena: 15000, src: 'kridla', f: 'grayscale(.6) brightness(1.5) sepia(.3)', d: 'Legendární křídla.' },
   { id: 'kridla_draci', typ: 'kridla', n: 'Dračí křídla', sila: 0.35, boss: true, src: 'kridla', f: 'hue-rotate(-40deg) saturate(2.2) brightness(.8)', d: 'Padají z draka v Ereboru.' },
@@ -19,7 +20,7 @@ export const SVITKY = [
   { id: 'svitek', n: 'Svitek enchantu', cena: 200, d: 'Vylepší věc o +1. Do +3 bez rizika, pak může věc rupnout.' },
   { id: 'blessed', n: 'Blessed Enchant', cena: 5000, f: 'hue-rotate(190deg) saturate(1.6)', d: 'Vylepší věc o +1 a nikdy nerupne.' }
 ];
-export const TYPY = { mec: 'Meč', bic: 'Bič', kridla: 'Křídla', prsten: 'Prsten' };
+export const TYPY = { mec: 'Meč', bic: 'Bič', kridla: 'Křídla', rohy: 'Rohy', prsten: 'Prsten' };
 export const def = id => PREDMETY.find(p => p.id === id) || SVITKY.find(p => p.id === id);
 export const obrazek = d => 'obrazky/predmety/' + (d.src || (SVITKY.includes(d) ? 'svitek' : d.id)) + '.webp';
 
@@ -34,6 +35,7 @@ export function ucinek(d, en) {
   if (d.typ === 'mec') return `Meč zraňuje o ${proc(s)} víc`;
   if (d.typ === 'bic') return `Bič zraňuje o ${proc(s)} víc, přitažení se dobíjí o ${proc(Math.min(0.6, s))} rychleji`;
   if (d.typ === 'kridla') return `Posun a přískok se dobíjí o ${proc(Math.min(0.6, s))} rychleji`;
+  if (d.typ === 'rohy') return `Přískok nabodne o ${proc(s)} víc, rány berou o ${proc(Math.min(0.2, s / 4))} méně životů`;
   if (d.id === 'prsten_ohne') return `Oheň se dobíjí o ${proc(Math.min(0.6, s))} rychleji`;
   if (d.id === 'prsten_khazad') return `O ${proc(s)} víc zlata`;
   return `Všechny útoky o ${proc(s)} silnější`;
@@ -45,7 +47,7 @@ const SANCE = 0.0005, // za zabitého nepřítele (věc)
   SANCE_BLESSED = 0.0001; // 0,01 %; účet TEST má šance stejné jako všichni
 // boss má vlastní, mnohem větší šance: svitku = kolik svitků padne vždy, veci = šance na každou věc zvlášť
 const BOSSOVE = {
-  troll: { svitku: 2, blessed: 0.1, veci: { mec: 0.12, bic: 0.12, kridla: 0.12, prsten_ohne: 0.1, prsten_khazad: 0.05 } }
+  troll: { svitku: 2, blessed: 0.1, veci: { mec: 0.12, bic: 0.12, kridla: 0.12, rohy: 0.12, prsten_ohne: 0.1, prsten_khazad: 0.05 } }
 };
 // co z nepřítele vypadne; boss = jeho druh, nebo nic; ma = id věcí, které už hráč má nebo leží na zemi (ty podruhé nepadají)
 export function losujDrop({ boss, ma }) {

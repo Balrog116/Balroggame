@@ -209,7 +209,7 @@ function vybava() {
     <div class="i2-sloty">${Object.entries(TYPY)
       .map(([typ, n]) => {
         const v = nasazena(typ);
-        return `<div>${v ? policko(v, 'i2-velke') : `<span class="i2-pole i2-velke i2-prazdne">${IKONY[{ bic: 'bic', kridla: 'kridla', mec: 'mec', prsten: 'prsten' }[typ]]}</span>`}<small>${n}</small></div>`;
+        return `<div>${v ? policko(v, 'i2-velke') : `<span class="i2-pole i2-velke i2-prazdne">${typ === 'rohy' ? img(def('rohy')) : IKONY[typ]}</span>`}<small>${n}</small></div>`;
       })
       .join('')}</div>
     <div class="i2-udaje">${udaj('Životy', cislo(H.zivoty))}${udaj('Bič', cislo(H.bic.dmg * H.poskozeni))}${udaj('Meč', cislo(H.mec.dmg * H.poskozeni))}${udaj('Kritický zásah', proc(H.kriticky))}${udaj('Obrana', proc(H.odolnost))}${udaj('Vysávání', proc(H.vysavani))}</div>

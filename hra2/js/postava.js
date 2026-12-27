@@ -77,7 +77,7 @@ export function prepocitej() {
   H.rychlost = 6.2 * (1 + 0.05 * q.rychlost);
   H.zlato = 1;
   for (const s of SKILLY) Object.assign(H[s.id], s.h(P.skilly[s.id]));
-  for (const typ of ['mec', 'bic', 'kridla', 'prsten']) {
+  for (const typ of ['mec', 'bic', 'kridla', 'rohy', 'prsten']) {
     const v = nasazena(typ);
     if (typ !== 'prsten') H.enchant[typ] = v ? v.en : 0;
     if (!v) continue;
@@ -90,6 +90,9 @@ export function prepocitej() {
     } else if (typ === 'kridla') {
       H.dash.dobijeni *= kratsi;
       H.priskok.dobijeni *= kratsi;
+    } else if (typ === 'rohy') {
+      H.priskok.dmg *= 1 + s;
+      H.odolnost += Math.min(0.2, s / 4);
     } else if (v.id === 'prsten_ohne') H.ohen.dobijeni *= kratsi;
     else if (v.id === 'prsten_khazad') H.zlato += s;
     else H.poskozeni *= 1 + s;

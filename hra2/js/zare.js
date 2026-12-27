@@ -1,4 +1,4 @@
-/* Barevný kouř z křídel a biče podle enchantu (+4 a víc; hrdina.js, enchant).
+/* Barevný kouř z křídel, biče, meče a rohů podle enchantu (+4 a víc; hrdina.js, enchant).
    Vypadá jako černý závoj (mlha.js, stejná textura šumu), jen svítí: žhavé jádro u věci, od něj se odvalují barevné chuchvalce.
    Levné kreslení: pár desítek chomáčů přilepených na kosti, pohyb počítá grafická karta, procesor jen pošle čas.
    Dvě volání kreslení za snímek, bez dalších průchodů obrazem. */
@@ -51,7 +51,7 @@ function barva(typ) {
     s = 0.25 + 0.95 * c.a; // +4 jemně … +11 naplno
   return [f(0) * s, f(8) * s, f(4) * s];
 }
-export const barvyVybaveni = () => ({ kridla: barva('kridla'), bic: barva('bic'), mec: barva('mec') });
+export const barvyVybaveni = () => ({ kridla: barva('kridla'), bic: barva('bic'), mec: barva('mec'), rohy: barva('rohy') });
 
 /* Místa záře: body sítě [x, y, z, kost, náhoda, druh] – střídají se klidná záře a chomáče, takže slabší telefon
    může nakreslit jen první polovinu. */
@@ -60,7 +60,8 @@ export function mistaZare(M) {
   for (const [typ, cast, vzor, n, vel] of [
     ['kridla', 'Balrog', /^(prst|kridlo2)/, 72, [0.62, 0.95]],
     ['bic', 'Bic', /^bic([1-9]|1\d)$/, 44, [0.34, 0.6]],
-    ['mec', 'Mec', null, 30, [0.36, 0.6]]
+    ['mec', 'Mec', null, 30, [0.36, 0.6]],
+    ['rohy', 'Balrog', /^hlava$/, 40, [0.32, 0.62]]
   ]) {
     const c = M.casti.find(q => q.jmeno === cast && (q.klouby || !vzor));
     if (!c) continue;
@@ -69,6 +70,7 @@ export function mistaZare(M) {
       body = [];
     if (!vzor) body.push(...bodyMece(M, c, kuze));
     else for (let i = 0; i < c.vahy.length; i += 4) {
+      if (typ === 'rohy' && !M.rohy[i / 4]) continue;
       let m = 0;
       for (let q = 1; q < 4; q++) if (c.vahy[i + q] > c.vahy[i + m]) m = q;
       const kost = c.klouby[i + m],

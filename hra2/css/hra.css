@@ -1393,7 +1393,7 @@ body.lev #btns {
 }
 .i2-sloty {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 10px;
   margin: 16px 0;
   text-align: center;
@@ -1431,6 +1431,10 @@ body.lev #btns {
 }
 .i2-prazdne {
   color: rgba(255, 200, 150, 0.16);
+}
+.i2-prazdne img {
+  opacity: 0.22;
+  filter: grayscale(1);
 }
 .i2-prazdne svg {
   width: 56%;
@@ -2089,7 +2093,7 @@ body.lev #btns {
     padding-bottom: 4px;
   }
   .i2-sloty {
-    grid-template-columns: repeat(4, 54px);
+    grid-template-columns: repeat(5, 48px);
     justify-content: space-between;
     margin: 8px 0;
   }
