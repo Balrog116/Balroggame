@@ -51,7 +51,7 @@ function barva(typ) {
     s = 0.25 + 0.95 * c.a; // +4 jemně … +11 naplno
   return [f(0) * s, f(8) * s, f(4) * s];
 }
-export const barvyVybaveni = () => ({ kridla: barva('kridla'), bic: barva('bic') });
+export const barvyVybaveni = () => ({ kridla: barva('kridla'), bic: barva('bic'), mec: barva('mec') });
 
 /* Místa záře: body sítě [x, y, z, kost, náhoda, druh] – střídají se klidná záře a chomáče, takže slabší telefon
    může nakreslit jen první polovinu. */
@@ -59,13 +59,16 @@ export function mistaZare(M) {
   const skupiny = [];
   for (const [typ, cast, vzor, n, vel] of [
     ['kridla', 'Balrog', /^(prst|kridlo2)/, 72, [0.62, 0.95]],
-    ['bic', 'Bic', /^bic([1-9]|1\d)$/, 44, [0.34, 0.6]]
+    ['bic', 'Bic', /^bic([1-9]|1\d)$/, 44, [0.34, 0.6]],
+    ['mec', 'Mec', null, 30, [0.36, 0.6]]
   ]) {
-    const c = M.casti.find(q => q.jmeno === cast && q.klouby);
+    const c = M.casti.find(q => q.jmeno === cast && (q.klouby || !vzor));
     if (!c) continue;
-    const jmena = M.kuze[c.kuze].kosti.map(u => M.jmena[u]),
+    const kuze = vzor ? c.kuze : M.kuze.findIndex(s => s.kosti.includes(M.rodic[c.uzel])),
+      jmena = M.kuze[kuze].kosti.map(u => M.jmena[u]),
       body = [];
-    for (let i = 0; i < c.vahy.length; i += 4) {
+    if (!vzor) body.push(...bodyMece(M, c, kuze));
+    else for (let i = 0; i < c.vahy.length; i += 4) {
       let m = 0;
       for (let q = 1; q < 4; q++) if (c.vahy[i + q] > c.vahy[i + m]) m = q;
       const kost = c.klouby[i + m],
@@ -82,7 +85,35 @@ export function mistaZare(M) {
       body.forEach((c, j) => (dal[j] = Math.min(dal[j], (c[0] - b[0]) ** 2 + (c[1] - b[1]) ** 2 + (c[2] - b[2]) ** 2)));
       x = dal.indexOf(Math.max(...dal));
     }
-    skupiny.push({ typ, n, vel, kuze: c.kuze, d });
+    skupiny.push({ typ, n, vel, kuze, d });
   }
   return skupiny;
+}
+// meč není v kostře, visí na kosti: jeho body převede do klidové polohy postavy, aby se s nimi počítalo jako s ostatními
+function bodyMece(M, c, kuze) {
+  const s = M.kuze[kuze],
+    i = s.kosti.indexOf(M.rodic[c.uzel]),
+    [m0, m1, m2, , m4, m5, m6, , m8, m9, m10, , tx, ty, tz] = s.inv[i],
+    det = m0 * (m5 * m10 - m9 * m6) - m4 * (m1 * m10 - m9 * m2) + m8 * (m1 * m6 - m5 * m2),
+    [px, py, pz, x, y, z, w, sx, sy, sz] = M.klid.subarray(c.uzel * 10, c.uzel * 10 + 10),
+    ven = [];
+  for (let v = 0; v < c.misto.length; v += 3) {
+    const a = c.misto[v] * sx,
+      b = c.misto[v + 1] * sy,
+      e = c.misto[v + 2] * sz,
+      ux = 2 * (y * e - z * b),
+      uy = 2 * (z * a - x * e),
+      uz = 2 * (x * b - y * a),
+      X = a + w * ux + y * uz - z * uy + px - tx,
+      Y = b + w * uy + z * ux - x * uz + py - ty,
+      Z = e + w * uz + x * uy - y * ux + pz - tz;
+    // Cramer: inverzní otočení a měřítko
+    ven.push([
+      (X * (m5 * m10 - m9 * m6) - m4 * (Y * m10 - m9 * Z) + m8 * (Y * m6 - m5 * Z)) / det,
+      (m0 * (Y * m10 - m9 * Z) - X * (m1 * m10 - m9 * m2) + m8 * (m1 * Z - Y * m2)) / det,
+      (m0 * (m5 * Z - Y * m6) - m4 * (m1 * Z - Y * m2) + X * (m1 * m6 - m5 * m2)) / det,
+      i
+    ]);
+  }
+  return ven;
 }

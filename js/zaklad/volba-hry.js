@@ -11,10 +11,13 @@ const CSS = `
 #volbahry{position:fixed;inset:0;z-index:90;display:grid;place-content:center;gap:max(14px,2.4vmin);padding:16px;overflow:auto;
  background:radial-gradient(ellipse at 50% 60%,#2a0d06,#070302 70%);-webkit-user-select:none;user-select:none}
 #volbahry button{animation:volbahry .9s ease-out;position:relative;width:min(680px,90vw);height:min(250px,38vh);padding:0 30px;border:2px solid #7a3a16;border-radius:8px;
- overflow:hidden;background:#140a07 center/cover;color:#fff1dc;text-align:left;cursor:pointer;touch-action:manipulation}
-#volbahry button::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,3,2,.92),rgba(8,3,2,.55) 45%,transparent 80%)}
+ overflow:hidden;background:#140a07;color:#fff1dc;text-align:left;cursor:pointer;touch-action:manipulation}
+#volbahry button::before,#volbahry i{content:'';position:absolute;inset:0}
+#volbahry i{background:center/cover}
+#volbahry i.zrcadlo{transform:scaleX(-1)}
+#volbahry button::before{z-index:1;background:linear-gradient(90deg,rgba(8,3,2,.92),rgba(8,3,2,.55) 45%,transparent 80%)}
 #volbahry button.je{border-color:#ffc46b;box-shadow:0 0 28px rgba(255,110,20,.45)}
-#volbahry b,#volbahry span{position:relative;display:block}
+#volbahry b,#volbahry span{position:relative;z-index:1;display:block}
 #volbahry b{font:700 clamp(34px,8vmin,58px)/1.1 'Palatino Linotype',Palatino,Georgia,serif;text-shadow:0 2px 8px #000}
 #volbahry span{margin-top:6px;font:600 clamp(15px,3vmin,19px)/1.3 'Segoe UI',system-ui,sans-serif;color:#ffd0a0}`;
 
@@ -31,8 +34,8 @@ export function volbaHry(dal) {
   okno = document.createElement('div');
   okno.id = 'volbahry';
   okno.innerHTML = `<style>${CSS}</style>
-<button data-h="0" style="background-image:url(obrazky/spolecne/balrog_nahled_novy.jpg)"><b>Hra 1</b><span>Původní Balrog</span></button>
-<button data-h="1" style="background-image:url(hra2/obrazky/karta.webp)"><b>Hra 2</b><span>Balrog ve 3D</span></button>`;
+<button data-h="0"><i class="zrcadlo" style="background-image:url(obrazky/spolecne/balrog_nahled_novy.jpg)"></i><b>Hra 1</b><span>Původní Balrog</span></button>
+<button data-h="1"><i style="background-image:url(hra2/obrazky/karta.webp?v=2);background-position:68%"></i><b>Hra 2</b><span>Balrog ve 3D</span></button>`;
   const oznac = i => {
     vyber = i;
     okno.querySelectorAll('button').forEach((b, j) => b.classList.toggle('je', i === j));

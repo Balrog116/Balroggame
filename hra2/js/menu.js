@@ -14,6 +14,7 @@ const VOLBY = [
   ['hudba', 'Hudba', 'pruh', [0, 100, 5]],
   ['efekty', 'Zvuky', 'pruh', [0, 100, 5]],
   ['kvalita', 'Kvalita obrazu', 'vyber', ['Automatická', 'Nízká', 'Vysoká']],
+  ['zaZady', 'Kamera za Balrogem' + (DOTYK ? '' : ' (Z)'), 'prepinac'],
   ...(DOTYK
     ? [
         ['tlacitka', 'Velikost tlačítek', 'pruh', [70, 130, 5]],
@@ -104,6 +105,7 @@ function oznac(b) {
 export const ukazMenu = () => (menu.hidden = false);
 export function otevriNastaveni() {
   S.nastaveni = true;
+  okno.querySelector('[data-k=zaZady]').checked = !!SET.zaZady; // mění se i klávesou Z
   okno.querySelector('[data-cela]').checked = celaObrazovka();
   okno.hidden = false;
 }

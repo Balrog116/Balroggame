@@ -1,8 +1,11 @@
 /* Start Hry 2: kdo hraje, načtení světa, hlavní menu a systémové Zpět. */
 import './dotyk.js';
-import { doMenu, hraj, pauza, priprav, svet } from './hra.js';
+import { doMenu, hraj, pauza, priprav, svet, vejdi } from './hra.js';
+import { postavOkna, zavriOkno } from './inventar.js';
+import { postavMapu, zavriMapu } from './mapa.js';
 import { otevriNastaveni, postavMenu, ukazMenu, zavriNastaveni } from './menu.js';
 import { pouzijNastaveni } from './nastaveni.js';
+import { nactiPostavu } from './postava.js';
 import { G } from './souboj.js';
 import { S, varuj } from './stav.js';
 import { hrac, smiHrat } from './ucet.js';
@@ -18,6 +21,9 @@ if (!smiHrat(kdo)) {
   d.innerHTML = `<div class="m2-karta"><h2>Hru 2 připravujeme</h2><p>Zatím ji může zkoušet jen vybraný účet. Přihlásit se dá v první hře.</p><a class="je" href="../index.html">Zpět</a></div>`;
   obal.appendChild(d);
 } else {
+  nactiPostavu(kdo.nick);
+  postavOkna(obal, () => svet().vybaveno());
+  postavMapu(obal, vejdi);
   postavMenu(obal, { nick: kdo.nick, hraj: start });
   priprav(obal, { menu: ukazMenu, nastaveni: otevriNastaveni })
     .then(zvukyZapni)
@@ -43,6 +49,8 @@ addEventListener('popstate', () => {
   zaznam = false;
   if (S.nastaveni) zavriNastaveni();
   else if (S.menu) return;
+  else if (S.okno === 'mapa') zavriMapu();
+  else if (S.okno) zavriOkno();
   else if (G.konec) return doMenu();
   else if (!S.pauza) pauza();
   if (!S.menu) drzZpet();

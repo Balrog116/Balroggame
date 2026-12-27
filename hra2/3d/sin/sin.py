@@ -1,9 +1,9 @@
-"""Hra 2 – skřet a síň v Morii (stěna, brány, sloupy, ohniště, kameny, kosti) bez textur, barva po ploškách.
+"""Hra 2 – velké síně Morie (místnosti za sebou, sloupy, díry, ohniště, kameny, kosti) bez textur, barva po ploškách.
 
 Spuštění (z kořene projektu):  blender --background --factory-startup --python 3d/sin/sin.py
-Uloží modely/sin.json (čte js/sin.js) a 3d/sin/sin.blend na prohlížení. Míry v metrech, Z nahoru, skřet se dívá k -Y.
+Uloží modely/sin.json (čte js/sin.js) a 3d/sin/sin.blend na prohlížení. Míry v metrech, Z nahoru. Skřeti jsou ve skreti.py.
 Formát: t = 9 celých čísel na trojúhelník (mm, osy hry: Y nahoru, dopředu +Z), b = 4 čísla (barva 0–255 po odmocnině, 255 = svítí),
-d = část těla (jen skřet): 0 trup, 1 hlava, 2 pravá ruka, 3 levá ruka, 4/5 stehna, 6/7 lýtka (P/L). Klouby částí jsou v 'klouby'.
+d = část těla (jen nepřátelé, viz skreti.py).
 """
 import json
 import math
@@ -93,53 +93,6 @@ class Sit:
         o = bpy.data.objects.new(jmeno, me)
         o.location = posun
         bpy.context.scene.collection.objects.link(o)
-
-
-KLOUBY = [(0, 0, 0.72), (0, -0.10, 1.29), (-0.25, -0.07, 1.19), (0.25, -0.07, 1.19), (-0.11, 0, 0.75), (0.11, 0, 0.75), (-0.13, -0.05, 0.42), (0.13, -0.05, 0.42)]
-
-
-def skret():
-    m = Sit()
-    # trup, plátová zbroj s ostrým hřebenem, drátěná sukně
-    m.loft([((0, 0.01, 0.70), 0.16, 0.12), ((0, 0, 0.86), 0.145, 0.115), ((0, -0.05, 1.06), 0.235, 0.175), ((0, -0.08, 1.22), 0.20, 0.135), ((0, -0.09, 1.31), 0.075, 0.075)], 7, PLAT, natoc=0.25)
-    m.loft([((0, 0.01, 0.86), 0.165, 0.135), ((0, 0.01, 0.72), 0.205, 0.17), ((0, 0.02, 0.53), 0.235, 0.20)][::-1], 7, SATY, vrch=False)
-    m.loft([((0, 0.0, 0.83), 0.172, 0.142), ((0, 0.0, 0.89), 0.165, 0.137)], 7, KOZE)
-    m.deska([(0, -0.20, 1.24), (0.13, -0.16, 1.17), (0.07, -0.22, 0.98), (0, -0.19, 0.90), (-0.07, -0.22, 0.98), (-0.13, -0.16, 1.17)], 0.02, HRANA, 0, (0, -1, 0.1), 0.035)
-    # hlava: vysoké čelo, propadlé tváře, špičaté uši, velké žluté oči
-    m.loft([((0, -0.13, 1.27), 0.05, 0.055), ((0, -0.175, 1.31), 0.062, 0.075), ((0, -0.16, 1.39), 0.098, 0.115), ((0, -0.15, 1.48), 0.112, 0.125), ((0, -0.135, 1.56), 0.085, 0.10), ((0, -0.12, 1.60), 0.02, 0.03)], 8, KUZE, 1)
-    for s in (-1, 1):
-        m.kon((s * 0.095, -0.13, 1.45), (s * 0.235, -0.07, 1.55), 0.038, 0.0, 4, KUZE, 1)
-        m.kon((s * 0.048, -0.245, 1.455), (s * 0.055, -0.292, 1.45), 0.034, 0.014, 5, (1.0, 0.62, 0.10), 1, 1)
-        m.kon((s * 0.022, -0.235, 1.335), (s * 0.03, -0.27, 1.375), 0.010, 0.0, 3, KOST, 1)
-    m.kon((0, -0.255, 1.43), (0, -0.315, 1.385), 0.024, 0.006, 4, KUZE, 1)
-    m.loft([((0, -0.10, 1.50), 0.118, 0.125), ((0, -0.085, 1.60), 0.075, 0.085), ((0, 0.02, 1.68), 0.0, 0.0)], 6, SATY, 1, dno=False, vrch=False)
-    # ruce: náramenice s trnem, předloktí s chráničem
-    for s, c in ((-1, 2), (1, 3)):
-        rameno, loket, dlan = V((s * 0.25, -0.07, 1.19)), V((s * 0.36, -0.03, 0.97)), V((s * 0.36, -0.24, 0.86))
-        m.kon(rameno, loket, 0.066, 0.05, 5, SATY, c)
-        m.kon(loket, dlan, 0.062, 0.042, 5, PLAT, c)
-        m.kon(dlan, dlan + (dlan - loket).normalized() * 0.09, 0.045, 0.035, 5, KUZE, c)
-        m.loft([((s * 0.27, -0.07, 1.13), 0.125, 0.12), ((s * 0.27, -0.07, 1.21), 0.115, 0.11), ((s * 0.24, -0.07, 1.28), 0.05, 0.05)], 6, HRANA, c)
-        m.kon((s * 0.33, -0.07, 1.22), (s * 0.45, -0.05, 1.31), 0.035, 0.0, 4, PLAT, c)
-    # zubatý meč v pravé ruce, vztyčený dopředu
-    ruka, sm = V((-0.36, -0.29, 0.84)), V((-0.10, -0.52, 0.85)).normalized()
-    kol = V((0, 0.85, 0.52)).normalized()
-    m.kon(ruka - sm * 0.12, ruka + sm * 0.10, 0.018, 0.018, 4, KOZE, 2)
-    m.kon(ruka + sm * 0.10 - kol * 0.09, ruka + sm * 0.10 + kol * 0.09, 0.02, 0.02, 4, ZELEZO, 2)
-    obrys = [(0.10, -0.035), (0.10, 0.035), (0.34, 0.055), (0.36, 0.095), (0.44, 0.05), (0.62, 0.06), (0.65, 0.10), (0.74, 0.045), (0.98, 0.0), (0.70, -0.045), (0.40, -0.03)]
-    m.deska([ruka + sm * a + kol * b for a, b in obrys], 0.012, OCEL, 2, (1, 0, 0))
-    # štít jako netopýří křídlo na levé ruce
-    st = V((0.40, -0.35, 0.90))
-    obrys = [(0.02, 0.36), (0.14, 0.17), (0.34, 0.27), (0.24, 0.02), (0.30, -0.18), (0.12, -0.14), (-0.02, -0.40), (-0.10, -0.12), (-0.27, -0.10), (-0.20, 0.08), (-0.24, 0.28), (-0.08, 0.15)]
-    m.deska([st + V((a, 0.10 * abs(a) - 0.03, b)) for a, b in obrys], 0.02, HRANA, 3, (0.15, -1, 0), 0.06)
-    # nohy: stehno, plátový chránič s trnem, bosé chodidlo
-    for s, a, b in ((-1, 4, 6), (1, 5, 7)):
-        kyc, kol_, kot = V((s * 0.11, 0, 0.75)), V((s * 0.13, -0.05, 0.42)), V((s * 0.135, 0.02, 0.09))
-        m.kon(kyc, kol_, 0.095, 0.062, 5, KUZE, a)
-        m.kon(kol_ + V((0, 0, 0.04)), kot, 0.078, 0.05, 6, PLAT, b, bricho=1.15)
-        m.kon(kol_ + V((0, -0.05, 0.03)), kol_ + V((0, -0.17, 0.09)), 0.045, 0.0, 4, HRANA, b)
-        m.loft([((s * 0.14, -0.05, 0.0), 0.055, 0.125), ((s * 0.137, -0.03, 0.06), 0.05, 0.09), ((s * 0.135, 0.02, 0.10), 0.04, 0.045)], 6, KUZE, b, dno=False)
-    return m
 
 
 def sloup(vyska=10.5, zlom=False):
@@ -247,43 +200,125 @@ def stena():
     return m
 
 
+# ---- velké síně ----
+# místnosti za sebou v osách hry [x0, z0, x1, z1]; sousední se překrývají o 4 m (tudy se prochází). Sudé jsou síně, liché chodby.
+MISTNOSTI = [(-12, -6, 12, 18), (-4, 14, 4, 34), (-22, 30, 22, 78), (18, 60, 40, 68), (36, 44, 76, 88), (52, 84, 60, 104), (38, 100, 74, 134)]
+SLOUPY = [(x, q) for x in (-8, 8) for q in (0, 12)] + [(x, q) for x in (-15, -7.5, 7.5, 15) for q in (38, 47, 56, 73)] \
+    + [(x, q) for x in (43, 50, 62, 69) for q in (50, 57, 75, 82)] + [(x, q) for x in (44, 68) for q in (107, 127)]
+ZLOMENE = {(-8, 12), (-15, 47), (7.5, 73), (15, 56), (50, 75), (69, 50), (68, 127)}
+# díry v zemi [x, z, kolik skřetů]; 0 = jen když je zavolá troll
+DIRY = [(-7, 6, 3), (7, 7, 3), (-11, 42.5, 5), (11, 42.5, 4), (-1, 52, 4), (-18.8, 51.5, 5), (11.2, 51.5, 4), (-11, 61, 5), (3.5, 67, 5), (-11, 68, 5),
+        (46.5, 53.5, 5), (56, 52, 5), (66, 53.5, 5), (72.3, 65, 5), (57, 66, 5), (46.5, 71, 5), (66, 78.5, 6), (46.5, 78.5, 5), (43, 117, 0), (69, 117, 0)]
+OHNE = [(-10, 16), (10, 16), (-5.5, -3.5), (5.5, -3.5), (-3.2, 24), (3.2, 24), (-6, 32), (6, 32), (-20, 36), (20, 36), (-20, 45), (20, 45), (20, 56), (-20, 62), (20, 72), (-20, 75), (0, 76),
+        (-7.5, 51.5), (7.5, 51.5), (-3.5, 42.5), (4.5, 60), (28.5, 61), (28.5, 67), (38, 58), (38, 70), (38, 46), (38, 86), (56, 46), (74, 46), (74, 59), (74, 72), (74, 86), (50, 65), (63, 66), (56, 58), (56, 77),
+        (50, 86), (62, 86), (53, 95), (59, 95), (40, 102), (72, 102), (40, 112), (72, 112), (40, 132), (72, 122), (72, 132), (51, 132), (61, 132)]
+
+
+def dira():
+    """Díra v zemi: tma a kolem ní vyvalené kameny."""
+    m = Sit()
+    kr = [V((math.cos(math.pi / 5 * i) * r, math.sin(math.pi / 5 * i) * r, 0.03)) for i, r in enumerate((1.25, 1.1, 1.3, 1.15, 1.25, 1.05, 1.3, 1.2, 1.1, 1.3))]
+    for i in range(10):
+        m.ploska(V((0, 0, 0.03)), kr[i], kr[(i + 1) % 10], TMA)
+        a = math.pi / 5 * (i + 0.5)
+        if i % 5 != 2:
+            m.pridej(kamen(nah.uniform(0.24, 0.42), 70 + i), nah.uniform(0, 6), (math.cos(a) * 1.4, math.sin(a) * 1.4, -0.05))
+    return m
+
+
+def steny(i):
+    """Skalní stěny místnosti i, vynechané tam, kde navazuje jiná."""
+    m, vysky = Sit(), [0, 1.5, 4.0, 7.5, 12.0]
+    uvnitr = lambda x, q: any(k != i and a + 0.1 < x < c - 0.1 and b + 0.1 < q < d - 0.1 for k, (a, b, c, d) in enumerate(MISTNOSTI))
+
+    def bod(x, q, v):  # stejné místo má vždy stejný výstupek, takže stěny na sebe navazují
+        r = random.Random(f'{x:.1f} {q:.1f} {v}')
+        return V((x + r.uniform(-0.4, 0.4), -q + r.uniform(-0.4, 0.4), vysky[v] + (r.uniform(-0.4, 0.4) if 0 < v < 4 else 0)))
+    a, b, c, d = MISTNOSTI[i]
+    rohy = [(a, d), (c, d), (c, b), (a, b)]  # po obvodu tak, aby stěna byla vidět zevnitř
+    for (x0, q0), (x1, q1) in zip(rohy, rohy[1:] + rohy[:1]):
+        n = round(max(abs(x1 - x0), abs(q1 - q0)) / 2)
+        P = [(x0 + (x1 - x0) * k / n, q0 + (q1 - q0) * k / n) for k in range(n + 1)]
+        for p, r in zip(P, P[1:]):
+            if uvnitr((p[0] + r[0]) / 2, (p[1] + r[1]) / 2):
+                continue
+            for v in range(4):
+                e, f, g, h = bod(*p, v), bod(*r, v), bod(*r, v + 1), bod(*p, v + 1)
+                m.ploska(f, e, h, KAMEN2, rozptyl=0.3)
+                m.ploska(f, h, g, KAMEN2, rozptyl=0.3)
+    return m
+
+
+def oblouk():
+    """Portál mezi síní a chodbou širokou 8 m: dva hranaté pilíře a překlad (průchod podél osy Y)."""
+    m = Sit()
+
+    def kvadr(a, b, barva):
+        (x0, y0, z0), (x1, y1, z1) = a, b
+        p = [V((x, y, q)) for q in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+        for q in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (0, 3, 2, 1)):
+            m.ploska(p[q[0]], p[q[1]], p[q[2]], barva)
+            m.ploska(p[q[0]], p[q[2]], p[q[3]], barva)
+    for s in (-1, 1):
+        kvadr((s * 4.1 - 0.55, -0.7, 0), (s * 4.1 + 0.55, 0.7, 6.6), KAMEN)
+        kvadr((s * 4.1 - 0.75, -0.9, 0), (s * 4.1 + 0.75, 0.9, 0.7), KAMEN2)
+        kvadr((s * 4.0 - 0.75, -0.9, 5.7), (s * 4.0 + 0.75, 0.9, 6.6), KAMEN2)
+    kvadr((-5.2, -0.8, 6.6), (5.2, 0.8, 7.9), KAMEN)
+    m.deska([(-4.6, 0, 7.9), (0, 0, 10.2), (4.6, 0, 7.9)], 0.5, KAMEN2, 0, (0, -1, 0), 0.15)
+    return m
+
+
 def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    sk, s = skret(), Sit()
-    na = lambda r, u: (math.cos(u) * r, math.sin(u) * r, 0)
-    kruhy, svetla, brany = [], [], []  # překážky (x, z, poloměr), ohně (x, y, z), brány (x, z) – osy hry
-    s.pridej(stena())
-    for i in range(4):
-        u = math.pi / 2 * i
-        s.pridej(brana(), u - math.pi / 2, na(R_SIN - 0.3, u))
-        brany.append(na(R_SIN - 0.6, u))
-        for q in (-1, 1):
-            p = na(17.6, u + q * 0.23)
-            s.pridej(ohniste(), nah.uniform(0, 6), p)
-            svetla.append(p)
-            kruhy.append((*p[:2], 0.6))
-    for i in range(8):
-        p = na(13.6, math.pi / 4 * (i + 0.5))
-        s.pridej(sloup(3.6, True) if i in (2, 5) else sloup(), nah.uniform(0, 1), p)
-        kruhy.append((*p[:2], 1.25))
-    for i in range(16):
-        u = math.pi / 8 * (i + 0.5) + nah.uniform(-0.1, 0.1)
-        v = nah.uniform(0.45, 1.15)
-        p = na(nah.uniform(17.6, 19.2), u)
-        s.pridej(kamen(v, i), nah.uniform(0, 6), p)
-        kruhy.append((*p[:2], v))
-    for i, u in enumerate((0.55, 2.2, 3.7, 5.35, 1.15)):
-        s.pridej(kosti(i), nah.uniform(0, 6), na(16.2, u))
-    hra2 = lambda p: [round(p[0], 3), round(-p[1], 3)]
-    ven = {'polomer': R_SIN, 'skret': sk.data(True), 'klouby': [[x, z, -y] for x, y, z in KLOUBY], 'sin': s.data(),
-           'kruhy': [[*hra2(k), round(k[2], 2)] for k in kruhy], 'ohne': [hra2(p) for p in svetla], 'brany': [hra2(p) for p in brany]}
+    for _ in range(715):
+        nah.random()  # drží rozmístění kamenů z doby, kdy se tu stavěl i skřet
+    casti = [Sit() for _ in MISTNOSTI]  # každá místnost zvlášť: hra kreslí jen ty poblízku
+    kruhy = []
+
+    def dej(co, x, q, r=0, uhel=None):
+        i = min(range(len(MISTNOSTI)), key=lambda k: max(MISTNOSTI[k][0] - x, x - MISTNOSTI[k][2], MISTNOSTI[k][1] - q, q - MISTNOSTI[k][3], k * 0.001))
+        casti[i].pridej(co, nah.uniform(0, 6) if uhel is None else uhel, (x, -q, 0))
+        if r:
+            kruhy.append([x, q, r])
+    for i in range(len(MISTNOSTI)):
+        casti[i].pridej(steny(i))
+    for p in SLOUPY:
+        dej(sloup(nah.uniform(3, 5), True) if p in ZLOMENE else sloup(12), *p, 1.25)
+    for x, q, _ in DIRY:
+        dej(dira(), x, q, 1.35)
+    for p in OHNE:
+        dej(ohniste(), *p, 0.6)
+    for x, q, u in ((0, 18, 0), (0, 30, 0), (22, 64, 1), (36, 64, 1), (56, 88, 0), (56, 100, 0)):
+        dej(oblouk(), x, q, 0, u * math.pi / 2)
+    dej(brana(), 0, -5.9, 0, math.pi)  # vchod z Morie, brána dál a východ za trollem
+    dej(brana(), 56, 133.9, 0, 0)
+    dej(brana(), 38.1, 122, 0, math.pi / 2)
+    volno = lambda x, q, r: all(math.hypot(x - a, q - b) > r + c + 0.5 for a, b, c in kruhy)
+    for i, (a, b, c, d) in enumerate(MISTNOSTI):  # kameny a kosti u stěn
+        if i % 2:
+            continue
+        for k in range(round((c - a + d - b) / 4)):
+            v, s = nah.uniform(0.4, 1.0), nah.randrange(4)
+            x, q = nah.uniform(a + 2, c - 2), nah.uniform(b + 2, d - 2)
+            x, q = (a + 1, q) if s == 0 else (c - 1, q) if s == 1 else (x, b + 1) if s == 2 else (x, d - 1)
+            if volno(x, q, v) and all(math.hypot(x - e, q - f) > 6 for e, f in ((0, -6), (0, 18), (0, 30), (22, 64), (36, 64), (56, 88), (56, 100), (56, 134), (38, 122))):
+                dej(kamen(v, 100 * i + k), x, q, v)
+        for k in range(1 + (c - a) // 12):
+            x, q = nah.uniform(a + 3, c - 3), nah.uniform(b + 3, d - 3)
+            if volno(x, q, 1):
+                dej(kosti(10 * i + k), x, q)
+    vse = Sit()
+    for c in casti:
+        vse.pridej(c)
+    ven = {'mistnosti': MISTNOSTI, 'casti': [len(c.t) for c in casti], 'diry': DIRY, 'sin': vse.data(),
+           'kruhy': [[round(x, 2), round(q, 2), round(r, 2)] for x, q, r in kruhy], 'ohne': OHNE}
     (KOREN / 'modely').mkdir(exist_ok=True)
     (KOREN / 'modely' / 'sin.json').write_text(json.dumps(ven, separators=(',', ':')), encoding='utf-8')
-    sk.objekt('Skret')
-    s.objekt('Sin')
+    vse.objekt('Sin')
     bpy.ops.wm.save_as_mainfile(filepath=str(TADY / 'sin.blend'), compress=True)
-    print('SIN skret', len(sk.t), 'sin', len(s.t), 'trojuhelniku')
+    print('SIN', len(vse.t), 'trojuhelniku', [len(c.t) for c in casti])
 
 
-main()
+if __name__ == "__main__":
+    main()

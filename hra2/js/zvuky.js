@@ -8,8 +8,10 @@ import { BUILD } from './verze.js';
 // jméno: [počet verzí souboru, hlasitost, rozptyl výšky, nejmenší rozestup v s]
 const SEZNAM = {
   bic: [1, 0.75, 0.09, 0.05],
-  lano: [1, 0.95, 0.05, 0.05],
-  zasah: [3, 0.7, 0.08, 0.05],
+  obmotani: [1, 0.8, 0.05, 0.05],
+  cuknuti: [1, 0.85, 0.05, 0.05],
+  zasah: [5, 0.62, 0.07, 0.07], // nejčastější zvuk ve hře
+  mec_zasah: [1, 0.8, 0.05, 0.1],
   kriticky: [1, 0.8, 0.04, 0.12],
   ohen: [1, 0.85, 0.05, 0.2],
   vlna_ohne: [1, 1, 0.03, 0.2],
@@ -23,6 +25,14 @@ const SEZNAM = {
   skret_sek: [1, 0.4, 0.14, 0.07],
   nabito: [1, 0.6, 0, 0.5],
   uskok: [1, 0.7, 0.03, 0.2],
+  leze: [1, 0.4, 0.14, 0.18],
+  portal: [1, 0.7, 0.02, 0.3],
+  koupe: [1, 0.5, 0.04, 0.1],
+  drop_padl: [1, 0.6, 0.03, 0.2],
+  drop_sebran: [1, 0.6, 0.03, 0.08],
+  enchant_jiskreni: [1, 0.7, 0, 0.2],
+  enchant_uspech: [1, 0.85, 0, 0.2],
+  enchant_prasknuti: [1, 0.85, 0, 0.2],
   leceni: [1, 0.65, 0.03, 0.2],
   vlna_zacina: [1, 0.7, 0, 1],
   posledni_vlna: [1, 0.8, 0, 1],
@@ -36,7 +46,7 @@ const SEZNAM = {
 };
 const NAJEDNOU = 22; // nejvíc zvuků zároveň
 
-const HUDBA = 1; // nejvyšší hlasitost hudby
+const HUDBY = { hudba_moria: 0.9, hudba: 1 }; // klidná do města, dramatická do síní a menu: nejvyšší hlasitost
 let A = null, // AudioContext
   Z = null;
 
@@ -64,7 +74,7 @@ export function zvukyZapni() {
   ven.connect(lis);
   lis.connect(a.destination);
   const z = (Z = { a, ven, buf: {}, posl: {}, hraje: 0, smycky: {}, x: 0, z: 0, px: -1, pz: 0 }),
-    soubory = ['hudba'];
+    soubory = Object.keys(HUDBY);
   for (const j in SEZNAM) for (let i = 1; i <= SEZNAM[j][0]; i++) soubory.push(SEZNAM[j][0] > 1 ? j + i : j);
   for (const soubor of soubory)
     fetch('zvuky/' + soubor + '.mp3?v=' + BUILD)
@@ -131,7 +141,7 @@ export function zvuk(jmeno, { x, z, sila = 1, vyska = 1 } = {}) {
   src.start();
 }
 // každý snímek: kde stojí Balrog, kam kouká kamera (úhel), hukot ohně a síně, tlukot srdce při málo životech
-export function zvukyKrok(k, { ticho, slabost }) {
+export function zvukyKrok(k, { ticho, slabost, hudba }) {
   const q = Z;
   if (!q) return;
   q.x = k.x;
@@ -140,7 +150,18 @@ export function zvukyKrok(k, { ticho, slabost }) {
   q.pz = Math.sin(k.kamUhel);
   const chci = SET.ticho ? 0 : SEZNAM.okoli[1] * (SET.efekty / 100) * (ticho ? 0.35 : 1);
   smycka(q, 'okoli', chci, q.ven);
-  const h = smycka(q, 'hudba', SET.ticho ? 0 : HUDBA * (SET.hudba / 100) * (S.pauza ? 0.5 : 1), q.a.destination);
-  if (h && h.t !== S.tempo) h.src.playbackRate.value = h.t = S.tempo; // poslední vlna žene rychleji
+  for (const j in HUDBY) {
+    // druhá skladba se plynule ztiší, a když dozní, uvolní se
+    const h = smycka(q, j, SET.ticho || hudba !== j ? 0 : HUDBY[j] * (SET.hudba / 100) * (S.pauza ? 0.5 : 1), q.a.destination);
+    if (!h) continue;
+    if (h.h) h.ticho = 0;
+    else if (hudba !== j && (h.ticho = h.ticho || q.a.currentTime) < q.a.currentTime - 3) {
+      h.src.stop();
+      h.g.disconnect();
+      delete q.smycky[j];
+      continue;
+    }
+    if (j === 'hudba' && h.t !== S.tempo) h.src.playbackRate.value = h.t = S.tempo; // poslední vlna žene rychleji
+  }
   if (slabost > 0 && !ticho && q.a.currentTime - (q.posl.tlukot ?? -9) > 1.15 - 0.45 * slabost) zvuk('tlukot', { sila: 0.6 + 0.4 * slabost });
 }

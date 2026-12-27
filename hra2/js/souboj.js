@@ -1,4 +1,4 @@
-/* Souboj Hry 2: Balrogovy životy, ohnivý měřič, nabíjení schopností, kombo, skóre a hlášky.
+/* Souboj Hry 2: Balrogovy životy, ohnivý měřič, nabíjení schopností, kombo a hlášky.
    Hodnoty bere z hrdina.js. Skřeti a vlny jsou v boj.js, vzhled ukazatelů v rozhrani.js. */
 import { HRDINA } from './hrdina.js';
 import { vibruj } from './nastaveni.js';
@@ -12,31 +12,42 @@ export function soubojReset() {
     zar: 0, // ohnivý měřič 0–100, plný = ohnivá vlna
     nezr: 0, // s nezranitelnosti
     bolest: 0, // rudý záblesk
-    lanoCd: 0,
-    lanoMax: HRDINA.lano.dobijeni,
-    bicNab: HRDINA.bic.serie, // zbývající švihy
-    bicPauza: 0, // s od posledního švihu
-    bicProg: 0, // rozpracovaný další švih 0–1
-    bicDobij: false, // dobíjí se celá zásoba, bič nejde použít
+    cd: { dash: 0, pritah: 0, priskok: 0, mec: 0, ohen: 0 }, // s do dalšího použití
+    cdMax: { dash: 1, pritah: 1, priskok: 1, mec: 1, ohen: 1 },
+    klid: 0, // s bez zranění, pak se životy samy doplňují
     bicKombo: 0,
     bicKomboMax: 1,
     bicT: 0, // s od posledního zásahu kombem
-    ohenCd: 0,
-    ohenMax: HRDINA.ohen.dobijeni,
     stit: 0, // s, jak dlouho ještě chrlí
-    skokCd: 0,
-    skokMax: HRDINA.skok.dobijeni,
-    letNab: HRDINA.kridla.mavnuti,
-    skore: 0,
+    letNab: HRDINA.skok.mavnuti, // zbývající výskoky ve vzduchu
+    xp: 0, // získáno v téhle výpravě
+    zlato: 0,
+    uroven: 0,
     zabito: 0,
-    konec: null, // null | 'vyhra' | 'prohra'
+    vysato: 0, // vysáté životy, které se ještě neukázaly jako číslo
+    vysatoT: 0,
+    konec: null, // null | 'prohra'
     konecT: 0,
     texty: [], // čísla zásahů { x, y, s, barva, t }
-    pravy: null // stav vlny pro ukazatele
+    pravy: null // postup síněmi pro ukazatele, null = ve městě
   });
 }
 soubojReset();
+export const nabij = (co, s) => (G.cd[co] = G.cdMax[co] = s);
+// po změně úrovně nebo výbavy: nové maximum životů, zranění zůstane stejně velké
+export function noveZivoty(plne) {
+  const chybi = plne ? 0 : G.zBmax - G.zB;
+  G.zBmax = HRDINA.zivoty;
+  G.zB = Math.max(1, G.zBmax - chybi);
+}
 export const text = (x, y, s, barva = '#ffd23a') => G.texty.push({ x, y, s, barva, t: 0 });
+// pasivka Vysávání životů: část zranění se vrátí jako životy
+export function vysaj(zraneni) {
+  if (!HRDINA.vysavani || G.konec) return;
+  const n = Math.min(zraneni * HRDINA.vysavani, G.zBmax - G.zB);
+  G.zB += n;
+  G.vysato += n;
+}
 function komboKonec(zprava, [x, y]) {
   if (G.bicKombo > 1) text(x, y - 60, zprava + ' (' + G.bicKombo + '×)', '#ffd24a');
   G.bicKombo = 0;
@@ -45,6 +56,7 @@ function komboKonec(zprava, [x, y]) {
 export function zranBalroga(n, kde) {
   if (G.konec || G.nezr > 0) return;
   G.nezr = 0.7;
+  G.klid = 0;
   if (Math.random() < HRDINA.vykryti) return text(kde[0], kde[1] - 40, 'Vykryto!', '#6cf');
   n *= 1 - HRDINA.odolnost;
   komboKonec('Kombo přerušeno', kde);
@@ -56,15 +68,15 @@ export function zranBalroga(n, kde) {
   if (G.zB <= 0) G.konec = 'prohra';
 }
 export function soubojKrok(dt, naZemi, kde) {
-  for (const c of ['nezr', 'lanoCd', 'skokCd', 'ohenCd', 'stit']) G[c] = Math.max(0, G[c] - dt);
+  G.nezr = Math.max(0, G.nezr - dt);
+  G.stit = Math.max(0, G.stit - dt);
+  for (const c in G.cd) G.cd[c] = Math.max(0, G.cd[c] - dt);
   G.bolest = Math.max(0, G.bolest - dt * 1.5);
-  if (naZemi) G.letNab = HRDINA.kridla.mavnuti;
-  // vyčerpaná zásoba biče (nebo načatá po chvilce klidu) se dobije celá
-  const max = HRDINA.bic.serie;
-  if (!G.bicDobij && (G.bicNab <= 0 || (G.bicNab < max && (G.bicPauza += dt) > 1.2))) G.bicDobij = true;
-  if (G.bicDobij && (G.bicProg += (dt * max) / HRDINA.bic.dobijeni) >= 1) {
-    G.bicProg = 0;
-    if (++G.bicNab >= max) G.bicDobij = false;
+  if (naZemi) G.letNab = HRDINA.skok.mavnuti;
+  if ((G.klid += dt) > 5 && !G.konec) G.zB = Math.min(G.zBmax, G.zB + G.zBmax * 0.02 * dt);
+  if ((G.vysatoT += dt) > 0.7 && G.vysato >= 1) {
+    text(kde[0] + 50, kde[1] - 20, '+' + Math.round(G.vysato), '#e0455f');
+    G.vysato = G.vysatoT = 0;
   }
   if (G.bicKombo > 0 && (G.bicT += dt) > 5) komboKonec('Kombo vypršelo', kde);
   if (G.konec) G.konecT += dt;

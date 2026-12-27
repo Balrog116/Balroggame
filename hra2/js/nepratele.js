@@ -1,0 +1,266 @@
+/* Pohyby nepřátel: póza těla (běh, postoj, útoky, zásah, omráčení, pád) spočítaná tady a poslaná do sin.js.
+   Tři druhy skřetů (tvary v 3d/sin/skreti.py): 0 sekáč s mečem a štítem, 1 sekerník, 2 hrdlořez s dýkami. Útok = klíčové pózy
+   [čas 0–1, hodnoty]; vynechané hodnoty jsou nula. Nový útok = řádek v UTOKY. */
+
+// pořadí hodnot v póze; ruka P = pravá (se zbraní). Otočení dopředu a dolů je u rukou +, zvednutí −; do strany + je doleva
+const JMENA = ['trup', 'toc', 'bok', 'hlava', 'rukaP', 'stranaP', 'rukaL', 'stranaL', 'loketP', 'loketL', 'stehnoP', 'stehnoL', 'kolenoP', 'kolenoL', 'vys', 'vpred', 'otocka'];
+export const POZA = JMENA.length;
+const OTOCKA = POZA - 1; // celé tělo dokola; plný kruh = zase dopředu
+const poza = o => Float32Array.from(JMENA, j => o[j] || 0);
+const oba = (ruka, loket, o) => ({ rukaP: ruka, rukaL: ruka, loketP: loket, loketL: loket, ...o }); // obě ruce drží jednu zbraň
+const VYPAD = { stehnoP: 0.45, kolenoP: 0.35, stehnoL: -0.7, kolenoL: 0.55, vys: -0.09 }; // levá noha vpředu
+const VYPAD_P = { stehnoL: 0.45, kolenoL: 0.35, stehnoP: -0.7, kolenoP: 0.55, vys: -0.09 };
+
+// sek = s celý útok (násobek T.sek), rany = kdy to zasáhne, dmg = násobek na každou ránu,
+// dal = z jaké dálky smí začít s rozběhem, skok = kdy se při něm žene dopředu [od, do]
+const utok = (jmeno, sek, rany, dmg, klice, dalsi = {}) => ({ jmeno, sek, rany, dmg, klice: klice.map(([t, o]) => [t, poza(o)]), ...dalsi });
+const UTOKY = [
+  [
+    utok('shora', 1, [0.6], 1, [
+      [0.4, { trup: -0.3, toc: -0.35, rukaP: -2.2, loketP: -0.35, rukaL: -0.5, loketL: 0.1, stehnoP: 0.2, stehnoL: -0.3, kolenoL: 0.3 }],
+      [0.5, { trup: -0.36, toc: -0.4, rukaP: -2.4, loketP: -0.5, rukaL: -0.5, stehnoP: 0.2, stehnoL: -0.5, kolenoL: 0.7, vys: 0.03 }],
+      [0.62, { trup: 0.55, toc: 0.45, rukaP: -0.5, loketP: 0.3, rukaL: 0.5, vpred: 0.3, ...VYPAD }],
+      [0.78, { trup: 0.6, toc: 0.5, rukaP: -0.3, loketP: 0.35, rukaL: 0.5, vpred: 0.3, ...VYPAD }]
+    ]),
+    utok('křížem', 1.15, [0.42, 0.74], 0.55, [
+      [0.3, { trup: 0.05, toc: -1, bok: -0.12, rukaP: -0.9, stranaP: -0.9, loketP: 0.5, rukaL: -0.5, stehnoP: 0.3, stehnoL: -0.3, kolenoL: 0.3 }],
+      [0.44, { trup: 0.25, toc: 0.85, bok: 0.1, rukaP: -0.85, stranaP: 0.75, loketP: 0.85, rukaL: 0.4, vpred: 0.2, ...VYPAD }],
+      [0.6, { trup: 0.15, toc: 1.05, rukaP: -1.2, stranaP: 1.1, loketP: 0.6, rukaL: 0.5, vpred: 0.22, ...VYPAD }],
+      [0.76, { trup: 0.28, toc: -0.75, bok: -0.1, rukaP: -0.8, stranaP: -0.8, loketP: 0.9, rukaL: -0.4, vpred: 0.38, ...VYPAD_P }],
+      [0.86, { trup: 0.2, toc: -0.9, rukaP: -0.7, stranaP: -0.9, loketP: 0.8, rukaL: -0.4, vpred: 0.35, ...VYPAD_P }]
+    ]),
+    utok(
+      'štítem',
+      0.95,
+      [0.58],
+      0.8,
+      [
+        [0.35, { trup: 0.3, toc: 0.65, rukaL: 0.45, loketL: -0.7, rukaP: 0.4, loketP: 0.3, stehnoP: -0.4, kolenoP: 0.6, stehnoL: 0.2, vys: -0.07 }],
+        [0.58, { trup: 0.35, toc: -0.8, rukaL: -1.15, stranaL: -0.3, loketL: 1.0, rukaP: 0.7, loketP: 0.2, vpred: 0.4, vys: 0.05, stehnoL: -0.8, kolenoL: 0.6, stehnoP: 0.6, kolenoP: 0.3 }],
+        [0.76, { trup: 0.2, toc: -0.7, rukaL: -1.05, loketL: 0.9, rukaP: 0.7, vpred: 0.35, ...VYPAD }]
+      ],
+      { dal: 4.2, skok: [0.3, 0.56] }
+    )
+  ],
+  [
+    utok('drtivá shora', 1.3, [0.62], 1.15, [
+      [0.42, oba(-2.3, -0.45, { trup: -0.42, hlava: 0.3, stehnoP: 0.3, kolenoP: 0.2, stehnoL: -0.35, kolenoL: 0.4 })],
+      [0.53, oba(-2.6, -0.6, { trup: -0.5, hlava: 0.35, vys: 0.28, stehnoP: -0.4, kolenoP: 0.9, stehnoL: -0.6, kolenoL: 1.0 })],
+      [0.64, oba(-0.35, 0.3, { trup: 0.65, hlava: -0.4, vpred: 0.35, ...VYPAD, vys: -0.14 })],
+      [0.82, oba(-0.25, 0.32, { trup: 0.7, hlava: -0.4, vpred: 0.35, ...VYPAD, vys: -0.14 })]
+    ]),
+    utok('kolem sebe', 1.35, [0.6], 1, [
+      [0.42, oba(-0.6, 1.1, { trup: 0.1, toc: -1.5, bok: -0.15, hlava: 0.1, stehnoP: 0.35, kolenoP: 0.2, stehnoL: -0.35, kolenoL: 0.35, vys: -0.06 })],
+      [0.5, oba(-0.6, 1.15, { trup: 0.1, toc: -1.65, bok: -0.18, stehnoP: 0.35, stehnoL: -0.35, kolenoL: 0.35, vys: -0.08 })],
+      [0.68, oba(-0.75, 1.25, { trup: 0.22, toc: 1.3, bok: 0.15, vpred: 0.2, ...VYPAD })],
+      [0.84, oba(-0.7, 1.1, { trup: 0.2, toc: 1.6, bok: 0.12, vpred: 0.2, ...VYPAD })]
+    ]),
+    utok('zespoda', 1.15, [0.58], 0.9, [
+      [0.4, oba(0.75, 0.75, { trup: 0.55, toc: -0.8, bok: -0.2, hlava: -0.35, stehnoP: -0.2, kolenoP: 0.7, stehnoL: -0.6, kolenoL: 0.8, vys: -0.17 })],
+      [0.6, oba(-1.25, 0.35, { trup: -0.2, toc: 0.7, bok: 0.15, vpred: 0.35, vys: 0.16, stehnoP: 0.5, kolenoP: 0.5, stehnoL: -0.2, kolenoL: 0.1 })],
+      [0.76, oba(-1.6, 0.1, { trup: -0.3, toc: 0.85, vpred: 0.3, stehnoP: 0.35, stehnoL: -0.25 })]
+    ])
+  ],
+  [
+    utok('bodání', 1.05, [0.36, 0.54, 0.74], 0.45, [
+      [0.24, { trup: 0.35, toc: -0.7, rukaP: 0.8, loketP: -0.75, rukaL: -0.6, loketL: 0.4, vys: -0.06, stehnoL: -0.4, kolenoL: 0.5 }],
+      [0.37, { trup: 0.4, toc: 0.7, rukaP: -1.35, loketP: 0.75, rukaL: 0.8, loketL: -0.75, vpred: 0.3, ...VYPAD }],
+      [0.55, { trup: 0.4, toc: -0.75, rukaP: 0.8, loketP: -0.75, rukaL: -1.35, loketL: 0.75, vpred: 0.35, ...VYPAD_P }],
+      [0.75, { trup: 0.5, toc: 0.75, rukaP: -1.45, loketP: 0.75, rukaL: 0.8, loketL: -0.7, vpred: 0.5, ...VYPAD }],
+      [0.84, { trup: 0.45, toc: 0.7, rukaP: -1.1, loketP: 1.0, rukaL: 0.7, loketL: -0.7, vpred: 0.45, ...VYPAD }]
+    ]),
+    utok('otočka', 1.05, [0.52, 0.68], 0.55, [
+      [0.3, { trup: 0.3, toc: -0.8, rukaP: -0.5, stranaP: -0.5, loketP: 0.4, rukaL: -0.6, stranaL: -0.6, loketL: 0.4, vys: -0.12, stehnoP: -0.3, kolenoP: 0.7, stehnoL: -0.3, kolenoL: 0.7 }],
+      [0.52, { trup: 0.15, rukaP: -1, stranaP: -1.3, loketP: 1, rukaL: -1, stranaL: 1.3, loketL: 1, vys: 0.16, vpred: 0.2, otocka: 3.4, stehnoP: 0.3, kolenoP: 0.9, stehnoL: -0.2 }],
+      [0.72, { trup: 0.3, toc: 0.4, rukaP: -1, stranaP: -1, loketP: 1, rukaL: -1, stranaL: 1, loketL: 1, vpred: 0.3, otocka: 6.283, ...VYPAD }],
+      [0.84, { trup: 0.3, toc: 0.3, rukaP: -0.8, stranaP: -0.7, loketP: 0.8, rukaL: -0.8, stranaL: 0.7, loketL: 0.8, vpred: 0.2, otocka: 6.283, ...VYPAD }]
+    ]),
+    utok(
+      'skok',
+      1.1,
+      [0.6],
+      1.1,
+      [
+        [0.26, { trup: 0.6, hlava: -0.5, rukaP: 0.9, loketP: -0.3, rukaL: 0.9, loketL: -0.3, vys: -0.2, stehnoP: -0.8, kolenoP: 1.4, stehnoL: -0.8, kolenoL: 1.4 }],
+        [0.45, { trup: -0.15, hlava: 0.2, rukaP: -2.4, stranaP: -0.25, loketP: -0.3, rukaL: -2.4, stranaL: 0.25, loketL: -0.3, vys: 0.75, stehnoP: 0.3, kolenoP: 1.2, stehnoL: -0.7, kolenoL: 1.0 }],
+        [0.62, { trup: 0.7, hlava: -0.4, rukaP: -0.1, loketP: 0.6, rukaL: -0.1, loketL: 0.6, vys: 0.05, vpred: 0.35, stehnoP: -0.5, kolenoP: 0.7, stehnoL: -0.7, kolenoL: 0.8 }],
+        [0.8, { trup: 0.6, hlava: -0.4, rukaP: 0.2, loketP: 0.5, rukaL: 0.2, loketL: 0.5, vys: -0.15, vpred: 0.3, stehnoP: -0.5, kolenoP: 1.0, stehnoL: -0.7, kolenoL: 1.0 }]
+      ],
+      { dal: 5, skok: [0.28, 0.58] }
+    )
+  ]
+];
+const TROLL = [
+  utok('kyjem', 1, [0.62], 1, [
+    [0.45, { trup: -0.12, toc: -0.25, rukaP: -1.9 }],
+    [0.52, { trup: -0.12, toc: -0.25, rukaP: -1.95 }],
+    [0.68, { trup: 0.32, toc: 0.2, rukaP: 0.6 }],
+    [0.8, { trup: 0.25, toc: 0.15, rukaP: 0.45 }]
+  ])
+];
+const DUPNUTI = [
+  [0.5, poza({ trup: -0.25, rukaP: -2.1, rukaL: -2.1, stehnoP: -0.9, kolenoP: 0.9 })],
+  [1, poza({ trup: -0.3, rukaP: -2.3, rukaL: -2.3, stehnoP: -1.1, kolenoP: 1 })]
+];
+// čím se druh liší v boji: rychlost, zranění a délka útoku (násobky hodnot z DRUHY v boj.js)
+export const TYPY = [
+  { v: 1, dmg: 1, sek: 1 },
+  { v: 0.88, dmg: 1.2, sek: 1 },
+  { v: 1.12, dmg: 0.85, sek: 0.95 }
+];
+export const nahodnyTyp = () => [0, 0, 0, 0, 1, 1, 1, 2, 2, 2][Math.floor(Math.random() * 10)];
+// vybere útok; rozbeh = jen ten, který umí začít z dálky d. Neopakuje pořád ten samý
+export function vyberUtok(e, d, rozbeh) {
+  const L = (e.T.boss ? TROLL : UTOKY[e.typ]).filter(u => (rozbeh ? u.dal > d : true)),
+    jine = L.filter(u => u !== e.druhUtoku);
+  return (jine.length ? jine : L)[Math.floor(Math.random() * (jine.length || L.length))];
+}
+
+const hladce = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
+const C = new Float32Array(POZA); // póza, ke které tělo míří
+const dej = (i, x) => (C[i] += x);
+// přimíchá klíčové pózy v čase t vahou w; do první pózy a z poslední se přechází z postoje
+function klice(K, t, w) {
+  let i = 0;
+  while (i < K.length && K[i][0] < t) i++;
+  const a = K[Math.max(0, i - 1)],
+    b = K[Math.min(K.length - 1, i)],
+    m = a === b ? 0 : (t - a[0]) / (b[0] - a[0]),
+    s = m * m * (3 - 2 * m);
+  for (let j = 0; j < POZA; j++) C[j] += (a[1][j] + (b[1][j] - a[1][j]) * s - C[j]) * (j === OTOCKA ? 1 : w);
+}
+function postoj(e, cas) {
+  const f = e.faze,
+    b = e.beh,
+    st = 1 - b,
+    dych = Math.sin(cas * 2.1 + e.x),
+    typ = e.T && e.T.boss ? -1 : e.typ;
+  C.fill(0);
+  // běh: nohy, protipohyb trupu, houpání
+  const s = Math.sin(f),
+    c = Math.cos(f);
+  dej(10, -0.95 * s * b);
+  dej(11, 0.95 * s * b);
+  dej(12, (0.18 + 1.15 * Math.max(0, c)) * b);
+  dej(13, (0.18 + 1.15 * Math.max(0, -c)) * b);
+  dej(14, 0.07 * Math.abs(c) * b);
+  dej(0, 0.05 * dych * st);
+  dej(3, 0.08 * Math.sin(cas * 1.3 + e.z) - 0.12 * b);
+  if (typ < 0) {
+    dej(0, 0.26 * b);
+    dej(1, 0.12 * s * b);
+    dej(4, 0.45 * s * b);
+    dej(6, -0.35 * s * b);
+    return;
+  }
+  dej(1, 0.2 * s * b);
+  dej(2, 0.06 * c * b);
+  if (e.klid) {
+    // obchodník: stojí klidně, zbraně dole
+    dej(4, 0.1 + 0.03 * dych);
+    dej(6, 0.1 - 0.03 * dych);
+    dej(8, 0.75);
+    dej(9, 0.75);
+    return;
+  }
+  // bojový postoj na místě: pokrčená kolena, přešlapuje
+  const pre = Math.sin(cas * 3.2 + e.strana * 2 + e.x) * st;
+  dej(10, (0.28 + 0.05 * pre) * st);
+  dej(11, (-0.42 + 0.05 * pre) * st);
+  dej(12, 0.28 * st);
+  dej(13, 0.5 * st);
+  dej(14, (-0.06 + 0.012 * pre) * st);
+  dej(2, 0.05 * pre);
+  if (typ === 0) {
+    // štít před tělem, meč připravený u ramene
+    dej(0, 0.3 * b + 0.14 * st);
+    dej(1, -0.3 * st);
+    dej(4, 0.5 * s * b + 0.35 * st + 0.06 * dych);
+    dej(8, -0.75 * st - 0.35 * b);
+    dej(6, -0.2 - 0.12 * s * b);
+    dej(7, -0.35);
+  } else if (typ === 1) {
+    // sekera v obou rukách, při běhu přes prsa
+    dej(0, 0.34 * b + 0.12 * st);
+    dej(1, -0.35 * st);
+    for (const i of [4, 6]) dej(i, 0.12 * s * b + 0.05 * dych - 0.12);
+    for (const i of [8, 9]) dej(i, -0.35 * b - 0.12 * st);
+  } else {
+    // přikrčený, dýky roztažené do stran
+    dej(0, 0.5 * b + 0.36 * st);
+    dej(3, -0.35);
+    dej(4, 0.35 * b * (1 + s) + 0.1 * st + 0.08 * pre);
+    dej(5, -0.4);
+    dej(6, 0.35 * b * (1 - s) + 0.1 * st - 0.08 * pre);
+    dej(7, 0.4);
+    dej(8, -0.2);
+    dej(9, -0.2);
+  }
+  if (e.hrozi > 0) {
+    // mezi ranami vyhrožuje: tluče do štítu, mává sekerou, šermuje dýkami
+    const w = Math.min(1, e.hrozi * 4) * st,
+      r = Math.sin(cas * 15);
+    if (typ === 0) {
+      dej(5, 1.0 * w);
+      dej(4, (-0.75 + 0.3 * r) * w);
+      dej(7, -0.35 * w);
+    } else if (typ === 1) for (const i of [4, 6]) dej(i, (-1.5 + 0.2 * r) * w);
+    else {
+      dej(4, (-0.5 + 0.35 * r) * w);
+      dej(6, (-0.5 - 0.35 * r) * w);
+    }
+    dej(3, -0.25 * w);
+  }
+}
+
+let predtim = 0;
+// spočítá pózu všem; volá se jednou za snímek před kreslením
+export function pozy(nep, cas) {
+  const dt = Math.max(0, Math.min(0.1, cas - predtim));
+  predtim = cas;
+  for (const e of nep) {
+    const nova = !e.poza,
+      P = e.poza || (e.poza = new Float32Array(POZA));
+    postoj(e, cas);
+    const utoci = e.utok >= 0 && e.druhUtoku;
+    if (utoci) klice(e.druhUtoku.klice, e.utok, Math.min(hladce(0, 0.2, e.utok), 1 - hladce(0.82, 1, e.utok)));
+    else if (e.dup >= 0) klice(DUPNUTI, e.sek / 0.62, hladce(0, 0.3, e.sek));
+    if (e.leze > 0) {
+      // skok z díry: ruce nahoru, nohy skrčené
+      dej(4, -1.3);
+      dej(6, e.typ === 1 ? -1.3 : -1.0);
+      for (const i of [10, 11]) dej(i, -0.6);
+      for (const i of [12, 13]) dej(i, 0.8);
+    }
+    if (e.stun > 0 && e.hp > 0) {
+      dej(0, 0.15);
+      dej(2, 0.2 * Math.sin(cas * 8 + e.x));
+      dej(3, 0.35);
+      dej(4, 0.3);
+      dej(6, 0.3);
+    }
+    if (e.hit > 0) {
+      const h = Math.min(1, e.hit / 0.15) * (e.T.boss ? 0.35 : 1);
+      dej(0, -0.6 * h);
+      dej(1, 0.6 * e.strana * h);
+      dej(3, -0.4 * h);
+    }
+    if (e.pad > 0) {
+      // padá na záda: rozhodí ruce a pokrčí jednu nohu
+      const q = e.pad;
+      for (let j = 0; j < POZA; j++) C[j] *= 1 - q;
+      dej(1, 0.35 * e.strana * q);
+      dej(3, -0.3 * q);
+      dej(4, -1.1 * q);
+      dej(5, -0.9 * q);
+      dej(6, -0.8 * q);
+      dej(7, 0.9 * q);
+      dej(e.strana > 0 ? 10 : 11, -0.7 * q);
+      dej(e.strana > 0 ? 12 : 13, 1.0 * q);
+    }
+    const m = nova ? 1 : Math.min(1, dt * (utoci || e.hit > 0 ? 32 : 13));
+    const o = C[OTOCKA] - P[OTOCKA];
+    C[OTOCKA] = P[OTOCKA] + Math.atan2(Math.sin(o), Math.cos(o)); // nejkratší cestou
+    for (let j = 0; j < POZA; j++) P[j] += (C[j] - P[j]) * m;
+  }
+}

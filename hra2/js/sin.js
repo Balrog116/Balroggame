@@ -1,12 +1,13 @@
-/* Síň v Morii a skřeti: kreslení. Tvary jsou v modely/sin.json (staví 3d/sin/sin.py), bez textur.
-   Levné pro telefon: celá síň je jedno volání kreslení a světlo ohnišť má spočítané předem; všichni skřeti jsou druhé
-   volání a jejich běh, sek a pád počítá grafická karta (každý bod ví, ke které části těla patří). Místo stínů tmavá kola. */
+/* Lokace (Moria, velké síně) a nepřátelé (skřet, troll): kreslení. Tvary jsou v modely/*.json (staví 3d/sin/sin.py, skreti.py a mesto.py), bez textur.
+   Levné pro telefon: celá lokace je jedno volání kreslení a světlo ohnišť má spočítané předem; každý druh skřeta je
+   jedno volání a klouby ohýbá grafická karta (každý bod ví, ke které části těla patří; pózu počítá nepratele.js). Místo stínů tmavá kola. */
 import { DOLADENI, MLHA, program } from './model.js';
+import { POZA } from './nepratele.js';
 
 export const MAX_SKRETU = 40;
-const NA_SKRETA = 11, // čísel na skřeta: x, y, z, úhel | fáze běhu, běh, sek, pád | zásah, hoří, světlo
-  PLOCHA = 24, // světlo na zemi je spočítané pro čtverec ±24 m
-  BODU = 128,
+const NA_SKRETA = 24, // čísel na skřeta: x, y, z, úhel | zásah, hoří, světlo, pád | 16 čísel pózy
+  BOD = 0.37, // m na jeden bod předem spočítaného světla na zemi
+  DALEKO = 60, // vzdálenější místnosti se nekreslí (stejně by zmizely ve tmě)
   PLAMENU = 7; // na jedno ohniště
 
 export const nactiSin = (url, signal) =>
@@ -22,6 +23,7 @@ export function svetloOhnu(ohne, x, y, z, n) {
       dy = 1.9 - y,
       dz = oz - z,
       d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 > 400) continue;
     s += (n ? Math.max(0.12, 0.2 + (0.8 * (n[0] * dx + n[1] * dy + n[2] * dz)) / Math.sqrt(d2)) : 0.7) / (1 + d2 / 7);
   }
   return s;
@@ -46,29 +48,32 @@ void main(){
   float f=1.-exp(-pow(length(vP-uOko)/46.,2.));
   ven=vec4(dolad(mix(c,vec3(${MLHA}),f)),1.);
 }`;
+// póza (nepratele.js) je v aK–aN: trup a hlava | ruce | lokty a stehna | kolena a posun; otočka celého těla je už v úhlu aI.w
 const V_SKRET = `${HLAVA}
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aB; layout(location=3) in float aC;
-layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; layout(location=6) in vec3 aL;
-uniform mat4 uPV; uniform vec3 uKl[8]; uniform vec3 uBal; out vec3 vP,vN; flat out vec4 vB; flat out vec3 vL;
+layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; layout(location=6) in vec4 aK; layout(location=7) in vec4 aL; layout(location=8) in vec4 aM; layout(location=9) in vec4 aO;
+uniform mat4 uPV; uniform vec3 uKl[10]; uniform float uVel; out vec3 vP,vN; flat out vec4 vB; flat out vec3 vL;
 vec3 p,n;
 void ohni(vec3 k,float u){ float s=sin(u),c=cos(u); p-=k; p.yz=vec2(c*p.y-s*p.z,s*p.y+c*p.z); p+=k; n.yz=vec2(c*n.y-s*n.z,s*n.y+c*n.z); }
+void toc(vec3 k,float u){ float s=sin(u),c=cos(u); p-=k; p.xz=vec2(c*p.x+s*p.z,-s*p.x+c*p.z); p+=k; n.xz=vec2(c*n.x+s*n.z,-s*n.x+c*n.z); }
 void main(){
-  p=aP; n=aN; int d=int(aC+.5); float f=aJ.x,b=aJ.y,u=aJ.z,pad=aJ.w;
-  float str=(d==4||d==6)?1.:-1.;
-  if(d>=6) ohni(uKl[d],(.18+1.15*max(0.,str*cos(f)))*b+.5*pad);
-  if(d>=4) ohni(uKl[d-2-(d>=6?2:0)+2],-.95*str*sin(f)*b-.35*pad*str);
-  else {
-    float sek=-1.9*smoothstep(0.,.45,u)+2.5*smoothstep(.52,.68,u)-.6*smoothstep(.75,1.,u);
-    if(d==2) ohni(uKl[2],.45*sin(f)*b+sek-1.1*pad);
-    if(d==3) ohni(uKl[3],-.35*sin(f)*b-.9*pad);
-    if(d==1) ohni(uKl[1],-.12*b+.08*sin(f*.5+aI.x));
-    ohni(uKl[0],.26*b+.3*smoothstep(.5,.68,u)*(1.-smoothstep(.75,1.,u))-.5*aL.x);
+  p=aP; n=aN; int d=int(aC+.5); float pad=aJ.w;
+  if(d>=4&&d<8){
+    if(d>=6) ohni(uKl[d],d==6?aO.x:aO.y);
+    ohni(uKl[d>=6?d-2:d],(d==4||d==6)?aM.z:aM.w);
+  } else {
+    if(d>=8) ohni(uKl[d],d==8?aM.x:aM.y);
+    if(d==2||d==8){ ohni(uKl[2],aL.x); toc(uKl[2],aL.y); }
+    if(d==3||d==9){ ohni(uKl[3],aL.z); toc(uKl[3],aL.w); }
+    if(d==1){ ohni(uKl[1],aK.w); toc(uKl[1],-.75*aK.y); }
+    toc(uKl[0],aK.y);
+    float s=sin(aK.z),c=cos(aK.z); p-=uKl[0]; p.xy=vec2(c*p.x+s*p.y,-s*p.x+c*p.y); p+=uKl[0]; n.xy=vec2(c*n.x+s*n.y,-s*n.x+c*n.y);
+    ohni(uKl[0],aK.x);
   }
-  p.y+=.07*abs(cos(f))*b;
-  ohni(vec3(0.),-1.5*pad); p.y+=.17*pad;
-  float s=sin(aI.w),c=cos(aI.w);
-  p.xz=vec2(c*p.x+s*p.z,-s*p.x+c*p.z); n.xz=vec2(c*n.x+s*n.z,-s*n.x+c*n.z);
-  p+=aI.xyz; vP=p; vN=n; vB=vec4(aB.rgb*aB.rgb,aB.a); vL=aL; gl_Position=uPV*vec4(p,1.);
+  p.yz+=aO.zw;
+  ohni(vec3(0.),-1.5*pad); p.y+=.17*pad; p*=uVel;
+  toc(vec3(0.),aI.w);
+  p+=aI.xyz; vP=p; vN=n; vB=vec4(aB.rgb*aB.rgb,aB.a); vL=aJ.xyz; gl_Position=uPV*vec4(p,1.);
 }`;
 const F_SKRET = `${HLAVA}
 in vec3 vP,vN; flat in vec4 vB; flat in vec3 vL; out vec4 ven; uniform vec3 uOko,uBal;
@@ -86,8 +91,8 @@ void main(){
   ven=vec4(dolad(mix(c,vec3(${MLHA}),f)),1.);
 }`;
 const V_STIN = `${HLAVA}
-layout(location=0) in vec2 aR; layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; uniform mat4 uPV; out vec2 vR; flat out float vA;
-void main(){ vR=aR; vA=clamp(1.+aI.y*1.6,0.,1.); float s=sin(aI.w),c=cos(aI.w); vec2 q=aR*vec2(.62,.62+.4*aJ.w)-vec2(0.,.7*aJ.w);
+layout(location=0) in vec2 aR; layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; uniform mat4 uPV; uniform float uVel; out vec2 vR; flat out float vA;
+void main(){ vR=aR; vA=clamp(1.+aI.y*1.6,0.,1.); float s=sin(aI.w),c=cos(aI.w); vec2 q=aR*vec2(.62,.62+.4*aJ.w)-vec2(0.,.7*aJ.w); q*=uVel;
   gl_Position=uPV*vec4(aI.x+c*q.x+s*q.y,.025,aI.z-s*q.x+c*q.y,1.); }`;
 const F_STIN = `${HLAVA}
 in vec2 vR; flat in float vA; out vec4 ven; void main(){ float d=1.-dot(vR,vR); if(d<=0.) discard; ven=vec4(0.,0.,0.,.62*vA*min(1.,d*1.4)); }`;
@@ -109,19 +114,39 @@ void main(){
   vec3 c=mix(vec3(1.,.42,.07),vec3(.75,.10,.012),vV);
   ven=vec4(c*min(1.,a*1.6)*.62*(1.-vV*vV)*smoothstep(0.,.08,vV),0.);
 }`;
+// kruh na zemi: varování před dupnutím bosse (plní se) a značka pod označeným nepřítelem
+const V_KRUH = `${HLAVA}
+layout(location=0) in vec2 aR; uniform mat4 uPV; uniform vec4 uKruh; out vec2 vR; void main(){ vR=aR; gl_Position=uPV*vec4(uKruh.x+aR.x*uKruh.z,.05,uKruh.y+aR.y*uKruh.z,1.); }`;
+const F_KRUH = `${HLAVA}
+in vec2 vR; out vec4 ven; uniform vec4 uKruh; uniform float uCas;
+void main(){ float r=length(vR); if(r>1.) discard;
+  if(uKruh.w<0.){ float a=atan(vR.y,vR.x)+uCas*1.4; ven=vec4(vec3(1.,.42,.10)*smoothstep(.74,.80,r)*smoothstep(1.,.94,r)*(.35+.65*step(.35,fract(a*.6366))),0.); return; }
+  float kraj=smoothstep(.95,.985,r)*smoothstep(1.,.99,r), pln=step(r,uKruh.w); ven=vec4(vec3(1.,.10,.03)*(kraj*.9+.10+.22*pln+.35*smoothstep(uKruh.w-.08,uKruh.w,r)*pln),0.); }`;
 // natažený bič od ruky ke skřetovi (Q): pás k očím kamery, bez dat – body z gl_VertexID
+// natažený bič: první díl jde z ruky k nepříteli, druhý ho ve třech závitech omotá (zadní půlku závitů schová hloubka)
+const ZAVITY = 150;
 const V_LANO = `${HLAVA}
-uniform mat4 uPV; uniform vec3 uA,uB,uOko; uniform float uCas; out float vS;
-void main(){ float t=float(gl_VertexID/2)/20.; vS=float(gl_VertexID%2)*2.-1.; vec3 p=mix(uA,uB,t); p.y-=sin(t*3.1416)*.22; p.y+=sin(t*22.-uCas*30.)*.05*sin(t*3.1416);
-  vec3 s=normalize(cross(uB-uA,uOko-p)); gl_Position=uPV*vec4(p+s*vS*.17,1.); }`;
+uniform mat4 uPV; uniform vec3 uA,uB,uOko; uniform float uCas; uniform vec4 uO; uniform float uNapeti; out float vS; out float vT;
+vec3 bod(float t){
+  vec3 k=uA-uB; float u0=atan(k.z,k.x), r=uO.x; vec3 z=uB+vec3(cos(u0)*r,uO.y*.8,sin(u0)*r);
+  float a=min(1.,t/.4), b=max(0.,(t-.4)/.6)*uO.z;
+  vec3 p=mix(uA,z,a); float o=sin(a*3.1416)*(1.-uNapeti); p.y-=o*.3; p+=vec3(-k.z,0.,k.x)/max(1.,length(k))*o*.35*sin(a*9.-uCas*22.);
+  if(t>.4){ float u=u0+b*18.85; p=uB+vec3(cos(u)*r,uO.y*(.8-1.6*b),sin(u)*r); }
+  return mix(uA,p,uO.w); }
+void main(){ float t=float(gl_VertexID/2)/${ZAVITY}.; vS=float(gl_VertexID%2)*2.-1.; vT=t;
+  vec3 p=bod(t), d=bod(t+.004)-bod(t-.004), s=cross(length(d)<1e-5?uB-uA:d,uOko-p); s/=max(length(s),1e-5);
+  gl_Position=uPV*vec4(p+s*vS*mix(.15,.085,t),1.); }`;
 const F_LANO = `${HLAVA}
-in float vS; out vec4 ven; uniform float uSila; void main(){ float a=1.-abs(vS); ven=vec4((vec3(1.,.30,.04)*a*a+vec3(1.,.8,.4)*smoothstep(.72,.95,a))*uSila,0.); }`;
+in float vS; in float vT; out vec4 ven; uniform float uCas; void main(){ float a=1.-abs(vS), p=.75+.25*sin(vT*90.-uCas*24.);
+  ven=vec4((vec3(1.,.26,.03)*a*1.1+vec3(1.,.78,.36)*smoothstep(.5,.95,a))*p,0.); }`;
 
-export function novaSin(gl, D) {
+// lokace = { id: data z modely/<id>.json }, druhy = { skret0–2, troll }: { t, b, d, klouby, vel }
+export function novaSin(gl, lokace, druhy) {
   const sin = program(gl, V_SIN, F_SIN),
     skret = program(gl, V_SKRET, F_SKRET),
     stin = program(gl, V_STIN, F_STIN),
     ohynky = program(gl, V_OHYNKY, F_OHYNKY),
+    kruh = program(gl, V_KRUH, F_KRUH),
     pas = program(gl, V_LANO, F_LANO),
     prazdne = gl.createVertexArray();
   const pole = (i, d, n, znorm = false, delic = 0) => {
@@ -158,136 +183,193 @@ export function novaSin(gl, D) {
     pole(2, C, 4, true);
     return { vao, n, E };
   };
-  const S = sit(D.sin, (_, P, N, j) => Math.min(255, svetloOhnu(D.ohne, P[j], P[j + 1], P[j + 2], N.subarray(j, j + 3)) * 127));
-  pole(3, S.E, 1, true);
-  const K = sit(D.skret, i => D.skret.d[i]);
-  pole(3, K.E, 1);
-  const data = new Float32Array(MAX_SKRETU * NA_SKRETA),
-    buf = gl.createBuffer();
-  const poSkretech = () => {
+  const CTVEREC = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
+  // jeden druh nepřátel = jedna síť kreslená najednou pro všechny
+  const druh = s => {
+    const K = sit(s, i => s.d[i]);
+    pole(3, K.E, 1);
+    const kusu = s.vel > 1 ? 4 : MAX_SKRETU,
+      data = new Float32Array(kusu * NA_SKRETA),
+      buf = gl.createBuffer();
+    const poKusech = () => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      for (const [i, n, od] of [
+        [4, 4, 0],
+        [5, 4, 16],
+        [6, 4, 32],
+        [7, 4, 48],
+        [8, 4, 64],
+        [9, 4, 80]
+      ]) {
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i, n, gl.FLOAT, false, NA_SKRETA * 4, od);
+        gl.vertexAttribDivisor(i, 1);
+      }
+    };
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    for (const [i, n, od] of [
-      [4, 4, 0],
-      [5, 4, 16],
-      [6, 3, 32]
-    ]) {
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, n, gl.FLOAT, false, NA_SKRETA * 4, od);
-      gl.vertexAttribDivisor(i, 1);
-    }
+    gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+    poKusech();
+    const vStin = gl.createVertexArray();
+    gl.bindVertexArray(vStin);
+    pole(0, CTVEREC, 2);
+    poKusech();
+    return { ...K, kusu, data, buf, vStin, vel: s.vel, klouby: new Float32Array(s.klouby.flat()), pocet: 0 };
   };
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
-  poSkretech();
-  const CTVEREC = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-    vStin = gl.createVertexArray(),
-    vOhen = gl.createVertexArray(),
-    N = D.ohne.length * PLAMENU;
-  gl.bindVertexArray(vStin);
+  const D2 = Object.fromEntries(Object.entries(druhy).map(([j, s]) => [j, druh(s)])),
+    vsechny = Object.values(D2),
+    vCtverec = gl.createVertexArray();
+  gl.bindVertexArray(vCtverec);
   pole(0, CTVEREC, 2);
-  poSkretech();
-  gl.bindVertexArray(vOhen);
-  pole(0, CTVEREC, 2);
-  pole(1, Float32Array.from({ length: N * 4 }, (_, i) => [D.ohne[(i >> 2) % D.ohne.length][0], 0, D.ohne[(i >> 2) % D.ohne.length][1], (i >> 2) / N][i % 4]), 4, false, 1);
+  const mista = {}; // připraví se až při prvním vstupu
   gl.bindVertexArray(null);
-  // světlo ohnišť (R) a tma u sloupů a stěn (G) na zemi, předem spočítané do malé textury
-  const zem = new Uint8Array(BODU * BODU * 4);
-  for (let j = 0; j < BODU; j++)
-    for (let i = 0; i < BODU; i++) {
-      const x = ((i + 0.5) / BODU) * 2 * PLOCHA - PLOCHA,
-        z = ((j + 0.5) / BODU) * 2 * PLOCHA - PLOCHA,
-        r = Math.hypot(x, z);
-      let tma = 1 - Math.min(1, Math.max(0, (r - D.polomer + 1.6) / 2.2)) * 0.9;
-      for (const [kx, kz, kr] of D.kruhy) tma *= 1 - 0.75 * Math.exp(-Math.pow(Math.max(0, Math.hypot(x - kx, z - kz) - kr * 0.8) / (0.3 + kr * 0.4), 2));
-      zem.set([Math.min(255, svetloOhnu(D.ohne, x, 0, z) * 127), tma * 255, 0, 255], (j * BODU + i) * 4);
-    }
-  const podlaha = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, podlaha);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, BODU, BODU, 0, gl.RGBA, gl.UNSIGNED_BYTE, zem);
-  for (const [t, h] of [
-    [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-    [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]
-  ])
-    gl.texParameteri(gl.TEXTURE_2D, t, h);
-  const klouby = new Float32Array(D.klouby.flat());
-  let pocet = 0;
+  let ted = null;
+
+  function misto(D) {
+    const S = sit(D.sin, (_, P, N, j) => Math.min(255, svetloOhnu(D.ohne, P[j], P[j + 1], P[j + 2], N.subarray(j, j + 3)) * 127));
+    pole(3, S.E, 1, true);
+    const vOhen = gl.createVertexArray(),
+      N = D.ohne.length * PLAMENU;
+    gl.bindVertexArray(vOhen);
+    pole(0, CTVEREC, 2);
+    pole(1, Float32Array.from({ length: N * 4 }, (_, i) => [D.ohne[(i >> 2) % D.ohne.length][0], 0, D.ohne[(i >> 2) % D.ohne.length][1], (i >> 2) / N][i % 4]), 4, false, 1);
+    // světlo ohnišť (R) a tma u sloupů a stěn (G) na zemi, předem spočítané do malé textury
+    const M = D.mistnosti || [[-D.polomer, -D.polomer, D.polomer, D.polomer]],
+      [x0, z0] = [0, 1].map(i => Math.min(...M.map(m => m[i])) - 2),
+      [x1, z1] = [2, 3].map(i => Math.max(...M.map(m => m[i])) + 2),
+      sir = Math.ceil((x1 - x0) / BOD),
+      hl = Math.ceil((z1 - z0) / BOD),
+      zem = new Uint8Array(sir * hl * 4);
+    for (let j = 0; j < hl; j++)
+      for (let i = 0; i < sir; i++) {
+        const x = x0 + (i + 0.5) * BOD,
+          z = z0 + (j + 0.5) * BOD,
+          kraj = D.mistnosti ? Math.max(...M.map(m => Math.min(x - m[0], m[2] - x, z - m[1], m[3] - z))) : D.polomer - Math.hypot(x, z); // m od stěny
+        if (kraj < -1) continue; // za stěnou je tma
+        let tma = Math.min(1, Math.max(0, (kraj + 1) / 2.6));
+        for (const [kx, kz, kr] of D.kruhy) {
+          const d = Math.max(0, Math.hypot(x - kx, z - kz) - kr * 0.8);
+          if (d < 3) tma *= 1 - 0.75 * Math.exp(-Math.pow(d / (0.3 + kr * 0.4), 2));
+        }
+        zem.set([Math.min(255, svetloOhnu(D.ohne, x, 0, z) * 127), tma * 255, 0, 255], (j * sir + i) * 4);
+      }
+    const podlaha = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, podlaha);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, sir, hl, 0, gl.RGBA, gl.UNSIGNED_BYTE, zem);
+    for (const [t, h] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]
+    ])
+      gl.texParameteri(gl.TEXTURE_2D, t, h);
+    let od = 0;
+    const casti = (D.casti || [S.n / 3]).map((n, i) => ({ m: M[i], od: (od += n * 3) - n * 3, n: n * 3 }));
+    gl.bindVertexArray(null);
+    return { D, S, vOhen, N, podlaha, casti, mapa: [x0, z0, 1 / (sir * BOD), 1 / (hl * BOD)] };
+  }
   return {
-    podlaha,
-    // skřeti na tento snímek (boj.js: poloha a stav každého)
+    get podlaha() {
+      return ted.podlaha;
+    },
+    // kde textura podlahy leží: x0, z0, 1/šířka, 1/hloubka
+    get mapa() {
+      return ted.mapa;
+    },
+    lokace(id) {
+      ted = mista[id] || (mista[id] = misto(lokace[id]));
+    },
+    // kdo na tento snímek stojí ve světě (boj.js: poloha a stav každého)
     nastav(nep) {
-      pocet = Math.min(MAX_SKRETU, nep.length);
-      for (let i = 0; i < pocet; i++) {
-        const e = nep[i],
-          o = i * NA_SKRETA;
+      for (const K of vsechny) K.pocet = 0;
+      for (const e of nep) {
+        const K = D2[e.sit],
+          { data } = K;
+        if (K.pocet >= K.kusu) continue;
+        const o = K.pocet++ * NA_SKRETA;
         data[o] = e.x;
         data[o + 1] = e.y;
         data[o + 2] = e.z;
-        data[o + 3] = e.uhel;
-        data[o + 4] = e.faze;
-        data[o + 5] = e.beh;
-        data[o + 6] = e.sek;
+        data[o + 3] = e.uhel + e.poza[POZA - 1];
+        data[o + 4] = Math.min(1, e.hit / 0.15) * (K.vel > 1 ? 0.35 : 1);
+        data[o + 5] = e.hori;
+        data[o + 6] = svetloOhnu(ted.D.ohne, e.x, 1, e.z);
         data[o + 7] = e.pad;
-        data[o + 8] = Math.min(1, e.hit / 0.15);
-        data[o + 9] = e.hori;
-        data[o + 10] = svetloOhnu(D.ohne, e.x, 1, e.z);
+        for (let i = 0; i < 16; i++) data[o + 8 + i] = e.poza[i];
       }
-      if (!pocet) return;
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, pocet * NA_SKRETA);
+      for (const K of vsechny) {
+        if (!K.pocet) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, K.buf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, K.data, 0, K.pocet * NA_SKRETA);
+      }
     },
     // neprůhledné věci (před Balrogem); cil = kam kouká kamera, cas = s
     kresli(kam, cil, cas) {
       gl.enable(gl.CULL_FACE);
-      if (pocet) {
-        gl.useProgram(skret.p);
-        gl.uniformMatrix4fv(skret.u.uPV, false, kam.PV);
-        gl.uniform3fv(skret.u['uKl[0]'], klouby);
-        gl.uniform3fv(skret.u.uOko, kam.oko);
-        gl.uniform3fv(skret.u.uBal, cil);
+      gl.useProgram(skret.p);
+      gl.uniformMatrix4fv(skret.u.uPV, false, kam.PV);
+      gl.uniform3fv(skret.u.uOko, kam.oko);
+      gl.uniform3fv(skret.u.uBal, cil);
+      for (const K of vsechny) {
+        if (!K.pocet) continue;
+        gl.uniform3fv(skret.u['uKl[0]'], K.klouby);
+        gl.uniform1f(skret.u.uVel, K.vel);
         gl.bindVertexArray(K.vao);
-        gl.drawArraysInstanced(gl.TRIANGLES, 0, K.n, pocet);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, K.n, K.pocet);
       }
       gl.useProgram(sin.p);
       gl.uniformMatrix4fv(sin.u.uPV, false, kam.PV);
       gl.uniform3fv(sin.u.uOko, kam.oko);
       gl.uniform3fv(sin.u.uCil, cil);
       gl.uniform1f(sin.u.uCas, cas);
-      gl.bindVertexArray(S.vao);
-      gl.drawArrays(gl.TRIANGLES, 0, S.n);
+      gl.bindVertexArray(ted.S.vao);
+      for (const { m, od, n } of ted.casti)
+        if (Math.hypot(Math.max(m[0] - cil[0], 0, cil[0] - m[2]), Math.max(m[1] - cil[2], 0, cil[2] - m[3])) < DALEKO) gl.drawArrays(gl.TRIANGLES, od, n);
       gl.disable(gl.CULL_FACE);
     },
     // tmavá kola pod skřety (až po zemi)
     stiny(kam) {
-      if (!pocet) return;
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       gl.useProgram(stin.p);
       gl.uniformMatrix4fv(stin.u.uPV, false, kam.PV);
-      gl.bindVertexArray(vStin);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pocet);
+      for (const K of vsechny) {
+        if (!K.pocet) continue;
+        gl.uniform1f(stin.u.uVel, K.vel);
+        gl.bindVertexArray(K.vStin);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, K.pocet);
+      }
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     },
-    // světla navrch (po Balrogovi): ohniště, ohnivá vlna { x, z, r, v 0–1 } a natažený bič { a, b, sila }
-    efekty(kam, cas, vlna, lano) {
+    // světla navrch (po Balrogovi): ohniště, ohnivá vlna { x, z, r, v 0–1 } natažený bič { a, b, r, v, obmotani, dosah, napeti }
+    // a kruhy na zemi [x, z, poloměr, 0–1 plnost nebo -1 = značka]
+    efekty(kam, cas, vlna, lano, kruhy) {
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.depthMask(false);
+      if (kruhy.length) {
+        gl.useProgram(kruh.p);
+        gl.uniformMatrix4fv(kruh.u.uPV, false, kam.PV);
+        gl.uniform1f(kruh.u.uCas, cas);
+        gl.bindVertexArray(vCtverec);
+        for (const q of kruhy) {
+          gl.uniform4f(kruh.u.uKruh, q[0], q[1], q[2], q[3]);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+      }
       gl.useProgram(ohynky.p);
       gl.uniformMatrix4fv(ohynky.u.uPV, false, kam.PV);
       gl.uniform3fv(ohynky.u.uPrava, kam.prava);
       gl.uniform3fv(ohynky.u.uNahoru, kam.nahoru);
       gl.uniform1f(ohynky.u.uCas, cas);
       gl.uniform4f(ohynky.u.uVlna, 0, 0, 0, 0);
-      gl.bindVertexArray(vOhen);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N);
+      gl.bindVertexArray(ted.vOhen);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ted.N);
       if (vlna) {
         gl.uniform4f(ohynky.u.uVlna, vlna.x, vlna.z, vlna.r, vlna.v);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ted.N);
       }
       if (lano) {
         gl.useProgram(pas.p);
@@ -296,9 +378,10 @@ export function novaSin(gl, D) {
         gl.uniform3fv(pas.u.uB, lano.b);
         gl.uniform3fv(pas.u.uOko, kam.oko);
         gl.uniform1f(pas.u.uCas, cas);
-        gl.uniform1f(pas.u.uSila, lano.sila);
+        gl.uniform4f(pas.u.uO, lano.r, lano.v, lano.obmotani, lano.dosah);
+        gl.uniform1f(pas.u.uNapeti, lano.napeti);
         gl.bindVertexArray(prazdne);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 42);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, ZAVITY * 2 + 2);
       }
     }
   };

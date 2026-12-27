@@ -7,7 +7,9 @@ Nahrávky (ElevenLabs): bic, lano, ohen, vlna_ohne, skok, zraneni, prohra, hudba
 hlasitost a u hudby se udělá neslyšný spoj smyčky. Ostatní zvuky skládá skript (syntéza a úpravy těch samých nahrávek).
 Když přibude nahrávka se jménem některého skládaného zvuku (třeba rev.mp3), vezme se místo něj. Ze společné nahrávky
 (krok.mp3 pro krok1–3, stejně zasah, skret_smrt, skret_rev) se udělají tři verze s jinou výškou.
-Zatím skládané (nahrávka chybí): posledni_vlna, klik, okoli, tlukot.
+Zásah bičem (zasah1–5, hraje nejčastěji) a kritický se skládají z nahrávek slehnuti1–3 a rana1–3: krátké, teplé, bez řinčení.
+hudba_moria je klidná smyčka do Morie. Zatím skládané (nahrávka chybí): posledni_vlna, klik, okoli, tlukot.
+enchant_*.mp3 a drop_*.mp3 jsou kopie z Hry 1, ty skript nedělá.
 """
 import os
 import sys
@@ -254,6 +256,24 @@ vitr = pasmo(rng.standard_normal(n), 180, 520, True) * (0.6 + 0.4 * np.sin(2 * n
 plam = pasmo(rng.standard_normal(n), 250, 1500, True) * (0.65 + 0.35 * norm(pasmo(rng.standard_normal(n), 1, 6, True)))
 Z["okoli"] = norm(norm(hukot, 0.8) + norm(vitr, 0.25) + norm(plam, 0.4) + zrnka(10, 150, 1200, 9000, 0.009) * 0.4)
 
+# ---------- zásah bičem: krátké plesknutí kůže + měkká hluboká rána + tělo kolem 200 Hz (slyšet i na telefonu) ----------
+konec = lambda x, s: x[: int(s * SR)] * np.clip((s - np.arange(min(len(x), int(s * SR))) / SR) / (s * 0.6), 0, 1) ** 1.5
+nahr = lambda j, prah=0.12: orez(nacti(j), prah)
+if nacti("slehnuti1") is not None:
+    for i, (a, b, v) in enumerate(((1, 1, 1.0), (2, 2, 0.92), (3, 3, 1.07), (1, 3, 0.86), (3, 1, 1.13)), 1):
+        plesk = norm(pasmo(konec(vyska(nahr("slehnuti%d" % a), v * 0.8), 0.13), 450, 3200))
+        dunt = norm(pasmo(konec(vyska(nahr("rana%d" % b), v), 0.24), 70, 1100))
+        telo = pasmo(sum_(0.14), 160 * v, 620 * v) * obalka(int(0.14 * SR), 0.002, 0.03)
+        uhliky = pasmo(sum_(0.2), 2500, 6000) * obalka(int(0.2 * SR), 0.03, 0.05)
+        Z["zasah%d" % i] = konec(drive(norm(vrstvy((dunt, 0, 0.8), (rana(260 * v, 95, 0.2, 0.035), 0, 0.55), (norm(telo), 0, 0.9), (plesk, 0.001, 1.0), (norm(uhliky), 0.02, 0.05))), 1.5), 0.26)
+    Z["kriticky"] = konec(drive(norm(vrstvy((Z["zasah4"], 0, 1), (rana(230, 42, 0.8, 0.08), 0, 0.9), (norm(pasmo(vyska(nahr("slehnuti2"), 0.6), 300, 3000)), 0, 1.1), (norm(vyska(Z["ohen"][: int(0.6 * SR)], 0.85)) * obalka(len(vyska(Z["ohen"][: int(0.6 * SR)], 0.85)), 0.01, 0.16), 0.02, 0.4))), 1.6), 0.7)
+    Z["obmotani"] = vrstvy(*[(svist(0.13, 350 + 150 * i, 2600 + 700 * i), i * 0.07, 0.35 + 0.12 * i) for i in range(3)], (norm(pasmo(nahr("obmotani"), 60, 5000)), 0.2, 1), (norm(konec(vyska(nahr("slehnuti1"), 0.7), 0.12)), 0.2, 0.25))
+    Z["cuknuti"] = vrstvy((svist(0.4, 150, 1800, 0.35), 0, 0.8), (rana(150, 48, 0.3, 0.05), 0, 0.7), (norm(pasmo(vyska(nahr("slehnuti3"), 0.55), 250, 2600)), 0.02, 0.6))
+    Z["mec_zasah"] = norm(pasmo(nahr("mec_zasah"), 50, 6500))
+    Z["portal"] = nahr("portal", 0.03)
+    Z["koupe"] = pasmo(vyska(nahr("koupe"), 0.62), 200, 7000)
+    Z["leze"] = konec(pasmo(nahr("leze", 0.05), 90, 5000), 0.75)
+
 # ---------- uložit ----------
 SMYCKA = {"okoli"}
 VERZE = {"1": 1.0, "2": 0.88, "3": 1.13}  # výška tří verzí jedné nahrávky
@@ -291,11 +311,12 @@ def srovnej(x, vzor):
     return norm(drive(x, k)) if k > 1 else x
 
 
+HOTOVE = {"kriticky", "obmotani", "cuknuti", "mec_zasah", "portal", "koupe", "leze", *["zasah%d" % i for i in range(1, 6)]}  # už složené z nahrávek
 SILA = {"okoli": 0.6, "klik": 0.6, "skret_sek": 0.7}
 os.makedirs(VEN, exist_ok=True)
 JEN = sys.argv[sys.argv.index("--jen") + 1].split(",") if "--jen" in sys.argv else sorted(Z)
-for j in JEN:
-    vlastni = None if j in N else nahravka(j)
+for j in [j for j in JEN if j != "hudba_moria"]:
+    vlastni = None if j in N or j in HOTOVE else nahravka(j)
     x = norm(Z[j] if vlastni is None else srovnej(vlastni, Z[j]), 0.92 * SILA.get(j, 1))
     if j not in SMYCKA:
         k = np.where(np.abs(x) > 0.004)[0][-1]
@@ -347,3 +368,15 @@ if h is not None:
     uloz(HUDBA, norm(smy, 0.9), 128)
     e = [round(float(np.sqrt((smy[int(i * SR * 5) : int((i + 1) * SR * 5)] ** 2).mean())), 3) for i in range(int(len(smy) / SR / 5))]
     print("hudba", round(len(smy) / SR, 2), "s", os.path.getsize(HUDBA) // 1024, "kB; hlasitost po 5 s", e)
+
+# klidná hudba do Morie nemá rytmus: konec se jen dlouze prolne do začátku
+h = None if "--bez-hudby" in sys.argv or ("--jen" in sys.argv and "hudba_moria" not in JEN) else nacti("hudba_moria", True)
+if h is not None:
+    k = np.where(np.abs(h).max(1) > 0.02)[0]
+    h = h[k[0] : k[-1] + 1 - int(1.5 * SR)]  # bez posledního doznění
+    P = 5 * SR
+    w = np.linspace(0, 1, P)[:, None]
+    smy = h[:-P].copy()
+    smy[:P] = h[:P] * np.sqrt(w) + h[-P:] * np.sqrt(1 - w)
+    uloz(os.path.join(VEN, "hudba_moria.mp3"), norm(smy, 0.8), 96)
+    print("hudba_moria", round(len(smy) / SR, 1), "s; hlasitost po 5 s", [round(float(np.sqrt((smy[i * 5 * SR : (i + 1) * 5 * SR] ** 2).mean())), 3) for i in range(len(smy) // SR // 5)])

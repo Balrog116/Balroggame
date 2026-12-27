@@ -1,16 +1,20 @@
 /* Balrogovy hodnoty ve Hře 2: jediné místo, odkud je bere pohyb, souboj, oheň i ukazatele.
-   Zatím pevné; nový inventář a postup sem později jen dosadí svoje čísla. */
+   Čísla sem dosazuje prepocitej() v postava.js podle úrovně, schopností a nasazených věcí. */
 export const HRDINA = {
   zivoty: 2000,
   rychlost: 6.2, // m/s
   poskozeni: 1, // násobek všech zásahů
-  kriticky: 0.05, // šance na pětinásobný zásah
-  vykryti: 0.05, // šance vykrýt ránu
-  odolnost: 0.08, // o kolik méně životů rány berou
-  bic: { serie: 3, dosah: 1, dobijeni: 7.5 }, // švihů v zásobě, násobek dosahu, s na celou zásobu
-  lano: { dobijeni: 5 }, // natažený bič (Q)
-  skok: { dobijeni: 2, dosah: 1 },
-  kridla: { ma: true, mavnuti: 3 }, // kolikrát mávne v jednom skoku
-  ohen: { delka: 6, sire: 1, dobijeni: 8 }, // m, násobek šířky, s po dohoření
-  enchant: { kridla: 0, bic: 0 } // barevný kouř od +4 do +11 (zare.js)
+  kriticky: 0, // šance na pětinásobný zásah
+  vykryti: 0, // šance vykrýt ránu
+  odolnost: 0, // o kolik méně životů rány berou
+  vysavani: 0, // kolik ze zranění nepřátel se vrátí jako životy
+  zlato: 1, // násobek zlata z nepřátel
+  skok: { mavnuti: 1 }, // kolikrát jde ve vzduchu znovu vyskočit
+  dash: { delka: 5, dobijeni: 2.2 }, // m, s
+  bic: { dmg: 60, dosah: 3.7 },
+  pritah: { dosah: 9, dobijeni: 5 },
+  mec: { dmg: 260, dosah: 4.6, dobijeni: 2.4 },
+  priskok: { dmg: 120, dosah: 11, dobijeni: 6 },
+  ohen: { ma: false, delka: 6, sire: 1, dobijeni: 8, dmg: 18 },
+  enchant: { kridla: 0, bic: 0, mec: 0 } // barevný kouř od +4 do +11 (zare.js)
 };

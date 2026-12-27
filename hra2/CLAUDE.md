@@ -18,24 +18,31 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
 
 ## Kde co je (`js/`)
 - `main.js` start, kdo smí hrát, systémové Zpět, service worker · `menu.js` hlavní menu a nastavení · `verze.js` BUILD
-- `hra.js` svět: načtení, smyčka `krok`, pohyb a kamera, vstup z klávesnice, stavy (`priprav`, `doMenu`, `hraj`, `pauza`)
-- `hrdina.js` **všechny hodnoty Balroga** (`HRDINA`): sem se napojí budoucí inventář a postup; `enchant` řídí barvu a sílu záře
-- `souboj.js` stav hráče `G` (životy, dobíjení, kombo, skóre, konec) · `boj.js` skřeti, vlny, zásahy
-- `rozhrani.js` ukazatele ve hře, okna pauzy a konce · `dotyk.js` joystick · `zvuky.js` zvuky a hudba
+- `hra.js` svět: lokace (`LOKACE`, `vejdi(id, kolo)`: `mesto` = Moria, počáteční městečko; `sin` = Síně Morie, první dungeon), smyčka `krok`, pohyb a kamera, vstup z klávesnice, stavy (`priprav`, `doMenu`, `hraj`, `pauza`)
+- `postava.js` co hráč má (úroveň, zlato, strom schopností `SKILLY`, pasivky `PASIVKY`, každé mají svůj bod za úroveň; věci; účet TEST má po načtení vše na maximu) a uložení (zatím localStorage `hra2_postava_<nick>`); `prepocitej()` z toho plní
+  `hrdina.js` (`HRDINA` = hodnoty pro boj; `enchant` řídí barvu a sílu záře)
+- `predmety.js` věci, svitky, šance dropů a enchantu (převzaté z Hry 1, bossové mají vlastní tabulku `BOSSOVE`) · `mapa.js` mapa Středozemě u teleportéru (místo se otevře přidáním `lok` = klíč z `LOKACE`) · `inventar.js` okno Výbava / Schopnosti (Aktivní, Pasivní) / Obchod a enchant (výsledek se nesmí prozradit před animací) · `ohnostroj.js` jiskry a ohňostroj enchantu z Hry 1
+- `souboj.js` stav hráče `G` (životy, dobíjení, kombo, konec) · `boj.js` skřeti z děr, boss troll v poslední síni, cesta místnostmi (`mistnosti` v `modely/sin.json`), zásahy, kořist, těžší kolo · `nepratele.js` pózy a útoky nepřátel (tři druhy skřetů, každý tři útoky v tabulce `UTOKY`, klíčové pózy)
+- `rozhrani.js` ukazatele ve hře, okna pauzy a konce · `dotyk.js` joystick · `zvuky.js` zvuky a hudba (`hudba_moria` klidná do Morie, `hudba` dramatická do síní a menu)
 - `stav.js` drobný sdílený stav `S` · `nastaveni.js` `SET`, rekord, vibrace · `vykon.js` rozlišení podle rychlosti telefonu · `ucet.js`
-- kreslení: `model.js` (GLB + pohyby), `sin.js` (místnost, skřeti, světlo), `plamen.js`, `mlha.js` (volný kouř a mlha u země), `zavoj.js` (kouřová skořepina na těle), `zare.js`
+- kreslení: `model.js` (GLB + pohyby), `sin.js` (místa, nepřátelé, světlo, kruhy na zemi), `plamen.js`, `mlha.js` (volný kouř a mlha u země), `zavoj.js` (kouřová skořepina na těle), `zare.js`
+- `server/postava.sql` návrh uložení na server (nenasazeno, dokud to uživatel neschválí)
 - `css/hra.css` vše o vzhledu · `modely/`, `zvuky/`, `obrazky/` hotová data
-- `3d/` skripty pro Blender 5.3 (postava `balrog.py` → `pohyby.py` → `ohen.py` → `hra.py` = export do `modely/`; `sin/sin.py`; `zvuky/zvuky.py`).
+- `3d/` skripty pro Blender 5.3 (postava `balrog.py` → `pohyby.py` → `ohen.py` → `hra.py` = export do `modely/`; `sin/sin.py` = síně: místnosti, sloupy, díry a ohně jsou v tabulkách nahoře v části „velké síně“; `sin/skreti.py` = tři druhy skřetů; `sin/mesto.py` = Moria s teleporterem a troll; `zvuky/zvuky.py`).
   Spuštění je v hlavičce každého, z kořene `hra2/`.
 
 ## Co uživatel chce
-- Ovládání: WASD/šipky, **mezerník = oheň**, **skok jen Shift** (podruhé let), E = bič, Q = přitažení, Esc = pauza; na telefonu joystick a 4 tlačítka.
+- Ovládání: WASD/šipky, mezerník = skok (víckrát podle stupně; se směrem letu se ve vzduchu sám položí a plachtí), Shift = posun, E = bič (skoro bez dobíjení), Q = přitažení (bič nepřítele omotá, Balrog cukne rukou dozadu, přitáhne ho a pustí; časy `LANO` v `hra.js`),
+  1 = přískok k označenému (Tab / klik), 2 = meč, 3 = oheň, další schopnosti na 4–8, F = použít, I = inventář, K = schopnosti, Z = kamera drží za Balrogem (i v Nastavení), Esc = pauza;
+  na telefonu joystick a tlačítka.
 - Balrog je mohutný temný démon: skoro černá kůže s žhnoucími žilami, schovaný v husté černé mlze (asi 66 %, prosvítají jen oči, žíly a oheň; mlha u země vepředu krátká, pod křídly malá, vzadu se protáhne jen za běhu), ne „hračka“ ani „kámen“.
+- Šance dropů jsou přesně jako v Hře 1 (blessed 0,01 %), účet TEST nemá žádné zvýšené. Zásah bičem je nejčastější zvuk: krátký, měkký, jeden za švih.
+- Rohy (model i ikonka `znak`): tlusté rovnou do stran, ohnuté dolů, špička pod bradu; ikonka je obkreslená z modelu, ne od oka, žádný beran. Řev při vstupu jen tam, kde se bojuje (ne v Morii).
 - **Musí běžet plynule na telefonu**: rozhraní je HTML/CSS nebo přímé kreslení, žádné rozmazávání ani tvorba objektů v každém snímku.
 - Telefon na výšku i na šířku je stejně důležitý jako počítač.
 
 ## Kam to směřuje (nedělat, dokud se to s uživatelem nenavrhne)
-RPG: chození po mapě Středozemě, NPC s questy, lokace na farmení, vlastní inventář a předměty. Dnešní síň v Morii s 5 vlnami je první lokace.
+Malé online RPG pro pár kamarádů, všichni Balrogové, všechno jednoduché. Povolání nebudou. Později: online, další místa na mapě Středozemě, NPC s questy, další nepřátelé.
 
 ## Zkoušení
 - Místní server: `node tools/mistni-server.cjs --bez-prohlizece` z kořene repozitáře → `http://localhost:8137/hra2/`.

@@ -83,7 +83,7 @@ export function novyPlamen(gl, M) {
         [x, y, z] = TLAMA;
       for (let i = 0; i < 3; i++) usta[i] = m[kost + i] * x + m[kost + 4 + i] * y + m[kost + 8 + i] * z + m[kost + 12 + i];
       const ux = kde[0] * usta[0] + kde[4] * usta[1] + kde[8] * usta[2] + kde[12],
-        uy = usta[1] + kde[13],
+        uy = kde[1] * usta[0] + kde[5] * usta[1] + kde[9] * usta[2] + kde[13],
         uz = kde[2] * usta[0] + kde[6] * usta[1] + kde[10] * usta[2] + kde[14],
         d = HRDINA.ohen.delka;
       sire = HRDINA.ohen.sire;

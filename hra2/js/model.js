@@ -183,6 +183,15 @@ export async function nactiModel(url, postup, signal) {
   M.kridla = Uint8Array.from(M.jmena, n => (/^(kridlo|prst)/.test(n) ? 1 : 0));
   M.hlava = M.jmena.indexOf('hlava');
   M.celist = M.jmena.indexOf('celist');
+  M.pazeMec = M.jmena.indexOf('paze.L');
+  M.loketMec = M.jmena.indexOf('predlokti.L');
+  M.trup = M.jmena.indexOf('hrud');
+  M.pazeBic = M.jmena.indexOf('paze.R');
+  M.loketBic = M.jmena.indexOf('predlokti.R');
+  M.bic = M.jmena.indexOf('bic0');
+  M.stehna = M.jmena.flatMap((n, i) => (/^stehno/.test(n) ? [i] : []));
+  M.krk = M.jmena.indexOf('krk');
+  M.letky = M.jmena.map(n => (/^kridlo1/.test(n) ? (/L$/.test(n) ? 1 : -1) : 0));
   M.ohen = Uint8Array.from(M.jmena, n => (/^(plamen|jiskra)/.test(n) ? 1 : 0));
   return M;
 }
@@ -294,6 +303,18 @@ function predklon(m, u) {
     m[i + 2] = s * y + c * z;
   }
 }
+// totéž do strany (kolem osy dopředu)
+function naklon(m, u) {
+  const s = Math.sin(u),
+    c = Math.cos(u);
+  for (let i = 0; i < 12; i += 4) {
+    const x = m[i],
+      y = m[i + 1];
+    m[i] = c * x - s * y;
+    m[i + 1] = s * x + c * y;
+  }
+}
+const LETKY = -0.85; // o kolik se křídla při plachtění sklopí (rad)
 // slozky: [[jméno, čas, váha], …] celé tělo; vrstvy: totéž, ale jen přes část kostí –
 // výchozí M.horni (švih bičem za běhu, jen otočení), nebo čtvrtá položka M.ohen (oheň hoří dál i ve vzduchu)
 export function spocitejPozu(P, slozky, vrstvy = []) {
@@ -336,6 +357,22 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
     else nasob(P.svet[i], P.svet[M.rodic[i]], P.lok);
     const u = P.usta && (i === M.celist ? 0.8 : i === M.hlava ? -0.16 : 0) * P.usta;
     if (u) predklon(P.svet[i], u); // chrlí oheň: otevře tlamu a zvedne hlavu
+    if (P.mec && i === M.pazeMec) predklon(P.svet[i], P.mec[0]); // rána mečem: rameno, loket a trup
+    if (P.mec && i === M.loketMec) predklon(P.svet[i], P.mec[1]);
+    if (P.mec && i === M.trup) predklon(P.svet[i], P.mec[2]);
+    if (P.cuk) {
+      // cuknutí bičem dozadu
+      if (i === M.pazeBic) predklon(P.svet[i], P.cuk[0]);
+      else if (i === M.loketBic) predklon(P.svet[i], P.cuk[1]);
+      else if (i === M.trup) predklon(P.svet[i], P.cuk[2]);
+    }
+    if (P.bezBice && i === M.bic) for (let c = 0; c < 12; c++) P.svet[i][c] *= 0.001; // bič je zrovna natažený
+    if (P.let) {
+      // plachtění: nohy natažené dozadu, hlava kouká dopředu, křídla naplocho do stran
+      if (M.stehna.includes(i)) predklon(P.svet[i], 0.7 * P.let);
+      else if (i === M.krk) predklon(P.svet[i], -0.7 * P.let);
+      else if (M.letky[i]) naklon(P.svet[i], LETKY * M.letky[i] * P.let);
+    }
   }
   const m = P.pom;
   M.kuze.forEach((k, s) =>
@@ -409,7 +446,7 @@ layout(location=0) in vec2 aP; uniform mat4 uPV; uniform vec3 uStred; out vec3 v
 void main(){ vP=vec3(aP.x*140.+uStred.x,0.,aP.y*140.+uStred.z); gl_Position=uPV*vec4(vP,1.); }`;
 // kamenné dlaždice (podle nich je vidět pohyb), stín pod postavou, světlo ohně kolem ní, do dálky mlha
 const F_ZEM = `${SPOLECNE}
-in vec3 vP; out vec4 ven; uniform vec3 uStred,uOko; uniform float uVyska,uSvit,uCas; uniform vec4 uPlamen; uniform sampler2D uPodlaha;
+in vec3 vP; out vec4 ven; uniform vec3 uStred,uOko; uniform float uVyska,uSvit,uCas; uniform vec4 uPlamen; uniform sampler2D uPodlaha; uniform vec4 uMapa;
 ${DOLADENI}
 float h(vec2 p){ p=fract(p*vec2(.3183,.3678)+.1); p+=dot(p,p+19.19); return fract(p.x*p.y*95.43); }
 float sum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -418,7 +455,7 @@ void main(){
   vec2 f=abs(fract(q)-.5);
   float spara=smoothstep(.485-sirka,.485+sirka*.5,max(f.x,f.y))*clamp(1.3-sirka*3.,0.,1.);
   float s=.62+.38*h(floor(q))+.35*(sum(vP.xz*1.3)-.5)+.2*(sum(vP.xz*5.)-.5);
-  vec2 sv=texture(uPodlaha,vP.xz/48.+.5).rg; float mihot=1.+.07*sin(uCas*9.+vP.x*.6)+.05*sin(uCas*15.7+vP.z*.6);
+  vec2 sv=texture(uPodlaha,(vP.xz-uMapa.xy)*uMapa.zw).rg; float mihot=1.+.07*sin(uCas*9.+vP.x*.6)+.05*sin(uCas*15.7+vP.z*.6);
   vec3 c=(vec3(.026,.019,.018)+sv.r*mihot*vec3(.36,.115,.030))*s*(1.-.78*spara);
   float d=length(vP.xz-uStred.xz);
   c+=vec3(.075,.022,.006)*s*exp(-d*d/26.)*(1.-.7*spara);
@@ -428,7 +465,7 @@ void main(){
     c+=vec3(.20,.060,.012)*s*uSvit*exp(-dot(a,a)/7.)*(1.-.7*spara); }
   c*=sv.g;
   float m=1.-exp(-pow(length(vP-uOko)/52.,2.));
-  ven=vec4(dolad(mix(c,vec3(${MLHA}),m)*smoothstep(21.4,20.2,length(vP.xz))),1.);
+  ven=vec4(dolad(mix(c,vec3(${MLHA}),m)*smoothstep(0.,.15,sv.g)),1.);
 }`;
 const V_NEBE = `${SPOLECNE}
 layout(location=0) in vec2 aP; out vec2 vS; void main(){ vS=aP; gl_Position=vec4(aP,1.,1.); }`;
@@ -530,7 +567,7 @@ export function novyKreslic(gl, M) {
   gl.vertexAttribI4ui(3, 0, 0, 0, 0); // meč nemá kostru: klouby musí mít i tak celočíselný typ, jinak se nenakreslí
   const m = new Float32Array(16);
   // kam = { PV, oko, obzor }, kde = matice postavy, stred = místo postavy na zemi, vyska = výška nad zemí,
-  // svit = { kridla, bic: barva nebo null, cas, vitr, pul } – záře vybavení (zare.js), svit.plamen = chrlení ohně (plamen.js), svit.mlha = černý závoj (mlha.js),
+  // svit = { kridla, bic, mec: barva nebo null, cas, vitr, pul } – záře vybavení (zare.js), svit.plamen = chrlení ohně (plamen.js), svit.mlha = černý závoj (mlha.js),
   // svit.sin = síň a skřeti (sin.js), svit.vlna a svit.lano = ohnivá vlna a natažený bič
   return (P, kam, kde, stred, vyska, svit) => {
     gl.disable(gl.CULL_FACE);
@@ -552,6 +589,7 @@ export function novyKreslic(gl, M) {
     gl.uniform1f(zem.u.uSvit, sp[4]);
     gl.uniform1f(zem.u.uCas, svit.cas);
     gl.uniform1i(zem.u.uPodlaha, 0);
+    gl.uniform4fv(zem.u.uMapa, svit.sin.mapa);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, svit.sin.podlaha);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -646,7 +684,7 @@ export function novyKreslic(gl, M) {
       gl.bindVertexArray(s.vao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, svit.pul ? s.n >> 1 : s.n);
     }
-    svit.sin.efekty(kam, svit.cas, svit.vlna, svit.lano);
+    svit.sin.efekty(kam, svit.cas, svit.vlna, svit.lano, svit.kruhy);
     svit.plamen.kresli(kam);
     gl.depthMask(true);
     gl.bindVertexArray(null);
