@@ -69,7 +69,7 @@ def most():
     p1 = m.sal(2, 219, 46, 20, 'skala', 6)          # hrana propasti
     m.mistnost(-0.6, 225, 4.6, 267, None, 6)        # Durinův most
     ar = m.sal(2, 284, 50, 42, 'skala', 6)          # druhý břeh
-    m.propast(-36, 229, 40, 263, 'propast', [(-21, 229, 25, 229, 0), (-23, 263, 27, 263, pi)], 'skala_moria')
+    m.propast(-36, 229, 40, 263, 'propast', [(-21, 229, 25, 229, 0), (-23, 263, 27, 263, pi)], 'hrana_moria')
     m.tvar(4, 2, 227, 2, 265, 2.3)
     for i in range(6):                              # tělo mostu
         z = 230.5 + i * 6.2
@@ -266,7 +266,7 @@ def roklinka():
     m.tvar(2, -30, 20, 30, 12, 6.0)
     # vodopády: rokle po obou stranách a lávky
     m.styl[v] = 'skala'
-    m.propast(48, 146, 101, 172, None, [(48, 146, 101, 146, 0), (48, 172, 101, 172, pi), (48, 146, 48, 172, pi / 2)], 'skala_roklinka', 0)
+    m.propast(48, 146, 101, 172, None, [(48, 146, 101, 146, 0), (48, 172, 101, 172, pi), (48, 146, 48, 172, pi / 2)], 'hrana_roklinka', 0)
     m.tvar(4, 66, 143, 66, 175, 2.9), m.tvar(4, 82, 143, 82, 175, 2.9), m.tvar(4, 74, 159, 74, 159, 7.5), m.tvar(4, 66, 159, 82, 159, 2.9)
     for x in (66, 82):
         for q in (149, 155, 163, 169):
@@ -706,7 +706,7 @@ def minas_morgul():
     d3 = m.sal(52, 250, 38, 34, 'zed', 4)
     m.mistnost(-6, 280, 6, 300, 'zed', 4)
     v = m.sal(0, 332, 78, 72, 'zed', 5)             # Věž měsíce
-    m.propast(-44, 134, 44, 179, 'propast', [(-22, 134, 22, 134, 0), (-32, 179, 32, 179, pi)], 'skala_morgul')
+    m.propast(-44, 134, 44, 179, 'propast', [(-22, 134, 22, 134, 0), (-32, 179, 32, 179, pi)], 'hrana_morgul')
     m.tvar(4, 0, 131, 0, 182, 3.5)
     for i in range(8):
         m.dej('morgul_most', 0, 136.5 + i * 5.8, 0, 1)
@@ -855,7 +855,7 @@ def mordor():
     f_ = m.sal(0, 242, 50, 24, 'skala', 5)          # Most k Barad-dûru
     m.mistnost(-4.5, 248, 4.5, 306, None, 5)
     g = m.sal(0, 344, 96, 84, 'zed', 6)             # Úpatí věže
-    m.propast(-50, 253, 50, 302, 'propast', [(-26, 253, 26, 253, 0), (-49, 302, 49, 302, pi)], 'skala_mordor')
+    m.propast(-50, 253, 50, 302, 'propast', [(-26, 253, 26, 253, 0), (-49, 302, 49, 302, pi)], 'hrana_mordor')
     m.tvar(4, 0, 250, 0, 305, 4.2)
     for i in range(9):
         m.dej('cerny_most', 0, 255.5 + i * 5.6, 0, 1)

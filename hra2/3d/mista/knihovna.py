@@ -43,6 +43,7 @@ def list_skaly(d, w, h, b, seed, hl=2.6, vrst=0.5, nu=13, nv=11, tma=0.55, ven=0
 for _m in SKALA:
     for _i in range(3):
         KNIH[f'skala_{_m}{_i}'] = lambda m=_m, i=_i: list_skaly(Dil(), 8, 9.5, SKALA[m], i + 1.3 + len(m))
+        KNIH[f'hrana_{_m}{_i}'] = lambda m=_m, i=_i: list_skaly(Dil(), 8, 9.0, SKALA[m], i + 1.3 + len(m), rovny=True)  # okraj propasti: nahoře zarovnaný s podlahou
         KNIH[f'kamen_{_m}{_i}'] = lambda m=_m, i=_i: Dil().balvan((0, 0.42, 0), ((1.0, 0.85, 0.9), (1.15, 0.62, 0.85), (0.75, 1.25, 0.8))[i], SKALA[m], 0.46, 2, 0.34, 0.95, i + len(m))
     KNIH[f'suti_{_m}'] = lambda m=_m: suti(SKALA[m])
     KNIH[f'jehla_{_m}'] = lambda m=_m: jehla(SKALA[m])
