@@ -1,6 +1,7 @@
-/* Záře nasazených křídel a biče podle enchantu (+4 a víc, stejné barvy jako v Inventáři: js/zaklad/aura.js).
-   Levné kreslení: pár desítek měkkých světelných bodů přilepených na kosti, pohyb počítá grafická karta,
-   procesor jen pošle čas. Dvě volání kreslení za snímek, bez dalších průchodů obrazem. */
+/* Barevný kouř z nasazených křídel a biče podle enchantu (+4 a víc, stejné barvy jako v Inventáři: js/zaklad/aura.js).
+   Vypadá jako černý závoj (mlha.js, stejná textura šumu), jen svítí: žhavé jádro u věci, od něj se odvalují barevné chuchvalce.
+   Levné kreslení: pár desítek chomáčů přilepených na kosti, pohyb počítá grafická karta, procesor jen pošle čas.
+   Dvě volání kreslení za snímek, bez dalších průchodů obrazem. */
 import { nasazenyEnchant } from '../ucet/predmety.js';
 import { barvaEnchantu } from '../zaklad/aura.js';
 
@@ -8,22 +9,29 @@ export const V_ZARE = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aR; layout(location=1) in vec4 aB; layout(location=2) in vec2 aS;
 uniform mat4 uPV,uM; uniform highp sampler2D uKosti; uniform vec3 uPrava,uNahoru,uVitr; uniform float uCas; uniform vec2 uVel;
-out vec2 vR; out float vA;
+out vec2 vR,vT; out float vA,vJ;
 void main(){
   int y=int(aB.w);
   mat4 k=mat4(texelFetch(uKosti,ivec2(0,y),0),texelFetch(uKosti,ivec2(1,y),0),texelFetch(uKosti,ivec2(2,y),0),texelFetch(uKosti,ivec2(3,y),0));
   vec3 p=(uM*k*vec4(aB.xyz,1.)).xyz;
-  float r,s=1.;
-  if(aS.y<.4){ r=uVel.x; vA=.30*(.82+.18*sin(uCas*1.3+aS.x*6.283)); }   // klidná záře
-  else { float v=fract(uCas*(.35+.3*aS.y)+aS.x);                          // plamínek stoupá, zmenšuje se a bledne
-    p+=vec3(.10*sin(v*5.+aS.x*40.),uVel.y*v,.10*cos(v*4.+aS.x*30.))+uVitr*v;
-    r=uVel.x*mix(.55,.16,v); s=1.5; vA=.62*smoothstep(0.,.18,v)*(1.-v); }
-  vR=aR; gl_Position=uPV*vec4(p+(uPrava*aR.x+uNahoru*aR.y*s)*r,1.);
+  float r,o=aS.x*6.283;
+  if(aS.y<.4){ r=uVel.x; vJ=1.; vA=.34*(.82+.18*sin(uCas*1.3+o)); o+=uCas*.12; } // klidná záře těsně u věci
+  else { float n=uCas*(.26+.22*aS.y)+aS.x, v=fract(n); vJ=0.;                      // chomáč se odvalí, roste a rozplyne se
+    p+=vec3(.22*sin(v*3.+aS.x*40.),uVel.y*v,.22*cos(v*2.6+aS.x*30.))*sqrt(v)+uVitr*v;
+    r=uVel.x*mix(.55,1.35,sqrt(v)); o+=floor(n)*2.4+(aS.y-.7)*v*3.; vA=.80*smoothstep(0.,.22,v)*(1.-v)*(1.-.35*v); }
+  vR=aR; vT=mat2(cos(o),sin(o),-sin(o),cos(o))*aR*.21+aS*vec2(5.,9.);
+  gl_Position=uPV*vec4(p+(uPrava*aR.x+uNahoru*aR.y)*r,1.);
 }`;
 export const F_ZARE = `#version 300 es
 precision highp float;
-in vec2 vR; in float vA; out vec4 ven; uniform vec3 uBarva;
-void main(){ float a=max(0.,1.-dot(vR,vR)); ven=vec4(uBarva*(a*a*vA),0.); }`;
+in vec2 vR,vT; in float vA,vJ; out vec4 ven; uniform vec3 uBarva; uniform sampler2D uSum; uniform float uCas;
+void main(){
+  float d=dot(vR,vR); if(d>=1.) discard;
+  float s=texture(uSum,vT+vec2(0.,uCas*.05)).r*.62+texture(uSum,vT*2.3-vec2(uCas*.08,0.)).r*.38;
+  float a=mix(smoothstep(.30,.78,s+.30-d*.5),.55+.45*s,vJ)*(1.-d)*(1.-d*vJ)*vA;
+  float hreben=smoothstep(.40,.80,s);                                              // hřebeny svítí, záhyby jsou tmavé jako u kouře
+  ven=vec4(uBarva*a*(.38+1.0*hreben*hreben),a*mix(.42,0.,vJ));
+}`;
 
 // barva záře (0–1, už vynásobená silou) pro nasazenou věc; null = nesvítí
 function barva(typ) {
@@ -40,13 +48,13 @@ function barva(typ) {
 }
 export const barvyVybaveni = () => ({ kridla: barva('kridla'), bic: barva('bic') });
 
-/* Místa záře: body sítě [x, y, z, kost, náhoda, druh] – střídají se klidné body a plamínky, takže slabší telefon
+/* Místa záře: body sítě [x, y, z, kost, náhoda, druh] – střídají se klidná záře a chomáče, takže slabší telefon
    může nakreslit jen první polovinu. */
 export function mistaZare(M) {
   const skupiny = [];
   for (const [typ, cast, vzor, n, vel] of [
-    ['kridla', 'Balrog', /^(prst|kridlo2)/, 72, [0.62, 0.75]],
-    ['bic', 'Bic', /^bic([1-9]|1\d)$/, 44, [0.3, 0.42]]
+    ['kridla', 'Balrog', /^(prst|kridlo2)/, 72, [0.62, 0.95]],
+    ['bic', 'Bic', /^bic([1-9]|1\d)$/, 44, [0.34, 0.6]]
   ]) {
     const c = M.casti.find(q => q.jmeno === cast && q.klouby);
     if (!c) continue;

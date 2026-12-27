@@ -286,6 +286,7 @@ function joyZona(x, y) {
     vw = innerWidth,
     vh = innerHeight;
   const xx = SET.lev ? vw - x : x; // leváci: joystick vpravo (Nastavení)
+  if (S.balrog3d) return xx < vw * 0.5 && y > vh * (vh > vw ? 0.55 : 0.4); // hra přes celou obrazovku
   if (vh > vw) return y > r.bottom + 8 && xx < vw * 0.55; // na výšku: pod hrou, levá půlka
   return xx < vw * 0.4 && y > vh * 0.45; // na šířku: levý dolní roh
 }

@@ -12,6 +12,7 @@ const trackVol = u =>
   musVol() * (u === 'hudba_menu' ? 0.5 : u === 'hudba_mesto' ? 0.7 : 1) * (S.mestoVideo ? 0.15 : 1);
 S.fpsV = 60;
 function wantMusic() {
+  if (S.balrog3d) return 'hudba_balrog3d';
   if (S.ereborOpen) return 'hudba_erebor'; // Erebor (zatím jen účet TEST)
   if (S.mestoOpen || S.mestoInv) return 'hudba_mesto'; // město (Stíny Středozemě): Lineage II – Giran; i v Inventáři otevřeném z města
   return EX.on && S.state !== 'video'
@@ -32,7 +33,7 @@ function pickTrack() {
   const w = wantMusic();
   if (!w) return null;
   nactiZvuk(w);
-  if (w !== 'hudba' && w !== 'hudba_erebor' && w !== 'hudba_mesto') nactiZvuk('hudba');
+  if (w !== 'hudba' && w !== 'hudba_erebor' && w !== 'hudba_mesto' && w !== 'hudba_balrog3d') nactiZvuk('hudba');
   if (snd[w].ok) return w;
   if ((w === 'hudba_boss' || w === 'hudba_khazad') && snd.hudba.ok) return 'hudba';
   return null;
@@ -75,6 +76,7 @@ setInterval(() => {
     if (musOff()) stopSrc();
     else if (!S.mSrc) S.mSrc = playBuf(snd[use].buf, trackVol(use), true);
     else if (S.mSrc._gn) S.mSrc._gn.gain.value = trackVol(use);
+    if (S.mSrc && use === 'hudba_balrog3d') S.mSrc.playbackRate.value = S.hudbaTempo || 1; // poslední vlna žene rychleji
   }
   if (!use && (S.state === 'play' || S.state === 'clear') && !musOff() && S.AC) {
     const b = BASS[S.mstep % 8];

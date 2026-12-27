@@ -72,7 +72,7 @@ def main():
         sc, kam = P['priprav_studio']((1100, 340))
         O['nastav']('Klid')
         sc.frame_set(20)
-        P['kamera'](kam, -20, 0.10, 11.5, V((-1.3, 0, 2.35)))
+        P['kamera'](kam, -20, 0.06, 12.0, V((-1.4, 0, 3.0)))
         sc.render.image_settings.file_format = 'WEBP'
         sc.render.image_settings.quality = 85
         sc.render.filepath = str(KOREN / 'obrazky' / 'balrog3d' / 'karta.webp')
@@ -87,7 +87,7 @@ def main():
                 sc.frame_set(f)
                 h = vyska(f) if j == 'Skok' else 0
                 bpy.data.objects['Podlaha'].location.z = -h
-                P['kamera'](kam, u, 0.12, 15, V((0, 0, 2.0 - h * 0.5)))
+                P['kamera'](kam, u, 0.12, 18, V((0, 0, 2.4 - h * 0.5)))
                 sc.render.filepath = f'{slozka}/skok_{i}.png'
                 bpy.ops.render.render(write_still=True)
     finally:

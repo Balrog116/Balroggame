@@ -25,13 +25,13 @@ M = {'__file__': str(SLOZKA / 'balrog.py'), '__name__': 'balrog_model'}
 exec(compile((SLOZKA / 'balrog.py').read_text(encoding='utf-8').rsplit('\nmain()', 1)[0], 'balrog.py', 'exec'), M)
 RAMENO, LOKET, ZAPESTI, DLAN, KYCEL, KOLENO, KOTNIK, KOPYTO = (M[k] for k in ('RAMENO', 'LOKET', 'ZAPESTI', 'DLAN', 'KYCEL', 'KOLENO', 'KOTNIK', 'KOPYTO'))
 zrc, krivka = M['zrc'], M['krivka']
+na_kridlo, ZV = M['na_kridlo'], M['ZV']
 BIC_KOSTI, OCAS_KOSTI = 14, 7
 
 
 def vyska_hlavy(z):
     """Výška míst na hlavě platí pro velikost 1.04, tady se přepočte na tu skutečnou."""
-    s = M['HLAVA_STRED'].z
-    return s + (z - s) * M['HLAVA_K'] / 1.04
+    return M['HLAVA_KAM'].z + (z - M['HLAVA_STRED'].z) * M['HLAVA_K'] / 1.04
 
 
 # ---------- kostra ----------
@@ -39,8 +39,8 @@ def bicova_osa():
     """Středy prstenců biče (svět) z hotové sítě; za nimi v síti následuje rukojeť."""
     o = bpy.data.objects['Bic']
     v = [o.matrix_world @ x.co for x in o.data.vertices]
-    n = 37
-    return [sum(v[4 * i:4 * i + 4], V((0, 0, 0))) / 4 for i in range(n)] + [v[4 * n]], 4 * n + 1
+    n, s = M['BIC_PRSTENCU'], M['BIC_STRAN']
+    return [sum(v[s * i:s * i + s], V((0, 0, 0))) / s for i in range(n)] + [v[s * n]], s * n + 1
 
 
 def rovnomerne(body, n):
@@ -57,21 +57,23 @@ def rovnomerne(body, n):
 
 def definice_kosti():
     """jméno: (rodič, začátek, konec); v pořadí od rodičů k dětem."""
+    HL = M['HLAVA_KAM']
     k = {
         'koren': (None, (0, 0, 0), (0, 0.4, 0)),
-        'panev': ('koren', (0, 0.08, 1.36), (0, 0.06, 1.62)),
-        'pater': ('panev', (0, 0.06, 1.62), (0, 0.06, 1.96)),
-        'hrud': ('pater', (0, 0.06, 1.96), (0, 0.12, 2.48)),
-        'krk': ('hrud', (0, -0.08, 2.47), (0, -0.42, 2.46)),
-        'hlava': ('krk', (0, -0.42, 2.46), (0, -1.05, 2.40)),
-        'celist': ('hlava', (0, -0.42, vyska_hlavy(2.27)), (0, -0.82, vyska_hlavy(1.85))),
+        'panev': ('koren', (0, 0.08, 1.36 + ZV), (0, 0.06, 1.62 + ZV)),
+        'pater': ('panev', (0, 0.06, 1.62 + ZV), (0, 0.06, 1.96 + ZV)),
+        'hrud': ('pater', (0, 0.06, 1.96 + ZV), (0, 0.12, 2.48 + ZV)),
+        'krk': ('hrud', (0, -0.08, 2.48 + ZV), HL),
+        'hlava': ('krk', HL, HL + V((0, -0.60, -0.05))),
+        'celist': ('hlava', (0, HL.y, vyska_hlavy(2.27)), (0, HL.y - 0.38, vyska_hlavy(1.85))),
     }
-    kor, lok, zap = V((0.26, 0.42, 2.52)), V((0.98, 0.72, 2.86)), V((1.62, 0.74, 3.72))
+    kor, lok, zap = (na_kridlo(p) for p in ((0.26, 0.42, 2.52), (0.98, 0.72, 2.86), (1.62, 0.74, 3.72)))
     prsty = [[(1.62, 0.74, 3.72), (2.45, 0.90, 3.72), (3.10, 0.92, 3.18), (3.42, 0.80, 2.42)],
              [(1.62, 0.74, 3.72), (2.18, 0.98, 3.18), (2.62, 1.02, 2.36), (2.78, 0.88, 1.46)],
              [(1.62, 0.74, 3.72), (1.80, 1.00, 2.94), (1.94, 1.04, 2.10), (1.92, 0.90, 1.16)]]
+    prsty = [[tuple(na_kridlo(b)) for b in p] for p in prsty]
     for s, z in (('.L', V), ('.R', zrc)):
-        k['klicek' + s] = ('hrud', z((0.24, 0.10, 2.52)), z(RAMENO))
+        k['klicek' + s] = ('hrud', z((0.26, 0.10, 2.54 + ZV)), z(RAMENO))
         k['paze' + s] = ('klicek' + s, z(RAMENO), z(LOKET))
         k['predlokti' + s] = ('paze' + s, z(LOKET), z(ZAPESTI))
         k['ruka' + s] = ('predlokti' + s, z(ZAPESTI), z(DLAN))
@@ -122,8 +124,8 @@ def vzdal(p, a, b):
     return (p - a - ab * t).length
 
 
-POLOMERY = {'panev': 0.36, 'pater': 0.38, 'hrud': 0.50, 'krk': 0.27, 'klicek': 0.27, 'paze': 0.23, 'predlokti': 0.18, 'ruka': 0.14,
-            'stehno': 0.32, 'holen': 0.19, 'kopyto': 0.16, 'ocas1': 0.30}
+POLOMERY = {'panev': 0.36, 'pater': 0.38, 'hrud': 0.56, 'krk': 0.28, 'klicek': 0.31, 'paze': 0.25, 'predlokti': 0.20, 'ruka': 0.16,
+            'stehno': 0.30, 'holen': 0.16, 'kopyto': 0.15, 'ocas1': 0.28}
 
 
 def podle_vzdalenosti(p, segmenty, moc):
@@ -150,14 +152,14 @@ def vahy_tela(p):
 
 
 def vahy_ocasu(p):
-    return podle_vzdalenosti(p, [(f'ocas{i}', *KOSTI[f'ocas{i}'][1:], 0.2) for i in range(1, OCAS_KOSTI + 1)] + [('panev', V((0, 0.0, 1.4)), V((0, 0.30, 1.32)), 0.2)], 4)
+    return podle_vzdalenosti(p, [(f'ocas{i}', *KOSTI[f'ocas{i}'][1:], 0.2) for i in range(1, OCAS_KOSTI + 1)] + [('panev', V((0, 0.0, 1.4 + ZV)), V((0, 0.24, 1.34 + ZV)), 0.2)], 4)
 
 
 def vahy_kridla(p):
     s = strana(p)
     z = V if s == '.L' else zrc
     seg = [(j + s, *KOSTI[j + s][1:], 0.2) for j in ('kridlo1', 'kridlo2', 'prst1a', 'prst1b', 'prst2a', 'prst2b', 'prst3a', 'prst3b')]
-    seg.append(('hrud', z((0.20, 0.38, 2.45)), z((0.22, 0.40, 1.60)), 0.2))
+    seg.append(('hrud', z(na_kridlo((0.20, 0.38, 2.45))), z(na_kridlo((0.22, 0.40, 1.60))), 0.2))
     return podle_vzdalenosti(p, seg, 4)
 
 
@@ -195,11 +197,15 @@ def navaz_telo(o, kostra):
                 w = vahy_ocasu(p)
             elif d == 'trny':  # trn se nehne, jen jede s místem, kde vyrůstá
                 pata = sum((P[j] for j in cast[:4]), V((0, 0, 0))) / 4
-                w = vahy_ocasu(pata) if pata.y > 0.55 and pata.z < 1.5 else vahy_tela(pata)
-            elif d == 'hlava' and len(cast) == 10:  # kůže mezi lící a čelistí se natahuje
+                w = vahy_ocasu(pata) if pata.y > 0.58 and pata.z < 1.12 + ZV else vahy_tela(pata)
+            elif d == 'lic':  # kůže mezi lící a čelistí se natahuje
                 c = max(0.0, min(1.0, (vyska_hlavy(2.29) - p.z) / (0.17 * M['HLAVA_K'] / 1.04)))
                 w = {'celist': c, 'hlava': 1 - c}
-            elif d in ('hlava', 'zuby', 'zare_hlavy'):
+            elif d in ('celist', 'zuby_dole'):
+                w = {'celist': 1.0}
+            elif d in ('hlava', 'zuby'):
+                w = {'hlava': 1.0}
+            elif d == 'zare_hlavy':
                 w = {'celist' if stred.z < vyska_hlavy(2.19) else 'hlava': 1.0}
             elif d == 'rohy':
                 w = {'hlava': 1.0}
@@ -223,7 +229,7 @@ def navaz_bic(o, kostra):
         if i >= n:
             vahy[i] = {'bic0': 1.0}
             continue
-        u = d[min(i // 4, len(d) - 1)] / usek - 0.5
+        u = d[min(i // M['BIC_STRAN'], len(d) - 1)] / usek - 0.5
         a = max(0, min(BIC_KOSTI - 1, math.floor(u)))
         f = max(0.0, min(1.0, u - a)) if a < BIC_KOSTI - 1 else 0.0
         vahy[i] = {f'bic{a + 1}': 1 - f}
@@ -252,7 +258,7 @@ def otoc(uhly):
 
 
 # základní postoj: lokty mírně ohnuté, zbraně připravené
-ZAKLAD = {'paze.L': (-6, 4, 0), 'paze.R': (-6, 4, 0), 'predlokti.L': (-24, 0, 0), 'predlokti.R': (-14, 0, 0), 'krk': (-4, 0, 0), 'POS': (0, 0, -0.04), 'ocas1': (2.5, 0, 0)}
+ZAKLAD = {'paze.L': (-6, 4, 0), 'paze.R': (-6, 4, 0), 'predlokti.L': (-24, 0, 0), 'predlokti.R': (-14, 0, 0), 'krk': (-4, 0, 0), 'celist': (-35, 0, 0), 'POS': (0, 0, -0.04), 'ocas1': (2.5, 0, 0)}
 
 
 def secti(*pozy):
@@ -370,7 +376,7 @@ class Provaz:
                     self.x[2:][zac3::3] -= opr[zac3::3]
                 self.x[:, 2] = np.maximum(self.x[:, 2], 0.04)
                 r = np.linalg.norm(self.x[:, :2], axis=1)
-                uvnitr = (r < 0.95) & (self.x[:, 2] < 2.3)
+                uvnitr = (r < 0.95) & (self.x[:, 2] < 2.6)
                 if uvnitr.any():
                     self.x[uvnitr, :2] *= (0.95 / (r[uvnitr] + 1e-9))[:, None]
                 if mimo:  # při běhu nesmí pod nohy
@@ -408,7 +414,7 @@ def obe(**k):
 def klid(f, n):
     t = 2 * math.pi * f / n
     a, b = math.sin(t), 1 - math.cos(t)
-    p = secti(ZAKLAD, {'hrud': (-1.6 * b, 0, 1.2 * a), 'pater': (0.8 * b, 0, 0), 'krk': (1.5 * b, 0, 0), 'hlava': (1.2 * a, 0, 4 * a), 'celist': (3.5 * b, 0, 0),
+    p = secti(ZAKLAD, {'hrud': (-1.6 * b, 0, 1.2 * a), 'pater': (0.8 * b, 0, 0), 'krk': (1.5 * b, 0, 0), 'hlava': (1.2 * a, 0, 4 * a), 'celist': (1.0 * b, 0, 0),
                        'POS': (0.015 * a, 0, -0.018 * b)},
               obe(klicek=(0, -1.6 * b, 0), paze=(1.5 * a, -1.5 * b, 0), predlokti=(-2 * b, 0, 0),
                   kridlo1=(0, 5 * b, 2 * a), kridlo2=(0, 3 * b, 0), prst1a=(0, 3 * b, 0), prst2a=(0, 2 * b, 0), prst1b=(0, 3.0 * a, 0), prst2b=(0, 2.5 * a, 0), prst3b=(0, 2 * a, 0)))
@@ -433,17 +439,17 @@ def chuze(f, n):
             nohy[s] = ((0, -KROK_DELKA / 2 + KROK_DELKA * u, 0), 0)
             if u > 0.8:  # odvíjí se přes špičku
                 w = (u - 0.8) / 0.2
-                nohy[s] = ((0, nohy[s][0][1] - 0.03 * w * w, 0.19 * w * w), 24 * w * w)
+                nohy[s] = ((0, nohy[s][0][1] - 0.03 * w * w, 0.25 * w * w), 24 * w * w)
         else:
             u = (p - STOJ) / (1 - STOJ)
             h = u * u * (3 - 2 * u)
-            nohy[s] = ((0, KROK_DELKA / 2 - 0.03 * (1 - u) - KROK_DELKA * h, 0.19 * (1 - u) ** 2 + 0.24 * math.sin(math.pi * u)), 24 * (1 - u) - 14 * math.sin(math.pi * u) * u)
+            nohy[s] = ((0, KROK_DELKA / 2 - 0.03 * (1 - u) - KROK_DELKA * h, 0.25 * (1 - u) ** 2 + 0.24 * math.sin(math.pi * u)), 24 * (1 - u) - 14 * math.sin(math.pi * u) * u)
     kyv = math.cos(2 * math.pi * (fi - STOJ / 2))  # +1 = stojí na levé
     tah = math.cos(t)  # +1 = levá noha vpředu
     dup = math.cos(2 * t - 1.2)
     p = secti(ZAKLAD, {
         'POS': (0.075 * kyv, -0.03, -0.075 - 0.035 * dup), 'panev': (4, 3.0 * kyv, -6 * tah), 'pater': (3, -2.5 * kyv, 4 * tah), 'hrud': (4 + 1.5 * dup, -2.0 * kyv, 8 * tah),
-        'krk': (-6, 0, -3 * tah), 'hlava': (-3 - 1.5 * dup, 1.5 * kyv, -3 * tah), 'celist': (4 + 2 * dup, 0, 0),
+        'krk': (-6, 0, -3 * tah), 'hlava': (-3 - 1.5 * dup, 1.5 * kyv, -3 * tah), 'celist': (1 + dup, 0, 0),
         'paze.L': (14 * tah, 0, 0), 'paze.R': (-20 * tah, 0, 0), 'predlokti.L': (-8 + 7 * tah, 0, 0), 'predlokti.R': (-8 - 7 * tah, 0, 0)},
         obe(kridlo1=(0, 6 + 0.8 * dup, 6), kridlo2=(0, 8 + 0.6 * dup, 0), prst1a=(0, 10 + 0.8 * dup, 0), prst2a=(0, 6 + 0.6 * dup, 0), prst1b=(0, math.cos(2 * t - 2.4), 0),
             prst2b=(0, math.cos(2 * t - 2.4), 0)))
@@ -452,7 +458,7 @@ def chuze(f, n):
 
 
 BEH_KROKU = 3  # dvojkroků v jedné smyčce (delší smyčka = oheň může plápolat pomaleji než nohy)
-BEH_DELKA, BEH_STOJ = 1.25, 0.36  # méně než půlka kroku na zemi = mezi kroky letí
+BEH_DELKA, BEH_STOJ = 1.60, 0.36  # méně než půlka kroku na zemi = mezi kroky letí
 
 
 def beh(f, n):
@@ -464,18 +470,18 @@ def beh(f, n):
         if p < BEH_STOJ:
             u = p / BEH_STOJ
             w = max(0.0, (u - 0.6) / 0.4)  # odraz přes špičku
-            nohy[s] = ((0, -BEH_DELKA / 2 + BEH_DELKA * u, 0.20 * w * w), 32 * w * w)
+            nohy[s] = ((0, -BEH_DELKA / 2 + BEH_DELKA * u, 0.29 * w * w), 32 * w * w)
         else:
             u = (p - BEH_STOJ) / (1 - BEH_STOJ)
             m = 0.35 * BEH_DELKA * (1 - BEH_STOJ) / BEH_STOJ  # noha chvíli dojíždí dozadu a před dopadem už se vrací
             y = BEH_DELKA / 2 * (1 - 6 * u * u + 4 * u ** 3) + m * (u - 3 * u * u + 2 * u ** 3)
-            nohy[s] = ((0, y, 0.20 * (1 - u) ** 2 + 0.46 * math.sin(math.pi * u) ** 1.2), 32 * (1 - u) + 26 * math.sin(math.pi * u) * (1 - u) - 14 * math.sin(math.pi * u) * u)
+            nohy[s] = ((0, y, 0.29 * (1 - u) ** 2 + 0.50 * math.sin(math.pi * u) ** 1.2), 32 * (1 - u) + 26 * math.sin(math.pi * u) * (1 - u) - 14 * math.sin(math.pi * u) * u)
     kyv = math.cos(2 * math.pi * (fi - BEH_STOJ / 2))  # +1 = stojí na levé
     tah = math.cos(t)  # +1 = levá noha vpředu
     dup = math.cos(2 * t - 2 * math.pi * BEH_STOJ)  # +1 = nejníž (váha na noze)
     p = secti(ZAKLAD, {
         'POS': (0.05 * kyv, -0.05, -0.07 - 0.06 * dup), 'panev': (8, 2.5 * kyv, -8 * tah), 'pater': (6, -2 * kyv, 5 * tah), 'hrud': (8 + 1.5 * dup, -1.5 * kyv, 9 * tah),
-        'krk': (-12, 0, -3 * tah), 'hlava': (-8 - 1.5 * dup, 1.0 * kyv, -3 * tah), 'celist': (8 + 2 * dup, 0, 0),
+        'krk': (-12, 0, -3 * tah), 'hlava': (-8 - 1.5 * dup, 1.0 * kyv, -3 * tah), 'celist': (1.5 + dup, 0, 0),
         # ruka s mečem se kýve jen málo a zápěstí to srovnává, aby meč mířil pořád dopředu
         'paze.L': (10 * tah, 0, 0), 'predlokti.L': (-24, 0, 0), 'ruka.L': (-10 * tah - 1.5 * dup, 0, -6 * tah),
         # bič drží stranou a dozadu, aby vlál za ním a nepletl se pod nohy
@@ -507,48 +513,48 @@ def klicovy(klice, kopyta=None):
 
 SVIH = klicovy([
     (0, {}),
-    (12, {'POS': (-0.06, 0.10, -0.06), 'panev': (-3, 0, -10), 'pater': (-5, 0, -10), 'hrud': (-10, 0, -20), 'krk': (4, 0, 14), 'hlava': (2, 0, 14), 'celist': (4, 0, 0),
+    (12, {'POS': (-0.06, 0.10, -0.06), 'panev': (-3, 0, -10), 'pater': (-5, 0, -10), 'hrud': (-10, 0, -20), 'krk': (4, 0, 14), 'hlava': (2, 0, 14), 'celist': (2, 0, 0),
           'klicek.R': (0, -14, 0), 'paze.R': (30, -92, 0), 'predlokti.R': (-38, -30, 0), 'ruka.R': (20, 0, 0),
           'paze.L': (-14, -6, 0), **obe(kridlo1=(0, -8, 8), prst1a=(0, -8, 0), prst2a=(0, -5, 0)), 'ocas1': (6, 0, 8), 'ocas3': (0, 0, 8), 'ocas5': (0, 0, 8)}),
-    (17, {'POS': (-0.05, 0.08, -0.07), 'panev': (-3, 0, -12), 'pater': (-6, 0, -12), 'hrud': (-12, 0, -24), 'krk': (5, 0, 17), 'hlava': (2, 0, 17), 'celist': (10, 0, 0),
+    (17, {'POS': (-0.05, 0.08, -0.07), 'panev': (-3, 0, -12), 'pater': (-6, 0, -12), 'hrud': (-12, 0, -24), 'krk': (5, 0, 17), 'hlava': (2, 0, 17), 'celist': (2, 0, 0),
           'klicek.R': (0, -18, 0), 'paze.R': (38, -104, 0), 'predlokti.R': (-50, -34, 0), 'ruka.R': (28, 0, 0),
           'paze.L': (-18, -8, 0), **obe(kridlo1=(0, -12, 10), prst1a=(0, -10, 0), prst2a=(0, -6, 0)), 'ocas1': (6, 0, 10), 'ocas3': (0, 0, 10), 'ocas5': (0, 0, 10)}),
-    (23, {'POS': (0.06, -0.20, -0.13), 'panev': (7, 0, 9), 'pater': (8, 0, 10), 'hrud': (13, 0, 20), 'krk': (-14, 0, -15), 'hlava': (-8, 0, -14), 'celist': (22, 0, 0),
+    (23, {'POS': (0.06, -0.20, -0.13), 'panev': (7, 0, 9), 'pater': (8, 0, 10), 'hrud': (13, 0, 20), 'krk': (-14, 0, -15), 'hlava': (-8, 0, -14), 'celist': (2, 0, 0),
           'klicek.R': (0, -8, 0), 'paze.R': (-78, -42, 12), 'predlokti.R': (-8, 0, 0), 'ruka.R': (-14, 0, 0),
           'paze.L': (22, -12, 0), **obe(kridlo1=(0, 14, 10), kridlo2=(0, 8, 0), prst1a=(0, 14, 0), prst2a=(0, 9, 0)), 'ocas1': (0, 0, -9), 'ocas3': (0, 0, -9), 'ocas5': (0, 0, -9)}),
-    (31, {'POS': (0.07, -0.20, -0.14), 'panev': (7, 0, 10), 'pater': (8, 0, 11), 'hrud': (13, 0, 22), 'krk': (-14, 0, -16), 'hlava': (-8, 0, -14), 'celist': (14, 0, 0),
+    (31, {'POS': (0.07, -0.20, -0.14), 'panev': (7, 0, 10), 'pater': (8, 0, 11), 'hrud': (13, 0, 22), 'krk': (-14, 0, -16), 'hlava': (-8, 0, -14), 'celist': (2, 0, 0),
           'klicek.R': (0, -4, 0), 'paze.R': (-52, -20, 14), 'predlokti.R': (-6, 0, 0), 'ruka.R': (-6, 0, 0),
           'paze.L': (20, -10, 0), **obe(kridlo1=(0, 6, 8), kridlo2=(0, 5, 0), prst1a=(0, 6, 0), prst2a=(0, 4, 0)), 'ocas1': (0, 0, -6), 'ocas3': (0, 0, -7), 'ocas5': (0, 0, -7)}),
     (54, {}),
 ])
 SEK = klicovy([
     (0, {}),
-    (13, {'POS': (0.06, 0.10, -0.07), 'panev': (-3, 0, 10), 'pater': (-5, 0, 11), 'hrud': (-9, 0, 22), 'krk': (4, 0, -15), 'hlava': (2, 0, -15), 'celist': (4, 0, 0),
+    (13, {'POS': (0.06, 0.10, -0.07), 'panev': (-3, 0, 10), 'pater': (-5, 0, 11), 'hrud': (-9, 0, 22), 'krk': (4, 0, -15), 'hlava': (2, 0, -15), 'celist': (2, 0, 0),
           'klicek.L': (0, -16, 0), 'paze.L': (22, -96, 0), 'predlokti.L': (-34, -22, 0), 'ruka.L': (6, -14, 0),
           'paze.R': (-16, -6, 0), **obe(kridlo1=(0, -8, 8), prst1a=(0, -8, 0), prst2a=(0, -5, 0)), 'ocas1': (6, 0, -8), 'ocas3': (0, 0, -8), 'ocas5': (0, 0, -8)}),
-    (17, {'POS': (0.06, 0.11, -0.08), 'panev': (-3, 0, 12), 'pater': (-6, 0, 12), 'hrud': (-10, 0, 25), 'krk': (5, 0, -17), 'hlava': (2, 0, -17), 'celist': (10, 0, 0),
+    (17, {'POS': (0.06, 0.11, -0.08), 'panev': (-3, 0, 12), 'pater': (-6, 0, 12), 'hrud': (-10, 0, 25), 'krk': (5, 0, -17), 'hlava': (2, 0, -17), 'celist': (2, 0, 0),
           'klicek.L': (0, -18, 0), 'paze.L': (26, -102, 0), 'predlokti.L': (-38, -24, 0), 'ruka.L': (6, -16, 0),
           'paze.R': (-18, -6, 0), **obe(kridlo1=(0, -12, 10), prst1a=(0, -10, 0), prst2a=(0, -6, 0)), 'ocas1': (6, 0, -10), 'ocas3': (0, 0, -10), 'ocas5': (0, 0, -10)}),
-    (22, {'POS': (-0.03, -0.17, -0.13), 'panev': (6, 0, -4), 'pater': (8, 0, -5), 'hrud': (12, 0, -10), 'krk': (-13, 0, 8), 'hlava': (-7, 0, 8), 'celist': (22, 0, 0),
+    (22, {'POS': (-0.03, -0.17, -0.13), 'panev': (6, 0, -4), 'pater': (8, 0, -5), 'hrud': (12, 0, -10), 'krk': (-13, 0, 8), 'hlava': (-7, 0, 8), 'celist': (2, 0, 0),
           'klicek.L': (0, -8, 0), 'paze.L': (-62, -34, -18), 'predlokti.L': (4, 0, 0), 'ruka.L': (10, 6, 0),
           'paze.R': (20, -10, 0), **obe(kridlo1=(0, 12, 10), kridlo2=(0, 8, 0), prst1a=(0, 14, 0), prst2a=(0, 9, 0)), 'ocas1': (0, 0, 6), 'ocas3': (0, 0, 6), 'ocas5': (0, 0, 6)}),
-    (27, {'POS': (-0.07, -0.22, -0.18), 'panev': (9, 0, -11), 'pater': (11, 0, -13), 'hrud': (17, 0, -26), 'krk': (-18, 0, 18), 'hlava': (-10, 0, 17), 'celist': (18, 0, 0),
+    (27, {'POS': (-0.07, -0.22, -0.18), 'panev': (9, 0, -11), 'pater': (11, 0, -13), 'hrud': (17, 0, -26), 'krk': (-18, 0, 18), 'hlava': (-10, 0, 17), 'celist': (2, 0, 0),
           'klicek.L': (0, 0, 0), 'paze.L': (-53, 8, -42), 'predlokti.L': (8, 0, -10), 'ruka.L': (16, 10, 0),
           'paze.R': (28, -14, 0), **obe(kridlo1=(0, 6, 8), kridlo2=(0, 6, 0), prst1a=(0, 6, 0), prst2a=(0, 4, 0)), 'ocas1': (0, 0, 9), 'ocas3': (0, 0, 9), 'ocas5': (0, 0, 9)}),
-    (33, {'POS': (-0.07, -0.21, -0.17), 'panev': (9, 0, -11), 'pater': (10, 0, -13), 'hrud': (16, 0, -26), 'krk': (-18, 0, 18), 'hlava': (-9, 0, 17), 'celist': (10, 0, 0),
+    (33, {'POS': (-0.07, -0.21, -0.17), 'panev': (9, 0, -11), 'pater': (10, 0, -13), 'hrud': (16, 0, -26), 'krk': (-18, 0, 18), 'hlava': (-9, 0, 17), 'celist': (2, 0, 0),
           'klicek.L': (0, 0, 0), 'paze.L': (-50, 10, -44), 'predlokti.L': (8, 0, -10), 'ruka.L': (14, 8, 0),
           'paze.R': (26, -12, 0), **obe(kridlo1=(0, 3, 5), kridlo2=(0, 3, 0), prst1a=(0, 3, 0)), 'ocas1': (0, 0, 7), 'ocas3': (0, 0, 8), 'ocas5': (0, 0, 9)}),
     (54, {}),
 ])
 REV_ZAKLAD = klicovy([
     (0, {}),
-    (16, {'POS': (0, 0.05, -0.20), 'panev': (8, 0, 0), 'pater': (12, 0, 0), 'hrud': (18, 0, 0), 'krk': (6, 0, 0), 'hlava': (10, 0, 0), 'celist': (-8, 0, 0),
+    (16, {'POS': (0, 0.05, -0.20), 'panev': (8, 0, 0), 'pater': (12, 0, 0), 'hrud': (18, 0, 0), 'krk': (6, 0, 0), 'hlava': (10, 0, 0), 'celist': (0, 0, 0),
           **obe(klicek=(0, 8, 0), paze=(-24, 10, 0), predlokti=(-34, 0, 0), kridlo1=(0, 20, 16), kridlo2=(0, 16, 0), prst1a=(0, 26, 0), prst2a=(0, 16, 0), prst3a=(0, 6, 0)),
           'ocas1': (6, 0, 0), 'ocas3': (4, 0, 0)}),
-    (27, {'POS': (0, 0.02, 0.03), 'panev': (-6, 0, 0), 'pater': (-10, 0, 0), 'hrud': (-16, 0, 0), 'krk': (-8, 0, 0), 'hlava': (-16, 0, 0), 'celist': (30, 0, 0),
+    (27, {'POS': (0, 0.02, 0.03), 'panev': (-6, 0, 0), 'pater': (-10, 0, 0), 'hrud': (-16, 0, 0), 'krk': (-8, 0, 0), 'hlava': (-16, 0, 0), 'celist': (50, 0, 0),
           **obe(klicek=(0, -10, 0), paze=(16, -34, 0), predlokti=(-26, -8, 0), kridlo1=(0, -16, 4), kridlo2=(0, -8, 0), prst1a=(0, -14, 0), prst2a=(0, -9, 0), prst3a=(0, -3, 0)),
           'ocas1': (12, 0, 0), 'ocas3': (5, 0, 0), 'ocas5': (6, 0, 0)}),
-    (60, {'POS': (0, -0.05, 0.0), 'panev': (-3, 0, 0), 'pater': (-6, 0, 0), 'hrud': (-10, 0, 0), 'krk': (-10, 0, 0), 'hlava': (-8, 0, 0), 'celist': (28, 0, 0),
+    (60, {'POS': (0, -0.05, 0.0), 'panev': (-3, 0, 0), 'pater': (-6, 0, 0), 'hrud': (-10, 0, 0), 'krk': (-10, 0, 0), 'hlava': (-8, 0, 0), 'celist': (48, 0, 0),
           **obe(klicek=(0, -9, 0), paze=(12, -38, 0), predlokti=(-22, -8, 0), kridlo1=(0, -18, 2), kridlo2=(0, -9, 0), prst1a=(0, -15, 0), prst2a=(0, -10, 0), prst3a=(0, -3, 0)),
           'ocas1': (12, 0, 0), 'ocas3': (5, 0, 0), 'ocas5': (6, 0, 0)}),
     (84, {}),
@@ -577,7 +583,7 @@ def spocitej():
             zem = rychlost_zeme(jmeno)
             pr, kola = Provaz(), []
             for _ in range(5 if zem else 3):
-                kola.append([pr.krok(p, zem, *(((-3, 9, 0), 0.0, 1.45) if jmeno == 'Beh' else ())) for p in pozy[:-1]])
+                kola.append([pr.krok(p, zem, *(((-3, 9, 0), 0.0, 1.55) if jmeno == 'Beh' else ())) for p in pozy[:-1]])
             pred, posl = kola[-2] + [kola[-1][0]], kola[-1] + [None]
             body = []
             for f in range(n + 1):  # konec se plynule prolne do začátku
@@ -666,7 +672,7 @@ def priprav_studio(rozliseni):
     return sc, kam
 
 
-def kamera(kam, uhel, vyska=0.16, dal=17.5, stred=V((0, -0.2, 1.95))):
+def kamera(kam, uhel, vyska=0.16, dal=21.5, stred=V((0, -0.2, 2.4))):
     a = math.radians(uhel)
     kam.location = stred + V((math.sin(a), -math.cos(a), vyska)) * dal
     kam.rotation_euler = (stred - kam.location).to_track_quat('-Z', 'Y').to_euler()
@@ -746,7 +752,7 @@ def videa(kostra, akce, jen):
     sc.render.ffmpeg.codec = 'H264'
     sc.render.ffmpeg.constant_rate_factor = 'HIGH'
     for jmeno in jen:
-        kamera(kam, -35, 0.20, 25 if jmeno == 'Svih_bicem' else 20)
+        kamera(kam, -35, 0.20, 28 if jmeno == 'Svih_bicem' else 23)
         a, slot = akce[jmeno]
         kostra.animation_data.action = a
         kostra.animation_data.action_slot = slot

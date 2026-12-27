@@ -1,14 +1,14 @@
 /* Kolo Balrog 3D (zkouška, vidí ho jen účet TEST): Balrog ve 3D brání síň v Morii proti vlnám skřetů.
    Neběží na enginu akčních levelů – má vlastní plátno (WebGL2, model.js, sin.js) i smyčku. Ovládání, ukazatele, životy, nabíjení,
-   pauza a konec kola jsou ale TYTÉŽ jako v Ereboru a Angmaru: stav G a soubojKrok (js/erebor/souboj.js), hud.js, tlačítka #btns a #joy;
-   hodnoty z vylepšení a inventáře (js/ucet/staty-boje.js). Hře pod ním hlásí S.ereborOpen a S.balrog3d (viz js/erebor/akce.js).
+   pauza a konec kola fungují ale STEJNĚ jako v Ereboru a Angmaru: stav G a soubojKrok (js/erebor/souboj.js), tlačítka #btns a #joy;
+   vlastní je jen vzhled ukazatelů (rozhrani.js) a zvuky (zvuky.js); hodnoty z vylepšení a inventáře (js/ucet/staty-boje.js). Hře pod ním hlásí S.ereborOpen a S.balrog3d (viz js/erebor/akce.js).
    Klávesy jako všude: WSAD běh, mezerník oheň, E bič, Q přitažení, Shift skok (ve vzduchu křídla), F křídla, Esc / P pauza;
    navíc tažení myší / prstem otáčí kameru, kolečko přibližuje. Boj a vlny: boj.js. Ladění pohybu: LADENI. */
 import { BUILD, CFG } from '../config.js';
 import { DOTYK } from '../balrog/data.js';
 import { B, ES, nastavPauzu, pauzaAkce } from '../erebor/engine.js';
-import { hud, hudPanel, hudSvet, kresliPauzu, pauzaBox, pauzaPolozky } from '../erebor/hud.js';
-import { dotykTlacitka, dotykZapni } from '../erebor/ovladani.js';
+import { pauzaPolozky } from '../erebor/hud.js';
+import { dotykZapni } from '../erebor/ovladani.js';
 import { G, soubojKrok, soubojReset } from '../erebor/souboj.js';
 import { applyUpg } from '../ucet/obchod.js';
 import { dropLogReset, maKridla } from '../ucet/predmety.js';
@@ -16,18 +16,20 @@ import { cdE, dosahSkoku } from '../ucet/staty-boje.js';
 import { pr as pravidlo } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
 import { SET } from '../zaklad/nastaveni.js';
-import { ohFill } from '../zaklad/pismo.js';
 import { preskocSnimek } from '../zaklad/snimky.js';
 import { varuj } from '../zaklad/util.js';
 import { vrVypni, vrZapnuto } from '../zaklad/vr.js';
 import { ac } from '../zaklad/zvuk.js';
-import { bojBic, bojDopad, bojKrok, bojLano, bojOhen, bojVlna, mimoPrekazky, nejblizsi, novyBoj, zahraj } from './boj.js';
+import { bojBic, bojDopad, bojKrok, bojLano, bojOhen, bojVlna, mimoPrekazky, nejblizsi, novyBoj } from './boj.js';
+import { novaMlha } from './mlha.js';
 import { nactiModel, nasob, novaPoza, novyKreslic, perspektiva, pohled, spocitejPozu } from './model.js';
 import { CHRLI, dobijeniOhne, novyPlamen } from './plamen.js';
+import { cisla, nactiStyl, noveRozhrani } from './rozhrani.js';
 import { nactiSin, novaSin } from './sin.js';
 import { barvyVybaveni } from './zare.js';
+import { zvuk, zvukyKrok, zvukyVypni, zvukyZapni } from './zvuky.js';
 
-const LEVEL = { id: 'balrog3d', nazev2: 'Balroga 3D', vyhra: 'Síň je tvoje!' }; // pro ukazatele a závěr (hud.js)
+const LEVEL = { id: 'balrog3d', nazev2: 'Balroga 3D', vyhra: 'Síň je tvoje!' }; // pro ukazatele a závěr
 const LADENI = {
   rychlost: 6.2, // m/s
   rozjezd: 26, // zrychlení (m/s²)
@@ -35,7 +37,8 @@ const LADENI = {
   otaceni: 11, // jak rychle se tělo natočí do směru chůze (1/s)
   veVzduchu: 0.35 // podíl rozjezdu a otáčení ve skoku
 };
-const BEH = 5.21; // m/s při normálním tempu animace (vypisuje 3d/balrog/hra.py); tempo se řídí skutečnou rychlostí
+const DOSLAP = 0.5; // posun zvuku kroku proti cyklu běhu (v polovinách cyklu)
+const BEH = 6.67; // m/s při normálním tempu animace (vypisuje 3d/balrog/hra.py); tempo se řídí skutečnou rychlostí
 // časy skoku podle animace Skok (3d/balrog/hra.py), v sekundách
 const SKOK = { odraz: 3 / 30, mav: 5 / 30, let: 23 / 30, dopad: 25 / 30, konec: 40 / 30 },
   TIHA = 25.3, // m/s²; s odrazem 9,27 m/s vyskočí 1,7 m a letí stejně dlouho jako v animaci
@@ -70,17 +73,9 @@ export function otevri() {
   if (DOTYK) obal.className = 'erebor-c';
   const cv = prvek('canvas', PLNE),
     hc = prvek('canvas', PLNE + 'background:transparent'), // ukazatele
-    panel = DOTYK ? prvek('canvas', '') : null,
-    napis = prvek(
-      'div',
-      'position:absolute;left:0;right:0;top:44%;text-align:center;font:24px Georgia,serif;color:#ffb060;pointer-events:none',
-      'Načítám Balroga…'
-    );
-  obal.append(cv, hc, napis);
+    panel = DOTYK ? prvek('div', 'display:none') : null; // pruh nad hrou tohle kolo nemá
+  obal.append(cv, hc);
   if (DOTYK) {
-    panel.id = 'ereborPanel';
-    const stary = document.getElementById('ereborPanel'); // pruh z dříve otevřeného Ereboru
-    if (stary) stary.remove();
     dotykZapni(true, obal, panel);
   } else document.body.appendChild(obal);
   const odpoj = new AbortController();
@@ -90,7 +85,6 @@ export function otevri() {
     hc,
     ctx: hc.getContext('2d'),
     panel,
-    pctx: panel && panel.getContext('2d'),
     odpoj,
     raf: 0,
     posl: 0,
@@ -109,8 +103,8 @@ export function otevri() {
     },
     kamUhel: 0,
     kamVyska: 0.58, // sklon kamery (rad), víc = shora
-    dal: DOTYK ? 13 : 12,
-    cil: [0, 2, 0],
+    dal: DOTYK ? 14.5 : 13.5,
+    cil: [0, 2.5, 0],
     cas: 0,
     svit: { ...barvyVybaveni(), cas: 0, vitr: [0, 0, 0], pul: false }
   };
@@ -125,6 +119,8 @@ export function otevri() {
   nastavPauzu(false);
   G.rezim = 'hra';
   G.konec = null;
+  k.hud = noveRozhrani(obal, { dotyk: DOTYK, lv: LEVEL, volba, odejit: zavri, znovu: () => K === k && k.kresli && novaHra(k) });
+  zvukyZapni(odpoj.signal);
   ovladani(k);
   let gl = null;
   try {
@@ -133,7 +129,8 @@ export function otevri() {
     varuj('balrog3d/level', e);
   }
   if (!gl) {
-    napis.textContent = 'Tenhle prohlížeč neumí 3D (WebGL 2).';
+    nactiStyl();
+    k.hud.nacitani(0, 'Tenhle prohlížeč neumí 3D (WebGL 2).');
     return Promise.resolve();
   }
   k.gl = gl;
@@ -142,14 +139,14 @@ export function otevri() {
     () => {
       cancelAnimationFrame(k.raf); // telefon sebral paměť grafiky
       k.kresli = null;
-      napis.textContent = 'Obraz se ztratil. Otevři kolo znovu.';
-      obal.append(napis);
+      k.hud.nacitani(0, 'Obraz se ztratil. Otevři kolo znovu.');
     },
     { signal: odpoj.signal }
   );
   return Promise.all([
-    nactiModel('modely/balrog.glb?v=' + BUILD, p => (napis.textContent = `Načítám Balroga… ${Math.round(p * 100)} %`), odpoj.signal),
-    nactiSin('modely/sin.json?v=' + BUILD, odpoj.signal)
+    nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p), odpoj.signal),
+    nactiSin('modely/sin.json?v=' + BUILD, odpoj.signal),
+    nactiStyl()
   ])
     .then(([M, D]) => {
       if (K !== k) return M.obrazky.forEach(o => o.close()); // hráč mezitím odešel
@@ -157,18 +154,19 @@ export function otevri() {
       k.poza = novaPoza(M);
       k.svit.plamen = novyPlamen(gl, M);
       k.svit.sin = novaSin(gl, D);
+      k.svit.mlha = novaMlha(gl);
       k.poza.usta = 0; // 0–1 otevřená tlama
       k.kresli = novyKreslic(gl, M);
       k.pohyby = M.pohyby;
       k.ruka = M.jmena.findIndex(n => /^ruka.*R$/.test(n));
       novaHra(k);
-      napis.remove();
+      k.hud.nacteno();
       k.raf = requestAnimationFrame(smycka);
     })
     .catch(e => {
       if (K !== k) return; // zavřeno během stahování
       varuj('balrog3d/level', e);
-      napis.textContent = 'Balroga se nepodařilo načíst. Zkus to znovu.';
+      k.hud.nacitani(0, 'Balroga se nepodařilo načíst. Zkus to znovu.');
     });
 }
 function novaHra(k) {
@@ -182,7 +180,8 @@ function novaHra(k) {
   G.angmar = true; // ukazatele bez draka: vpravo nahoře G.pravy (vlna)
   G.lv = LEVEL;
   G.pravy = null;
-  G.tokMsg = 'Tokeny: zkušební kolo je zatím nedává';
+  G.tokMsg = 'Zkušební kolo zatím nedává tokeny.';
+  S.hudbaTempo = 1;
   nastavPauzu(false);
   Object.assign(k, {
     x: 0,
@@ -219,8 +218,11 @@ function novaHra(k) {
     tBeh: 0,
     rychlost: LADENI.rychlost * (1 + (CFG.speed / 100) * ((S.UP && S.UP.rychlost) | 0)),
     kridla: maKridla(),
-    boj: novyBoj(k.D)
+    boj: novyBoj(k.D),
+    kopyto: 0 // které kopyto došláplo naposled (zvuk kroku)
   });
+  k.hud.nova();
+  zvuk('rev');
 }
 export function zavri() {
   const k = K;
@@ -236,7 +238,10 @@ export function zavri() {
     dotykZapni(false, k.obal, k.panel);
     k.panel.remove();
   }
+  k.hud.zavri();
   k.obal.remove();
+  zvukyVypni();
+  S.hudbaTempo = 1;
   nastavPauzu(false);
   G.konec = G.pravy = null;
   G.texty = [];
@@ -251,7 +256,10 @@ export function zavri() {
 function pauza() {
   if (!K) return;
   if (G.konec || !K.kresli) zavri();
-  else nastavPauzu(!ES.pauza);
+  else {
+    nastavPauzu(!ES.pauza);
+    zvuk('klik');
+  }
 }
 function volba(i) {
   if (i === 4 && ES.pc) zavri();
@@ -279,10 +287,13 @@ function ovladani(k) {
         else if (c === 'ArrowUp' || c === 'KeyW') ES.psel = (ES.psel + n - 1) % n;
         else if (c === 'ArrowDown' || c === 'KeyS') ES.psel = (ES.psel + 1) % n;
         else if (c === 'Enter' || c === 'Space') volba(ES.psel);
+        else return;
+        zvuk('klik');
         return;
       }
       k.kl[c] = true;
       if (c === 'Escape' || c === 'KeyP') pauza();
+      else if (c === 'Enter' && G.konec && G.konecT > 1 && k.kresli) novaHra(k);
       else if (c === 'Space') stisk(k, 'ohen');
       else if (c === 'KeyE') stisk(k, 'bic');
       else if (c === 'KeyQ') stisk(k, 'q');
@@ -337,7 +348,7 @@ function ovladani(k) {
     'wheel',
     e => {
       e.preventDefault();
-      k.dal = Math.max(6, Math.min(18, k.dal * Math.exp(Math.sign(e.deltaY) * 0.1)));
+      k.dal = Math.max(6, Math.min(20, k.dal * Math.exp(Math.sign(e.deltaY) * 0.1)));
     },
     { signal: k.odpoj.signal, passive: false }
   );
@@ -346,25 +357,7 @@ function ovladani(k) {
     'pointerdown',
     e => {
       e.preventDefault();
-      if (ES.pauza) {
-        const r = k.hc.getBoundingClientRect(),
-          x = e.clientX - r.left,
-          y = e.clientY - r.top;
-        if (ES.pzeb) ES.pzeb = false;
-        else
-          for (let i = 0; i < pauzaPolozky().length; i++) {
-            const b = pauzaBox(i, k.sirka, k.vyska);
-            if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) continue;
-            ES.psel = i;
-            volba(i);
-            break;
-          }
-        return;
-      }
-      if (G.konec) {
-        if (DOTYK && G.konecT > 1 && k.kresli) novaHra(k); // ťuknutí po konci = znovu
-        return;
-      }
+      if (ES.pauza || G.konec) return;
       if (kamera) return;
       if (k.hc.setPointerCapture) k.hc.setPointerCapture(e.pointerId);
       kamera = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -413,10 +406,11 @@ function skokKrok(k, dt, jede, sx, sz) {
     k.skokZ = k.skok;
     k.skokZv = 1;
     k.skok = SKOK.mav;
-    zahraj('kridlaMavnuti');
+    zvuk('kridla');
   } else if (p.skok > 0 && !k.leti && (k.skok < 0 || k.skok >= SKOK.dopad) && !(jede && G.skokCd > 0)) {
     p.skok = 0;
     k.skok = 0;
+    zvuk('skok');
     k.mavl = false;
     k.uskok = jede;
     if (jede) {
@@ -446,6 +440,7 @@ function skokKrok(k, dt, jede, sx, sz) {
       k.leti = k.uskok = false;
       k.vypad = 1;
       k.skok = SKOK.dopad;
+      zvuk('dopad', { sila: Math.min(1, 0.45 + k.vrchol * 0.18) });
       bojDopad(k, k.vrchol);
     }
   } else if (k.skok >= SKOK.konec) k.skok = -1;
@@ -475,7 +470,7 @@ function bicKrok(k, dt) {
       G.bicNab--;
       G.bicPauza = 0;
     }
-    zahraj(q ? 'whip' : 'whipKratky');
+    zvuk(q ? 'lano' : 'bic');
   }
   if (k.bic >= PRASK && !k.prasklo) {
     k.prasklo = true;
@@ -497,12 +492,13 @@ function ohenKrok(k, dt) {
     if (cil) k.mir = Math.atan2(cil.x - k.x, cil.z - k.z); // ve stoje se otočí k nejbližšímu
     if (G.zar >= 100) {
       G.zar = 0;
+      zvuk('vlna_ohne');
       bojVlna(k);
     } else {
       k.ohen = 0;
       k.svit.plamen.zacni();
+      zvuk('ohen');
     }
-    zahraj('fire');
   } else if (k.ohen >= 0) {
     if (k.ohen > 0.15) bojOhen(k, dt);
     if ((k.ohen += dt) >= CHRLI || G.konec === 'prohra') k.ohen = -1;
@@ -560,7 +556,10 @@ export function krok(k, dt) {
   soubojKrok(dt, { B, w: k.sirka, h: k.vyska, castice: [], bTelo: k.bTelo, zem: 0 });
   const byl = G.konec;
   bojKrok(k, dt);
-  if (!byl && G.konec === 'prohra') zahraj('lose');
+  if (!byl && G.konec === 'prohra') {
+    S.hudbaTempo = 0.8;
+    zvuk('prohra');
+  }
   // prolínání: skok naskočí hned, po dopadu při běhu rychle zmizí
   const v = Math.min(Math.hypot(k.vx, k.vz), Math.hypot(k.x - x0, k.z - z0) / dt), // o stěnu neběží na místě
     doskok = !k.leti && k.skok >= SKOK.dopad && v > 0.5,
@@ -571,6 +570,12 @@ export function krok(k, dt) {
   k.jde = blizko(k.jde, Math.min(1, v / (k.rychlost * 0.45)), dt * 6);
   k.tKlid = (k.tKlid + dt) % k.pohyby.Klid.delka;
   k.tBeh = (k.tBeh + (dt * v) / BEH) % k.pohyby.Beh.delka;
+  // dvě došlápnutí za jeden cyklus běhu
+  const kopyto = Math.floor((k.tBeh / k.pohyby.Beh.delka) * 2 + DOSLAP);
+  if (kopyto !== k.kopyto) {
+    k.kopyto = kopyto;
+    if (v > 1.5 && k.skok < 0) zvuk('krok');
+  }
 }
 
 /* ---- snímek ---- */
@@ -590,7 +595,7 @@ function smycka(cas) {
   try {
     if (!ES.pauza && dt > 0) krok(k, dt);
     kresli(k, ES.pauza ? 0 : dt);
-    ukazatele(k);
+    ukazatele(k, dt);
   } catch (e) {
     varuj('balrog3d/level', e);
   }
@@ -601,51 +606,18 @@ const rozmer = (c, w, h) => {
   c.height = h;
   return true;
 };
-// ukazatele, pauza a konec: tatáž kresba jako v ostatních akčních kolech (js/erebor/hud.js)
-function ukazatele(k) {
-  const { ctx, sirka: w, vyska: h, boj } = k,
-    dpr = Math.min(2, devicePixelRatio || 1);
-  if (DOTYK) {
-    dotykTlacitka(B);
-    const pw = k.panel.clientWidth,
-      ph = k.panel.clientHeight;
-    if (ph) {
-      rozmer(k.panel, Math.round(pw * dpr), Math.round(ph * dpr));
-      k.pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      hudPanel(k.pctx, pw, ph);
-    }
-    k.pruh = !ph; // na šířku je pruh v horním okraji hry
-  }
-  // na telefonu se plátno ukazatelů překresluje, jen když na něm něco je
-  const neco = !DOTYK || k.pruh || G.texty.length || G.bolest > 0 || G.konec || ES.pauza || boj.napisT > 0 || SET.fps;
-  const novy = rozmer(k.hc, Math.round(w * dpr), Math.round(h * dpr));
+// ukazatele, pauza a konec kreslí rozhrani.js; na plátno jdou jen čísla zásahů (překresluje se, jen když nějaká jsou)
+function ukazatele(k, dt) {
+  zvukyKrok(k, { ticho: ES.pauza || !!G.konec, slabost: k.hud.krok(k, dt) });
+  const { ctx, sirka: w, vyska: h } = k,
+    dpr = Math.min(2, devicePixelRatio || 1),
+    novy = rozmer(k.hc, Math.round(w * dpr), Math.round(h * dpr)),
+    neco = G.texty.length > 0 && !ES.pauza && !(G.konec && G.konecT > 0.9);
   if (!neco && !k.neco && !novy) return;
   k.neco = neco;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  hudSvet(ctx);
-  if (boj.napisT > 0 && !G.konec) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, boj.napisT * 1.6, (2.4 - boj.napisT) * 5);
-    ctx.textAlign = 'center';
-    ctx.font = `bold ${Math.round(Math.min(52, w * 0.1))}px Georgia,serif`;
-    ctx.fillStyle = '#ffb060';
-    ohFill(ctx, boj.napis, w / 2, h * 0.3);
-    ctx.restore();
-  }
-  hud(ctx, w, h, DOTYK);
-  if (k.pruh) {
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
-    ctx.fillRect(0, 0, w, 34);
-    hudPanel(ctx, w, 34, true);
-  }
-  if (ES.pauza) kresliPauzu(ctx, w, h);
-  if (SET.fps) {
-    ctx.font = '14px Georgia,serif';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#ffd9a0';
-    ctx.fillText(Math.round(k.fps) + ' FPS', w - 10, h - 10);
-  }
+  if (neco) cisla(ctx, dpr, w);
 }
 function kresli(k, dt) {
   const { gl, cv } = k,
@@ -680,7 +652,7 @@ function kresli(k, dt) {
   // kamera jede za Balrogem s malým zpožděním, skok sleduje jen zčásti (je vidět, jak vysoko je)
   const f = 1 - Math.exp(-9 * dt);
   k.cil[0] += (k.x - k.cil[0]) * f;
-  k.cil[1] += (2 + y * 0.4 + Math.max(0, y - 2) * 0.4 - k.cil[1]) * f;
+  k.cil[1] += (2.5 + y * 0.4 + Math.max(0, y - 2) * 0.4 - k.cil[1]) * f;
   k.cil[2] += (k.z - k.cil[2]) * f;
   k.cas = (k.cas + dt) % 1000;
   const pomer = w / h,
@@ -693,7 +665,7 @@ function kresli(k, dt) {
   perspektiva(pr, FOV, pomer, 0.3, 300);
   pohled(po, oko, cil);
   nasob(PV, pr, po);
-  k.bTelo = k.naObraz(k.x, y + 2.6, k.z);
+  k.bTelo = k.naObraz(k.x, y + 3.1, k.z);
   const sv = k.svit;
   sv.cas = k.cas;
   sv.vitr[0] = -k.vx * 0.12; // plamínky zůstávají za pohybem
@@ -701,6 +673,7 @@ function kresli(k, dt) {
   sv.vitr[2] = -k.vz * 0.12;
   sv.pul = !!S.LQ || (DOTYK && SET.gr !== 2);
   sv.plamen.krok(k, dt, kde, sv.pul);
+  sv.mlha.krok(k, dt, sv.pul);
   sv.sin.nastav(k.boj.nep);
   sv.vlna = k.vlna;
   sv.lano = null;

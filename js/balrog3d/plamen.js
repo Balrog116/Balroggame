@@ -8,8 +8,8 @@ import { program } from './model.js';
 export const CHRLI = 1.6; // s, jak dlouho chrlí
 const ZIVOT = 0.62, // s, jak dlouho letí jeden plamínek
   POCET = 80, // nejvíc plamínků naráz
-  TLAMA = [0, 2.02, 1.0], // místo tlamy v klidové póze modelu (m)
-  SKLON = -0.17; // oheň míří trochu k zemi
+  TLAMA = [0, 2.92, 0.98], // místo tlamy v klidové póze modelu (m)
+  SKLON = -0.29; // oheň míří trochu k zemi
 const stupen = () => (S.UP && S.UP.dosah) | 0;
 export const dosahOhne = () => 6 * (1 + 0.2 * stupen()); // m
 export const sireOhne = () => 1 + 0.12 * stupen();

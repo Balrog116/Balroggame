@@ -28,8 +28,10 @@ SILA_OHNE = 1.5      # jas
 DOBA = 0.30          # jak dlouho plamen letí od kořene ke špičce (s) – víc = delší vlání
 KLOUBY = (0.0, 0.33, 0.67, 1.0)
 # místo (u párových jen levá strana), velikost plamene v metrech
-STREDNI = [((0, -0.86, 3.0), 0.44), ((0, -0.66, 3.0), 0.52), ((0, -0.22, 3.0), 0.72), ((0, 0.12, 3.0), 0.62), ((0, 0.60, 2.45), 0.60), ((0, 0.70, 2.05), 0.48)]
-PAROVE = [((0.13, -0.72, 3.0), 0.40), ((0.17, -0.38, 3.0), 0.60), ((0.42, 0.05, 3.0), 0.66), ((0.72, 0.12, 3.0), 0.60), ((0.98, 0.10, 2.75), 0.42), ((0.30, 0.55, 2.55), 0.52)]
+# plameny stojí hustě u sebe, aby splynuly v jeden oheň; osamocené (na rukou, na ocase) vypadaly jako kuličky
+STREDNI = [((0, -0.94, 3.75), 0.60), ((0, -0.74, 3.80), 0.84), ((0, -0.24, 3.80), 1.26), ((0, 0.12, 3.80), 1.18), ((0, 0.64, 3.25), 1.10), ((0, 0.72, 2.95), 0.95), ((0, 0.74, 2.65), 0.75)]
+PAROVE = [((0.13, -0.80, 3.80), 0.60), ((0.18, -0.42, 3.80), 1.02), ((0.46, 0.05, 3.80), 1.16), ((0.84, 0.12, 3.80), 1.04), ((1.08, 0.10, 3.70), 0.86), ((1.30, 0.12, 3.50), 0.66),
+          ((0.34, 0.60, 3.35), 0.98), ((0.24, 0.66, 3.05), 0.84)]
 KRIDLA = []  # křídla nehoří (přání uživatele); zápis: ('kost', místo na kosti 0–1, velikost)
 JISKER = 26
 # zesílení ohně během pohybu: (snímek, síla)
@@ -182,9 +184,9 @@ def postav(ohn, jiskry):
 
     # jádra první: průhledné plochy se kreslí v pořadí, vnější plamen má být navrchu
     for i, (p, _, _, r) in enumerate(ohn):
-        jazyk(i, p, r, r * 0.13, 0.60, 3, [(0, 1.0), (0.35, 1.0), (1, 0)], 0.75)
+        jazyk(i, p, r, r * 0.17, 0.62, 3, [(0, 1.0), (0.35, 1.0), (1, 0)], 0.75)
     for i, (p, _, _, r) in enumerate(ohn):
-        jazyk(i, p, r, r * 0.29, 1.0, 5, [(0, 1.05), (0.22, 1.0), (0.55, 0.52), (1, 0)], 0.25)
+        jazyk(i, p, r, r * 0.36, 1.0, 5, [(0, 0.95), (0.25, 1.0), (0.60, 0.62), (1, 0)], 0.25)
     for i, j in enumerate(jiskry):
         p, z = klid[f'jiskra{i:02d}'], len(vrch)
         for q in range(3):
@@ -200,6 +202,7 @@ def postav(ohn, jiskry):
     for l in me.loops:
         vr.data[l.index].uv = uv[l.vertex_index]
     me.materials.append(material(textura()))
+    me.shade_smooth()  # hra podle normál rozplývá okraje plamene
     o = bpy.data.objects.new('Ohen', me)
     bpy.context.scene.collection.objects.link(o)
     sk = {j: o.vertex_groups.new(name=j) for j in klid}
@@ -349,7 +352,7 @@ def detaily(slozka, jmeno):
     zabery = {'Klid': [(20, -35), (60, 180)], 'Chuze': [(5, -35), (24, 90)], 'Beh': [(4, -35), (12, 90)], 'Svih_bicem': [(22, -20), (26, -60)], 'Sek_mecem': [(17, 30), (24, -20)], 'Rev': [(40, -25), (50, 150)]}[jmeno]
     nastav(jmeno)
     for i, (f, u) in enumerate(zabery):
-        P['kamera'](kam, u, 0.14, 13.0, V((0, -0.1, 2.2)))
+        P['kamera'](kam, u, 0.14, 15.5, V((0, -0.1, 2.7)))
         sc.frame_set(f)
         sc.render.filepath = str(Path(slozka) / f'ohen_{jmeno}_{i}.png')
         bpy.ops.render.render(write_still=True)
@@ -363,7 +366,7 @@ def videa(jmeno):
     r.image_settings.file_format = 'FFMPEG'
     r.ffmpeg.format, r.ffmpeg.codec, r.ffmpeg.constant_rate_factor = 'MPEG4', 'H264', 'HIGH'
     nastav(jmeno)
-    P['kamera'](kam, -35, 0.20, 25 if jmeno == 'Svih_bicem' else 19, V((0, -0.2, 2.15)))
+    P['kamera'](kam, -35, 0.20, 28 if jmeno == 'Svih_bicem' else 22, V((0, -0.2, 2.6)))
     sc.frame_start, sc.frame_end = 0, POHYBY[jmeno][1] - 1
     r.filepath = str(SLOZKA / 'videa' / f'{jmeno}_ohen.mp4')
     bpy.ops.render.render(animation=True)

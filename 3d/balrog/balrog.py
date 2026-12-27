@@ -1,9 +1,9 @@
-"""Balrog – 3D postava (low-poly), celá postavená skriptem.
+"""Balrog – 3D postava (do 20 000 trojúhelníků), celá postavená skriptem.
 
 Spuštění (z kořene projektu):
-  blender --background --factory-startup --python 3d/balrog/balrog.py -- [--bez-renderu] [--vzorky 48]
+  blender --background --factory-startup --python 3d/balrog/balrog.py -- [--bez-renderu] [--vzorky 48] [--vystup SLOZKA]
 
-Výstup vedle skriptu: balrog.blend, balrog.glb, textury/*.png, rendery/krok3_*.png
+Výstup vedle skriptu: balrog.blend, balrog.glb, textury/*.png, rendery/krok8_*.png
 Jiná barva ohně (třeba modrá): změnit PALETA_OHNE a spustit znovu.
 Osy: Z nahoru, postava se dívá k -Y. Její pravá ruka (bič) je na -X, levá (meč) na +X. 1 jednotka = 1 m.
 Bič a meč jsou samostatné objekty: počátek mají v dlani a rukojeť míří podél místní osy Z.
@@ -18,26 +18,39 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-KROK = '6'
+KROK = '8'
 SLOZKA = Path(__file__).resolve().parent
 ARGY = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+if __name__ == '__main__' and '--vystup' in ARGY:  # zkouška mimo projekt
+    SLOZKA = Path(ARGY[ARGY.index('--vystup') + 1])
 VZORKY = int(ARGY[ARGY.index('--vzorky') + 1]) if '--vzorky' in ARGY else 48
 V = Vector
 
 # ---------- póza: klouby levé (+X) strany, pravá je zrcadlová ----------
-RAMENO = V((0.86, 0.06, 2.42))
-LOKET = V((1.27, 0.14, 1.84))
-ZAPESTI = V((1.52, -0.10, 1.32))
-DLAN = V((1.60, -0.20, 1.12))
-KYCEL = V((0.43, 0.05, 1.30))
-KOLENO = V((0.61, -0.20, 0.82))
-KOTNIK = V((0.64, 0.17, 0.42))
-KOPYTO = V((0.66, 0.0, 0.0))
+ZV = 0.74  # o kolik je trup výš, než jak jsou zapsané jeho tvary (dlouhé nohy, ať není zavalitý)
+RAMENO = V((1.04, 0.04, 3.24))
+LOKET = V((1.48, 0.22, 2.53))
+ZAPESTI = V((1.74, -0.12, 1.84))
+DLAN = V((1.82, -0.25, 1.60))
+KYCEL = V((0.40, 0.05, 2.06))
+KOLENO = V((0.66, -0.32, 1.32))
+KOTNIK = V((0.62, 0.32, 0.62))  # noha šelmy: pata vysoko vzadu
+KOPYTO = V((0.67, 0.0, 0.0))
 OSA_MECE = V((0.08, -0.94, -0.34)).normalized()
 OSA_BICE = V((-0.70, -0.60, -0.38)).normalized()
 
-OCAS = [(0, 0.26, 1.34, 0.36), (0, 0.58, 1.07, 0.315), (0.03, 0.94, 0.68, 0.24), (0.16, 1.34, 0.34, 0.17),
-        (0.46, 1.70, 0.17, 0.12), (0.90, 1.88, 0.14, 0.075), (1.30, 1.78, 0.32, 0.045), (1.50, 1.62, 0.62, 0.0)]
+OCAS = [(0, 0.26, 2.08, 0.32), (0, 0.62, 1.80, 0.27), (0.03, 1.04, 1.30, 0.21), (0.16, 1.52, 0.74, 0.155),
+        (0.46, 1.98, 0.32, 0.110), (0.92, 2.24, 0.15, 0.075), (1.38, 2.16, 0.30, 0.045), (1.64, 1.96, 0.64, 0.0)]
+
+BIC_STRAN, BIC_PRSTENCU = 6, 52  # síť biče; čte je i pohyby.py
+
+
+KRIDLO_KOREN, KRIDLO_K = V((0.30, 0.45, 3.29)), 1.22
+
+
+def na_kridlo(p):
+    """Křídla jsou zapsaná v menší velikosti; tady se zvětší a posadí na záda (levá strana). Čte to i pohyby.py."""
+    return KRIDLO_KOREN + (V(p) - V((0.26, 0.42, 2.52))) * KRIDLO_K
 
 
 # ---------- pomocné funkce ----------
@@ -116,14 +129,11 @@ def trubka(bm, body, stran, plochost=1.0, nahoru=V((0, 0, 1))):
             bm.faces.new(r)
 
 
-def trn(bm, pata, smer, delka, r, stran=4, ohyb=None):
-    """Trn: rovný kužel, nebo se zadaným ohybem prohnutý."""
+def trn(bm, pata, smer, delka, r, stran=5, ohyb=None):
+    """Trn: u paty mohutný, ke špičce prohnutý."""
     p, d = V(pata), V(smer).normalized()
-    if ohyb is None:
-        trubka(bm, [(*p, r), (*(p + d * delka), 0.0)], stran)
-    else:
-        o = V(ohyb)
-        trubka(bm, [(*p, r), (*(p + d * delka * 0.5), r * 0.62), (*(p + d * delka + o), 0.0)], stran)
+    o = V(ohyb) if ohyb is not None else V((0, 0, 0))
+    trubka(bm, [(*p, r), (*(p + d * delka * 0.45 + o * 0.15), r * 0.54), (*(p + d * delka + o), 0.0)], stran)
 
 
 def elipsoid(bm, stred, polomery, smer=None):
@@ -184,30 +194,83 @@ def slit(jmeno, bm, mat, voxel, trojuhelniku, hlazeni):
 # ---------- díly ----------
 def telo(mat):
     bm = bmesh.new()
+
+    def T(p):  # trup: širší ramena a hrudník, posazený na dlouhé nohy
+        return V((p[0] * (1.0 + 0.16 * max(0.0, min(1.0, (p[2] - 1.65) / 0.5))), p[1] * 1.08, p[2] + ZV))
+
     # trup: pánev, pas, hrudník, hrb
-    elipsoid(bm, (0, 0.06, 1.36), (0.42, 0.31, 0.27))
-    elipsoid(bm, (0, 0.02, 1.68), (0.40, 0.29, 0.34))
-    elipsoid(bm, (0, 0.06, 2.14), (0.66, 0.42, 0.46))
-    elipsoid(bm, (0, 0.24, 2.46), (0.60, 0.36, 0.34))
-    sval(bm, (0, 0.12, 2.50), (0, -0.42, 2.44), 0.34, 0.24)  # krk dopředu
+    elipsoid(bm, T((0, 0.06, 1.36)), (0.38, 0.29, 0.25))
+    elipsoid(bm, T((0, 0.03, 1.66)), (0.32, 0.24, 0.36))
+    elipsoid(bm, T((0, 0.07, 2.14)), (0.70, 0.42, 0.46))
+    elipsoid(bm, T((0, 0.24, 2.48)), (0.68, 0.36, 0.35))
+    sval(bm, T((0, 0.12, 2.52)), T((0, -0.44, 2.46)), 0.35, 0.23)  # krk dopředu
     for s in (1, -1):
         z = (lambda p: V(p)) if s == 1 else zrc
-        elipsoid(bm, z((0.29, -0.24, 2.16)), (0.32, 0.19, 0.24))  # prsa
-        elipsoid(bm, z((0.44, 0.20, 2.02)), (0.25, 0.28, 0.46))  # zádový sval
-        elipsoid(bm, z((0.14, -0.22, 1.66)), (0.13, 0.10, 0.30))  # břicho
-        sval(bm, z((0.18, 0.20, 2.66)), z(RAMENO), 0.25, 0.27)  # trapéz
-        elipsoid(bm, z(RAMENO + V((0.05, 0, 0.02))), (0.36, 0.34, 0.37))  # rameno
-        sval(bm, z(RAMENO), z(LOKET), 0.24, 0.17, 0.05)
-        elipsoid(bm, z(RAMENO.lerp(LOKET, 0.55) + V((0, -0.09, 0))), (0.17, 0.16, 0.24), z(LOKET - RAMENO))
-        sval(bm, z(LOKET), z(ZAPESTI), 0.19, 0.135, 0.055)  # předloktí
-        sval(bm, z(ZAPESTI), z(DLAN + V((-0.03, 0.035, 0.09))), 0.13, 0.13)  # hřbet ruky
-        elipsoid(bm, z((0.34, 0.22, 1.27)), (0.32, 0.29, 0.31))  # hýždě
-        sval(bm, z(KYCEL), z(KOLENO), 0.34, 0.215, 0.075)  # mohutné stehno
-        elipsoid(bm, z(KYCEL.lerp(KOLENO, 0.45) + V((0.07, -0.12, 0))), (0.27, 0.25, 0.36), z(KOLENO - KYCEL))
-        sval(bm, z(KOLENO), z(KOTNIK), 0.21, 0.135, 0.05)
-        sval(bm, z(KOTNIK), z(KOPYTO + V((0, 0.03, 0.24))), 0.145, 0.165)
-    sval(bm, (0, 0.20, 1.38), (0, 0.55, 1.10), 0.36, 0.29)  # kořen ocasu
-    return slit('Balrog_telo', bm, mat, 0.03, 1500, 5)
+        zt = lambda p: z(T(p))
+
+        def podel(a, b, t, posun, polomery):  # sval podél kosti a–b, posunutý z její osy
+            elipsoid(bm, z(a.lerp(b, t) + V(posun)), polomery, z(b - a))
+
+        # hruď: horní a dolní prsní sval, klíční kost, žebra
+        elipsoid(bm, zt((0.30, -0.25, 2.29)), (0.34, 0.18, 0.13), z((0.35, 0.0, 1.0)))
+        elipsoid(bm, zt((0.29, -0.29, 2.09)), (0.31, 0.17, 0.16))
+        sval(bm, zt((0.07, -0.32, 2.43)), zt((0.66, -0.17, 2.60)), 0.045, 0.065)
+        for i in range(5):
+            elipsoid(bm, zt((0.41 - 0.036 * i, -0.17 + 0.012 * i, 1.95 - 0.090 * i)), (0.040, 0.06, 0.18), z((0.75, 0.40, 0.38)))
+        # břicho: čtyři řady
+        for i, (zz, sir) in enumerate(((1.88, 0.120), (1.72, 0.110), (1.56, 0.105), (1.40, 0.115))):
+            elipsoid(bm, zt((0.108, -0.215 + 0.012 * i, zz)), (sir - 0.016, 0.085, 0.080 if i < 3 else 0.12))
+        elipsoid(bm, zt((0.27, -0.09, 1.58)), (0.095, 0.12, 0.25), z((0.12, 0.05, 1)))  # šikmý sval břišní
+        # záda: sloupce podél páteře, lopatka, široký sval
+        for a, b, ra, rb in (((0.10, 0.23, 1.42), (0.115, 0.37, 1.90), 0.10, 0.12), ((0.115, 0.37, 1.90), (0.14, 0.50, 2.36), 0.12, 0.14)):
+            sval(bm, zt(a), zt(b), ra, rb)
+        elipsoid(bm, zt((0.40, 0.46, 2.44)), (0.20, 0.13, 0.26), z((0.45, 0.0, 1)))
+        elipsoid(bm, zt((0.46, 0.22, 2.04)), (0.25, 0.26, 0.44), z((0.32, 0.05, 1)))
+        elipsoid(bm, zt((0.37, 0.34, 2.12)), (0.14, 0.13, 0.36), z((0.45, 0.10, 1)))
+        # trapéz a tři hlavy ramene
+        sval(bm, zt((0.18, 0.20, 2.70)), z(RAMENO + V((0, 0, 0.04))), 0.25, 0.27)
+        sval(bm, zt((0.12, 0.02, 2.62)), zt((0.55, 0.02, 2.64)), 0.14, 0.17)
+        elipsoid(bm, z(RAMENO + V((0.04, 0, 0.03))), (0.33, 0.32, 0.35))
+        podel(RAMENO, LOKET, 0.05, (-0.02, -0.21, 0.03), (0.175, 0.17, 0.34))
+        podel(RAMENO, LOKET, 0.02, (0.22, -0.01, 0.06), (0.175, 0.19, 0.38))
+        podel(RAMENO, LOKET, 0.05, (0.02, 0.22, 0.03), (0.170, 0.17, 0.34))
+        # paže: dvě hlavy bicepsu, triceps
+        sval(bm, z(RAMENO), z(LOKET), 0.21, 0.150, 0.02)
+        podel(RAMENO, LOKET, 0.60, (-0.060, -0.135, 0), (0.105, 0.120, 0.28))
+        podel(RAMENO, LOKET, 0.57, (0.070, -0.125, 0), (0.100, 0.120, 0.29))
+        podel(RAMENO, LOKET, 0.52, (0.10, 0.110, 0), (0.115, 0.12, 0.32))
+        podel(RAMENO, LOKET, 0.50, (-0.06, 0.13, 0), (0.110, 0.12, 0.30))
+        elipsoid(bm, z(LOKET + V((0.02, 0.10, 0.0))), (0.105, 0.11, 0.12))
+        # předloktí mohutnější než paže: vřetenní sval, ohybače, natahovače
+        sval(bm, z(LOKET), z(ZAPESTI), 0.170, 0.130, 0.035)
+        podel(LOKET, ZAPESTI, 0.24, (0.105, -0.060, 0.02), (0.115, 0.125, 0.32))
+        podel(LOKET, ZAPESTI, 0.36, (-0.090, -0.040, 0), (0.105, 0.120, 0.32))
+        podel(LOKET, ZAPESTI, 0.38, (0.05, 0.115, 0), (0.095, 0.095, 0.34))
+        sval(bm, z(ZAPESTI), z(DLAN + V((-0.03, 0.035, 0.10))), 0.135, 0.145)  # hřbet ruky
+        # nohy: stehno klínovitě ke kolenu, holeň šlachovitá, vysoká pata
+        elipsoid(bm, z(KYCEL + V((-0.11, 0.18, -0.05))), (0.25, 0.26, 0.29))  # hýždě
+        elipsoid(bm, z(KYCEL + V((0.02, 0.04, 0.03))), (0.16, 0.22, 0.25))
+        sval(bm, z(KYCEL), z(KOLENO), 0.29, 0.185, 0.04)
+        podel(KYCEL, KOLENO, 0.40, (0.185, -0.05, 0), (0.150, 0.21, 0.43))  # stehno zvenku
+        podel(KYCEL, KOLENO, 0.40, (0.04, -0.22, 0), (0.145, 0.15, 0.43))  # vpředu
+        podel(KYCEL, KOLENO, 0.74, (-0.08, -0.12, 0), (0.095, 0.10, 0.20))  # slza nad kolenem
+        podel(KYCEL, KOLENO, 0.28, (-0.11, -0.01, 0), (0.135, 0.17, 0.32))  # zevnitř
+        podel(KYCEL, KOLENO, 0.48, (0.09, 0.18, 0), (0.125, 0.15, 0.40))  # zadní svaly
+        podel(KYCEL, KOLENO, 0.48, (-0.07, 0.18, 0), (0.120, 0.15, 0.38))
+        elipsoid(bm, z(KOLENO + V((0.0, -0.130, 0.02))), (0.130, 0.100, 0.155))  # čéška
+        sval(bm, z(KOLENO), z(KOTNIK), 0.215, 0.135, 0.02)
+        podel(KOLENO, KOTNIK, 0.32, (0.105, 0.08, 0.08), (0.130, 0.15, 0.32))  # lýtko
+        podel(KOLENO, KOTNIK, 0.34, (-0.095, 0.08, 0.08), (0.120, 0.15, 0.31))
+        podel(KOLENO, KOTNIK, 0.42, (0.0, -0.10, -0.10), (0.065, 0.080, 0.34))  # holenní hrana
+        elipsoid(bm, z(KOTNIK + V((0, 0.06, 0.03))), (0.130, 0.13, 0.15))  # pata
+        sval(bm, z(KOTNIK), z(KOPYTO + V((0, 0.05, 0.27))), 0.155, 0.175)
+        sval(bm, z(KOTNIK + V((0, -0.13, 0.02))), z(KOPYTO + V((0, -0.09, 0.30))), 0.065, 0.080)  # šlacha na nártu
+        # šlachy na krku
+        sval(bm, zt((0.30, -0.02, 2.64)), zt((0.16, -0.46, 2.52)), 0.11, 0.075)
+        sval(bm, zt((0.22, -0.16, 2.36)), zt((0.12, -0.46, 2.38)), 0.10, 0.075)
+    sval(bm, V(OCAS[0][:3]) + V((0, -0.06, 0.04)), V(OCAS[1][:3]) + V((0, -0.04, 0.02)), 0.31, 0.24)  # kořen ocasu
+    return slit('Balrog_telo', bm, mat, 0.017, 5300, 3)
+
 
 
 def pul_prurez(bm, rezy):
@@ -234,69 +297,126 @@ def kosoctverec(bm, stred, dlouha, siroka, hluboka):
 
 
 def hlava(mat, mat_zare, mat_zub):
-    """Podle obrazky/spolecne/balrog_nahled_novy.jpg: klínovité obočí, krátký čenich, dlouhá úzká čelist."""
+    """Podle obrazky/spolecne/balrog_nahled_novy.jpg: rohatá lebka – široké čelo, krátký čenich, velké nozdry, drobné zuby.
+    Tlama je vymodelovaná otevřená; zavírá ji kost čelisti (pohyby.py, ZAKLAD)."""
     bm = bmesh.new()
     # lebka a horní čelist: (y, [temeno, obočí, spánek, líce, pysk, patro] jako (x, z))
     lebka = [
-        (-1.03, [(0, 2.47), (0.05, 2.47), (0.095, 2.42), (0.125, 2.35), (0.125, 2.27), (0, 2.30)]),
-        (-0.95, [(0, 2.56), (0.07, 2.555), (0.125, 2.47), (0.165, 2.37), (0.165, 2.26), (0, 2.31)]),
-        (-0.85, [(0, 2.62), (0.12, 2.64), (0.20, 2.53), (0.215, 2.40), (0.195, 2.28), (0, 2.33)]),
-        (-0.70, [(0, 2.70), (0.20, 2.75), (0.29, 2.57), (0.265, 2.42), (0.225, 2.31), (0, 2.34)]),
+        (-1.03, [(0, 2.44), (0.055, 2.44), (0.090, 2.39), (0.110, 2.33), (0.108, 2.27), (0, 2.30)]),
+        (-0.97, [(0, 2.57), (0.085, 2.57), (0.130, 2.47), (0.145, 2.37), (0.142, 2.26), (0, 2.31)]),
+        (-0.88, [(0, 2.68), (0.15, 2.70), (0.225, 2.55), (0.200, 2.40), (0.178, 2.27), (0, 2.33)]),
+        (-0.72, [(0, 2.74), (0.23, 2.79), (0.32, 2.58), (0.262, 2.42), (0.218, 2.29), (0, 2.34)]),
         (-0.48, [(0, 2.79), (0.22, 2.80), (0.31, 2.59), (0.28, 2.40), (0.22, 2.24), (0, 2.22)]),
         (-0.28, [(0, 2.74), (0.18, 2.72), (0.24, 2.56), (0.22, 2.38), (0.16, 2.24), (0, 2.18)]),
     ]
     pul_prurez(bm, [[(x, y, z) for x, z in r] for y, r in lebka])
-    def cel(p, k=0.80):  # zkrácení dolní čelisti směrem ke kloubu
+
+    def cel(p, k=0.76):  # zkrácení dolní čelisti směrem ke kloubu
         return (p[0], -0.42 + (p[1] + 0.42) * k, 2.27 + (p[2] - 2.27) * k)
 
+    def hrana(b, body, n=9, stran=6):  # vystouplý hřeben kůže
+        trubka(b, krivka(body, n), stran)
+
+    oko, oko_d, oko_s = V((0.185, -0.915, 2.535)), V((0.074, 0.046, 0.040)), V((-0.012, 0.0, 0.025))  # šikmé, pod obočím do V
+    noz, noz_d, noz_s = V((0.055, -1.022, 2.415)), V((0.022, -0.012, -0.082)), V((0.034, 0.014, 0.0))  # velké, jako díry v lebce
+    # čelní hřeben
+    hrana(bm, [(0, -1.02, 2.47, 0.022), (0, -0.90, 2.60, 0.034), (0, -0.70, 2.72, 0.046), (0, -0.45, 2.80, 0.05)])
+    for s in (1, -1):
+        zr = lambda b: [(s * x, *zb) for x, *zb in b]
+        # obočí do V, plynule přechází v roh; nad ním druhý val
+        hrana(bm, zr([(0.012, -1.02, 2.47, 0.030), (0.12, -0.950, 2.560, 0.056), (0.28, -0.82, 2.665, 0.090), (0.47, -0.75, 2.72, 0.07), (0.62, -0.72, 2.72, 0.012)]), 11)
+        hrana(bm, zr([(0.05, -0.90, 2.62, 0.018), (0.15, -0.78, 2.72, 0.034), (0.27, -0.64, 2.78, 0.045), (0.36, -0.50, 2.78, 0.02)]))
+        # lícní kost, horní pysk, vrásky na čenichu
+        hrana(bm, zr([(0.13, -0.965, 2.41, 0.016), (0.225, -0.83, 2.445, 0.034), (0.295, -0.66, 2.49, 0.046), (0.31, -0.46, 2.52, 0.03)]))
+        hrana(bm, zr([(0.02, -1.045, 2.285, 0.020), (0.115, -1.03, 2.275, 0.026), (0.170, -0.93, 2.268, 0.026), (0.205, -0.80, 2.295, 0.026), (0.23, -0.64, 2.31, 0.024)]))
+        for i in range(3):
+            hrana(bm, zr([(0.095, -1.02 + 0.012 * i, 2.395 - 0.033 * i, 0.007), (0.140, -0.965, 2.375 - 0.030 * i, 0.013), (0.195, -0.86, 2.390 - 0.026 * i, 0.007)]), 5, 5)
+        # víčka a okraje nozder: oči i nozdry pak sedí v důlku
+        for c, d, w, r, n in ((oko, oko_d * 1.20, oko_s * 2.1, 0.017, 10), (noz, noz_d * 1.15, noz_s * 1.25, 0.012, 9)):
+            kruh = [c + d * math.cos(u) + w * math.sin(u) for u in (2 * math.pi * i / n for i in range(n + 1))]
+            trubka(bm, [(s * p.x, p.y + 0.012, p.z, r) for p in kruh], 5)
+    o_hlava = slit('Balrog_hlava', bm, mat, 0.0085, 1900, 2)
+
     # dolní čelist: od kloubu šikmo dolů dopředu, uvnitř žlab
+    bm = bmesh.new()
     celist = []
     for y, z, s, stena, dno in ((-0.42, 2.27, 0.245, 0.07, 0.08), (-0.60, 2.12, 0.225, 0.10, 0.07), (-0.80, 1.93, 0.165, 0.10, 0.07),
                                 (-0.93, 1.80, 0.120, 0.10, 0.075), (-1.00, 1.75, 0.085, 0.085, 0.05)):
         _, y, z = cel((0, y, z))
         b = lambda x, h: (x, y - 0.707 * h, z + 0.707 * h)
-        celist.append([b(0, -dno), b(s * 0.72, -dno), b(s, 0), b(s * 0.96, stena), b(s * 0.72, stena), b(s * 0.62, 0.02), b(0, 0.0)])
+        celist.append([b(0, -dno), b(s * 0.72, -dno), b(s, 0), b(s * 0.98, stena), b(s * 0.70, stena), b(s * 0.58, 0.02), b(0, 0.0)])
     pul_prurez(bm, celist)
     for s in (1, -1):
-        # obočí do V, plynule přechází v roh
-        trubka(bm, [(s * x, y, z, r) for x, y, z, r in ((0.015, -1.00, 2.50, 0.028), (0.13, -0.91, 2.60, 0.055), (0.29, -0.79, 2.68, 0.085), (0.47, -0.75, 2.72, 0.06), (0.62, -0.72, 2.72, 0.0))], 5)
-        # napjatá kůže mezi lícní kostí a čelistí
-        vne = [(0.275, -0.46, 2.44), (0.225, -0.80, 2.33), (0.215, -0.635, 2.22), cel((0.212, -0.72, 2.03)), (0.25, -0.42, 2.22)]
-        a = [bm.verts.new((s * x, y, z)) for x, y, z in vne]
-        b = [bm.verts.new((s * (x - 0.05), y, z)) for x, y, z in vne]
-        for i, j, k in ((0, 1, 2), (0, 2, 4), (2, 3, 4)):
-            bm.faces.new((a[i], a[j], a[k]))
-            bm.faces.new((b[k], b[j], b[i]))
-        for i in range(5):
-            bm.faces.new((a[i], b[i], b[(i + 1) % 5], a[(i + 1) % 5]))
-    zare = bmesh.new()
-    bmesh.ops.create_icosphere(zare, subdivisions=1, radius=1, matrix=Matrix.Translation((0, -0.56, 2.265)) @ Matrix.Diagonal((0.19, 0.10, 0.11, 1)))
-    kosoctverec(zare, cel((0, -0.73, 2.02)), (0, -0.16, -0.152), (0.115, 0, 0), (0, -0.035, 0.035))  # žár na dně tlamy
-    zub = bmesh.new()
+        for body in ([(0.235, -0.46, 2.25, 0.030), (0.222, -0.62, 2.12, 0.036), (0.165, -0.80, 1.94, 0.032), (0.11, -0.95, 1.80, 0.026), (0.03, -1.03, 1.76, 0.022)],
+                     [(0.13, -0.50, 2.13, 0.024), (0.12, -0.68, 1.97, 0.030), (0.08, -0.88, 1.77, 0.026), (0.02, -0.97, 1.72, 0.016)]):
+            hrana(bm, [(s * p[0], *cel(p)[1:], p[3]) for p in body])
+    o_celist = slit('Balrog_celist', bm, mat, 0.0085, 800, 2)
+
+    # napjatá kůže mezi lícní kostí a čelistí, na ní šlachy
+    bm = bmesh.new()
+    nu, nv = 4, 4
+    dole = [V((0.245, -0.43, 2.22)), V(cel((0.214, -0.72, 2.03)))]
     for s in (1, -1):
-        kosoctverec(zare, (s * 0.187, -0.895, 2.535), (s * 0.068, 0.045, 0.036), (s * -0.016, 0.0, 0.032), (s * 0.018, -0.034, 0.0))  # oko u kořene rohu
-        kosoctverec(zare, (s * 0.048, -1.018, 2.415), (s * 0.014, 0.0, -0.062), (s * 0.034, 0.012, 0.0), (0, -0.024, 0.006))  # nozdra
-        horni = [(0.022, -1.02, 0.045, 0.018), (0.066, -1.02, 0.06, 0.02), (0.118, -1.00, 0.17, 0.034), (0.155, -0.92, 0.07, 0.022), (0.175, -0.84, 0.06, 0.02)]
-        for x, y, d, r in horni:
-            trubka(zub, [(s * x, y, 2.29, r), (s * (x - 0.012), y - 0.01, 2.27 - d, 0.0)], 3)
-        for x, y, z in ((0.185, -0.77, 2.10), (0.155, -0.88, 1.99), (0.125, -0.97, 1.90)):
+        def kuze(u, v, dovnitr=0.0):
+            p = V((0.275, -0.46, 2.44)).lerp(V((0.225, -0.80, 2.33)), u).lerp(dole[0].lerp(dole[1], u), v)
+            luk = 4 * v * (1 - v)
+            return V((s * (p.x - 0.014 * luk - dovnitr), p.y + 0.10 * u * luk, p.z))
+        a, b = ([[bm.verts.new(kuze(i / nu, j / nv, d)) for j in range(nv + 1)] for i in range(nu + 1)] for d in (0.0, 0.03))
+        for i in range(nu):
+            for j in range(nv):
+                bm.faces.new((a[i][j], a[i + 1][j], a[i + 1][j + 1], a[i][j + 1]))
+                bm.faces.new((b[i][j + 1], b[i + 1][j + 1], b[i + 1][j], b[i][j]))
+        okraj = [(0, j) for j in range(nv)] + [(i, nv) for i in range(nu)] + [(nu, j) for j in range(nv, 0, -1)] + [(i, 0) for i in range(nu, 0, -1)]
+        for (i, j), (k, l) in zip(okraj, okraj[1:] + okraj[:1]):
+            bm.faces.new((a[i][j], b[i][j], b[k][l], a[k][l]))
+        for u in (0.30, 0.62, 0.97):
+            trubka(bm, [(*(kuze(u, v) + V((s * 0.004, 0, 0))), 0.015 + 0.010 * abs(v - 0.5)) for v in (-0.06, 0.2, 0.5, 0.8, 1.06)], 5)
+    o_lic = objekt('Balrog_lic', bm, mat)
+
+    zare = bmesh.new()
+    bmesh.ops.create_icosphere(zare, subdivisions=2, radius=1, matrix=Matrix.Translation((0, -0.56, 2.265)) @ Matrix.Diagonal((0.19, 0.10, 0.11, 1)))
+    kosoctverec(zare, cel((0, -0.73, 2.02)), (0, -0.115, -0.109), (0.10, 0, 0), (0, -0.035, 0.035))  # žár na dně tlamy
+    zub, zub_d = bmesh.new(), bmesh.new()
+    _, dy, dz = V(cel((0, -1.0, 1.75))) - V((0, -1.0, 1.75))  # posun brady
+    for s in (1, -1):
+        kosoctverec(zare, (s * oko.x, oko.y, oko.z), (s * oko_d.x, oko_d.y, oko_d.z), (s * oko_s.x, 0.0, oko_s.z), (s * 0.018, -0.034, 0.0))  # oko u kořene rohu
+        kosoctverec(zare, (s * noz.x, noz.y, noz.z), (s * noz_d.x, 0.0, noz_d.z), (s * noz_s.x, noz_s.y, 0.0), (0, -0.024, 0.006))  # nozdra
+        # horní zuby: řezáky, velký tesák, stoličky
+        for x, y, d, r in ((0.020, -1.030, 0.050, 0.015), (0.056, -1.030, 0.045 + 0.008 * s, 0.016), (0.100, -1.018, 0.125, 0.028),
+                           (0.135, -0.965, 0.050, 0.017), (0.160, -0.905, 0.075, 0.020), (0.178, -0.845, 0.050, 0.017), (0.192, -0.785, 0.040, 0.015)):
+            trubka(zub, [(s * x, y, 2.30, r), (s * (x + 0.004), y - 0.012, 2.285 - d * 0.50, r * 0.72), (s * (x - 0.012), y + 0.004, 2.275 - d, 0.0)], 5)
+        for x, y, z, d in ((0.190, -0.71, 2.155, 0.05), (0.168, -0.80, 2.065, 0.06), (0.146, -0.89, 1.98, 0.05), (0.158, -0.965, 1.885, 0.15)):  # poslední = tesák přes horní pysk
             _, y, z = cel((x, y, z))
-            trubka(zub, [(s * x, y, z - 0.02, 0.022), (s * x, y - 0.035, z + 0.065, 0.0)], 3)
-        _, dy, dz = V(cel((0, -1.0, 1.75))) - V((0, -1.0, 1.75))  # posun brady
-        trubka(zub, [(s * 0.035, -1.055 + dy, 1.80 + dz, 0.018), (s * 0.035, -1.09 + dy, 1.87 + dz, 0.0)], 3)
-        trubka(zub, [(s * 0.09, -0.99 + dy, 1.79 + dz, 0.034), (s * 0.165, -1.03 + dy, 1.80 + dz, 0.026), (s * 0.20, -1.06 + dy, 1.88 + dz, 0.0)], 4)  # kly na bradě
-    hotovo = [objekt('Balrog_hlava', bm, mat), objekt('Balrog_zare_hlavy', zare, mat_zare), objekt('Balrog_zuby', zub, mat_zub)]
+            trubka(zub_d, [(s * x, y, z - 0.02, 0.018 + d * 0.09), (s * x * 1.02, y - 0.022, z + d * 0.40, 0.010 + d * 0.07), (s * x * 0.98, y - 0.028, z + d, 0.0)], 5)
+        trubka(zub_d, [(s * 0.035, -1.055 + dy, 1.80 + dz, 0.017), (s * 0.036, -1.08 + dy, 1.845 + dz, 0.011), (s * 0.034, -1.085 + dy, 1.89 + dz, 0.0)], 5)
+        trubka(zub_d, [(s * 0.075, -1.035 + dy, 1.80 + dz, 0.015), (s * 0.077, -1.055 + dy, 1.835 + dz, 0.010), (s * 0.074, -1.06 + dy, 1.875 + dz, 0.0)], 5)
+        trubka(zub_d, krivka([(s * 0.09, -0.99 + dy, 1.79 + dz, 0.034), (s * 0.165, -1.03 + dy, 1.80 + dz, 0.026), (s * 0.20, -1.06 + dy, 1.88 + dz, 0.0)], 5), 6)  # kly na bradě
+    hotovo = [o_hlava, o_celist, o_lic, objekt('Balrog_zare_hlavy', zare, mat_zare), objekt('Balrog_zuby', zub, mat_zub), objekt('Balrog_zuby_dole', zub_d, mat_zub)]
     for o in hotovo:
+        if o.name in ('Balrog_hlava', 'Balrog_zare_hlavy', 'Balrog_zuby'):
+            for v in o.data.vertices:  # kratší čenich: dlouhý vypadal jako hadí
+                if v.co.y < -0.80 and v.co.z > 2.10:
+                    v.co.y = -0.80 + (v.co.y + 0.80) * 0.74
         zvetsi_hlavu(o)
     return hotovo
 
 
-HLAVA_K, HLAVA_STRED = 0.84, V((0, -0.42, 2.44))  # velikost hlavy i s rohy; čte ji i pohyby.py
+HLAVA_K, HLAVA_STRED, HLAVA_KAM = 0.90, V((0, -0.42, 2.44)), V((0, -0.54, 3.21))  # velikost hlavy i s rohy a kde sedí; čte je i pohyby.py
 
 
 def zvetsi_hlavu(o, k=HLAVA_K, stred=HLAVA_STRED):
     for v in o.data.vertices:
-        v.co = stred + (v.co - stred) * k
+        v.co = HLAVA_KAM + (v.co - stred) * k
+
+
+def prstence(body, segmentu, vetsi, mensi):
+    """Šupinaté dělení: každý článek začíná silnější a zužuje se, na dalším je schod."""
+    jemne, ven = krivka(body, 400), []
+    for i in range(segmentu):
+        for t, k in ((i + 0.04, vetsi), (i + 0.96, mensi)):
+            x, y, z, r = jemne[round(t / segmentu * 399)]
+            ven.append((x, y, z, max(r * k, 0.005)))
+    return [(*jemne[0][:3], jemne[0][3])] + ven + [(*jemne[-1][:3], 0.0)]
 
 
 def rohy(mat):
@@ -305,15 +425,17 @@ def rohy(mat):
     for s in (1, -1):
         body = [(0.08, -0.60, 2.57, 0.12), (0.34, -0.66, 2.69, 0.175), (0.60, -0.62, 2.71, 0.18), (0.84, -0.60, 2.60, 0.16),
                 (0.97, -0.62, 2.37, 0.135), (0.89, -0.69, 2.11, 0.112), (0.69, -0.79, 1.95, 0.088), (0.49, -0.89, 1.87, 0.058), (0.41, -0.95, 1.70, 0.0)]
-        k = krivka(body, 19)
-        # rýhy: střídavě silnější a užší prstence
-        trubka(bm, [(s * x, y, z, r * (1 if i in (0, 18) else 1.07 if i % 2 else 0.91)) for i, (x, y, z, r) in enumerate(k)], 6, 1.12)
-        for i, d in ((4, 0.09), (6, 0.12), (8, 0.13), (10, 0.11), (12, 0.08)):  # hrboly po vnějším okraji
-            i += i % 2 == 0
+        trubka(bm, [(s * x, y, z, r) for x, y, z, r in prstence(body, 13, 1.10, 0.92)], 10, 1.12)
+        k = krivka(body, 60)
+        for i, d in ((9, 0.06), (14, 0.10), (19, 0.13), (24, 0.15), (29, 0.14), (34, 0.12), (39, 0.09), (44, 0.07)):  # trny po vnějším okraji
             p, r = V(k[i][:3]), k[i][3]
             ven = V((p.x - 0.42, 0, p.z - 2.30)).normalized()
             ven = (ven + (p - V(k[i - 1][:3])).normalized() * 0.35).normalized()
-            trn(bm, V((s * p.x, p.y, p.z)) + V((s * ven.x, 0, ven.z)) * r * 0.85, (s * ven.x, 0.1, ven.z), d * 0.55 + r * 0.2, r * 0.5)
+            podel = (V(k[i + 1][:3]) - p).normalized() * 0.03
+            trn(bm, V((s * p.x, p.y, p.z)) + V((s * ven.x, 0, ven.z)) * r * 0.82, (s * ven.x, 0.1, ven.z), d * 0.62 + r * 0.24, r * 0.46, 5, (s * podel.x, podel.y, podel.z))
+        # trny za lícní kostí
+        for p, d, delka, r in (((0.29, -0.44, 2.50), (0.80, 0.55, 0.10), 0.20, 0.050), ((0.27, -0.42, 2.38), (0.80, 0.50, -0.25), 0.17, 0.044), ((0.24, -0.42, 2.28), (0.75, 0.45, -0.55), 0.14, 0.038)):
+            trn(bm, (s * p[0], *p[1:]), (s * d[0], *d[1:]), delka, r, 5, (0, 0.02, -0.02))
     o = objekt('Balrog_rohy', bm, mat)
     zvetsi_hlavu(o)
     return o
@@ -321,35 +443,39 @@ def rohy(mat):
 
 def ocas(mat):
     bm = bmesh.new()
-    trubka(bm, krivka(OCAS, 15), 8)
+    trubka(bm, prstence(OCAS, 16, 1.05, 0.95), 10)
     return objekt('Balrog_ocas', bm, mat)
 
 
+RUKA_K, MEC_K = 1.16, 1.20
+
+
 def ruce(mat, mat_drap):
-    """Prsty sevřené kolem rukojeti (osa podle zbraně)."""
+    """Prsty sevřené kolem rukojeti (osa podle zbraně), s klouby."""
     bm, bd = bmesh.new(), bmesh.new()
     for stred, osa, zap, s in ((DLAN, OSA_MECE, ZAPESTI, 1), (zrc(DLAN), OSA_BICE, zrc(ZAPESTI), -1)):
+        hotove = set(bm.verts) | set(bd.verts)
         p = zap - stred
         p = (p - osa * p.dot(osa)).normalized()  # od rukojeti k zápěstí
         q = osa.cross(p) * s
         bod = lambda uhel, r, podel: stred + (p * math.cos(uhel) + q * math.sin(uhel)) * r + osa * podel
         # dlaň vyplňuje místo mezi zápěstím a rukojetí
-        trubka(bm, [(*(stred + p * 0.085 + osa * d), r) for d, r in ((-0.17, 0.05), (-0.13, 0.095), (0.13, 0.10), (0.18, 0.05))], 6)
+        trubka(bm, [(*(stred + p * 0.085 + osa * d), r) for d, r in ((-0.18, 0.04), (-0.15, 0.080), (-0.07, 0.098), (0.07, 0.102), (0.15, 0.088), (0.19, 0.045))], 8)
         for i in range(4):
             podel = (i - 1.5) * 0.085
-            r = [0.052, 0.056, 0.052, 0.045]
-            uhly = [0.25, 1.35, 2.35, 3.25]
-            b = [(*bod(u, 0.095, podel), r[k]) for k, u in enumerate(uhly)]
-            trubka(bm, b, 4)
-            trubka(bd, [(*bod(3.10, 0.095, podel), 0.036), (*bod(4.3, 0.125, podel), 0.0)], 4)
-        b = [(*bod(-0.3, 0.10, 0.10), 0.062), (*bod(-1.3, 0.105, 0.14), 0.056), (*bod(-2.2, 0.115, 0.12), 0.046)]
-        trubka(bm, b, 4)
-        trubka(bd, [(*bod(-2.1, 0.115, 0.12), 0.037), (*bod(-3.0, 0.15, 0.10), 0.0)], 4)
+            b = [(0.25, 0.092, 0.050), (0.58, 0.108, 0.060), (0.90, 0.099, 0.048), (1.38, 0.096, 0.048), (1.62, 0.104, 0.055), (1.90, 0.097, 0.046), (2.55, 0.101, 0.050), (3.25, 0.095, 0.038)]
+            trubka(bm, [(*bod(u, r, podel), t) for u, r, t in b], 6)
+            trubka(bd, [(*bod(3.10, 0.095, podel), 0.036), (*bod(3.55, 0.112, podel), 0.030), (*bod(4.0, 0.122, podel), 0.017), (*bod(4.3, 0.125, podel), 0.0)], 5)
+        b = [(-0.25, 0.095, 0.09, 0.056), (-0.60, 0.108, 0.12, 0.064), (-0.95, 0.103, 0.135, 0.053), (-1.45, 0.105, 0.14, 0.050), (-1.75, 0.115, 0.13, 0.056), (-2.2, 0.113, 0.12, 0.042)]
+        trubka(bm, [(*bod(u, r, a), t) for u, r, a, t in b], 6)
+        trubka(bd, [(*bod(-2.1, 0.115, 0.12), 0.037), (*bod(-2.45, 0.132, 0.113), 0.028), (*bod(-2.8, 0.145, 0.105), 0.014), (*bod(-3.0, 0.15, 0.10), 0.0)], 5)
+        for v in (set(bm.verts) | set(bd.verts)) - hotove:  # mohutnější pěst
+            v.co = stred + (v.co - stred) * RUKA_K
     return objekt('Balrog_prsty', bm, mat), objekt('Balrog_drapy', bd, mat_drap)
 
 
 def kopyta(mat):
-    """Mohutná trojcípá kopyta: pevná pata a tři hranaté špičaté cípy dopředu."""
+    """Mohutná trojcípá kopyta: pevná pata a tři hranaté špičaté cípy dopředu, nahoře věnec šupin."""
     bm = bmesh.new()
 
     def spoj(prsteny):
@@ -360,16 +486,24 @@ def kopyta(mat):
         bm.faces.new(prsteny[0])
         bm.faces.new(prsteny[-1])
 
-    pata = [(math.sin(u) * 1.0, -math.cos(u)) for u in (math.pi / 4 * j for j in range(8))]
-    cip = [(0.21, 0), (0.09, 0.105), (-0.10, 0.075), (-0.10, -0.075), (0.09, -0.105)]  # (dopředu, do strany)
+    pata = [(math.sin(u) * 1.0, -math.cos(u)) for u in (math.pi / 6 * j for j in range(12))]
+    cip = [(0.21, 0), (0.17, 0.045), (0.09, 0.098), (-0.02, 0.105), (-0.10, 0.070), (-0.10, -0.070), (-0.02, -0.105), (0.09, -0.098), (0.17, -0.045)]  # (dopředu, do strany)
     for s in (1, -1):
         bod = lambda x, y, z: (s * (KOPYTO.x + x), KOPYTO.y + 0.04 + y, z)
-        spoj([[bm.verts.new(bod(x * r, y * r + dy, z)) for x, y in pata] for z, r, dy in ((0.37, 0.155, 0.0), (0.27, 0.20, 0.0), (0.0, 0.225, 0.03))])
+        spoj([[bm.verts.new(bod(x * r, y * r + dy, z)) for x, y in pata]
+              for z, r, dy in ((0.38, 0.145, 0.0), (0.33, 0.178, 0.0), (0.25, 0.200, 0.0), (0.12, 0.214, 0.015), (0.03, 0.228, 0.03), (0.0, 0.215, 0.03))])
         for uhel in (-52, 0, 52):
             u = math.radians(uhel)
             dopredu, stranou = (math.sin(u), -math.cos(u)), (math.cos(u), math.sin(u))
             spoj([[bm.verts.new(bod(*(dopredu[o] * (vzdal + a * m) + stranou[o] * b * m for o in (0, 1)), z)) for a, b in cip]
-                  for z, vzdal, m in ((0.33, 0.055, 0.55), (0.14, 0.155, 0.95), (0.0, 0.205, 1.08))])
+                  for z, vzdal, m in ((0.345, 0.045, 0.46), (0.29, 0.085, 0.70), (0.225, 0.122, 0.84), (0.215, 0.120, 0.79), (0.12, 0.162, 0.97), (0.108, 0.160, 0.92), (0.0, 0.205, 1.08))])
+        for i in range(9):
+            u = 2 * math.pi * i / 9
+            x, y = math.sin(u), -math.cos(u)
+            trn(bm, bod(x * 0.135, y * 0.135, 0.43), (s * x * 0.55, y * 0.55, -1), 0.17 + 0.03 * (i % 2), 0.052, 5, (s * x * 0.035, y * 0.035, 0.01))
+    for v in bm.verts:
+        stred = V((math.copysign(KOPYTO.x, v.co.x), KOPYTO.y, 0))
+        v.co = stred + (v.co - stred) * 1.10
     return objekt('Balrog_kopyta', bm, mat)
 
 
@@ -381,55 +515,75 @@ def kridla(mat_kost, mat_blana, mat_drap):
         [(1.62, 0.74, 3.72), (1.80, 1.00, 2.94), (1.94, 1.04, 2.10), (1.92, 0.90, 1.16)],
     ]
     vnitrni = [zapesti, loket, koren, V((0.22, 0.40, 1.60))]
-    na, nu = 6, 4
+    na, nu = 11, 8
     bk, bb, bd = bmesh.new(), bmesh.new(), bmesh.new()
     lem = bb.verts.layers.float.new('okraj')  # 1 = potrhaný okraj, ten bude žhnout
     for s in (1, -1):
         z = lambda p: (s * p[0], p[1], p[2])
-        trubka(bk, [(*z(p[:3]), p[3]) for p in krivka([(*koren, 0.15), (*loket, 0.115), (*zapesti, 0.085)], 6)], 6)
-        elipsa = [(*z(zapesti + V((-0.05, 0, -0.08))), 0.07), (*z(zapesti + V((0.01, 0, 0.02))), 0.115), (*z(zapesti + V((0.07, 0, 0.07))), 0.07)]
-        trubka(bk, elipsa, 6)
+        # rameno křídla: svalnatý kořen, zesílený loket a zápěstí
+        ruka = krivka([(*koren, 0.16), (*koren.lerp(loket, 0.45), 0.135), (*loket, 0.10), (*loket.lerp(zapesti, 0.45), 0.090), (*zapesti, 0.078)], 15)
+        trubka(bk, [(*z(p[:3]), p[3] * (1.22 if i == 7 else 1.10 if i in (6, 8) else 1)) for i, p in enumerate(ruka)], 8)
+        trubka(bk, [(*z(zapesti + V((d, 0, d * 1.15 - 0.01))), r) for d, r in ((-0.07, 0.05), (-0.04, 0.095), (0.0, 0.118), (0.04, 0.10), (0.07, 0.055))], 8)
+        for i, delka in ((3, 0.13), (5, 0.16), (7, 0.24), (9, 0.17), (11, 0.13)):  # trny na náběžné hraně
+            p, r = V(ruka[i][:3]), ruka[i][3]
+            d = (V(ruka[i + 1][:3]) - V(ruka[i - 1][:3])).normalized()
+            n = V((-0.55, -0.25, 0.8))
+            n = (n - d * n.dot(d)).normalized()
+            trn(bk, z(p + n * r * 0.8), z(n - d * 0.35), delka, 0.026 + r * 0.22, 5, z(d * -0.03))
         for p in prsty:
-            trubka(bk, [(*z(bod_na(p, i / na)), 0.066 * (1 - i / na) ** 0.7) for i in range(na + 1)], 3)
+            n = 10
+            trubka(bk, [(*z(bod_na(p, i / n)), 0.066 * (1 - i / n) ** 0.7 * {3: 1.24, 6: 1.32}.get(i, 1)) for i in range(n + 1)], 5)
         # velký dráp nahoře, zahnutý dopředu a dolů
         d = [(1.60, 0.72, 3.74, 0.075), (1.52, 0.60, 4.00, 0.062), (1.44, 0.38, 4.08, 0.045), (1.40, 0.18, 3.94, 0.0)]
         zaklad = V(d[0][:3])
         d = [(*(zaklad + (V(b[:3]) - zaklad) * 0.9), b[3] * 0.9) for b in d]  # o 10 % menší
-        trubka(bd, [(*z(b[:3]), b[3]) for b in krivka(d, 5)], 5)
+        trubka(bd, [(*z(b[:3]), b[3]) for b in prstence(d, 3, 1.05, 0.95)], 6)
         # blána mezi prsty
         cary = prsty + [[tuple(b) for b in vnitrni]]
         nah = random.Random(7 if s == 1 else 12)  # každé křídlo potrhané trochu jinak
         for panel, (a, b, zub) in enumerate(zip(cary, cary[1:], (0.20, 0.22, 0.20))):
-            trhlina = 1 + (panel + (s == 1)) % 2  # jen uvnitř panelu, špičky u kostí zůstanou ostré
-            posun = [0] + [nah.uniform(-0.07, 0.07) for _ in range(nu - 1)] + [0]
+            trhlina = 2 * (1 + (panel + (s == 1)) % 2) + 1  # jen uvnitř panelu, špičky u kostí zůstanou ostré
+            posun = [0] + [nah.uniform(-0.085, 0.075) for _ in range(nu - 1)] + [0]
+            posun[trhlina] = -0.26
+            dira = trhlina - 2 if panel == (s == 1) else -1  # jen jedna propálená trhlina v každém křídle
             mrizka = {}
             for i in range(1, na + 1):
                 for j in range(nu + 1):
-                    u = j / nu
+                    u, k = j / nu, i / na
                     luk = 4 * u * (1 - u)
-                    t = i / na * (1 - zub * luk * (i / na) ** 2) + (posun[j] if i == na else 0)
-                    pa = V(bod_na(a, t))
-                    pb = V(bod_na(b, t))
-                    p = pa.lerp(pb, u) + V((0, 0.13 * luk * math.sin(math.pi * min(1, t)), 0))
+                    t = k * (1 - zub * luk * k ** 2) + posun[j] * max(0.0, (k - 0.55) / 0.45) ** 1.5
+                    p = V(bod_na(a, t)).lerp(V(bod_na(b, t)), u)
+                    p += V((0, 0.13 * luk * math.sin(math.pi * min(1, t)) + (0.018 if j % 2 else -0.012) * luk * k, 0))  # vyduté, jemně zvlněné
                     mrizka[i, j] = bb.verts.new(z(p))
-                    mrizka[i, j][lem] = 0.80 if i == na else 0.0
+                    mrizka[i, j][lem] = 0.60 * max(0.0, (k - 0.88) / 0.12)
+            if dira >= 0:  # protáhlá, na koncích sevřená, s křivými okraji a žhnoucím lemem
+                for i, sevri, skluz in ((3, 0.46, -0.10), (4, 0.16, 0.12), (5, 0.22, -0.06), (6, 0.47, 0.10)):
+                    l, r = mrizka[i, dira], mrizka[i, dira + 1]
+                    d = r.co - l.co
+                    l.co, r.co = l.co + d * (sevri + skluz), r.co - d * (sevri - skluz)
+                    l[lem] = r[lem] = 0.58
             vrchol = bb.verts.new(z(zapesti))
             for j in range(nu):
                 bb.faces.new((vrchol, mrizka[1, j], mrizka[1, j + 1]))
                 for i in range(1, na):
-                    if i == na - 1 and j == trhlina:  # vytržený kus okraje
-                        bb.faces.new((mrizka[i, j], mrizka[i + 1, j + 1], mrizka[i, j + 1]))
-                    else:
-                        bb.faces.new((mrizka[i, j], mrizka[i + 1, j], mrizka[i + 1, j + 1], mrizka[i, j + 1]))
-                if j != trhlina and 0 < j < nu - 1:  # visící cár
+                    if j == dira and i in (3, 4, 5):
+                        continue
+                    bb.faces.new((mrizka[i, j], mrizka[i + 1, j], mrizka[i + 1, j + 1], mrizka[i, j + 1]))
+            for j in (trhlina - 2, trhlina + 1):  # visící cáry
+                if 0 < j < nu - 1:
                     l, r = mrizka[na, j], mrizka[na, j + 1]
                     dolu = (l.co - mrizka[na - 1, j].co).normalized()
-                    c = l.co.lerp(r.co, nah.uniform(0.3, 0.7)) + (dolu * 0.4 + V((0, 0, -0.6))) * nah.uniform(0.22, 0.36)
-                    car = bb.verts.new(c)
-                    car[lem] = 0.92
-                    bb.faces.new((l, car, r))
+                    delka = nah.uniform(0.20, 0.36)
+                    c = l.co.lerp(r.co, nah.uniform(0.3, 0.7)) + (dolu * 0.4 + V((0, 0, -0.6))) * delka
+                    l2, r2, car = (bb.verts.new(p) for p in (l.co.lerp(c, 0.45) + V((0, 0.02, 0)), r.co.lerp(c, 0.55) + V((0, 0.02, 0)), c))
+                    for v in (l2, r2, car):
+                        v[lem] = 0.64
+                    bb.faces.new((l, l2, r2, r))
+                    bb.faces.new((l2, car, r2))
     bmesh.ops.remove_doubles(bb, verts=bb.verts, dist=0.002)
     bmesh.ops.delete(bb, geom=[v for v in bb.verts if not v.link_faces], context='VERTS')
+    for v in (*bk.verts, *bb.verts, *bd.verts):
+        v.co = na_kridlo(v.co) if v.co.x > 0 else zrc(na_kridlo(zrc(v.co)))
     return objekt('Balrog_kridla_kosti', bk, mat_kost), objekt('Balrog_kridla_blana', bb, mat_blana), objekt('Balrog_kridla_drapy', bd, mat_drap)
 
 
@@ -450,24 +604,27 @@ def trny(o_telo, mat):
     ven = (ven - osa * ven.dot(osa)).normalized()
     for s in (1, -1):
         z = (lambda p: V(p)) if s == 1 else zrc
-        for t, delka, r in ((0.02, 0.34, 0.085), (0.26, 0.25, 0.07), (0.48, 0.21, 0.06), (0.68, 0.16, 0.05)):  # předloktí od lokte
-            c = LOKET.lerp(ZAPESTI, t)
-            p = na_povrchu(c, ven, 0.6)
-            trn(bm, z(p), z(ven - osa * 0.75), delka, r, 4, z(-osa * 0.05))
-        for t in (0.36, 0.60):  # druhá, menší řada
+        for t, delka, r in ((0.02, 0.36, 0.085), (0.24, 0.27, 0.07), (0.44, 0.22, 0.06), (0.62, 0.17, 0.05), (0.78, 0.13, 0.042)):  # předloktí od lokte
+            p = na_povrchu(LOKET.lerp(ZAPESTI, t), ven, 0.6)
+            trn(bm, z(p), z(ven - osa * 0.75), delka, r, 6, z(-osa * 0.05))
+        for t in (0.30, 0.50, 0.70):  # druhá, menší řada
             v2 = (ven + osa.cross(ven) * 0.8).normalized()
-            trn(bm, z(na_povrchu(LOKET.lerp(ZAPESTI, t), v2, 0.6)), z(v2 - osa * 0.6), 0.14, 0.045)
-        for smer, delka, r in (((0.75, 0.05, 0.75), 0.24, 0.085), ((0.95, 0.35, 0.35), 0.20, 0.075), ((0.40, 0.30, 0.95), 0.19, 0.07)):  # ramena
-            trn(bm, z(na_povrchu(RAMENO + V((0.05, 0, 0.02)), smer, 0.9)), z(smer), delka, r)
+            trn(bm, z(na_povrchu(LOKET.lerp(ZAPESTI, t), v2, 0.6)), z(v2 - osa * 0.6), 0.14, 0.045, 5)
+        for smer, delka, r in (((0.70, 0.10, 0.80), 0.46, 0.105), ((0.95, 0.35, 0.40), 0.36, 0.090), ((0.35, 0.35, 0.95), 0.34, 0.085),
+                               ((0.95, -0.25, 0.45), 0.24, 0.070), ((0.60, 0.70, 0.60), 0.26, 0.070), ((1.0, 0.10, 0.0), 0.18, 0.055)):  # ramena
+            trn(bm, z(na_povrchu(RAMENO + V((0.05, 0, 0.02)), smer, 0.9)), z(smer), delka, r, 6, z((0.02, 0.02, 0.03)))
+        for zz, delka in ((2.44, 0.13), (2.24, 0.14), (2.02, 0.12)):  # menší řada vedle páteře
+            trn(bm, z(na_povrchu((0.20, 0.1, zz + ZV), (0.25, 1, 0.1))), z((0.35, 0.8, 0.45)), delka * 1.3, 0.055, 5)
     # hřeben na zádech a ocase
-    for zz, delka in ((2.58, 0.24), (2.36, 0.27), (2.13, 0.25), (1.90, 0.21), (1.68, 0.17)):
-        trn(bm, na_povrchu((0, 0.1, zz), (0, 1, 0)), (0, 0.8, 0.6), delka, 0.075)
+    for zz, delka in ((2.62, 0.22), (2.47, 0.27), (2.32, 0.29), (2.16, 0.27), (2.00, 0.24), (1.84, 0.21), (1.68, 0.18), (1.53, 0.15)):
+        trn(bm, na_povrchu((0, 0.1, zz + ZV), (0, 1, 0)), (0, 0.8, 0.6), delka * 1.35, 0.080, 6, (0, 0.0, 0.05))
     k = krivka(OCAS, 40)
-    for i, delka in ((5, 0.20), (9, 0.20), (13, 0.18), (17, 0.16), (21, 0.14), (25, 0.12), (29, 0.10)):
+    for i in range(4, 34, 3):
+        delka = 0.21 - 0.0042 * i
         p, r = V(k[i][:3]), k[i][3]
         d = (V(k[i + 1][:3]) - V(k[i - 1][:3])).normalized()
         n = (V((0, 0, 1)) - d * d.z).normalized()
-        trn(bm, p + n * r * 0.85, n + d * 0.5, delka + r * 0.15, 0.03 + r * 0.2)
+        trn(bm, p + n * r * 0.85, n + d * 0.5, delka + r * 0.15, 0.03 + r * 0.2, 5, d * 0.03)
     return objekt('Balrog_trny', bm, mat)
 
 
@@ -488,25 +645,30 @@ def do_ruky(o, stred, osa, nahoru):
 
 def mec(mat_cepel, mat_rukojet):
     bm = bmesh.new()
-    # (z, levá hrana, pravá hrana, tloušťka) – zubatý obrys
-    st = [(0.24, 0.10, 0.10, 0.035), (0.42, 0.15, 0.11, 0.035), (0.70, 0.10, 0.14, 0.033), (0.78, 0.16, 0.10, 0.032), (1.10, 0.11, 0.12, 0.030),
-          (1.18, 0.10, 0.18, 0.029), (1.50, 0.12, 0.11, 0.026), (1.58, 0.17, 0.10, 0.025), (1.88, 0.08, 0.10, 0.020)]
-    pr = [[bm.verts.new(c) for c in ((-l, 0, z), (0, -t, z), (p, 0, z), (0, t, z))] for z, l, p, t in st]
+    # (z, levá hrana, pravá hrana, tloušťka) – zubatý obrys, uprostřed žlábek
+    st = [(0.24, 0.10, 0.10, 0.036), (0.33, 0.13, 0.105, 0.036), (0.42, 0.155, 0.11, 0.036), (0.50, 0.125, 0.12, 0.035), (0.62, 0.105, 0.135, 0.034), (0.70, 0.10, 0.145, 0.034),
+          (0.74, 0.135, 0.115, 0.033), (0.80, 0.165, 0.10, 0.032), (0.95, 0.125, 0.11, 0.031), (1.10, 0.11, 0.13, 0.031), (1.16, 0.10, 0.18, 0.030), (1.24, 0.105, 0.145, 0.029),
+          (1.40, 0.115, 0.115, 0.027), (1.52, 0.13, 0.105, 0.026), (1.58, 0.175, 0.10, 0.025), (1.70, 0.12, 0.10, 0.023), (1.88, 0.08, 0.10, 0.020), (2.05, 0.045, 0.07, 0.014)]
+    pr = [[bm.verts.new(c) for c in ((-l, 0, z), (-l * 0.52, -t, z), (-l * 0.16, -t * 0.55, z), (p * 0.16, -t * 0.55, z), (p * 0.52, -t, z),
+                                     (p, 0, z), (p * 0.52, t, z), (p * 0.16, t * 0.55, z), (-l * 0.16, t * 0.55, z), (-l * 0.52, t, z))] for z, l, p, t in st]
     for a, b in zip(pr, pr[1:]):
-        for j in range(4):
-            bm.faces.new((a[j], a[(j + 1) % 4], b[(j + 1) % 4], b[j]))
+        for j in range(10):
+            bm.faces.new((a[j], a[(j + 1) % 10], b[(j + 1) % 10], b[j]))
     hrot = bm.verts.new((0.03, 0, 2.25))
-    for j in range(4):
-        bm.faces.new((pr[-1][j], pr[-1][(j + 1) % 4], hrot))
+    for j in range(10):
+        bm.faces.new((pr[-1][j], pr[-1][(j + 1) % 10], hrot))
     bm.faces.new(pr[0])
     n = len(bm.faces)
-    trubka(bm, [(0, 0, -0.27, 0.036), (0, 0, 0.24, 0.042)], 6)
-    trubka(bm, [(0, 0, -0.40, 0.0), (0, 0, -0.31, 0.075), (0, 0, -0.24, 0.045)], 5)
-    for s in (1, -1):  # záštita
-        trubka(bm, [(0, 0, 0.23, 0.065), (s * 0.18, 0, 0.25, 0.05), (s * 0.33, 0, 0.36, 0.0)], 4)
+    trubka(bm, [(0, 0, -0.27 + 0.51 * i / 8, 0.043 if i % 2 else 0.035) for i in range(9)], 8)  # omotaná rukojeť
+    trubka(bm, [(0, 0, -0.42, 0.0), (0, 0, -0.35, 0.050), (0, 0, -0.31, 0.075), (0, 0, -0.27, 0.066), (0, 0, -0.24, 0.045)], 8)
+    for s in (1, -1):  # záštita jako rohy
+        trubka(bm, krivka([(0, 0, 0.23, 0.068), (s * 0.13, 0, 0.235, 0.056), (s * 0.25, 0, 0.27, 0.040), (s * 0.34, 0, 0.38, 0.0)], 7), 6)
+        trn(bm, (s * 0.12, 0, 0.21), (s * 0.4, 0, -1), 0.12, 0.034, 5)
     bm.faces.ensure_lookup_table()
     for f in bm.faces[n:]:
         f.material_index = 1
+    for v in bm.verts:
+        v.co *= MEC_K
     o = objekt('Mec', bm, mat_cepel)
     o.data.materials.append(mat_rukojet)
     do_ruky(o, DLAN, OSA_MECE, V((1, 0, 0)))  # ostřím svisle
@@ -519,16 +681,18 @@ def bic(mat_bic, mat_rukojet):
     do_ruky(me, stred, OSA_BICE, V((0, 0, 1)))
     inv = me.matrix_world.inverted()
     bpy.data.objects.remove(me)
-    k = stred + OSA_BICE * 0.26
-    svet = [(*k, 0.040), (*(k + OSA_BICE * 0.30 + V((0, 0, -0.02))), 0.046), (-2.36, -0.82, 0.56, 0.045), (-2.60, -1.02, 0.22, 0.042), (-2.72, -1.36, 0.045, 0.040),
-            (-2.56, -1.80, 0.04, 0.038), (-2.10, -2.02, 0.04, 0.036), (-1.60, -1.88, 0.04, 0.034), (-1.40, -1.48, 0.04, 0.031), (-1.62, -1.12, 0.04, 0.028),
+    k = stred + OSA_BICE * 0.27
+    svet = [(*k, 0.040), (*(k + OSA_BICE * 0.30 + V((0, 0, -0.02))), 0.046), (-2.54, -0.84, 0.80, 0.046), (-2.76, -1.06, 0.27, 0.043), (-2.88, -1.38, 0.045, 0.040),
+            (-2.68, -1.84, 0.04, 0.038), (-2.16, -2.06, 0.04, 0.036), (-1.60, -1.88, 0.04, 0.034), (-1.40, -1.48, 0.04, 0.031), (-1.62, -1.12, 0.04, 0.028),
             (-2.04, -1.10, 0.035, 0.025), (-2.28, -1.40, 0.035, 0.021), (-2.08, -1.68, 0.03, 0.015), (-1.82, -1.58, 0.03, 0.0)]
     usek = krivka(svet, 200)
     print('DELKA BICE', round(sum((V(a[:3]) - V(b[:3])).length for a, b in zip(usek, usek[1:])), 2), 'm')
     bm = bmesh.new()
-    trubka(bm, [(*(inv @ V(b[:3])), max(b[3], 0)) for b in krivka(svet, 38)], 4)
+    body = krivka(svet, BIC_PRSTENCU + 1)
+    trubka(bm, [(*(inv @ V(b[:3])), 0.0 if i == BIC_PRSTENCU else max(b[3], 0.006) * (1.10 if i % 2 else 0.90)) for i, b in enumerate(body)], BIC_STRAN)  # pletený: články
     n = len(bm.faces)
-    trubka(bm, [(0, 0, -0.26, 0.055), (0, 0, -0.20, 0.038), (0, 0, 0.22, 0.042), (0, 0, 0.29, 0.060)], 6)
+    trubka(bm, [(0, 0, -0.29, 0.030), (0, 0, -0.26, 0.055), (0, 0, -0.22, 0.050), (0, 0, -0.20, 0.036)]
+           + [(0, 0, -0.17 + 0.40 * i / 6, 0.052 if i % 2 else 0.044) for i in range(7)] + [(0, 0, 0.25, 0.062), (0, 0, 0.29, 0.062)], 8)
     bm.faces.ensure_lookup_table()
     for f in bm.faces[n:]:
         f.material_index = 1
@@ -539,29 +703,35 @@ def bic(mat_bic, mat_rukojet):
 
 
 # ---------- barvy a záře ----------
-PALETA_OHNE = [(0.0, (0, 0, 0)), (0.10, (0.03, 0.001, 0.0)), (0.34, (0.55, 0.035, 0.003)), (0.64, (1.0, 0.20, 0.012)),
-               (0.84, (1.0, 0.40, 0.05)), (1.0, (1.0, 0.62, 0.27))]
+PALETA_OHNE = [(0.0, (0, 0, 0)), (0.10, (0.022, 0.0006, 0.0)), (0.36, (0.36, 0.014, 0.001)), (0.64, (0.95, 0.105, 0.005)),
+               (0.84, (1.0, 0.28, 0.025)), (1.0, (1.0, 0.60, 0.24))]
 SILA_ZARE = 2.0
-KUZE, ROHOVINA, TRNY = (0.0075, 0.0052, 0.0050), (0.022, 0.0145, 0.0115), (0.036, 0.024, 0.018)
+KUZE, ROHOVINA, TRNY = (0.0011, 0.0007, 0.0007), (0.0022, 0.0014, 0.0012), (0.0032, 0.0020, 0.0016)  # černá jako tma, žádná šeď
+ZUBY = (0.030, 0.018, 0.011)  # ohořelé, proti žhnoucímu chřtánu tmavé
 # díl: (barva, síla prasklin); barva podle materiálu ve slotu
 VZHLED = {
-    'Balrog_telo': (KUZE, None), 'Balrog_hlava': (KUZE, 0.20), 'Balrog_rohy': (ROHOVINA, None), 'Balrog_ocas': (KUZE, 0.36),
-    'Balrog_prsty': (KUZE, 0.30), 'Balrog_trny': (TRNY, 0.0), 'Balrog_drapy': (TRNY, 0.0), 'Balrog_kridla_drapy': (TRNY, 0.0),
-    'Balrog_kopyta': (ROHOVINA, 0.14), 'Balrog_zuby': ((0.42, 0.27, 0.13), 0.0), 'Balrog_kridla_kosti': (KUZE, 0.16),
-    'Balrog_kridla_blana': ((0.020, 0.0032, 0.0036), 0.17), 'Balrog_zare_hlavy': ((0.3, 0.05, 0.01), 0.0),
-    'Mec': ((0.010, 0.009, 0.011), 0.30), 'Bic': ((0.3, 0.05, 0.01), 0.0),
+    'Balrog_telo': (KUZE, None),
+    'Balrog_hlava': (KUZE, 0.30), 'Balrog_celist': (KUZE, 0.30), 'Balrog_lic': ((0.006, 0.0010, 0.0008), 0.40), 'Balrog_rohy': (ROHOVINA, None), 'Balrog_ocas': (KUZE, 0.40),
+    'Balrog_prsty': (KUZE, 0.35), 'Balrog_trny': (TRNY, 0.0), 'Balrog_drapy': (TRNY, 0.0), 'Balrog_kridla_drapy': (TRNY, 0.0),
+    'Balrog_kopyta': (ROHOVINA, 0.08), 'Balrog_zuby': (ZUBY, 0.0), 'Balrog_zuby_dole': (ZUBY, 0.0), 'Balrog_kridla_kosti': (KUZE, 0.16),
+    'Balrog_kridla_blana': ((0.0032, 0.0006, 0.0006), 0.19), 'Balrog_zare_hlavy': ((0.3, 0.05, 0.01), 0.0),
+    'Mec': ((0.0035, 0.0028, 0.0032), 0.30), 'Bic': ((0.3, 0.05, 0.01), 0.0),
 }
+# od jakého úhlu je hrana ostrá (jinak hladká) a jak hrubý je povrch dílu
+HRANA = {'Balrog_telo': 75, 'Balrog_hlava': 40, 'Balrog_celist': 40, 'Balrog_rohy': 24, 'Balrog_ocas': 24, 'Balrog_kridla_blana': 60, 'Mec': 14}
+HRUBOST = {'Balrog_telo': 1.0, 'Balrog_hlava': 0.60, 'Balrog_celist': 0.60, 'Balrog_lic': 0.5, 'Balrog_rohy': 0.55, 'Balrog_ocas': 0.8, 'Balrog_kopyta': 0.5,
+           'Balrog_prsty': 0.5, 'Balrog_kridla_kosti': 0.6, 'Balrog_kridla_blana': 0.45, 'Balrog_trny': 0.35, 'Balrog_drapy': 0.3, 'Balrog_kridla_drapy': 0.35}
 # kde na těle praskliny žhnou nejvíc: (střed, dosah, síla), zrcadlově
-OHNISKA = [((0, -0.35, 2.10), 0.50, 0.65), (RAMENO, 0.42, 0.45), (LOKET.lerp(ZAPESTI, 0.5), 0.40, 0.60), (KYCEL.lerp(KOLENO, 0.45) + V((0.1, -0.2, 0)), 0.42, 0.45),
-           ((0, 0.35, 2.55), 0.50, 0.55)]
+OHNISKA = [((0, -0.42, 2.84), 0.46, 0.75), ((0, -0.30, 2.38), 0.34, 0.40), (RAMENO, 0.50, 0.45), (LOKET.lerp(ZAPESTI, 0.55), 0.44, 0.58), (KYCEL.lerp(KOLENO, 0.45) + V((0.1, -0.2, 0)), 0.50, 0.45),
+           (KOLENO.lerp(KOTNIK, 0.4), 0.40, 0.26), ((0, 0.45, 3.10), 0.60, 0.50)]
 
 
 def sila_prasklin(jmeno, p):
     if jmeno == 'Balrog_telo':
         q = V((abs(p.x), p.y, p.z))
-        return min(1.0, 0.05 + sum(s * math.exp(-((q - V(c)).length / d) ** 2) for c, d, s in OHNISKA))
+        return min(1.0, 0.06 + sum(s * math.exp(-((q - V(c)).length / d) ** 2) for c, d, s in OHNISKA))
     if jmeno == 'Balrog_rohy':  # jako na předloze: nejvíc na horním oblouku, špička tmavá
-        return max(0.0, min(0.42, (p.z - 2.15) * 0.75))
+        return max(0.0, min(0.30, (p.z - HLAVA_KAM.z + 0.10) * 0.9))
     return VZHLED[jmeno][1]
 
 
@@ -571,6 +741,9 @@ def oznac(o):
     barva = me.attributes.new('barva', 'FLOAT_COLOR', 'CORNER').data
     prask = me.attributes.new('prask', 'FLOAT', 'CORNER').data
     sviti = me.attributes.new('sviti', 'FLOAT', 'CORNER').data
+    hrub = me.attributes.new('hrub', 'FLOAT', 'CORNER').data
+    me.shade_smooth()
+    me.set_sharp_from_angle(angle=math.radians(HRANA.get(o.name, 35)))
     if 'okraj' not in me.attributes:
         me.attributes.new('okraj', 'FLOAT', 'POINT')
     if o.name == 'Mec':  # žhnoucí ostří: hrany čepele
@@ -579,19 +752,25 @@ def oznac(o):
             me.attributes['okraj'].data[v].value = 1.0
     for p in me.polygons:
         c = VZHLED[o.name][0]
-        zare = {'Balrog_zare_hlavy': 0.95, 'Bic': 0.74}.get(o.name, 0.0)
+        zare = 0.0
+        if o.name == 'Balrog_zare_hlavy':  # chřtán, dno tlamy, oči, nozdry
+            zare = 0.78 if p.index < 80 else 0.27 if p.index < 88 else 0.94 if (p.index - 88) % 16 < 8 else 0.17
         if p.material_index == 1:  # rukojeť
-            c, zare = (0.045, 0.022, 0.014), 0.0
-        k = nah.uniform(0.72, 1.35)  # každá ploška trochu jiná, ať je vidět lámaný tvar
+            c, zare = (0.0040, 0.0024, 0.0018), 0.0
+        k = nah.uniform(0.90, 1.12)
         for l in p.loop_indices:
             bod = o.matrix_world @ me.vertices[me.loops[l].vertex_index].co
             barva[l].color = (*(x * k for x in c), 1)
             prask[l].value = 0.0 if p.material_index == 1 else sila_prasklin(o.name, bod)
+            if o.name == 'Bic' and p.material_index == 0:  # spletený ze žhavých a ohořelých pramenů, ke konci chladne
+                prstenec, pramen = divmod(me.loops[l].vertex_index, BIC_STRAN)
+                zare = (0.36 + 0.30 * math.cos(2 * math.pi * (pramen / BIC_STRAN + prstenec * 0.21))) * (1.0 - 0.25 * prstenec / BIC_PRSTENCU)
             sviti[l].value = zare
+            hrub[l].value = HRUBOST.get(o.name, 0.0)
 
 
 def pecici_material():
-    """Praskliny = hrany Voronoiova vzoru v prostoru, takže navazují přes všechny díly."""
+    """Žhavé žíly = zkroucené hrany Voronoiova vzoru v prostoru, takže navazují přes všechny díly."""
     m = bpy.data.materials.new('_peceni')
     m.use_nodes = True
     s = m.node_tree
@@ -611,8 +790,8 @@ def pecici_material():
     def mat(op, a, b=0.0, omez=False):
         return uzel('ShaderNodeMath', {0: a, 1: b}, operation=op, use_clamp=omez).outputs[0]
 
-    atr = {j: uzel('ShaderNodeAttribute', attribute_name=j) for j in ('barva', 'prask', 'sviti', 'okraj')}
-    hodn = {j: atr[j].outputs['Fac'] for j in ('prask', 'sviti', 'okraj')}
+    atr = {j: uzel('ShaderNodeAttribute', attribute_name=j) for j in ('barva', 'prask', 'sviti', 'okraj', 'hrub')}
+    hodn = {j: atr[j].outputs['Fac'] for j in ('prask', 'sviti', 'okraj', 'hrub')}
     misto = uzel('ShaderNodeNewGeometry').outputs['Position']
     vlneni = uzel('ShaderNodeTexNoise', {'Vector': misto, 'Scale': 3.5, 'Detail': 2.0})
     posun = uzel('ShaderNodeVectorMath', {0: vlneni.outputs['Color'], 1: (0.5, 0.5, 0.5)}, operation='SUBTRACT').outputs[0]
@@ -627,10 +806,10 @@ def pecici_material():
         w = mat('ADD', mat('MULTIPLY', mat('POWER', sila, mocnina), sirka * meritko), 1e-4)
         return d, mat('SUBTRACT', 1.0, mat('DIVIDE', d, w), True)
 
-    d1, velke = praskliny(2.7, 0.042, 1.0)
-    _, male = praskliny(7.5, 0.017, 2.8)
+    d1, velke = praskliny(2.7, 0.036, 1.0)
+    d2, male = praskliny(7.5, 0.015, 2.8)
     velke = mat('MULTIPLY', velke, mat('ADD', 0.45, mat('MULTIPLY', sila, 0.75)), True)
-    odlesk = mat('MULTIPLY', mat('MULTIPLY', mat('SUBTRACT', 1.0, mat('DIVIDE', d1, 0.34), True), sila), 0.20)  # rozehřátá kůže kolem prasklin
+    odlesk = mat('MULTIPLY', mat('MULTIPLY', mat('SUBTRACT', 1.0, mat('DIVIDE', d1, 0.28), True), sila), 0.17)  # rozehřátá kůže kolem prasklin
     zrno = uzel('ShaderNodeTexNoise', {'Vector': misto, 'Scale': 7.0, 'Detail': 2.0}).outputs[0]
     lem = mat('MULTIPLY', mat('POWER', hodn['okraj'], 2.6), mat('ADD', 0.30, mat('MULTIPLY', zrno, 0.75)))
     cele = mat('MULTIPLY', hodn['sviti'], mat('ADD', 0.62, mat('MULTIPLY', zrno, 0.62)))
@@ -642,40 +821,57 @@ def pecici_material():
     for e, (kde_na, c) in zip(sorted(body, key=lambda e: e.position), PALETA_OHNE):
         e.position, e.color = kde_na, (*c, 1)
     skvrny = uzel('ShaderNodeMapRange', {0: zrno, 1: 0.3, 2: 0.7, 3: 0.7, 4: 1.3}).outputs[0]
+    # povrch: hladká kůže s jemným zrnem, žíly pod ní lehce vystupují
+    drsne = uzel('ShaderNodeTexNoise', {'Vector': misto, 'Scale': 26.0, 'Detail': 3.0}).outputs[0]
+    vlakna = uzel('ShaderNodeTexNoise', {'Vector': uzel('ShaderNodeVectorMath', {0: misto, 1: (24.0, 24.0, 5.0)}, operation='MULTIPLY').outputs[0], 'Scale': 1.0, 'Detail': 2.0}).outputs[0]
+    relief = mat('ADD', mat('ADD', mat('MULTIPLY', drsne, 0.16), mat('MULTIPLY', vlakna, 0.30)), mat('MULTIPLY', mat('MAXIMUM', velke, male), 0.35))
+    hrbol = uzel('ShaderNodeBump', {'Strength': 1.0, 'Distance': 0.022, 'Height': mat('MULTIPLY', relief, hodn['hrub'])}).outputs[0]
+    # stín v záhybech
+    kout = uzel('ShaderNodeAmbientOcclusion', {'Distance': 0.16}, samples=16).outputs['AO']
+    kout = uzel('ShaderNodeMapRange', {0: kout, 1: 0.25, 2: 0.95, 3: 0.15, 4: 1.0}).outputs[0]
+    skvrny = mat('MULTIPLY', skvrny, kout)
     kuze = uzel('ShaderNodeVectorMath', {0: atr['barva'].outputs['Color'], 'Scale': skvrny}, operation='SCALE').outputs[0]
     vystup = uzel('ShaderNodeEmission')
-    s.links.new(vystup.outputs[0], uzel('ShaderNodeOutputMaterial').inputs[0])
+    konec = uzel('ShaderNodeOutputMaterial')
+    s.links.new(vystup.outputs[0], konec.inputs[0])
+    povrch = uzel('ShaderNodeBsdfDiffuse', {'Normal': hrbol})
     obraz = s.nodes.new('ShaderNodeTexImage')
     s.nodes.active = obraz
-    return m, vystup, {'barva': kuze, 'zare': ohen.outputs[0]}, obraz
+    return m, vystup, {'barva': kuze, 'zare': ohen.outputs[0]}, obraz, lambda: s.links.new(povrch.outputs[0], konec.inputs[0])
 
 
-def zapec(o, velikost):
-    """UV, zapečení barvy a záře do obrázků a výsledný materiál, kterému rozumí GLB."""
+def zapec(o, velikost, reliefu=0):
+    """UV, zapečení barvy a záře do obrázků (a reliéfu kůže) a výsledný materiál, kterému rozumí GLB."""
     sc = bpy.context.scene
     for me_o in bpy.context.collection.objects:
         me_o.select_set(me_o == o)
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0025)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0018)
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    pec, vystup, zdroje, uzel_obr = pecici_material()
+    pec, vystup, zdroje, uzel_obr, na_relief = pecici_material()
     o.data.materials.clear()
     o.data.materials.append(pec)
     for p in o.data.polygons:
         p.material_index = 0
     sc.render.engine = 'CYCLES'
     sc.cycles.device = gpu()
-    sc.cycles.samples = 4
-    (SLOZKA / 'textury').mkdir(exist_ok=True)
+    sc.cycles.samples = 16
+    (SLOZKA / 'textury').mkdir(parents=True, exist_ok=True)
     obrazy = {}
+    if reliefu:
+        zdroje['relief'] = None
     for druh, zdroj in zdroje.items():
-        im = bpy.data.images.new(f'{o.name}_{druh}', velikost, velikost, alpha=False)
+        v = reliefu if druh == 'relief' else velikost
+        im = bpy.data.images.new(f'{o.name}_{druh}', v, v, alpha=False, is_data=druh == 'relief')
         uzel_obr.image = im
-        pec.node_tree.links.new(zdroj, vystup.inputs['Color'])
-        bpy.ops.object.bake(type='EMIT', margin=5, use_clear=True)
+        if druh == 'relief':
+            na_relief()
+        else:
+            pec.node_tree.links.new(zdroj, vystup.inputs['Color'])
+        bpy.ops.object.bake(type='NORMAL' if druh == 'relief' else 'EMIT', margin=5, use_clear=True)
         im.filepath_raw = str(SLOZKA / 'textury' / f'{o.name}_{druh}.png')
         im.file_format = 'PNG'
         im.save()
@@ -690,11 +886,16 @@ def zapec(o, velikost):
         n.image = obrazy[druh]
         n.location = (-400, 200 if druh == 'barva' else -200)
         s.links.new(n.outputs[0], b.inputs[vstup])
+    if reliefu:
+        n, nm = s.nodes.new('ShaderNodeTexImage'), s.nodes.new('ShaderNodeNormalMap')
+        n.image = obrazy['relief']
+        s.links.new(n.outputs[0], nm.inputs['Color'])
+        s.links.new(nm.outputs[0], b.inputs['Normal'])
     b.inputs['Emission Strength'].default_value = SILA_ZARE
-    b.inputs['Specular IOR Level'].default_value = 0.10  # matná kůže, jinak černá šedne
+    b.inputs['Specular IOR Level'].default_value = 0.05  # matná kůže, jinak černá šedne
     o.data.materials[0] = m
     bpy.data.materials.remove(pec)
-    for a in ('barva', 'prask', 'sviti', 'okraj'):
+    for a in ('barva', 'prask', 'sviti', 'okraj', 'hrub'):
         o.data.attributes.remove(o.data.attributes[a])
 
 
@@ -749,11 +950,11 @@ def detaily(kam):
     sc = bpy.context.scene
     kam.data.lens = 85
     sc.render.resolution_x = sc.render.resolution_y = 700
-    for jmeno, cil, odkud in (('hlava', (0, -0.6, 2.3), (-2.5, -6.5, 0.8)), ('predlokti', (1.35, 0, 1.75), (7, -1.5, 0.3)),
-                              ('zada', (0, 0.6, 1.7), (3.0, 8.0, 2.5)), ('kridlo', (2.1, 0.8, 2.3), (1.5, -9, 0.5))):
+    for jmeno, cil, odkud in (('hlava', (0, -0.6, 3.1), (-2.5, -6.5, 0.8)), ('noha', (0.3, 0, 1.2), (-4.5, -7, 0.5)),
+                              ('zada', (0, 0.6, 2.4), (3.0, 9.0, 2.5))):
         kam.location = V(cil) + V(odkud)
         kam.rotation_euler = (-V(odkud)).to_track_quat('-Z', 'Y').to_euler()
-        sc.render.filepath = str(Path(bpy.app.tempdir).parent / f'balrog_detail_{jmeno}.png')
+        sc.render.filepath = str(SLOZKA / f'detail_{jmeno}.png')
         bpy.ops.render.render(write_still=True)
 
 
@@ -791,21 +992,21 @@ def rendery():
     sc.view_settings.view_transform = 'Standard'
     sc.render.resolution_x, sc.render.resolution_y = 1300, 1000
     bloom(sc)
-    stred = V((0, 0.1, 1.86))
-    (SLOZKA / 'rendery').mkdir(exist_ok=True)
+    stred = V((0, 0.1, 2.4))
+    (SLOZKA / 'rendery').mkdir(parents=True, exist_ok=True)
     pohledy = {'zepredu': (0, 0.06), 'zboku': (90, 0.06), 'zezadu': (180, 0.06), 'sikmo': (-35, 0.16)}
     for jmeno, (uhel, vyska) in pohledy.items():
         a = math.radians(uhel)
         dopredu, doprava = V((math.sin(a), -math.cos(a), 0)), V((math.cos(a), math.sin(a), 0))
         nahoru = V((0, 0, 1))
-        for o, misto in ((kam, stred + (dopredu + nahoru * vyska) * 17.5), (hl, stred + dopredu * 6 - doprava * 5 + nahoru * 5),
+        for o, misto in ((kam, stred + (dopredu + nahoru * vyska) * 22.5), (hl, stred + dopredu * 6 - doprava * 5 + nahoru * 5),
                          (dopl, stred + dopredu * 6 + doprava * 6 + nahoru * 1), (obrys, stred - dopredu * 6 + doprava * 3 + nahoru * 5)):
             o.location = misto
             o.rotation_euler = (stred - misto).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = str(SLOZKA / 'rendery' / f'krok{KROK}_{jmeno}.png')
         bpy.ops.render.render(write_still=True)
     # malá velikost: vejde se postava čitelně do ikonky?
-    kam.location = stred + (V((-0.57, -0.82, 0)) + V((0, 0, 0.16))) * 17.5
+    kam.location = stred + (V((-0.57, -0.82, 0)) + V((0, 0, 0.16))) * 22.5
     kam.rotation_euler = (stred - kam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.resolution_x, sc.render.resolution_y = 160, 124
     sc.render.filepath = str(SLOZKA / 'rendery' / f'krok{KROK}_maly.png')
@@ -826,7 +1027,9 @@ def main():
     kamen = material('Cepel', (0.07, 0.065, 0.075), 0.45)
     rukojet = material('Rukojet', (0.20, 0.12, 0.08))
 
-    trny(telo(kuze), rohovina)
+    o_telo = telo(kuze)
+    trny(o_telo, rohovina)
+
     hlava(kuze, zare, rohovina)
     rohy(rohovina)
     ocas(kuze)
@@ -852,7 +1055,7 @@ def main():
     bpy.context.view_layer.update()
     for o in bpy.context.collection.objects:
         oznac(o)
-    zapec(spoj_telo(), 2048)
+    zapec(spoj_telo(), 2048, 2048)
     zapec(bpy.data.objects['Mec'], 512)
     zapec(bpy.data.objects['Bic'], 256)
     for m in [m for m in bpy.data.materials if not m.users]:

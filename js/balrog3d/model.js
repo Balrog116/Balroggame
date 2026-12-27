@@ -167,6 +167,7 @@ export async function nactiModel(url, postup, signal) {
         indexy: data(p.indices),
         barva: tx(m.pbrMetallicRoughness && m.pbrMetallicRoughness.baseColorTexture),
         zare: tx(m.emissiveTexture),
+        relief: tx(m.normalTexture),
         sila: ((m.extensions || {}).KHR_materials_emissive_strength || { emissiveStrength: 1 }).emissiveStrength,
         pruhledna: m.alphaMode === 'BLEND',
         oboustranna: !!m.doubleSided
@@ -211,7 +212,7 @@ function ohenNaTelo(M) {
   // plameny na temeni patří hlavě, ostatní hrudi
   spocti('Klid', 0);
   const celo = new Set(ohen.filter(i => /_0$/.test(M.jmena[i]) && svet[i].p[2] > 0.5 && Math.abs(svet[i].p[0]) < 0.3).map(i => M.jmena[i].slice(0, -2))),
-    novy = ohen.map(i => (celo.has(M.jmena[i].slice(0, -2)) ? hlava : hrud));
+        novy = ohen.map(i => (celo.has(M.jmena[i].slice(0, -2)) ? hlava : hrud));
   for (const jmeno in M.pohyby) {
     const a = M.pohyby[jmeno],
       vzor = a.kanaly.filter(jeOhen).sort((x, y) => y.n - x.n)[0];
@@ -332,7 +333,7 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
     zTRS(P.lok, p, i * 10);
     if (M.rodic[i] < 0) P.svet[i].set(P.lok);
     else nasob(P.svet[i], P.svet[M.rodic[i]], P.lok);
-    const u = P.usta && (i === M.celist ? 0.5 : i === M.hlava ? -0.16 : 0) * P.usta;
+    const u = P.usta && (i === M.celist ? 0.8 : i === M.hlava ? -0.16 : 0) * P.usta;
     if (u) predklon(P.svet[i], u); // chrlí oheň: otevře tlamu a zvedne hlavu
   }
   const m = P.pom;
@@ -361,19 +362,42 @@ void main(){
   if(uKuze) m=uM*(kost(aK.x)*aV.x+kost(aK.y)*aV.y+kost(aK.z)*aV.z+kost(aK.w)*aV.w);
   vec4 p=m*vec4(aP,1.); vP=p.xyz; vN=mat3(m)*aN; vU=aU; gl_Position=uPV*p;
 }`;
+const SUM = `
+float h(vec2 p){ p=fract(p*vec2(.3183,.3678)+.1); p+=dot(p,p+19.19); return fract(p.x*p.y*95.43); }
+float sum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
 const F_TELO = `${SPOLECNE}
 in vec3 vN,vP; in vec2 vU; out vec4 ven;
-uniform sampler2D uB,uZ; uniform float uSila; uniform bool uPruh; uniform vec3 uOko;
+uniform sampler2D uB,uZ,uR; uniform float uSila,uCas; uniform bool uRelief; uniform vec3 uOko;
 ${DOLADENI}
+${SUM}
 void main(){
   vec4 b=texture(uB,vU); vec3 z=texture(uZ,vU).rgb*uSila*.62;
-  if(uPruh){ ven=vec4(dolad(z*1.25),b.a); return; }
   vec3 n=normalize(vN), o=normalize(uOko-vP); if(!gl_FrontFacing) n=-n;
+  if(uRelief){ // reliéf kůže; směry textury se dopočítají z okolních bodů, síť je nemusí nést
+    vec3 r=texture(uR,vU).xyz*2.-1., a=cross(dFdy(vP),n), c=cross(n,dFdx(vP)); vec2 s=dFdx(vU), d=dFdy(vU);
+    vec3 T=a*s.x+c*d.x, B=a*s.y+c*d.y; float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
+    n=normalize(T*(r.x*k)-B*(r.y*k)+n*max(r.z,.2)); }
   float hlavni=max(dot(n,normalize(vec3(-.45,.8,.4))),0.), nebe=.5+.5*n.y;
   float obrys=pow(1.-max(dot(n,o),0.),3.);
-  vec3 c=b.rgb*(vec3(3.1,2.7,2.5)*hlavni+mix(vec3(.75,.38,.25),vec3(.75,.72,.85),nebe));
-  c+=obrys*vec3(.085,.035,.022)*(.35+nebe);
+  // tělo je tma: světlo na něm skoro není znát, svaly prozradí jen slabý rudý lesk a po obrysu olizuje žár
+  float zar=sum(vec2((vP.x+vP.z)*2.6,vP.y*1.9-uCas*1.5));
+  vec3 c=b.rgb*(vec3(2.4,2.1,2.0)*hlavni+mix(vec3(1.2,.36,.14),vec3(.45,.42,.50),nebe));
+  c+=obrys*vec3(.110,.018,.004)*(.25+1.9*zar*zar);
+  if(uRelief){ c+=vec3(.0085,.0036,.0026)*pow(max(dot(n,normalize(o+normalize(vec3(-.45,.8,.4)))),0.),14.); z*=.55+1.05*zar; } // žíly pulzují
   ven=vec4(dolad(c+z),1.);
+}`;
+// oheň na těle má vlastní program (v jednom s tělem brzdil celou postavu): šum ho rozežírá od špičky
+// a okraje se ztrácejí, aby nevypadal jako papírový kužel
+const F_OHEN = `${SPOLECNE}
+in vec3 vN,vP; in vec2 vU; out vec4 ven;
+uniform sampler2D uB,uZ; uniform float uSila,uCas; uniform vec3 uOko;
+${DOLADENI}
+${SUM}
+void main(){
+  float okraj=smoothstep(.12,.85,abs(dot(normalize(vN),normalize(uOko-vP))));
+  float x=(vP.x+vP.z)*4.+sin(vP.y*3.-uCas*4.)*.3, s=.65*sum(vec2(x,vP.y*2.6-uCas*5.))+.35*sum(vec2(x*2.3+7.,vP.y*6.-uCas*9.));
+  float sila=smoothstep(.10,.50,s+.24-(1.-vU.y)*.70)*okraj; // v GLB je kořen plamene na v = 1
+  ven=vec4(dolad(texture(uZ,vU).rgb*uSila*.62*(.45+.95*sila*sila)),min(1.,texture(uB,vU).a*1.3)*sila);
 }`;
 const V_ZEM = `${SPOLECNE}
 layout(location=0) in vec2 aP; uniform mat4 uPV; uniform vec3 uStred; out vec3 vP;
@@ -431,12 +455,14 @@ export function program(gl, v, f) {
 }
 export function novyKreslic(gl, M) {
   const telo = program(gl, V_TELO, F_TELO),
+    ohen = program(gl, V_TELO, F_OHEN),
     zem = program(gl, V_ZEM, F_ZEM),
     nebe = program(gl, V_NEBE, F_NEBE);
-  const textury = M.obrazky.map(im => {
+  const reliefy = new Set(M.casti.map(c => c.relief)); // směry, ne barvy: bez převodu sRGB
+  const textury = M.obrazky.map((im, i) => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    gl.texImage2D(gl.TEXTURE_2D, 0, reliefy.has(i) ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     if (im.close) im.close();
@@ -498,7 +524,7 @@ export function novyKreslic(gl, M) {
   gl.vertexAttribI4ui(3, 0, 0, 0, 0); // meč nemá kostru: klouby musí mít i tak celočíselný typ, jinak se nenakreslí
   const m = new Float32Array(16);
   // kam = { PV, oko, obzor }, kde = matice postavy, stred = místo postavy na zemi, vyska = výška nad zemí,
-  // svit = { kridla, bic: barva nebo null, cas, vitr, pul } – záře vybavení (zare.js), svit.plamen = chrlení ohně (plamen.js),
+  // svit = { kridla, bic: barva nebo null, cas, vitr, pul } – záře vybavení (zare.js), svit.plamen = chrlení ohně (plamen.js), svit.mlha = černý závoj (mlha.js),
   // svit.sin = síň a skřeti (sin.js), svit.vlna a svit.lano = ohnivá vlna a natažený bič
   return (P, kam, kde, stred, vyska, svit) => {
     gl.disable(gl.CULL_FACE);
@@ -527,22 +553,28 @@ export function novyKreslic(gl, M) {
     gl.uniform1f(nebe.u.uObzor, kam.obzor);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     svit.sin.stiny(kam);
-    gl.useProgram(telo.p);
-    gl.uniformMatrix4fv(telo.u.uPV, false, kam.PV);
-    gl.uniform3fv(telo.u.uOko, kam.oko);
-    gl.uniform1i(telo.u.uB, 0);
-    gl.uniform1i(telo.u.uZ, 1);
-    gl.uniform1i(telo.u.uKosti, 2);
+    svit.mlha.kresli(kam, false);
+    for (const { p, u } of [ohen, telo]) {
+      gl.useProgram(p);
+      gl.uniformMatrix4fv(u.uPV, false, kam.PV);
+      gl.uniform3fv(u.uOko, kam.oko);
+      gl.uniform1i(u.uB, 0);
+      gl.uniform1i(u.uZ, 1);
+      gl.uniform1i(u.uKosti, 2);
+      gl.uniform1f(u.uCas, svit.cas % 100);
+      if (p === telo.p) gl.uniform1i(u.uR, 3);
+    }
     gl.activeTexture(gl.TEXTURE2);
     kosti.forEach((t, i) => {
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, M.kuze[i].kosti.length, gl.RGBA, gl.FLOAT, P.kosti[i]);
     });
     for (const c of casti) {
-      gl.uniform1i(telo.u.uKuze, c.kuze >= 0 ? 1 : 0);
-      gl.uniformMatrix4fv(telo.u.uM, false, c.kuze >= 0 ? kde : nasob(m, kde, P.svet[c.uzel]));
-      gl.uniform1f(telo.u.uSila, c.sila);
-      gl.uniform1i(telo.u.uPruh, c.pruhledna ? 1 : 0);
+      const u = (c.pruhledna ? ohen : telo).u;
+      if (c.pruhledna) gl.useProgram(ohen.p);
+      gl.uniform1i(u.uKuze, c.kuze >= 0 ? 1 : 0);
+      gl.uniformMatrix4fv(u.uM, false, c.kuze >= 0 ? kde : nasob(m, kde, P.svet[c.uzel]));
+      gl.uniform1f(u.uSila, c.sila);
       if (c.kuze >= 0) {
         gl.activeTexture(gl.TEXTURE2);
         gl.bindTexture(gl.TEXTURE_2D, kosti[c.kuze]);
@@ -551,6 +583,11 @@ export function novyKreslic(gl, M) {
       gl.bindTexture(gl.TEXTURE_2D, textury[c.barva]);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, textury[c.zare]);
+      if (!c.pruhledna) gl.uniform1i(u.uRelief, c.relief >= 0 ? 1 : 0);
+      if (c.relief >= 0) {
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D, textury[c.relief]);
+      }
       if (c.oboustranna) gl.disable(gl.CULL_FACE);
       else gl.enable(gl.CULL_FACE);
       if (c.pruhledna) {
@@ -561,6 +598,7 @@ export function novyKreslic(gl, M) {
       gl.bindVertexArray(c.vao);
       gl.drawElements(gl.TRIANGLES, c.n, c.typ, 0);
     }
+    svit.mlha.kresli(kam, true);
     let zapnuto = false;
     for (const s of svetla) {
       const b = svit[s.typ];
@@ -570,8 +608,11 @@ export function novyKreslic(gl, M) {
         gl.useProgram(zare.p);
         gl.disable(gl.CULL_FACE);
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, svit.mlha.textura);
+        gl.uniform1i(zare.u.uSum, 0);
         gl.uniformMatrix4fv(zare.u.uPV, false, kam.PV);
         gl.uniformMatrix4fv(zare.u.uM, false, kde);
         gl.uniform3fv(zare.u.uPrava, kam.prava);

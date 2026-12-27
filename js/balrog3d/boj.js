@@ -5,10 +5,9 @@ import { G, text, zBmax, zranBalroga } from '../erebor/souboj.js';
 import { dosahBice, prstenPoskozeni } from '../ucet/staty-boje.js';
 import { pr } from '../ukoly/pravidla.js';
 import { S } from '../zaklad/stav.js';
-import { varuj } from '../zaklad/util.js';
-import { sfx } from '../zaklad/zvuk.js';
 import { dosahOhne, sireOhne } from './plamen.js';
 import { MAX_SKRETU } from './sin.js';
+import { zvuk } from './zvuky.js';
 
 export const VLNY = [6, 10, 15, 20, 28]; // skřetů ve vlnách
 const SKRET = { hp: 100, hpVlna: 25, v: 3.5, dmg: 8, body: 100, dosah: 2.2, sek: 0.85, cd: 1.1 };
@@ -17,13 +16,6 @@ const NARAZ = () => (S.LQ || matchMedia('(pointer:coarse)').matches ? 22 : MAX_S
   BIC_DOSAH = 3.7, // m kolem Balroga
   LANO_DOSAH = 9,
   VLNA_DOSAH = 9;
-export const zahraj = z => {
-  try {
-    sfx[z]();
-  } catch (e) {
-    varuj('balrog3d/zvuk', e);
-  }
-};
 
 export const novyBoj = D => ({
   D,
@@ -45,7 +37,8 @@ function novaVlna(b) {
   b.dalsi = 0;
   b.napis = b.vlna === VLNY.length ? 'Poslední vlna' : 'Vlna ' + b.vlna + ' / ' + VLNY.length;
   b.napisT = 2.4;
-  zahraj('level');
+  zvuk(b.vlna === VLNY.length ? 'posledni_vlna' : 'vlna_zacina');
+  S.hudbaTempo = b.vlna === VLNY.length ? 1.06 : 1;
 }
 function prijde(b) {
   const [x, z] = b.D.brany[Math.floor(Math.random() * b.D.brany.length)],
@@ -136,7 +129,7 @@ export function zranE(k, e, n, tise = false) {
   if (Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.01) {
     n *= 5;
     napis(k, e, 'KRITICKÝ ZÁSAH!', '#ff3a1a', 34);
-    zahraj('critical');
+    zvuk('kriticky', e);
   }
   e.hp -= n;
   e.hit = 0.15;
@@ -147,7 +140,7 @@ export function zranE(k, e, n, tise = false) {
     e.hp = 0;
     e.smrtT = 0;
     e.utok = -1;
-    zahraj('eat');
+    zvuk('skret_smrt', e);
   }
   return n;
 }
@@ -189,8 +182,8 @@ export function bojBic(k) {
       G.bicKombo++;
       G.bicKomboMax = Math.max(G.bicKomboMax, G.bicKombo);
       G.bicT = 0;
-      zahraj('soulShot');
     }
+    zvuk('zasah', e);
     zranE(k, e, 100);
     odhod(k, e, 9);
     e.stun = Math.max(e.stun, 0.45);
@@ -215,6 +208,8 @@ export function bojLano(k) {
     zranE(k, e, 60);
     napis(k, e, 'Přitažen!', '#ffe680', 30);
   }
+  zvuk('zasah', e);
+  if (daleko(k, e) < 3) zvuk('leceni');
   e.pritah = 0.7;
   k.otres = Math.max(k.otres, 0.3);
   return true;
@@ -281,8 +276,12 @@ export function bojKrok(k, dt) {
     } else if (b.zabito >= b.celkem) {
       if (b.vlna >= VLNY.length) {
         G.konec = 'vyhra';
-        zahraj('win');
-      } else b.pauza = PAUZA;
+        zvuk('vyhra');
+        S.hudbaTempo = 1;
+      } else {
+        b.pauza = PAUZA;
+        zvuk('vlna_hotova');
+      }
     }
   }
   if (b.drzi && (b.drzi.hp <= 0 || b.drzi.pritah <= 0)) b.drzi = null;
@@ -325,6 +324,10 @@ export function bojKrok(k, dt) {
       if (e.utok >= 0) {
         // napřáhne se a pak sekne: jde uhnout nebo vyskočit
         e.utok += dt / SKRET.sek;
+        if (e.utok >= 0.48 && !e.svist) {
+          e.svist = true;
+          zvuk('skret_sek', e);
+        }
         if (e.utok >= 0.62 && !e.zasah) {
           e.zasah = true;
           if (d < SKRET.dosah + 0.4 && k.y < 1.1) {
@@ -333,6 +336,7 @@ export function bojKrok(k, dt) {
             if (G.zB < bylo) k.otres = Math.max(k.otres, 0.35);
           } else if (G.nezr > 0 && k.uskok && d < SKRET.dosah * 1.7) {
             G.zar = 100;
+            zvuk('uskok');
             text(k.bTelo[0], k.bTelo[1] - 60, 'Dokonalý úskok!', '#ffd24a');
           }
         }
@@ -345,7 +349,8 @@ export function bojKrok(k, dt) {
       else if (e.cd <= 0) {
         e.utok = 0;
         e.zasah = false;
-        if (Math.random() < 0.35) zahraj('angSkret');
+        e.svist = false;
+        if (Math.random() < 0.45) zvuk('skret_rev', e);
       }
       if (jde) {
         e.x += Math.sin(e.uhel) * e.v * dt;
@@ -384,8 +389,8 @@ export function bojKrok(k, dt) {
   const zbyva = b.celkem - b.zabito;
   G.pravy = {
     podil: b.celkem ? zbyva / b.celkem : 0,
-    barva: '#6f8f3a',
-    text: b.vlna ? 'Vlna ' + b.vlna + '/' + VLNY.length + ' · skřeti ' + zbyva : '',
-    konecInfo: 'vlna ' + b.vlna + '/' + VLNY.length
+    vlna: b.vlna,
+    vln: VLNY.length,
+    zbyva
   };
 }

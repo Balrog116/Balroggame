@@ -101,7 +101,7 @@ export const EXT = ['mp3', 'ogg', 'wav', 'm4a'],
 export const snd = {};
 /* Hudba úrovní se stahuje až když je potřeba (nactiZvuk), ne při startu – šetří data i paměť
    (dekódovaná skladba zabere v paměti desítky MB). */
-export const ODLOZENE = new Set(['hudba', 'hudba_boss', 'hudba_khazad', 'hudba_erebor', 'hudba_mesto']);
+export const ODLOZENE = new Set(['hudba', 'hudba_boss', 'hudba_khazad', 'hudba_erebor', 'hudba_mesto', 'hudba_balrog3d']);
 export function nactiZvuk(name) {
   const o = snd[name];
   if (o && o.odlozeno) {
@@ -452,6 +452,7 @@ const SFXT = {},
 Object.keys(sfx).forEach(k => {
   const f = sfx[k];
   sfx[k] = () => {
+    if (S.zvuky3d && S.zvuky3d(k)) return; // kolo Balrog 3D má všechny zvuky vlastní (js/balrog3d/zvuky.js)
     const n = performance.now();
     if (n - (SFXT[k] || 0) < (SFXGAP[k] || 25)) return;
     SFXT[k] = n;
@@ -466,3 +467,4 @@ loadSnd('prolog');
 loadSnd('hudba_menu');
 loadSnd('hudba_khazad');
 loadSnd('hudba_mesto');
+loadSnd('hudba_balrog3d');
