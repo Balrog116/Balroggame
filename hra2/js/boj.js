@@ -152,6 +152,7 @@ function cesta(D, e, dx, dz, d) {
     nl = 0,
     na = Math.min(d, 5);
   for (const p of D.kruhy) {
+    if (p[3]) continue;
     const x = p[0] - e.x,
       z = p[1] - e.z,
       a = (x * dx + z * dz) / d,
@@ -172,7 +173,8 @@ function cesta(D, e, dx, dz, d) {
 }
 // vytlačí z překážky a drží v síni
 export function mimoPrekazky(D, o, r, vyska = 0) {
-  for (const [x, z, kr] of D.kruhy) {
+  for (const [x, z, kr, volne] of D.kruhy) {
+    if (volne) continue; // díra v zemi: jde se přes ni
     if (kr < 1.2 && vyska > 1.2) continue; // kameny a ohniště přeskočí
     const dx = o.x - x,
       dz = o.z - z,

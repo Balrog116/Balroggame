@@ -287,6 +287,7 @@ def main():
         dej(sloup(nah.uniform(3, 5), True) if p in ZLOMENE else sloup(12), *p, 1.25)
     for x, q, _ in DIRY:
         dej(dira(), x, q, 1.35)
+        kruhy[-1].append(1)  # díra není překážka, jen kolem ní nestojí kameny a je u ní tma
     for p in OHNE:
         dej(ohniste(), *p, 0.6)
     for x, q, u in ((0, 18, 0), (0, 30, 0), (22, 64, 1), (36, 64, 1), (56, 88, 0), (56, 100, 0)):
@@ -294,7 +295,7 @@ def main():
     dej(brana(), 0, -5.9, 0, math.pi)  # vchod z Morie, brána dál a východ za trollem
     dej(brana(), 56, 133.9, 0, 0)
     dej(brana(), 38.1, 122, 0, math.pi / 2)
-    volno = lambda x, q, r: all(math.hypot(x - a, q - b) > r + c + 0.5 for a, b, c in kruhy)
+    volno = lambda x, q, r: all(math.hypot(x - a, q - b) > r + c + 0.5 for a, b, c, *_ in kruhy)
     for i, (a, b, c, d) in enumerate(MISTNOSTI):  # kameny a kosti u stěn
         if i % 2:
             continue
@@ -312,7 +313,7 @@ def main():
     for c in casti:
         vse.pridej(c)
     ven = {'mistnosti': MISTNOSTI, 'casti': [len(c.t) for c in casti], 'diry': DIRY, 'sin': vse.data(),
-           'kruhy': [[round(x, 2), round(q, 2), round(r, 2)] for x, q, r in kruhy], 'ohne': OHNE}
+           'kruhy': [[round(x, 2), round(q, 2), round(r, 2), *volne] for x, q, r, *volne in kruhy], 'ohne': OHNE}
     (KOREN / 'modely').mkdir(exist_ok=True)
     (KOREN / 'modely' / 'sin.json').write_text(json.dumps(ven, separators=(',', ':')), encoding='utf-8')
     vse.objekt('Sin')
