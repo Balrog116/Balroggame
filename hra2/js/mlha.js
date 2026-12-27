@@ -1,4 +1,4 @@
-/* Černý závoj kolem Balroga v kole Balrog 3D: hustý temný kouř se valí z těla, drží se u země a za běhu za ním vlaje.
+/* Černý závoj kolem Balroga: hustý temný kouř se valí z těla, drží se u země a za běhu za ním vlaje.
    Kreslí se nadvakrát: před tělem postavy plně (závoj je za ní a obkresluje siluetu), po něm slabě a jen dole, aby zůstala
    vidět tvář, žíly a oheň. Navíc jedna vodorovná plocha mlhy u kopyt.
    Levné kreslení jako plamen.js: procesor zapíše pár nových chomáčů za snímek, zbytek počítá grafická karta;

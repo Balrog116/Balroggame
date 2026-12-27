@@ -1,12 +1,9 @@
-/* Zvuky kola Balrog 3D (zvuky/balrog3d/*.mp3, vyrábí je 3d/zvuky/zvuky.py; hudba zvuky/hudba/hudba_balrog3d.mp3 hraje přes
-   js/zaklad/hudba.js). Stahují se až při otevření kola. zvuk(jméno, { x, z, sila }) = prostorový zvuk: z místa v síni je tišší podle
-   vzdálenosti a zní zleva / zprava podle kamery, bez místa hraje naplno. Pokaždé trochu jiná výška, ať se zvuky neopakují.
-   Zvuky společného souboje (zranění, kritický zásah…) si kolo přebírá přes S.zvuky3d (js/zaklad/zvuk.js), takže tu nehraje nic starého. */
-import { BUILD } from '../config.js';
-import { SFXV } from '../zaklad/nastaveni.js';
-import { S } from '../zaklad/stav.js';
-import { varuj } from '../zaklad/util.js';
-import { ac } from '../zaklad/zvuk.js';
+/* Zvuky a hudba Hry 2 (zvuky/*.mp3, vyrábí je 3d/zvuky/zvuky.py). Stáhnou se po startu, hrají až po prvním kliknutí. zvuk(jméno, { x, z, sila }) =
+   prostorový zvuk: z místa ve světě je tišší podle vzdálenosti a zní zleva / zprava podle kamery, bez místa hraje naplno.
+   Pokaždé trochu jiná výška, ať se zvuky neopakují. Hlasitosti a ztlumení: SET (nastaveni.js), rychlost hudby S.tempo. */
+import { SET } from './nastaveni.js';
+import { S, varuj } from './stav.js';
+import { BUILD } from './verze.js';
 
 // jméno: [počet verzí souboru, hlasitost, rozptyl výšky, nejmenší rozestup v s]
 const SEZNAM = {
@@ -37,16 +34,27 @@ const SEZNAM = {
   klik: [1, 0.5, 0.05, 0.03],
   okoli: [1, 0.22, 0, 0] // smyčka
 };
-// názvy zvuků ostatních kol, které spouští společný souboj
-const SPOLECNE = { hit: 'zraneni', critical: 'kriticky', soulShot: 'zasah', menu: 'klik', level: 'vlna_zacina', win: 'vyhra', lose: 'prohra' };
 const NAJEDNOU = 22; // nejvíc zvuků zároveň
 
-let Z = null; // { buf, ven, posl, hraje, okoli, posluchac }
+const HUDBA = 1; // nejvyšší hlasitost hudby
+let A = null, // AudioContext
+  Z = null;
 
-export function zvukyZapni(odpoj) {
+// zvuk smí začít až po kliknutí / klávese, proto se volá z obsluhy ovládání
+export function ac() {
+  if (!A)
+    try {
+      A = new (window.AudioContext || window.webkitAudioContext)();
+      document.addEventListener('visibilitychange', () => (document.hidden ? A.suspend() : A.resume()));
+    } catch (e) {
+      varuj('zvuky', e);
+    }
+  if (A && A.state !== 'running' && !document.hidden) A.resume();
+  return A;
+}
+export function zvukyZapni() {
   const a = ac();
-  zvukyVypni();
-  if (!a) return;
+  if (Z || !a) return;
   const ven = a.createGain(),
     lis = a.createDynamicsCompressor(); // hlídá, ať se víc ran naráz nepřebuzí
   lis.threshold.value = -14;
@@ -55,36 +63,44 @@ export function zvukyZapni(odpoj) {
   lis.release.value = 0.18;
   ven.connect(lis);
   lis.connect(a.destination);
-  const z = (Z = { a, ven, lis, buf: {}, posl: {}, hraje: 0, okoli: null, x: 0, z: 0, px: -1, pz: 0 });
-  for (const j in SEZNAM)
-    for (let i = 1; i <= SEZNAM[j][0]; i++) {
-      const soubor = SEZNAM[j][0] > 1 ? j + i : j;
-      fetch('zvuky/balrog3d/' + soubor + '.mp3?v=' + BUILD, { signal: odpoj })
-        .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(soubor + ' ' + r.status))))
-        .then(b => new Promise((ano, ne) => a.decodeAudioData(b, ano, ne)))
-        .then(b => (z.buf[soubor] = b))
-        .catch(e => e.name !== 'AbortError' && varuj('balrog3d/zvuky', e));
-    }
-  S.zvuky3d = k => (SPOLECNE[k] && zvuk(SPOLECNE[k]), true);
+  const z = (Z = { a, ven, buf: {}, posl: {}, hraje: 0, smycky: {}, x: 0, z: 0, px: -1, pz: 0 }),
+    soubory = ['hudba'];
+  for (const j in SEZNAM) for (let i = 1; i <= SEZNAM[j][0]; i++) soubory.push(SEZNAM[j][0] > 1 ? j + i : j);
+  for (const soubor of soubory)
+    fetch('zvuky/' + soubor + '.mp3?v=' + BUILD)
+      .then(o => (o.ok ? o.arrayBuffer() : Promise.reject(new Error(soubor + ' ' + o.status))))
+      .then(b => new Promise((ano, ne) => a.decodeAudioData(b, ano, ne)))
+      .then(b => (z.buf[soubor] = b))
+      .catch(e => varuj('zvuky', e));
 }
-export function zvukyVypni() {
-  S.zvuky3d = null;
-  const z = Z;
-  Z = null;
-  if (!z) return;
-  if (z.okoli) z.okoli.s.stop();
-  // doznění posledního zvuku a pak odpojit
-  z.ven.gain.setTargetAtTime(0, z.a.currentTime, 0.12);
-  setTimeout(() => z.lis.disconnect(), 700);
+// nekonečný zvuk (hukot síně, hudba): spustí se, jakmile je načtený, a hlasitost plynule dojede
+function smycka(q, jmeno, hlas, kam) {
+  let s = q.smycky[jmeno];
+  if (!s && hlas && q.buf[jmeno] && q.a.state === 'running') {
+    const src = q.a.createBufferSource(),
+      g = q.a.createGain();
+    src.buffer = q.buf[jmeno];
+    src.loop = true;
+    g.gain.value = 0;
+    src.connect(g);
+    g.connect(kam);
+    src.start();
+    s = q.smycky[jmeno] = { src, g, h: 0 };
+  }
+  if (s && s.h !== hlas) {
+    s.h = hlas;
+    s.g.gain.setTargetAtTime(hlas, q.a.currentTime, 0.4);
+  }
+  return s;
 }
 export function zvuk(jmeno, { x, z, sila = 1, vyska = 1 } = {}) {
   const q = Z,
     s = SEZNAM[jmeno];
-  if (!q || !s || S.muted || q.a.state !== 'running') return;
+  if (!q || !s || SET.ticho || q.a.state !== 'running') return;
   const cas = q.a.currentTime;
   if (cas - (q.posl[jmeno] ?? -9) < s[3] || (q.hraje >= NAJEDNOU && s[1] < 0.6)) return;
   const b = q.buf[s[0] > 1 ? jmeno + (1 + Math.floor(Math.random() * s[0])) : jmeno];
-  let hlas = s[1] * sila * SFXV(),
+  let hlas = s[1] * sila * (SET.efekty / 100),
     strana = 0;
   if (x !== undefined) {
     const dx = x - q.x,
@@ -122,21 +138,9 @@ export function zvukyKrok(k, { ticho, slabost }) {
   q.z = k.z;
   q.px = -Math.cos(k.kamUhel); // směr doprava na obrazovce
   q.pz = Math.sin(k.kamUhel);
-  const chci = S.muted ? 0 : SEZNAM.okoli[1] * SFXV() * (ticho ? 0.35 : 1);
-  if (!q.okoli && chci && q.buf.okoli && q.a.state === 'running') {
-    const s = q.a.createBufferSource(),
-      g = q.a.createGain();
-    s.buffer = q.buf.okoli;
-    s.loop = true;
-    g.gain.value = 0;
-    s.connect(g);
-    g.connect(q.ven);
-    s.start();
-    q.okoli = { s, g, h: 0 };
-  }
-  if (q.okoli && q.okoli.h !== chci) {
-    q.okoli.h = chci;
-    q.okoli.g.gain.setTargetAtTime(chci, q.a.currentTime, 0.4);
-  }
+  const chci = SET.ticho ? 0 : SEZNAM.okoli[1] * (SET.efekty / 100) * (ticho ? 0.35 : 1);
+  smycka(q, 'okoli', chci, q.ven);
+  const h = smycka(q, 'hudba', SET.ticho ? 0 : HUDBA * (SET.hudba / 100) * (S.pauza ? 0.5 : 1), q.a.destination);
+  if (h && h.t !== S.tempo) h.src.playbackRate.value = h.t = S.tempo; // poslední vlna žene rychleji
   if (slabost > 0 && !ticho && q.a.currentTime - (q.posl.tlukot ?? -9) > 1.15 - 0.45 * slabost) zvuk('tlukot', { sila: 0.6 + 0.4 * slabost });
 }

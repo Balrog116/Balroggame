@@ -1,8 +1,8 @@
-"""Balrog – model pro hru (kolo Balrog 3D): z balrog.blend postaví tělo, kostru a oheň jen s pohyby, které hra používá
-(Klid, Beh, Skok, Svih_bicem), a uloží modely/balrog.glb + obrázek karty obrazky/balrog3d/karta.webp.
+"""Balrog – model pro hru (Hra 2): z balrog.blend postaví tělo, kostru a oheň jen s pohyby, které hra používá
+(Klid, Beh, Skok, Svih_bicem), a uloží modely/balrog.glb + obrázek karty obrazky/karta.webp.
 
 Spuštění (z kořene projektu):  blender --background --factory-startup --python 3d/balrog/hra.py
-Časování skoku musí sedět s js/balrog3d/level.js (SKOK).
+Časování skoku musí sedět s js/hra.js (SKOK).
 """
 import shutil
 import tempfile
@@ -68,14 +68,14 @@ def main():
         (KOREN / 'modely').mkdir(exist_ok=True)
         shutil.copy(docas / 'balrog_ohen.glb', KOREN / 'modely' / 'balrog.glb')
         # obrázek karty: Balrog vpravo, vlevo místo na text
-        (KOREN / 'obrazky' / 'balrog3d').mkdir(exist_ok=True)
+        (KOREN / 'obrazky').mkdir(exist_ok=True)
         sc, kam = P['priprav_studio']((1100, 340))
         O['nastav']('Klid')
         sc.frame_set(20)
         P['kamera'](kam, -20, 0.06, 12.0, V((-1.4, 0, 3.0)))
         sc.render.image_settings.file_format = 'WEBP'
         sc.render.image_settings.quality = 85
-        sc.render.filepath = str(KOREN / 'obrazky' / 'balrog3d' / 'karta.webp')
+        sc.render.filepath = str(KOREN / 'obrazky' / 'karta.webp')
         bpy.ops.render.render(write_still=True)
         # kontrolní snímky skoku (jen na požádání): -- --kontrola SLOZKA
         if '--kontrola' in O['ARGY']:

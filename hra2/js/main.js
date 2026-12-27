@@ -1,0 +1,57 @@
+/* Start Hry 2: kdo hraje, načtení světa, hlavní menu a systémové Zpět. */
+import './dotyk.js';
+import { doMenu, hraj, pauza, priprav, svet } from './hra.js';
+import { otevriNastaveni, postavMenu, ukazMenu, zavriNastaveni } from './menu.js';
+import { pouzijNastaveni } from './nastaveni.js';
+import { G } from './souboj.js';
+import { S, varuj } from './stav.js';
+import { hrac, smiHrat } from './ucet.js';
+import { BUILD } from './verze.js';
+import { ac, zvukyZapni } from './zvuky.js';
+
+const obal = document.getElementById('hra'),
+  kdo = hrac();
+pouzijNastaveni();
+if (!smiHrat(kdo)) {
+  const d = document.createElement('div');
+  d.className = 'm2-okno';
+  d.innerHTML = `<div class="m2-karta"><h2>Hru 2 připravujeme</h2><p>Zatím ji může zkoušet jen vybraný účet. Přihlásit se dá v první hře.</p><a class="je" href="../index.html">Zpět</a></div>`;
+  obal.appendChild(d);
+} else {
+  postavMenu(obal, { nick: kdo.nick, hraj: start });
+  priprav(obal, { menu: ukazMenu, nastaveni: otevriNastaveni })
+    .then(zvukyZapni)
+    .catch(e => {
+      varuj('main', e);
+      svet().hud.nacitani(0, /WebGL/.test(e.message) ? e.message : 'Hru se nepodařilo načíst. Zkus to znovu.');
+    });
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, ac, true); // zvuk smí začít až po kliknutí
+}
+
+// systémové Zpět: ve hře pauza, v nastavení zavře okno, jinak odejde
+let zaznam = false;
+function drzZpet() {
+  if (zaznam) return;
+  zaznam = true;
+  history.pushState({ hra2: 1 }, '');
+}
+function start() {
+  drzZpet();
+  hraj();
+}
+addEventListener('popstate', () => {
+  zaznam = false;
+  if (S.nastaveni) zavriNastaveni();
+  else if (S.menu) return;
+  else if (G.konec) return doMenu();
+  else if (!S.pauza) pauza();
+  if (!S.menu) drzZpet();
+});
+
+if (navigator.serviceWorker && location.protocol === 'https:')
+  navigator.serviceWorker
+    .register('sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(r => r.active && r.active.postMessage({ build: BUILD })) // smaže soubory starších verzí
+    .catch(e => varuj('main', e));
+console.log('Balrog – Hra 2, verze ' + BUILD);

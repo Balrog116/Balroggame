@@ -2,7 +2,6 @@
 import { S } from '../zaklad/stav.js';
 import { zkusDrop } from '../ucet/predmety.js';
 import { dosahBice, G, ZMENA_D, zBmax } from '../erebor/souboj.js';
-import { prstenInfo, prstenPoskozeni } from '../ucet/staty-boje.js';
 import { A, angStrely, hlas, nep, text, zv } from './angmar.js';
 import { LANO_DRZ, LANO_ROV } from '../balrog/data.js';
 import { MER } from './data.js';
@@ -39,7 +38,16 @@ function smrt(e) {
     for (let i = 0; i < 5; i++) zkusDrop('angmar', e.x + (i - 2) * 50, A.zemY - e.g * A.hh - 30);
   } else zkusDrop('angmar', e.x, A.zemY - e.g * A.hh - 30);
 }
-
+function prstenId() {
+  return S.acct && S.acct.pin && typeof S.acct.prsten === 'string' ? S.acct.prsten : '';
+}
+function prstenInfo() {
+  const p = S.acct && S.acct.inventar && S.acct.inventar.prsteny && S.acct.inventar.prsteny.angmar,
+    test = S.acct && String(S.acct.nick || '').toLowerCase() === 'test';
+  if (prstenId() !== 'angmar' || (!p && !test) || (p && p.ztracen)) return null;
+  return { en: (p && p.en) | 0 };
+}
+const prstenPoskozeni = () => (prstenInfo() ? 1.1 : 1);
 export const prstenMraz = () => {
   const p = prstenInfo();
   return p ? Math.max(0.2, 1 - 0.5 - 0.03 * p.en) : 1;

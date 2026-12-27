@@ -95,7 +95,7 @@ function postavDotyk(A) {
   addEventListener(
     'pointerdown',
     e => {
-      if (!S.ereborOpen || S.balrog3d) return; // kolo Balrog 3D si tlačítka bere samo (js/balrog3d/level.js)
+      if (!S.ereborOpen) return;
       const b = e.target && e.target.closest && e.target.closest('#bF,#bE,#bD,#bQ');
       if (!b) return;
       e.preventDefault();
@@ -107,7 +107,7 @@ function postavDotyk(A) {
   );
   // ⏸ vrací na mapu (místo pauzy), ťuknutí na hru po konci souboje = znovu
   const zpet = e => {
-    if (!S.ereborOpen || S.balrog3d || !e.target || !e.target.closest || !e.target.closest('#pause')) return;
+    if (!S.ereborOpen || !e.target || !e.target.closest || !e.target.closest('#pause')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.type === 'click') A.pauza();

@@ -1,4 +1,4 @@
-/* Síň v Morii a skřeti pro kolo Balrog 3D: kreslení. Tvary jsou v modely/sin.json (staví 3d/sin/sin.py), bez textur.
+/* Síň v Morii a skřeti: kreslení. Tvary jsou v modely/sin.json (staví 3d/sin/sin.py), bez textur.
    Levné pro telefon: celá síň je jedno volání kreslení a světlo ohnišť má spočítané předem; všichni skřeti jsou druhé
    volání a jejich běh, sek a pád počítá grafická karta (každý bod ví, ke které části těla patří). Místo stínů tmavá kola. */
 import { DOLADENI, MLHA, program } from './model.js';

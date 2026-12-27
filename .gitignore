@@ -1,3 +1,10 @@
 testy/bot/node_modules/
 testy/vystup/
 tools/node_modules/
+# Hra 2: pracovní soubory z Blenderu (zůstávají jen na počítači)
+hra2/3d/**/*.blend
+hra2/3d/**/*.blend1
+hra2/3d/balrog/*.glb
+hra2/3d/balrog/rendery/
+hra2/3d/balrog/textury/
+hra2/3d/balrog/videa/

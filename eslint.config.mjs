@@ -4,7 +4,7 @@ const prohlizec = Object.fromEntries(
    'clearInterval requestAnimationFrame cancelAnimationFrame performance Image Audio AudioContext webkitAudioContext ' +
    'WebSocket RTCPeerConnection RTCSessionDescription RTCIceCandidate getComputedStyle matchMedia screen addEventListener ' +
    'removeEventListener devicePixelRatio innerWidth innerHeight scrollTo OffscreenCanvas ImageData Blob URL atob btoa ' +
-   'TextEncoder TextDecoder crypto structuredClone queueMicrotask alert AbortController createImageBitmap').split(' ').map(n => [n, 'readonly'])
+   'TextEncoder TextDecoder crypto structuredClone queueMicrotask alert').split(' ').map(n => [n, 'readonly'])
 );
 export default [
   {

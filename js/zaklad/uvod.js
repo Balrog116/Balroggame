@@ -7,6 +7,7 @@ import { W, ctx, cv } from './platno.js';
 import { playVideo, vid } from './video.js';
 import { ac } from './zvuk.js';
 import { barvaEnchantu, chuchvalec } from './aura.js';
+import { volbaHned, volbaHry } from './volba-hry.js';
 
 const HLASITOST = 0.5,
   PRECHOD = 1.1, // s před koncem videa, kdy se začne prolínat do menu (video na konci tmavne do černé, prolnutí má skončit dřív)
@@ -239,7 +240,7 @@ function prechodVidea(od, ke, s, easing) {
 }
 /* ---- spuštění úvodu (klik / klávesa / ovladač na úvodní obrazovce) ---- */
 export function launchIntro() {
-  if (S.launched) return;
+  if (S.launched || volbaHry(launchIntro)) return;
   ac();
   S.launched = true;
   S.uvodBezi = true;
@@ -298,6 +299,7 @@ export function launchIntro() {
     prechodVidea(isNaN(ted) ? 1 : ted, 0, PRECHOD, 'ease-in-out');
   };
 }
+volbaHned(launchIntro);
 // černé překrytí menu při rozsvícení z černé (1 s)
 export function drawMenuFade() {
   if (!S.menuFadeT) return;

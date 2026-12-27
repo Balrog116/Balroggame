@@ -1,8 +1,7 @@
-/* Chrlení ohně v kole Balrog 3D (mezerník / tlačítko 🔥). Doba plamene a dobíjení jako v Ereboru (S.FCD: vylepšení
-   Přebíjecí doby a Prsten ohně), délka a šířka podle vylepšení Oheň (+20 % a +12 % za stupeň).
+/* Chrlení ohně z tlamy (mezerník / tlačítko ohně). Délka a šířka plamene: hrdina.js (ohen).
    Levné kreslení: procesor jen zapíše pár nových plamínků za snímek (místo, směr, čas vzniku), jejich let, růst,
    barvu a vyhasnutí počítá grafická karta. Jedno volání kreslení a jen po dobu, co oheň hoří. */
-import { S } from '../zaklad/stav.js';
+import { HRDINA } from './hrdina.js';
 import { program } from './model.js';
 
 export const CHRLI = 1.6; // s, jak dlouho chrlí
@@ -10,10 +9,6 @@ const ZIVOT = 0.62, // s, jak dlouho letí jeden plamínek
   POCET = 80, // nejvíc plamínků naráz
   TLAMA = [0, 2.92, 0.98], // místo tlamy v klidové póze modelu (m)
   SKLON = -0.29; // oheň míří trochu k zemi
-const stupen = () => (S.UP && S.UP.dosah) | 0;
-export const dosahOhne = () => 6 * (1 + 0.2 * stupen()); // m
-export const sireOhne = () => 1 + 0.12 * stupen();
-export const dobijeniOhne = () => CHRLI + (S.FCD || 480) / 60; // s od spuštění, stejně jako v Ereboru
 
 const V = `#version 300 es
 precision highp float;
@@ -90,8 +85,8 @@ export function novyPlamen(gl, M) {
       const ux = kde[0] * usta[0] + kde[4] * usta[1] + kde[8] * usta[2] + kde[12],
         uy = usta[1] + kde[13],
         uz = kde[2] * usta[0] + kde[6] * usta[1] + kde[10] * usta[2] + kde[14],
-        d = dosahOhne();
-      sire = sireOhne();
+        d = HRDINA.ohen.delka;
+      sire = HRDINA.ohen.sire;
       svetlo[0] = ux;
       svetlo[1] = uz;
       svetlo[2] = ux + Math.sin(k.uhel) * d * 0.8;

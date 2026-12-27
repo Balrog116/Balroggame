@@ -1,37 +1,24 @@
-/* Kolo Balrog 3D (zkouška, vidí ho jen účet TEST): Balrog ve 3D brání síň v Morii proti vlnám skřetů.
-   Neběží na enginu akčních levelů – má vlastní plátno (WebGL2, model.js, sin.js) i smyčku. Ovládání, ukazatele, životy, nabíjení,
-   pauza a konec kola fungují ale STEJNĚ jako v Ereboru a Angmaru: stav G a soubojKrok (js/erebor/souboj.js), tlačítka #btns a #joy;
-   vlastní je jen vzhled ukazatelů (rozhrani.js) a zvuky (zvuky.js); hodnoty z vylepšení a inventáře (js/ucet/staty-boje.js). Hře pod ním hlásí S.ereborOpen a S.balrog3d (viz js/erebor/akce.js).
-   Klávesy jako všude: WSAD běh, mezerník oheň, E bič, Q přitažení, Shift skok (ve vzduchu křídla), F křídla, Esc / P pauza;
-   navíc tažení myší / prstem otáčí kameru, kolečko přibližuje. Boj a vlny: boj.js. Ladění pohybu: LADENI. */
-import { BUILD, CFG } from '../config.js';
-import { DOTYK } from '../balrog/data.js';
-import { B, ES, nastavPauzu, pauzaAkce } from '../erebor/engine.js';
-import { pauzaPolozky } from '../erebor/hud.js';
-import { dotykZapni } from '../erebor/ovladani.js';
-import { G, soubojKrok, soubojReset } from '../erebor/souboj.js';
-import { applyUpg } from '../ucet/obchod.js';
-import { dropLogReset, maKridla } from '../ucet/predmety.js';
-import { cdE, dosahSkoku } from '../ucet/staty-boje.js';
-import { pr as pravidlo } from '../ukoly/pravidla.js';
-import { S } from '../zaklad/stav.js';
-import { SET } from '../zaklad/nastaveni.js';
-import { preskocSnimek } from '../zaklad/snimky.js';
-import { varuj } from '../zaklad/util.js';
-import { vrVypni, vrZapnuto } from '../zaklad/vr.js';
-import { ac } from '../zaklad/zvuk.js';
+/* Hra 2 – jádro: smyčka, ovládání, pohyb Balroga a kamera. Vlastní WebGL2 kreslení je v model.js a sin.js.
+   Klávesy: WSAD běh, mezerník oheň, E bič, Q přitažení, Shift skok (ve vzduchu křídla), F rozmáchnutí křídel, Esc / P pauza;
+   tažení myší / prstem otáčí kameru, kolečko přibližuje. Na dotyku tlačítka #btns a joystick (dotyk.js).
+   Zatím jediná lokace je zkušební síň se skřety (boj.js). S.menu = za hlavním menu se Balrog jen ukazuje. Ladění pohybu: LADENI. */
 import { bojBic, bojDopad, bojKrok, bojLano, bojOhen, bojVlna, mimoPrekazky, nejblizsi, novyBoj } from './boj.js';
+import { HRDINA } from './hrdina.js';
 import { novaMlha } from './mlha.js';
 import { nactiModel, nasob, novaPoza, novyKreslic, perspektiva, pohled, spocitejPozu } from './model.js';
-import { CHRLI, dobijeniOhne, novyPlamen } from './plamen.js';
-import { cisla, nactiStyl, noveRozhrani } from './rozhrani.js';
+import { SET, ulozNastaveni } from './nastaveni.js';
+import { CHRLI, novyPlamen } from './plamen.js';
+import { cisla, noveRozhrani, pauzaPolozky } from './rozhrani.js';
 import { nactiSin, novaSin } from './sin.js';
+import { G, soubojKrok, soubojReset } from './souboj.js';
+import { DOTYK, nastavPauzu, prepniObrazovku, S, varuj } from './stav.js';
+import { BUILD } from './verze.js';
+import { hlidejVykon, preskocSnimek, pulka, rozliseni } from './vykon.js';
 import { barvyVybaveni } from './zare.js';
-import { zvuk, zvukyKrok, zvukyVypni, zvukyZapni } from './zvuky.js';
+import { ac, zvuk, zvukyKrok } from './zvuky.js';
 
-const LEVEL = { id: 'balrog3d', nazev2: 'Balroga 3D', vyhra: 'Síň je tvoje!' }; // pro ukazatele a závěr
+const LOKACE = { id: 'sin', vyhra: 'Síň je tvoje!' };
 const LADENI = {
-  rychlost: 6.2, // m/s
   rozjezd: 26, // zrychlení (m/s²)
   brzda: 32,
   otaceni: 11, // jak rychle se tělo natočí do směru chůze (1/s)
@@ -53,135 +40,96 @@ const SKOK = { odraz: 3 / 30, mav: 5 / 30, let: 23 / 30, dopad: 25 / 30, konec: 
   PRASK = 23 / 30, // kdy bič v animaci práskne = zásah
   PAMET = 0.18; // stisk těsně před tím, než akce jde, se provede hned, jak to půjde
 
-S.balrog3d = false;
-let K = null; // běžící kolo
+let K = null, // stav světa
+  naMenu = () => {}, // co udělat při návratu do menu (main.js)
+  naNastaveni = () => {};
 
-function prvek(tag, css, text) {
-  const e = document.createElement(tag);
-  e.style.cssText = css;
-  if (text) e.textContent = text;
-  return e;
-}
-const PLNE = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;border-radius:0;';
-
-export function otevri() {
-  if (K) zavri();
-  if (vrZapnuto()) vrVypni(); // VR brýle tohle kolo neumí (obraz ani ovladač)
-  ac();
-  // na dotyku je hra v rámečku stránky jako ostatní kola (tlačítka a joystick jsou společné), na počítači přes celou obrazovku
-  const obal = prvek('div', DOTYK ? 'contain:layout paint;background:#0b0504' : 'position:fixed;inset:0;z-index:1000;background:#0b0504;overflow:hidden');
-  if (DOTYK) obal.className = 'erebor-c';
-  const cv = prvek('canvas', PLNE),
-    hc = prvek('canvas', PLNE + 'background:transparent'), // ukazatele
-    panel = DOTYK ? prvek('div', 'display:none') : null; // pruh nad hrou tohle kolo nemá
-  obal.append(cv, hc);
-  if (DOTYK) {
-    dotykZapni(true, obal, panel);
-  } else document.body.appendChild(obal);
-  const odpoj = new AbortController();
-  const k = {
-    obal,
-    cv,
-    hc,
-    ctx: hc.getContext('2d'),
-    panel,
-    odpoj,
-    raf: 0,
-    posl: 0,
-    fps: 0,
-    sni: {},
-    kl: {},
-    vyska: 1, // rozměr obrazu (CSS px)
-    sirka: 1,
-    bTelo: [0, 0], // střed Balroga na obrazovce
-    naObraz: (x, y, z) => {
-      const w = PV[3] * x + PV[7] * y + PV[11] * z + PV[15] || 1;
-      return [
-        ((PV[0] * x + PV[4] * y + PV[8] * z + PV[12]) / w / 2 + 0.5) * k.sirka,
-        (0.5 - (PV[1] * x + PV[5] * y + PV[9] * z + PV[13]) / w / 2) * k.vyska
-      ];
-    },
-    kamUhel: 0,
-    kamVyska: 0.58, // sklon kamery (rad), víc = shora
-    dal: DOTYK ? 14.5 : 13.5,
-    cil: [0, 2.5, 0],
-    cas: 0,
-    svit: { ...barvyVybaveni(), cas: 0, vitr: [0, 0, 0], pul: false }
-  };
-  K = k;
-  S.ereborOpen = S.balrog3d = true;
-  S.ereborHraje = false;
-  S.ereborZpet = pauza; // systémové Zpět
-  // žebříček na serveru tohle kolo zatím nemá: v pauze a na konci jen věta místo dotazu
-  S.boardFor = LEVEL.id;
-  S.board = [];
-  S.boardMsg = 'Zkušební kolo zatím nemá žebříček.';
-  nastavPauzu(false);
-  G.rezim = 'hra';
-  G.konec = null;
-  k.hud = noveRozhrani(obal, { dotyk: DOTYK, lv: LEVEL, volba, odejit: zavri, znovu: () => K === k && k.kresli && novaHra(k) });
-  zvukyZapni(odpoj.signal);
-  ovladani(k);
+// načte svět a pustí smyčku; Balrog se zatím jen ukazuje za menu
+export function priprav(obal, { menu, nastaveni }) {
+  naMenu = menu;
+  naNastaveni = nastaveni;
+  const cv = document.getElementById('svet'),
+    hc = document.getElementById('cisla'),
+    k = (K = {
+      cv,
+      hc, // čísla zásahů
+      ctx: hc.getContext('2d'),
+      posl: 0,
+      fps: 60,
+      kl: {},
+      vyska: 1, // rozměr obrazu (CSS px)
+      sirka: 1,
+      bTelo: [0, 0], // střed Balroga na obrazovce
+      naObraz: (x, y, z) => {
+        const w = PV[3] * x + PV[7] * y + PV[11] * z + PV[15] || 1;
+        return [
+          ((PV[0] * x + PV[4] * y + PV[8] * z + PV[12]) / w / 2 + 0.5) * k.sirka,
+          (0.5 - (PV[1] * x + PV[5] * y + PV[9] * z + PV[13]) / w / 2) * k.vyska
+        ];
+      },
+      kamUhel: 0,
+      kamVyska: 0.58, // sklon kamery (rad), víc = shora
+      dal: 13.5,
+      stranou: [0, 0], // posun obrazu v menu (m), aby Balrog stál vedle nabídky
+      cil: [0, 2.5, 0],
+      cas: 0,
+      svit: { ...barvyVybaveni(), cas: 0, vitr: [0, 0, 0], pul: false }
+    });
+  k.hud = noveRozhrani(obal, { lokace: LOKACE, volba, odejit: doMenu, znovu: hraj });
   let gl = null;
   try {
     gl = cv.getContext('webgl2', { antialias: true, alpha: false });
   } catch (e) {
-    varuj('balrog3d/level', e);
+    varuj('hra', e);
   }
-  if (!gl) {
-    nactiStyl();
-    k.hud.nacitani(0, 'Tenhle prohlížeč neumí 3D (WebGL 2).');
-    return Promise.resolve();
-  }
+  if (!gl) return Promise.reject(new Error('Tenhle prohlížeč neumí 3D (WebGL 2).'));
   k.gl = gl;
-  cv.addEventListener(
-    'webglcontextlost',
-    () => {
-      cancelAnimationFrame(k.raf); // telefon sebral paměť grafiky
-      k.kresli = null;
-      k.hud.nacitani(0, 'Obraz se ztratil. Otevři kolo znovu.');
-    },
-    { signal: odpoj.signal }
-  );
-  return Promise.all([
-    nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p), odpoj.signal),
-    nactiSin('modely/sin.json?v=' + BUILD, odpoj.signal),
-    nactiStyl()
-  ])
-    .then(([M, D]) => {
-      if (K !== k) return M.obrazky.forEach(o => o.close()); // hráč mezitím odešel
-      k.D = D;
-      k.poza = novaPoza(M);
-      k.svit.plamen = novyPlamen(gl, M);
-      k.svit.sin = novaSin(gl, D);
-      k.svit.mlha = novaMlha(gl);
-      k.poza.usta = 0; // 0–1 otevřená tlama
-      k.kresli = novyKreslic(gl, M);
-      k.pohyby = M.pohyby;
-      k.ruka = M.jmena.findIndex(n => /^ruka.*R$/.test(n));
-      novaHra(k);
-      k.hud.nacteno();
-      k.raf = requestAnimationFrame(smycka);
-    })
-    .catch(e => {
-      if (K !== k) return; // zavřeno během stahování
-      varuj('balrog3d/level', e);
-      k.hud.nacitani(0, 'Balroga se nepodařilo načíst. Zkus to znovu.');
-    });
+  cv.addEventListener('webglcontextlost', () => {
+    cancelAnimationFrame(k.raf); // telefon sebral paměť grafiky
+    k.kresli = null;
+    k.hud.nacitani(0, 'Obraz se ztratil. Načti stránku znovu.');
+  });
+  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), nactiSin('modely/sin.json?v=' + BUILD)]).then(([M, D]) => {
+    k.D = D;
+    k.poza = novaPoza(M);
+    k.svit.plamen = novyPlamen(gl, M);
+    k.svit.sin = novaSin(gl, D);
+    k.svit.mlha = novaMlha(gl);
+    k.poza.usta = 0; // 0–1 otevřená tlama
+    k.kresli = novyKreslic(gl, M);
+    k.pohyby = M.pohyby;
+    k.ruka = M.jmena.findIndex(n => /^ruka.*R$/.test(n));
+    ovladani(k);
+    doMenu();
+    k.hud.nacteno();
+    k.raf = requestAnimationFrame(smycka);
+  });
+}
+// zpátky do hlavního menu: svět je prázdný a kamera krouží před Balrogem
+export function doMenu() {
+  const k = K;
+  if (!k || !k.kresli) return;
+  novaHra(k);
+  S.menu = true;
+  S.tempo = 0.9;
+  k.boj.pauza = Infinity; // žádné vlny
+  Object.assign(k, { kamUhel: Math.PI, kamVyska: 0.16, dal: 11 });
+  k.hud.ukaz(false);
+  naMenu();
+}
+// začátek hry ve zkušební síni
+export function hraj() {
+  const k = K;
+  if (!k || !k.kresli) return;
+  novaHra(k);
+  S.menu = false;
+  Object.assign(k, { kamUhel: 0, kamVyska: 0.58, dal: DOTYK ? 14.5 : 13.5 });
+  k.hud.ukaz(true);
+  zvuk('rev');
 }
 function novaHra(k) {
-  try {
-    applyUpg(); // vylepšení účtu platí i tady
-  } catch (e) {
-    varuj('balrog3d/level', e);
-  }
   soubojReset();
-  dropLogReset();
-  G.angmar = true; // ukazatele bez draka: vpravo nahoře G.pravy (vlna)
-  G.lv = LEVEL;
-  G.pravy = null;
-  G.tokMsg = 'Zkušební kolo zatím nedává tokeny.';
-  S.hudbaTempo = 1;
+  S.tempo = 1;
   nastavPauzu(false);
   Object.assign(k, {
     x: 0,
@@ -216,153 +164,98 @@ function novaHra(k) {
     vaha: 0, // 0–1 váha skoku
     tKlid: 0,
     tBeh: 0,
-    rychlost: LADENI.rychlost * (1 + (CFG.speed / 100) * ((S.UP && S.UP.rychlost) | 0)),
-    kridla: maKridla(),
+    rychlost: HRDINA.rychlost,
+    kridla: HRDINA.kridla.ma,
     boj: novyBoj(k.D),
     kopyto: 0 // které kopyto došláplo naposled (zvuk kroku)
   });
   k.hud.nova();
-  zvuk('rev');
 }
-export function zavri() {
-  const k = K;
-  if (!k) return;
-  K = null;
-  cancelAnimationFrame(k.raf);
-  k.odpoj.abort();
-  if (k.gl) {
-    const e = k.gl.getExtension('WEBGL_lose_context'); // uvolní paměť grafiky hned
-    if (e) e.loseContext();
-  }
-  if (DOTYK) {
-    dotykZapni(false, k.obal, k.panel);
-    k.panel.remove();
-  }
-  k.hud.zavri();
-  k.obal.remove();
-  zvukyVypni();
-  S.hudbaTempo = 1;
-  nastavPauzu(false);
-  G.konec = G.pravy = null;
-  G.texty = [];
-  S.boardFor = S.board = null; // ať si další okno žebříčku načte svůj
-  S.vyzva = null;
-  S.ereborOpen = S.balrog3d = S.ereborHraje = false;
-  S.ereborZpet = null;
-}
-
 /* ---- ovládání ---- */
-// Esc / P / ⏸ / Zpět: pauza, po konci kola odchod (jako v ostatních akčních kolech)
-function pauza() {
-  if (!K) return;
-  if (G.konec || !K.kresli) zavri();
+// Esc / P / ⏸ / systémové Zpět: pauza, po konci odchod do menu
+export function pauza() {
+  if (S.menu || !K || !K.kresli) return;
+  if (G.konec) doMenu();
   else {
-    nastavPauzu(!ES.pauza);
+    nastavPauzu(!S.pauza);
     zvuk('klik');
   }
 }
 function volba(i) {
-  if (i === 4 && ES.pc) zavri();
-  else pauzaAkce(i);
+  if (i !== 4) S.potvrd = false;
+  if (i === 0) nastavPauzu(false);
+  else if (i === 1) {
+    SET.ticho = SET.ticho ? 0 : 1;
+    ulozNastaveni();
+  } else if (i === 2) prepniObrazovku();
+  else if (i === 3) naNastaveni();
+  else if (S.potvrd) doMenu();
+  else S.potvrd = true;
 }
-const stisk = (k, co) => k.pamet && !ES.pauza && !G.konec && (k.pamet[co] = PAMET);
-const mavni = k => k.mava !== undefined && !ES.pauza && !G.konec && !(k.mava >= 0 && k.mava < 0.6) && (k.mava = 0);
+const stisk = (k, co) => !S.pauza && !G.konec && (k.pamet[co] = PAMET);
+const mavni = k => !S.pauza && !G.konec && !(k.mava >= 0 && k.mava < 0.6) && (k.mava = 0);
 function ovladani(k) {
-  const o = { signal: k.odpoj.signal },
-    chyt = { signal: k.odpoj.signal, capture: true };
   addEventListener(
     'keydown',
     e => {
+      if (S.menu || S.nastaveni) return; // klávesy má menu.js
       if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.code)) return; // zkratky prohlížeče nechat být
       e.preventDefault();
-      e.stopImmediatePropagation();
       if (e.repeat) return;
       const c = e.code;
-      if (ES.pauza) {
+      if (S.pauza) {
         const n = pauzaPolozky().length;
-        if (c === 'Escape' || c === 'KeyP') {
-          if (ES.pzeb) ES.pzeb = false;
-          else nastavPauzu(false);
-        } else if (ES.pzeb) ES.pzeb = false;
-        else if (c === 'ArrowUp' || c === 'KeyW') ES.psel = (ES.psel + n - 1) % n;
-        else if (c === 'ArrowDown' || c === 'KeyS') ES.psel = (ES.psel + 1) % n;
-        else if (c === 'Enter' || c === 'Space') volba(ES.psel);
+        if (c === 'Escape' || c === 'KeyP') nastavPauzu(false);
+        else if (c === 'ArrowUp' || c === 'KeyW') S.vyber = (S.vyber + n - 1) % n;
+        else if (c === 'ArrowDown' || c === 'KeyS') S.vyber = (S.vyber + 1) % n;
+        else if (c === 'Enter' || c === 'Space') volba(S.vyber);
         else return;
         zvuk('klik');
         return;
       }
       k.kl[c] = true;
       if (c === 'Escape' || c === 'KeyP') pauza();
-      else if (c === 'Enter' && G.konec && G.konecT > 1 && k.kresli) novaHra(k);
+      else if (c === 'Enter' && G.konec && G.konecT > 1) hraj();
       else if (c === 'Space') stisk(k, 'ohen');
       else if (c === 'KeyE') stisk(k, 'bic');
       else if (c === 'KeyQ') stisk(k, 'q');
       else if (c === 'ShiftLeft' || c === 'ShiftRight') stisk(k, 'skok');
       else if (c === 'KeyF') mavni(k);
-    },
-    chyt
+    }
   );
-  addEventListener(
-    'keyup',
-    e => {
-      e.stopImmediatePropagation();
-      k.kl[e.code] = false;
-    },
-    chyt
-  );
-  addEventListener('blur', () => (k.kl = {}), o); // přepnutí okna: klávesa by jinak zůstala „stisknutá“
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      k.kl = {};
-      if (document.hidden && k.kresli && !G.konec) nastavPauzu(true);
-    },
-    o
-  );
-  // společná tlačítka schopností a ⏸ (stejná jako v ostatních kolech)
-  const TLAC = { bF: 'ohen', bE: 'bic', bD: 'skok', bQ: 'q' };
-  addEventListener(
-    'pointerdown',
-    e => {
-      const b = e.target && e.target.closest && e.target.closest('#bF,#bE,#bD,#bQ,#pause');
-      if (!b) return;
+  addEventListener('keyup', e => (k.kl[e.code] = false));
+  addEventListener('blur', () => (k.kl = {})); // přepnutí okna: klávesa by jinak zůstala „stisknutá“
+  document.addEventListener('visibilitychange', () => {
+    k.kl = {};
+    if (document.hidden && !S.menu && !G.konec) nastavPauzu(true);
+  });
+  // dotyková tlačítka schopností a ⏸
+  for (const [id, co] of [['bF', 'ohen'], ['bE', 'bic'], ['bD', 'skok'], ['bQ', 'q']])
+    document.getElementById(id).addEventListener('pointerdown', e => {
       e.preventDefault();
-      e.stopImmediatePropagation();
       ac();
-      if (b.id !== 'pause') stisk(k, TLAC[b.id]);
-    },
-    chyt
-  );
-  addEventListener(
-    'click',
-    e => {
-      if (!e.target || !e.target.closest || !e.target.closest('#pause')) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      pauza();
-    },
-    chyt
-  );
-  k.hc.addEventListener('contextmenu', e => e.preventDefault(), o);
+      stisk(k, co);
+    });
+  document.getElementById('pause').addEventListener('click', pauza);
+  k.hc.addEventListener('contextmenu', e => e.preventDefault());
   k.hc.addEventListener(
     'wheel',
     e => {
       e.preventDefault();
+      if (S.menu) return;
       k.dal = Math.max(6, Math.min(20, k.dal * Math.exp(Math.sign(e.deltaY) * 0.1)));
     },
-    { signal: k.odpoj.signal, passive: false }
+    { passive: false }
   );
   let kamera = null; // { id, x, y }
   k.hc.addEventListener(
     'pointerdown',
     e => {
       e.preventDefault();
-      if (ES.pauza || G.konec) return;
-      if (kamera) return;
+      if (S.menu || S.pauza || G.konec || kamera) return;
       if (k.hc.setPointerCapture) k.hc.setPointerCapture(e.pointerId);
       kamera = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    },
-    o
+    }
   );
   k.hc.addEventListener(
     'pointermove',
@@ -372,10 +265,9 @@ function ovladani(k) {
       k.kamVyska = Math.max(0.12, Math.min(1.25, k.kamVyska + (e.clientY - kamera.y) * 0.005));
       kamera.x = e.clientX;
       kamera.y = e.clientY;
-    },
-    o
+    }
   );
-  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) k.hc.addEventListener(t, e => kamera && e.pointerId === kamera.id && (kamera = null), o);
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) k.hc.addEventListener(t, e => kamera && e.pointerId === kamera.id && (kamera = null));
 }
 // směr z kláves / společného joysticku: [doprava, dopředu], délka nejvýš 1
 function smer(k) {
@@ -394,7 +286,7 @@ function smer(k) {
 /* ---- pohyb ---- */
 const kUhlu = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)); // nejkratší cesta z úhlu a do b
 const blizko = (a, b, krok) => (a < b ? Math.min(b, a + krok) : Math.max(b, a - krok));
-// skok ze země (za běhu je to úskok a dobíjí se) a mávnutí křídel ve vzduchu – pravidla jako v Ereboru
+// skok ze země (za běhu je to úskok a dobíjí se) a mávnutí křídel ve vzduchu
 function skokKrok(k, dt, jede, sx, sz) {
   const p = k.pamet;
   k.skokZv = Math.max(0, k.skokZv - dt * 8);
@@ -414,8 +306,8 @@ function skokKrok(k, dt, jede, sx, sz) {
     k.mavl = false;
     k.uskok = jede;
     if (jede) {
-      k.vypad = 1 + 0.4 * dosahSkoku();
-      G.skokMax = G.skokCd = cdE(CFG.dashCd, 'kridla');
+      k.vypad = 1 + 0.4 * HRDINA.skok.dosah;
+      G.skokMax = G.skokCd = HRDINA.skok.dobijeni;
       G.nezr = Math.max(G.nezr, 0.3); // krátce nezranitelný – dá se proskočit útokem
       k.vx = sx * k.rychlost * k.vypad;
       k.vz = sz * k.rychlost * k.vypad;
@@ -462,7 +354,7 @@ function bicKrok(k, dt) {
     k.prasklo = false;
     if (q) {
       p.q = 0;
-      G.lanoMax = G.lanoCd = cdE(CFG.whipCd, 'bic');
+      G.lanoMax = G.lanoCd = HRDINA.lano.dobijeni;
       const cil = nejblizsi(k, 11);
       if (cil) k.mir = Math.atan2(cil.x - k.x, cil.z - k.z);
     } else {
@@ -484,9 +376,9 @@ function bicKrok(k, dt) {
 // oheň: s plným měřičem ohnivá vlna, jinak chrlení (jde za běhu i ve vzduchu, míří tam, kam je natočený)
 function ohenKrok(k, dt) {
   const p = k.pamet;
-  if (p.ohen > 0 && k.ohen < 0 && G.ohenCd <= 0 && pravidlo('ohen')) {
+  if (p.ohen > 0 && k.ohen < 0 && G.ohenCd <= 0) {
     p.ohen = 0;
-    G.ohenMax = G.ohenCd = dobijeniOhne();
+    G.ohenMax = G.ohenCd = CHRLI + HRDINA.ohen.dobijeni;
     G.stit = CHRLI;
     const cil = nejblizsi(k, 12);
     if (cil) k.mir = Math.atan2(cil.x - k.x, cil.z - k.z); // ve stoje se otočí k nejbližšímu
@@ -547,17 +439,11 @@ export function krok(k, dt) {
   ohenKrok(k, dt);
   if (k.mava >= 0 && (k.mava += dt) > 1) k.mava = -1;
   k.otres = Math.max(0, k.otres - dt * 2.6);
-  // společný souboj: nabíjení, kombo, texty (Balrog se mu hlásí stejně jako v Ereboru)
-  B.lt = false;
-  B.skok = k.skok;
-  B.pada = k.leti;
-  B.bic = k.bic >= 0 && k.druh === SVIH.E ? k.bic : -1;
-  B.lano = k.lano ? 1 : -1;
-  soubojKrok(dt, { B, w: k.sirka, h: k.vyska, castice: [], bTelo: k.bTelo, zem: 0 });
+  soubojKrok(dt, k.skok < 0 && !k.leti, k.bTelo);
   const byl = G.konec;
   bojKrok(k, dt);
   if (!byl && G.konec === 'prohra') {
-    S.hudbaTempo = 0.8;
+    S.tempo = 0.8;
     zvuk('prohra');
   }
   // prolínání: skok naskočí hned, po dopadu při běhu rychle zmizí
@@ -585,19 +471,29 @@ const PV = new Float32Array(16),
   kde = new Float32Array(16);
 function smycka(cas) {
   const k = K;
-  if (!k) return;
+  if (!k.kresli) return;
   k.raf = requestAnimationFrame(smycka);
-  if (preskocSnimek(k.sni, cas, false)) return; // telefon: na 120Hz displeji nekreslit dvakrát
-  const dt = k.posl ? Math.min(0.05, (cas - k.posl) / 1000) : 1 / 60;
+  if (preskocSnimek(cas)) return;
+  const dt = k.posl ? Math.min(0.05, (cas - k.posl) / 1000) : 1 / 60,
+    hraje = !S.menu && !S.pauza && !G.konec;
   if (k.posl) k.fps += (1000 / Math.max(1, cas - k.posl) - k.fps) * 0.05;
   k.posl = cas;
-  S.ereborHraje = !G.konec && !ES.pauza; // joystick a tlačítka (zaklad/smycka.js)
+  hlidejVykon(k.fps, dt);
+  if (k.hraje !== hraje) document.body.classList.toggle('hraje', (k.hraje = hraje)); // tlačítka a joystick
   try {
-    if (!ES.pauza && dt > 0) krok(k, dt);
-    kresli(k, ES.pauza ? 0 : dt);
+    if (S.menu) {
+      k.tKlid = (k.tKlid + dt) % k.pohyby.Klid.delka;
+      k.kamUhel = Math.PI + 0.45 * Math.sin(k.cas * 0.16);
+      const uzky = k.sirka < k.vyska;
+      k.stranou = uzky ? [0, -1.5] : [-2.6, 0];
+    } else {
+      k.stranou = [0, 0];
+      if (!S.pauza && dt > 0) krok(k, dt);
+    }
+    kresli(k, S.pauza ? 0 : dt);
     ukazatele(k, dt);
   } catch (e) {
-    varuj('balrog3d/level', e);
+    varuj('hra', e);
   }
 }
 const rozmer = (c, w, h) => {
@@ -608,11 +504,11 @@ const rozmer = (c, w, h) => {
 };
 // ukazatele, pauza a konec kreslí rozhrani.js; na plátno jdou jen čísla zásahů (překresluje se, jen když nějaká jsou)
 function ukazatele(k, dt) {
-  zvukyKrok(k, { ticho: ES.pauza || !!G.konec, slabost: k.hud.krok(k, dt) });
+  zvukyKrok(k, { ticho: S.menu || S.pauza || !!G.konec, slabost: S.menu ? 0 : k.hud.krok(k, dt) });
   const { ctx, sirka: w, vyska: h } = k,
     dpr = Math.min(2, devicePixelRatio || 1),
     novy = rozmer(k.hc, Math.round(w * dpr), Math.round(h * dpr)),
-    neco = G.texty.length > 0 && !ES.pauza && !(G.konec && G.konecT > 0.9);
+    neco = G.texty.length > 0 && !S.pauza && !(G.konec && G.konecT > 0.9);
   if (!neco && !k.neco && !novy) return;
   k.neco = neco;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -621,7 +517,7 @@ function ukazatele(k, dt) {
 }
 function kresli(k, dt) {
   const { gl, cv } = k,
-    dpr = Math.min(S.LQ ? 1 : DOTYK && SET.gr !== 2 ? 1.5 : 2, devicePixelRatio || 1);
+    dpr = rozliseni();
   k.sirka = Math.max(1, cv.clientWidth);
   k.vyska = Math.max(1, cv.clientHeight);
   const w = Math.round(k.sirka * dpr),
@@ -659,7 +555,12 @@ function kresli(k, dt) {
     dal = k.dal * (pomer < 1 ? 1.35 : 1), // na výšku se jinak křídla nevejdou
     v = Math.cos(k.kamVyska) * dal,
     tr = k.otres * k.otres * 0.35,
-    cil = [k.cil[0] + tr * Math.sin(k.cas * 71), k.cil[1] + tr * Math.sin(k.cas * 93), k.cil[2] + tr * Math.sin(k.cas * 83)],
+    [bok, vys] = k.stranou,
+    cil = [
+      k.cil[0] + tr * Math.sin(k.cas * 71) - bok * Math.cos(k.kamUhel),
+      k.cil[1] + tr * Math.sin(k.cas * 93) + vys,
+      k.cil[2] + tr * Math.sin(k.cas * 83) + bok * Math.sin(k.kamUhel)
+    ],
     oko = [cil[0] - Math.sin(k.kamUhel) * v, cil[1] + Math.sin(k.kamVyska) * dal, cil[2] - Math.cos(k.kamUhel) * v],
     FOV = 0.87;
   perspektiva(pr, FOV, pomer, 0.3, 300);
@@ -671,7 +572,7 @@ function kresli(k, dt) {
   sv.vitr[0] = -k.vx * 0.12; // plamínky zůstávají za pohybem
   sv.vitr[1] = -k.vy * 0.06;
   sv.vitr[2] = -k.vz * 0.12;
-  sv.pul = !!S.LQ || (DOTYK && SET.gr !== 2);
+  sv.pul = pulka();
   sv.plamen.krok(k, dt, kde, sv.pul);
   sv.mlha.krok(k, dt, sv.pul);
   sv.sin.nastav(k.boj.nep);
@@ -695,5 +596,5 @@ function kresli(k, dt) {
     sv
   );
 }
-// pro bota a ladění
-export const stav3d = () => K;
+// na ladění z konzole
+export const svet = () => K;

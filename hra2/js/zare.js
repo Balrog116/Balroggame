@@ -1,9 +1,8 @@
-/* Barevný kouř z nasazených křídel a biče podle enchantu (+4 a víc, stejné barvy jako v Inventáři: js/zaklad/aura.js).
+/* Barevný kouř z křídel a biče podle enchantu (+4 a víc; hrdina.js, enchant).
    Vypadá jako černý závoj (mlha.js, stejná textura šumu), jen svítí: žhavé jádro u věci, od něj se odvalují barevné chuchvalce.
    Levné kreslení: pár desítek chomáčů přilepených na kosti, pohyb počítá grafická karta, procesor jen pošle čas.
    Dvě volání kreslení za snímek, bez dalších průchodů obrazem. */
-import { nasazenyEnchant } from '../ucet/predmety.js';
-import { barvaEnchantu } from '../zaklad/aura.js';
+import { HRDINA } from './hrdina.js';
 
 export const V_ZARE = `#version 300 es
 precision highp float;
@@ -33,9 +32,15 @@ void main(){
   ven=vec4(uBarva*a*(.38+1.0*hreben*hreben),a*mix(.42,0.,vJ));
 }`;
 
+// +4 jemná zlatá … +9 ostrá oranžová, +10 rudá, +11 tmavě modrá: odstín, světlost, síla
+function barvaEnchantu(en) {
+  if (en >= 11) return { h: 226, l: 34, a: 0.9, modra: true };
+  const q = Math.max(0, Math.min(1, (en - 4) / 6));
+  return { h: 42 - 42 * q, l: 70 - 24 * q, a: en >= 10 ? 0.7 : 0.12 + 0.1 * (en - 4) };
+}
 // barva záře (0–1, už vynásobená silou) pro nasazenou věc; null = nesvítí
 function barva(typ) {
-  const en = nasazenyEnchant(typ);
+  const en = HRDINA.enchant[typ];
   if (en < 4) return null;
   const c = barvaEnchantu(en),
     l = c.modra ? 0.52 : c.l / 100, // tmavě modrá by se při sčítání světla ztratila

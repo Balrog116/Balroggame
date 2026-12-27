@@ -281,7 +281,7 @@ export function pauzaAkce(i) {
 }
 // telefon zamknutý / přepnutá aplikace uprostřed souboje → pauza
 addEventListener('visibilitychange', () => {
-  if (document.hidden && S.ereborOpen && !S.balrog3d && !G.konec && !ES.nacitani) nastavPauzu(true);
+  if (document.hidden && S.ereborOpen && !G.konec && !ES.nacitani) nastavPauzu(true);
 });
 export function novaHra() {
   nastavPauzu(false);

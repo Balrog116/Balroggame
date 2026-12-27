@@ -138,7 +138,7 @@ export function kridla() {
 addEventListener(
   'keydown',
   e => {
-    if (!S.ereborOpen || S.balrog3d) return; // kolo Balrog 3D má vlastní ovládání (js/balrog3d/level.js)
+    if (!S.ereborOpen) return;
     e.stopImmediatePropagation();
     e.preventDefault();
     klavesy[e.code] = 1;
@@ -186,7 +186,7 @@ addEventListener(
 addEventListener(
   'keyup',
   e => {
-    if (!S.ereborOpen || S.balrog3d) return; // kolo Balrog 3D má vlastní ovládání (js/balrog3d/level.js)
+    if (!S.ereborOpen) return;
     e.stopImmediatePropagation();
     klavesy[e.code] = 0;
   },

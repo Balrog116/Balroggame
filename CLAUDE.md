@@ -3,7 +3,12 @@
 Prohlížečová hra v čistém JS (ES moduly, bez buildu), GitHub Pages. Komunikace s uživatelem **česky**.
 Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu + grep), ne celé složky.
 
-## Pravidla
+## Dvě hry
+- **Hra 1** = tato původní hra (kořen repozitáře). Je hotová, bez výslovného přání uživatele ji neměnit.
+- **Hra 2** = nová 3D hra, celá ve složce `hra2/` s vlastním `hra2/CLAUDE.md`. Když jde o Hru 2 (3D Balrog, RPG, nová mapa, questy),
+  čti jen `hra2/` a zbytek tohoto souboru neber v úvahu. Jediné spojení: volba her `js/zaklad/volba-hry.js` (zatím jen účet TEST).
+
+## Pravidla (Hra 1)
 - Pushovat rovnou do `main`. Před commitem `git stash; git pull --rebase; git stash pop` (pushuje i jiná session).
 - Před každým commitem zvýšit BUILD: `python3 tools/novy_build.py <BUILD>` (formát `RRRRMMDD-NNNN`,
   pokračovat v řadě z `js/config.js`, krok 10). Skript přegeneruje importmapu a modulepreload v `index.html` – ty ručně neupravovat.
@@ -42,8 +47,6 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
   Hlubiny (Útěk z hlubin, mapa Mlžných hor): `js/hlubiny/` – `hlubiny.js` (trať, zával, nepřátelé, truhly),
   `boj.js`, `cerv.js` (boss), `kresba.js`, data `data.js`; grafika `obrazky/Hlubiny/`.
   Editor Angmaru (klávesa O, TEST): `js/angmar/editor.js`, data levelů na serveru přes `js/erebor/level-mapy.js`.
-- **Balrog 3D** (zkouška, kartu vidí jen účet TEST): `js/balrog3d/` – `level.js` (ovládání, pohyb, kamera; ladění `LADENI`), `boj.js` (skřeti a vlny; ladění `VLNY`, `SKRET`), `sin.js` (kreslení síně a skřetů, tvary `modely/sin.json` z `3d/sin/sin.py`), `zare.js` (barevný kouř vybavení podle enchantu), `plamen.js` (chrlení ohně), `mlha.js` (černý závoj kolem Balroga), `rozhrani.js` + `css/balrog3d.css` (vlastní ukazatele, pauza, konec, tlačítka; na dotyku `body.b3d` = hra přes celou obrazovku), `zvuky.js` (vlastní zvuky `zvuky/balrog3d/`, staví je `3d/zvuky/zvuky.py`; zvuky společného souboje přebírá přes `S.zvuky3d`), `model.js` (GLB a WebGL2
-  bez knihoven); model `modely/balrog.glb` (asi 20 000 trojúhelníků, barva + záře + reliéf kůže) staví Blender: tvar `3d/balrog/balrog.py`, pak `hra.py` (kostra, pohyby, oheň). Neběží na enginu akčních levelů, ale klávesy, životy, nabíjení, schopnosti a volby pauzy má společné s nimi (`G`, `soubojKrok`, `pauzaPolozky`) – neduplikovat. Bot ho neumí (nemá WebGL).
 - `supabase/` SQL (RPC funkce, SECURITY DEFINER, ověření nick+PIN) · `tools/` skripty · `testy/` (README)
 - `docs/ARCHITEKTURA.md` architektura · `docs/PLAN_DALSI_KROKY.md` plán optimalizací a budoucích levelů
 - `docs/POZNAMKY_VYVOJAR.md` aktuální stav (krátký); stará historie `docs/archiv/POZNAMKY_VYVOJAR_historie.md` – jen grep.

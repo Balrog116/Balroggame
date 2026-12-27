@@ -1,6 +1,29 @@
-/* Rozhraní kola Balrog 3D (js/balrog3d/rozhrani.js). Stahuje se až s kolem; tlačítka #btns a joystick mění jen při body.b3d. */
-.b3,
-body.b3d #btns {
+/* Vzhled Hry 2: .b3 rozhraní ve hře (js/rozhrani.js), .m2 menu a nastavení (js/menu.js), dole dotykové ovládání. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0504;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#hra {
+  color-scheme: dark;
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+}
+#svet,
+#cisla {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+:root {
   --zar: #ff7a1c;
   --zlato: #ffc46b;
   --kost: #f4e7d6;
@@ -28,14 +51,14 @@ body.b3d #btns {
   display: none !important;
 }
 .b3 svg,
-body.b3d #btns svg {
+#btns svg {
   display: block;
   width: 100%;
   height: 100%;
   fill: currentColor;
 }
 .b3 .tma,
-body.b3d #btns .tma {
+#btns .tma {
   fill: #1a0b07;
 }
 .b3 .zar {
@@ -327,7 +350,7 @@ body.b3d #btns .tma {
   text-align: center;
 }
 .b3-tl,
-body.b3d #btns button {
+#btns button {
   border-radius: 50%;
   background: radial-gradient(circle at 50% 32%, rgba(92, 38, 20, 0.92), rgba(18, 9, 7, 0.9) 68%);
   color: #ffd9a6;
@@ -380,7 +403,7 @@ body.b3d #btns button {
   animation: b3-toc 1.6s linear infinite;
 }
 .b3-tl.b3-zvlast,
-body.b3d #btns button.b3-zvlast {
+#btns button.b3-zvlast {
   background: radial-gradient(circle at 50% 40%, #ffb03a, #a32a06 75%);
   color: #fff6dc;
 }
@@ -627,117 +650,289 @@ body.b3d #btns button.b3-zvlast {
   font-size: 12px;
 }
 
-/* ---- telefon: hra přes celou obrazovku, ovládání v rozích ---- */
-body.b3d #wrap {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  max-width: none !important;
-  margin: 0 !important;
-  transform: none !important;
-}
-body.b3d #wrap > .erebor-c {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  z-index: 3;
-}
-body.b3d #title {
+.b3-vmenu .b3-hra,
+.b3-vmenu .b3-okno,
+.b3-vmenu .b3-bolest,
+.b3-vmenu .b3-slabost {
   display: none;
 }
-body.b3d #wrap #joy {
-  position: absolute !important;
-  top: auto !important;
-  right: auto !important;
-  left: max(24px, env(safe-area-inset-left, 0px)) !important;
-  bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 12px)) !important;
-  width: 124px !important;
-  height: 124px !important;
-  box-sizing: border-box;
-  opacity: 0.85;
-  border: 1.5px solid rgba(255, 180, 110, 0.4);
-  background: radial-gradient(circle, rgba(255, 140, 60, 0.1), rgba(12, 6, 5, 0.5) 72%);
+
+/* ---- hlavní menu a nastavení ---- */
+.m2,
+.m2-okno {
+  position: absolute;
+  inset: 0;
+  color: var(--kost);
+  font: 600 16px/1.3 var(--pismo);
+  -webkit-user-select: none;
+  user-select: none;
 }
-body.b3d #joyk {
+.m2[hidden],
+.m2-okno[hidden] {
+  display: none;
+}
+.m2 {
+  display: flex;
+  align-items: center;
+  padding: 0 max(7vw, env(safe-area-inset-left, 0px));
+  background: linear-gradient(90deg, rgba(8, 3, 2, 0.88), rgba(8, 3, 2, 0.4) 38%, transparent 62%);
+}
+.m2-nabidka {
+  width: min(360px, 86vw);
+  display: grid;
+  gap: 10px;
+}
+.m2 h1,
+.m2-karta h2 {
+  margin: 0;
+  font: 700 clamp(48px, 11vmin, 92px) / 1 var(--nadpis);
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 34px rgba(255, 80, 0, 0.75), 0 3px 8px #000;
+}
+.m2-karta h2 {
+  margin-bottom: 10px;
+  font-size: 32px;
+  text-align: center;
+}
+.m2-pod {
+  margin: 0 0 18px;
+  color: var(--zlato);
+  font-size: 21px;
+}
+.m2-kdo {
+  margin: 12px 0 0;
+  color: var(--popel);
+}
+.m2-kdo b {
+  color: var(--kost);
+}
+.m2 button,
+.m2-karta > button,
+.m2-karta > a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 20px;
+  box-sizing: border-box;
+  border: 0;
+  border-left: 3px solid rgba(255, 150, 70, 0.35);
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(62, 28, 18, 0.88), rgba(28, 14, 11, 0.6));
+  color: var(--kost);
+  font: 600 20px var(--pismo);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.m2 button svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  color: var(--zar);
+}
+.m2 .je,
+.m2-karta > .je {
+  border-left-color: #ffd58a;
+  background: linear-gradient(90deg, #d5540f, #7a2208);
+}
+.m2 .je svg {
+  color: #fff0cf;
+}
+.m2 :focus-visible,
+.m2-okno :focus-visible {
+  outline: 2px solid #ffd58a;
+  outline-offset: 2px;
+}
+.m2-okno {
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 14px;
+  box-sizing: border-box;
+  background: rgba(5, 2, 2, 0.9);
+}
+.m2-karta {
+  width: min(480px, 100%);
+  display: grid;
+  gap: 4px;
+}
+.m2-karta p {
+  margin: 0 0 12px;
+  color: var(--popel);
+  text-align: center;
+}
+.m2-karta > button,
+.m2-karta > a {
+  justify-content: center;
+  margin-top: 14px;
+}
+.m2-radek {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--linka);
+}
+.m2-radek span {
+  flex: 1;
+}
+.m2-radek input,
+.m2-radek select {
+  accent-color: var(--zar);
+}
+.m2-radek input[type='range'] {
+  width: min(190px, 38vw);
+}
+.m2-radek input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.m2-radek output {
+  width: 50px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.m2-radek select {
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 170, 100, 0.35);
+  border-radius: 4px;
+  background: #1c0e0b;
+  color: var(--kost);
+  font: inherit;
+}
+@media (orientation: portrait) {
+  .m2 {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0 max(34px, env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(0deg, rgba(8, 3, 2, 0.94), rgba(8, 3, 2, 0.6) 42%, transparent 62%);
+  }
+  .m2 h1,
+  .m2-pod,
+  .m2-kdo {
+    text-align: center;
+  }
+}
+@media (max-height: 480px) {
+  .m2-nabidka {
+    width: min(280px, 42vw);
+  }
+  .m2-pod {
+    margin-bottom: 4px;
+  }
+  .m2 button {
+    min-height: 46px;
+  }
+  .m2-kdo {
+    margin-top: 2px;
+  }
+  .m2-radek {
+    min-height: 38px;
+  }
+}
+
+/* ---- dotyk: ovládání v rozích ---- */
+#joy,
+#btns,
+#pause {
+  display: none;
+  position: absolute;
+  z-index: 2;
+}
+@media (pointer: coarse) {
+  body.hraje #joy,
+  body.hraje #btns,
+  body.hraje #pause {
+    display: block;
+  }
+}
+#joy {
+  left: max(24px, env(safe-area-inset-left, 0px));
+  bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  width: 124px;
+  height: 124px;
+  box-sizing: border-box;
+  border: 1.5px solid rgba(255, 180, 110, 0.4);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 140, 60, 0.1), rgba(12, 6, 5, 0.5) 72%);
+  opacity: 0.85;
+  touch-action: none;
+}
+#joyk {
+  position: absolute;
+  inset: 0;
+  width: 54px;
+  height: 54px;
+  margin: auto;
+  box-sizing: border-box;
   border: 1.5px solid #ffd9a0;
+  border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #ff9a3a, #8a2408);
 }
-body.b3d #wrap #btns {
-  position: absolute !important;
-  top: auto !important;
-  left: auto !important;
-  right: max(16px, env(safe-area-inset-right, 0px)) !important;
-  bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 8px)) !important;
+#btns {
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 8px));
   width: 190px;
   height: 196px;
-  opacity: 1;
   transform: scale(var(--tl, 1));
   transform-origin: 100% 100%;
   pointer-events: none;
 }
-body.b3d.ovl #wrap #btns {
-  display: block !important;
-}
-body.b3d #btns button {
+#btns button {
   position: absolute;
   inset-block-end: 0;
   inset-inline-end: 0;
-  width: 62px !important;
-  height: 62px !important;
+  width: 62px;
+  height: 62px;
   padding: 0;
   border: 0;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
   pointer-events: auto;
+  touch-action: none;
 }
-body.b3d #btns button:active {
+#btns button:active {
   transform: scale(0.93);
 }
-body.b3d #btns #bE {
-  width: 86px !important;
-  height: 86px !important;
+#btns #bE {
+  width: 86px;
+  height: 86px;
   inset-block-end: 4px;
   inset-inline-end: 4px;
 }
-body.b3d #btns #bF {
-  inset-block-end: 0;
+#btns #bF {
   inset-inline-end: 104px;
 }
-body.b3d #btns #bQ {
+#btns #bQ {
   inset-block-end: 76px;
   inset-inline-end: 90px;
 }
-body.b3d #btns #bD {
+#btns #bD {
   inset-block-end: 106px;
   inset-inline-end: 14px;
 }
 /* leváci: joystick vpravo, tlačítka zrcadlově vlevo */
-body.b3d.lev #wrap #joy {
-  left: auto !important;
-  right: max(24px, env(safe-area-inset-right, 0px)) !important;
+body.lev #joy {
+  left: auto;
+  right: max(24px, env(safe-area-inset-right, 0px));
 }
-body.b3d.lev #wrap #btns {
-  right: auto !important;
-  left: max(16px, env(safe-area-inset-left, 0px)) !important;
+body.lev #btns {
+  right: auto;
+  left: max(16px, env(safe-area-inset-left, 0px));
   transform-origin: 0 100%;
   direction: rtl;
 }
-body.b3d #wrap #pause {
-  position: absolute;
+#pause {
   top: max(12px, env(safe-area-inset-top, 0px));
   right: max(12px, env(safe-area-inset-right, 0px));
   width: 44px;
-  min-width: 44px;
   height: 44px;
   padding: 0;
   border: 1px solid rgba(255, 170, 100, 0.35);
   border-radius: 10px;
   background: linear-gradient(90deg, transparent 15px, #f4e7d6 15px 19px, transparent 19px 24px, #f4e7d6 24px 28px, transparent 28px) center / 44px 16px no-repeat, rgba(14, 9, 8, 0.72);
-  font-size: 0;
 }
 .b3-dotyk {
   --kraj: 12px;
@@ -869,7 +1064,7 @@ body.b3d #wrap #pause {
 }
 @media (prefers-reduced-motion: reduce) {
   .b3 *,
-  body.b3d #btns * {
+  #btns * {
     animation-duration: 0.01s !important;
     animation-iteration-count: 1 !important;
   }

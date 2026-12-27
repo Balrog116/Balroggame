@@ -18,9 +18,6 @@ město: `docs/STINY_STREDOZEME.md` · Angmar: `docs/ANGMAR_POZNAMKY.md` · grafi
   - **Khazad-dûm** (`js/khazad/`) – bránění mithrilu, perspektivní mapa, Durin, editor mapy (účet TEST).
   - **Erebor** (`js/erebor/`) – akční level s drakem; **Angmar** (`js/angmar/`) – akty, chodníky, vlny, editor (O).
   - **Stíny Středozemě** (`js/mesto/`) – strategické město (HTML vrstva), suroviny, armáda, výpravy, mapa říší.
-  - **Balrog 3D** (`js/balrog3d/`) – síň v Morii ve 3D, 5 vln skřetů, životy, kombo, skóre a konec kola; ovládání, ukazatele a schopnosti stejné jako v Ereboru a Angmaru podle vylepšení a vybavení účtu, záře podle enchantu; jen účet TEST, rekord jen v prohlížeči (skóre, tokeny a dropy na server zatím ne). Vzorce dobíjení a sérií jsou společné s Ereborem v `js/ucet/staty-boje.js`.
-    V registru má `samo` (vlastní otevření místo enginu) a `jenTest` (karta jen pro TEST). Časy skoku v `level.js` (SKOK) musí
-    sedět s `3d/balrog/hra.py`.
 - Online/coop: `js/sit/` (místnosti, seznam her, až 4 hráči), místní hra 2–4 hráčů (klávesnice + ovladače).
 
 ## Účet, postup, předměty

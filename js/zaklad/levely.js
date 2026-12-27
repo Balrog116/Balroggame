@@ -32,8 +32,7 @@ const VLASTNI = {
   moria: { obr: () => img.bgg, go: () => startGame(false) } // vlastní úvod: krátké video uvod_morie
 };
 const obrKarty = {}; // fotky akčních levelů se načtou až při prvním otevření Levelů
-const VSECHNY = KARTY.map(r => ({
-  jenTest: r.jenTest,
+const LEVELY = KARTY.map(r => ({
   n: r.n,
   d: r.d,
   zam: 'Nejdřív se přihlas',
@@ -42,15 +41,12 @@ const VSECHNY = KARTY.map(r => ({
   go: () => spustLevel(r.id).catch(e => varuj('zaklad/levely', e)),
   ...VLASTNI[r.id]
 }));
-// zkušební kola vidí jen účet TEST
-const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test'),
-  LEVELY = () => VSECHNY.filter(l => !l.jenTest || jeTest());
 S.lvlOpen = false;
 S.lvlSel = 0;
 let lvlMsg = '',
   lvlMsgT = 0;
 // karty se vejdou mezi nadpis a Zpět: při víc levelech jsou nižší
-const KROK = () => Math.min(150, 606 / Math.max(1, LEVELY().length)),
+const KROK = () => Math.min(150, 606 / Math.max(1, LEVELY.length)),
   KARTA = i => ({ x: W / 2 - 440, y: 96 + i * KROK(), w: 880, h: KROK() - 12 }),
   ZPET = () => ({ x: W / 2 - 110, y: 718, w: 220, h: 50 }),
   uvnitr = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
@@ -58,11 +54,11 @@ const KROK = () => Math.min(150, 606 / Math.max(1, LEVELY().length)),
 // spuštění levelu podle id (denní výzva)
 export function hrajLevel(id) {
   const i = KARTY.findIndex(r => r.id === id);
-  if (i >= 0) VSECHNY[i].go();
+  if (i >= 0) LEVELY[i].go();
 }
 export function levelyOpen() {
   for (const r of KARTY)
-    if ((!r.jenTest || jeTest()) && r.obrazek && !obrKarty[r.id]) {
+    if (r.obrazek && !obrKarty[r.id]) {
       obrKarty[r.id] = new Image();
       obrKarty[r.id].src = r.obrazek;
     }
@@ -74,7 +70,7 @@ export function levelyClose() {
   S.lvlOpen = false;
 }
 export function levelySpust(i) {
-  const l = LEVELY()[i];
+  const l = LEVELY[i];
   if (!l) return;
   ac();
   if (!l.jde()) {
@@ -87,14 +83,14 @@ export function levelySpust(i) {
 }
 export function levelyKey(c) {
   if (c === 'Escape' || c === 'KeyB' || c === 'Backspace') levelyClose();
-  else if (c === 'ArrowUp' || c === 'KeyW') S.lvlSel = (S.lvlSel + LEVELY().length - 1) % LEVELY().length;
-  else if (c === 'ArrowDown' || c === 'KeyS') S.lvlSel = (S.lvlSel + 1) % LEVELY().length;
+  else if (c === 'ArrowUp' || c === 'KeyW') S.lvlSel = (S.lvlSel + LEVELY.length - 1) % LEVELY.length;
+  else if (c === 'ArrowDown' || c === 'KeyS') S.lvlSel = (S.lvlSel + 1) % LEVELY.length;
   else if (c === 'Enter' || c === 'Space') levelySpust(S.lvlSel);
 }
 export function levelyClick(e) {
   const [x, y] = cpos(e);
   if (uvnitr(ZPET(), x, y)) return levelyClose();
-  LEVELY().forEach((l, i) => {
+  LEVELY.forEach((l, i) => {
     if (uvnitr(KARTA(i), x, y)) {
       S.lvlSel = i;
       levelySpust(i);
@@ -103,7 +99,7 @@ export function levelyClick(e) {
 }
 export function levelyHover(e) {
   const [x, y] = cpos(e);
-  LEVELY().forEach((l, i) => {
+  LEVELY.forEach((l, i) => {
     if (uvnitr(KARTA(i), x, y)) S.lvlSel = i;
   });
 }
@@ -134,7 +130,7 @@ export function drawLevely() {
   ctx.fillStyle = 'rgba(6,3,2,.94)';
   ctx.fillRect(0, 0, W, S.H);
   txtStin('Levely', W / 2, 76, 50, '#ff9a2e', 0, 1);
-  LEVELY().forEach((l, i) => {
+  LEVELY.forEach((l, i) => {
     const b = KARTA(i),
       sel = i === S.lvlSel,
       jde = l.jde();

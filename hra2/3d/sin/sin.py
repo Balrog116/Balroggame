@@ -1,7 +1,7 @@
-"""Kolo Balrog 3D – skřet a síň v Morii (stěna, brány, sloupy, ohniště, kameny, kosti) bez textur, barva po ploškách.
+"""Hra 2 – skřet a síň v Morii (stěna, brány, sloupy, ohniště, kameny, kosti) bez textur, barva po ploškách.
 
 Spuštění (z kořene projektu):  blender --background --factory-startup --python 3d/sin/sin.py
-Uloží modely/sin.json (čte js/balrog3d/sin.js) a 3d/sin/sin.blend na prohlížení. Míry v metrech, Z nahoru, skřet se dívá k -Y.
+Uloží modely/sin.json (čte js/sin.js) a 3d/sin/sin.blend na prohlížení. Míry v metrech, Z nahoru, skřet se dívá k -Y.
 Formát: t = 9 celých čísel na trojúhelník (mm, osy hry: Y nahoru, dopředu +Z), b = 4 čísla (barva 0–255 po odmocnině, 255 = svítí),
 d = část těla (jen skřet): 0 trup, 1 hlava, 2 pravá ruka, 3 levá ruka, 4/5 stehna, 6/7 lýtka (P/L). Klouby částí jsou v 'klouby'.
 """

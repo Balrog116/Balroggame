@@ -1,4 +1,4 @@
-"""Zvuky kola Balrog 3D: zvuky/balrog3d/*.mp3 a zvuky/hudba/hudba_balrog3d.mp3
+"""Zvuky Hry 2: zvuky/*.mp3 (hudba.mp3 = smyčka na pozadí)
 
 Spouští se v Blenderu (má knihovny aud a numpy, nic dalšího není potřeba):
   blender --background --factory-startup --python-exit-code 1 --python 3d/zvuky/zvuky.py -- <složka s nahrávkami>
@@ -15,8 +15,8 @@ import numpy as np
 
 VSTUP = sys.argv[sys.argv.index("--") + 1]
 KOREN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-VEN = os.path.join(KOREN, "zvuky", "balrog3d")
-HUDBA = os.path.join(KOREN, "zvuky", "hudba", "hudba_balrog3d.mp3")
+VEN = os.path.join(KOREN, "zvuky")
+HUDBA = os.path.join(KOREN, "zvuky", "hudba.mp3")
 SR = 44100
 rng = np.random.default_rng(3)
 

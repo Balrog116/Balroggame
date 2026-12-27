@@ -1,4 +1,4 @@
-/* 3D model pro kolo Balrog 3D (bez knihoven): načtení GLB (kostry, pohyby, textury), prolínání pohybů a kreslení
+/* 3D model Balroga (bez knihoven): načtení GLB (kostry, pohyby, textury), prolínání pohybů a kreslení
    ve WebGL2. Umí jen to, co modely/balrog.glb potřebuje (staví ho 3d/balrog/hra.py): souvislé vzorky po stejných
    krocích, barva + záře, průhledný oheň. Osy: Y nahoru, postava v klidu kouká na +Z. */
 

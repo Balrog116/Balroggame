@@ -1,17 +1,15 @@
-/* Boj v kole Balrog 3D: skřeti (běh, sek, odhození, smrt), vlny a zásahy Balroga. Životy, měřič ohně, kombo, skóre a nabíjení
-   jsou společné s ostatními akčními koly (G v js/erebor/souboj.js), poškození a pravidla podle Angmaru (js/angmar/zasahy.js).
-   Míry v metrech. Obtížnost se ladí v tabulkách VLNY a SKRET. */
-import { G, text, zBmax, zranBalroga } from '../erebor/souboj.js';
-import { dosahBice, prstenPoskozeni } from '../ucet/staty-boje.js';
-import { pr } from '../ukoly/pravidla.js';
-import { S } from '../zaklad/stav.js';
-import { dosahOhne, sireOhne } from './plamen.js';
+/* Boj ve zkušební síni: skřeti (běh, sek, odhození, smrt), vlny a zásahy Balroga. Životy, měřič ohně, kombo, skóre a nabíjení
+   jsou v souboj.js, Balrogovy hodnoty v hrdina.js. Míry v metrech. Obtížnost se ladí v tabulkách VLNY a SKRET. */
+import { HRDINA } from './hrdina.js';
+import { G, text, zranBalroga } from './souboj.js';
 import { MAX_SKRETU } from './sin.js';
+import { DOTYK, S } from './stav.js';
+import { nizka } from './vykon.js';
 import { zvuk } from './zvuky.js';
 
 export const VLNY = [6, 10, 15, 20, 28]; // skřetů ve vlnách
-const SKRET = { hp: 100, hpVlna: 25, v: 3.5, dmg: 8, body: 100, dosah: 2.2, sek: 0.85, cd: 1.1 };
-const NARAZ = () => (S.LQ || matchMedia('(pointer:coarse)').matches ? 22 : MAX_SKRETU - 6), // nejvíc živých najednou
+const SKRET = { hp: 100, hpVlna: 25, v: 3.5, dmg: 80, body: 100, dosah: 2.2, sek: 0.85, cd: 1.1 };
+const NARAZ = () => (nizka() || DOTYK ? 22 : MAX_SKRETU - 6), // nejvíc živých najednou
   PAUZA = 2.6, // s mezi vlnami
   BIC_DOSAH = 3.7, // m kolem Balroga
   LANO_DOSAH = 9,
@@ -32,13 +30,13 @@ export const novyBoj = D => ({
 });
 function novaVlna(b) {
   b.vlna++;
-  b.celkem = b.cekaji = Math.max(1, Math.round(VLNY[b.vlna - 1] * pr('pocet')));
+  b.celkem = b.cekaji = VLNY[b.vlna - 1];
   b.zabito = 0;
   b.dalsi = 0;
   b.napis = b.vlna === VLNY.length ? 'Poslední vlna' : 'Vlna ' + b.vlna + ' / ' + VLNY.length;
   b.napisT = 2.4;
   zvuk(b.vlna === VLNY.length ? 'posledni_vlna' : 'vlna_zacina');
-  S.hudbaTempo = b.vlna === VLNY.length ? 1.06 : 1;
+  S.tempo = b.vlna === VLNY.length ? 1.06 : 1;
 }
 function prijde(b) {
   const [x, z] = b.D.brany[Math.floor(Math.random() * b.D.brany.length)],
@@ -51,7 +49,7 @@ function prijde(b) {
     z: z + (x / r) * stranou,
     uhel: Math.atan2(-x, -z),
     hp: SKRET.hp + SKRET.hpVlna * b.vlna,
-    v: SKRET.v * (0.85 + Math.random() * 0.4) * pr('rychlost'),
+    v: SKRET.v * (0.85 + Math.random() * 0.4),
     faze: Math.random() * 6,
     beh: 0,
     utok: -1,
@@ -125,8 +123,8 @@ const napis = (k, e, s, barva, vys = 0) => {
 };
 export function zranE(k, e, n, tise = false) {
   if (e.hp <= 0 || G.konec) return 0;
-  n *= (1 + ((S.UP && S.UP.poskozeni) | 0) * 0.05) * prstenPoskozeni();
-  if (Math.random() < ((S.UP && S.UP.kriticky) | 0) * 0.01) {
+  n *= HRDINA.poskozeni;
+  if (Math.random() < HRDINA.kriticky) {
     n *= 5;
     napis(k, e, 'KRITICKÝ ZÁSAH!', '#ff3a1a', 34);
     zvuk('kriticky', e);
@@ -137,6 +135,7 @@ export function zranE(k, e, n, tise = false) {
   if (e.hp <= 0) {
     G.skore += SKRET.body * (1 + 0.1 * (Math.min(15, Math.max(1, G.bicKombo)) - 1));
     k.boj.zabito++;
+    G.zabito++;
     e.hp = 0;
     e.smrtT = 0;
     e.utok = -1;
@@ -173,7 +172,7 @@ export function nejblizsi(k, dosah) {
 // bič (E): kruh kolem těla
 export function bojBic(k) {
   if (k.y > 3.2) return;
-  const dr = BIC_DOSAH * dosahBice();
+  const dr = BIC_DOSAH * HRDINA.bic.dosah;
   let trefa = false;
   for (const e of zivi(k)) {
     if (daleko(k, e) > dr) continue;
@@ -191,18 +190,17 @@ export function bojBic(k) {
   }
   if (!trefa) return;
   k.otres = Math.max(k.otres, 0.25);
-  if (G.bicKombo >= 2) text(k.bTelo[0], k.bTelo[1] - 50, 'Kombo ' + G.bicKombo + '×', '#ffd24a');
 }
 // natažený bič (Q): chytí nejbližšího, přitáhne a omráčí; toho u těla vysaje a Balrogovi přidá životy
 export function bojLano(k) {
-  const e = nejblizsi(k, LANO_DOSAH * dosahBice());
+  const e = nejblizsi(k, LANO_DOSAH * HRDINA.bic.dosah);
   if (!e) return false;
   k.boj.drzi = e;
   e.utok = -1;
   e.stun = Math.max(e.stun, 1.8);
   if (daleko(k, e) < 3) {
     zranE(k, e, 100);
-    G.zB = Math.min(zBmax(), G.zB + 100);
+    G.zB = Math.min(G.zBmax, G.zB + 100);
     text(k.bTelo[0], k.bTelo[1] - 60, '+ životy', '#ff6a6a');
   } else {
     zranE(k, e, 60);
@@ -244,12 +242,12 @@ export function bojDopad(k, vyska) {
 export function bojOhen(k, dt) {
   const s = Math.sin(k.uhel),
     c = Math.cos(k.uhel),
-    d = dosahOhne() + 1.4;
+    d = HRDINA.ohen.delka + 1.4;
   for (const e of zivi(k)) {
     const dx = e.x - k.x,
       dz = e.z - k.z,
       a = dx * s + dz * c;
-    if (a < 0.2 || a > d || k.y > 4 || Math.abs(dx * c - dz * s) > 0.7 + a * 0.24 * sireOhne()) continue;
+    if (a < 0.2 || a > d || k.y > 4 || Math.abs(dx * c - dz * s) > 0.7 + a * 0.24 * HRDINA.ohen.sire) continue;
     e.hori = 1;
     if ((e.pal += dt) < 0.12) continue;
     e.pal = 0;
@@ -277,7 +275,7 @@ export function bojKrok(k, dt) {
       if (b.vlna >= VLNY.length) {
         G.konec = 'vyhra';
         zvuk('vyhra');
-        S.hudbaTempo = 1;
+        S.tempo = 1;
       } else {
         b.pauza = PAUZA;
         zvuk('vlna_hotova');
