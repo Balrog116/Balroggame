@@ -87,6 +87,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
   </div>
   <div class="b3-okno b3-pauza" hidden></div><div class="b3-okno b3-konec" hidden></div>
   <div class="b3-nacti"><div class="b3-znak">${znak('znak-ohen')}</div><h2>Balrog</h2><div class="b3-nactip"><i></i></div><p>Probouzím Balroga…</p></div>
+  <div class="b3-prelet" hidden><b></b><small>${DOTYK ? 'ťukni a hraj' : 'mezerník = přeskočit'}</small></div>
   <div class="b3-fps" hidden></div>`;
   obal.appendChild(r);
   const q = s => r.querySelector(s),
@@ -101,7 +102,8 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     vlnaE = q('.b3-vlna'),
     cilE = q('.b3-cil'),
     pouzijE = q('.b3-pouzij'),
-    fps = q('.b3-fps');
+    fps = q('.b3-fps'),
+    preletE = q('.b3-prelet');
   const tlac = SCHOPNOSTI.map(a => {
     const b = DOTYK ? document.getElementById(a.bt) : q(`[data-s="${a.id}"]`);
     if (DOTYK) b.innerHTML = VNITREK(a.id);
@@ -213,6 +215,15 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     },
     nacteno() {
       q('.b3-nacti').hidden = true;
+    },
+    // přílet nad místem: černé pruhy, jméno a ztmavení mezi záběry
+    prelet(je, n = '', tma = 0) {
+      if (zmena('prelet', je)) preletE.hidden = !je;
+      if (n) {
+        preletE.firstChild.textContent = n;
+        r.classList.add('b3-vmenu');
+      }
+      if (je && zmena('preletTma', Math.round(tma * 20))) preletE.style.setProperty('--tma', tma.toFixed(2));
     },
     ukaz(je) {
       r.classList.toggle('b3-vmenu', !je);

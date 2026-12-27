@@ -2226,3 +2226,8 @@ body.lev #btns {
     animation-duration: 2.4s !important;
   }
 }
+
+/* přílet nad novým místem */
+.b3-prelet { position: absolute; inset: 0; pointer-events: none; border: solid #000; border-width: 9vh 0; background: rgba(0, 0, 0, var(--tma, 0)); color: #ffe2b8; text-align: center; }
+.b3-prelet b { position: absolute; left: 0; right: 0; bottom: 5vh; font-size: clamp(26px, 5vw, 54px); letter-spacing: .06em; text-shadow: 0 2px 14px #000, 0 0 30px #a33a08; }
+.b3-prelet small { position: absolute; right: 14px; bottom: calc(-9vh + 10px); color: #b9a58c; font-size: 13px; }

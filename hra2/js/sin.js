@@ -520,7 +520,7 @@ export function novaSin(gl, lokace, druhy) {
       gl.uniform3fv(skret.u.uOkoli, W.okoli);
       gl.uniform3fv(skret.u.uOhen, W.ohen);
       gl.uniform3fv(skret.u.uMlhaB, W.mlha);
-      gl.uniform1f(skret.u.uMlhaD, W.dal);
+      gl.uniform1f(skret.u.uMlhaD, W.dal * (kam.daleko || 1));
       for (const K of vsechny) {
         const kusu = predni ? K.predni : K.pocet;
         if (!kusu) continue;

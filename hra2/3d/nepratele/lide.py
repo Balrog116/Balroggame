@@ -23,6 +23,7 @@ class Clovek(Model):
         s.dl = {-1: q(-0.05, -0.33, 1.00), 1: q(0.05, -0.41, 1.07)} if uchop == 'obe' else {-1: q(-0.28, -0.23, 1.06), 1: q(0.28, -0.23, 1.06)}
         kl = [q(0, 0, 0.93), q(0, 0, 1.50), q(-0.205, 0, 1.425), q(0.205, 0, 1.425), q(-0.10, 0, 0.93), q(0.10, 0, 0.93), q(-0.115, -0.02, 0.50), q(0.115, -0.02, 0.50), s.lok[-1], s.lok[1]]
         super().__init__(jmeno, [tuple(v) for v in kl])
+        s.blato = 0.42 * sz
 
     def q(s, x, y, z):  # míry normálního člověka → tahle postava
         return V((x * s.sx, y * (1 + (s.sx - 1) * 0.6) - s.shrb * hl(0.95, 1.7, z), z * s.sz))
@@ -183,9 +184,9 @@ class Clovek(Model):
             return s.q(f * sir, y, z)
         s.latka(fn, 22, 16, barva, 0, a, 1.0, 0.007, rub)
 
-    def pelerina(s, barva, dolu=1.16, r=1.0, k=9, sila=0.012, troj=800):
+    def pelerina(s, barva, dolu=1.16, r=1.0, k=9, sila=0.012, troj=800, povrch=None):
         """Látka přes ramena a hruď (pod kápí nebo vousy)."""
-        t = s.hmota(0, barva, zahyby(k, sila, dolu * s.sz, 1.46 * s.sz), 0.25, troj, 0.012, 7)
+        t = s.hmota(0, barva, povrch or zahyby(k, sila, dolu * s.sz, 1.46 * s.sz), 0.25, troj, 0.012, 7)
         q = s.q
         for i in range(12):
             u = i / 11
@@ -198,11 +199,11 @@ class Clovek(Model):
         if spona:
             s.koule(q(0, -(r * ry + 0.006), z), (0.030, 0.014, 0.026), spona, 0, OCEL, 8)
 
-    def kapuce(s, barva, hlub=0.02, troj=900, spicka=0.0, okraj=None):
+    def kapuce(s, barva, hlub=0.02, troj=900, spicka=0.0, okraj=None, povrch=None):
         """Hluboká kápě, uvnitř tma."""
         h, k = s.h, s.hh
         r = lambda *x: tuple(y * k for y in x)
-        t = s.hmota(1, barva, zahyby(7, 0.006, 1.4, 1.8), 0.25, troj, 0.0095, 4, lambda p: hl(h(0, 0, 1.42).z, h(0, 0, 1.60).z, p.z), [(h(0, -0.135 - hlub, 1.655), r(0.066, 0.125, 0.092))])
+        t = s.hmota(1, barva, povrch or zahyby(7, 0.006, 1.4, 1.8), 0.25, troj, 0.0095, 4, lambda p: hl(h(0, 0, 1.42).z, h(0, 0, 1.60).z, p.z), [(h(0, -0.135 - hlub, 1.660), r(0.074, 0.125, 0.105))])
         t.k(h(0, 0.012, 1.705), r(0.112, 0.125, 0.112)), t.k(h(0, -0.055 - hlub, 1.690), r(0.098, 0.085, 0.112)), t.k(h(0, 0.01, 1.590), r(0.110, 0.110, 0.090))
         t.k(h(0, 0.015, 1.49), r(0.150 * s.sx, 0.120, 0.060)), t.k(h(0, 0.085 + spicka, 1.735 - spicka), r(0.055, 0.06 + spicka, 0.055))
         t.hotovo()
@@ -212,8 +213,19 @@ class Clovek(Model):
     def kyrys(s, barva=OCELB, a=KOV, povrch=None, r=1.0, troj=900, z0=1.03):
         q, w = s.q, s.sx * r
         t = s.hmota(0, barva, povrch or hladky, a, troj, 0.011, 5)
-        t.k(q(0, -0.012, 1.295), (0.196 * w, 0.150 * w, 0.150 * s.sz)), t.obe(q(0.08, -0.085, 1.335), (0.095 * w, 0.068 * w, 0.085)), t.k(q(0, -0.004, z0 + 0.09), (0.166 * w, 0.130 * w, 0.085)), t.k(q(0, 0.05, 1.33), (0.18 * w, 0.11 * w, 0.12))
+        # jeden hladký plát: široká hruď se plynule zužuje k pasu, uprostřed hřeben
+        for i in range(9):
+            u = i / 8
+            zz = 1.385 + (z0 + 0.03 - 1.385) * u
+            sir = 0.186 + 0.012 * sin(pi * min(1, u * 2.2)) - 0.034 * hl(0.25, 1.0, u)
+            hl_ = 0.128 + 0.026 * sin(pi * min(1, u * 1.5)) - 0.012 * u
+            t.k(q(0, -0.006, zz), (sir * w, hl_ * w, 0.062 * s.sz))
+        t.obe(q(0.075, -0.088, 1.335), (0.085 * w, 0.052 * w, 0.080)), t.k(q(0, 0.05, 1.34), (0.18 * w, 0.105 * w, 0.11))
+        t.kost((q(0, -0.140 * r, 1.40), 0.014 * w), (q(0, -0.158 * r, 1.30), 0.017 * w), (q(0, -0.140 * r, z0 + 0.03), 0.013 * w))
         t.hotovo()
+        for z, f in ((z0 + 0.035, 1.0), (z0 - 0.005, 1.045), (z0 - 0.045, 1.09)):  # pružné pláty přes břicho
+            s.loft([(q(0, -0.004, z - 0.026), 0.176 * w * f, 0.146 * w * f), (q(0, -0.004, z), 0.172 * w * f, 0.142 * w * f), (q(0, -0.004, z + 0.024), 0.156 * w * f, 0.126 * w * f)], barva, 0, a, 24, uhel=60)
+        s.loft([(q(0, 0.012, 1.425), 0.118 * w, 0.108 * w), (q(0, 0.010, 1.460), 0.092 * w, 0.090 * w), (q(0, 0.008, 1.500), 0.078 * w, 0.082 * w), (q(0, 0.008, 1.508), 0.084 * w, 0.088 * w)], barva, 0, a, 20, uhel=60)  # límec
 
     def ramena(s, barva=OCELB, a=KOV, r=1.0, vrstev=3, trny=0, povrch=None, tb=None):
         for n, c in ((-1, 2), (1, 3)):
@@ -239,6 +251,17 @@ class Clovek(Model):
             f = s.t * r
             s.loft([(q(n * 0.115, y, z), k * f, k * 1.08 * f) for z, y, k in ((0.12, 0.018, 0.055), (0.15, 0.016, 0.053), (0.32, 0.006, 0.073), (0.44, -0.010, 0.072), (0.47, -0.012, 0.074))], barva, c, a, 14, uhel=60)
             s.koule(q(n * 0.115, -0.065 * f, 0.505), (0.046 * f, 0.034 * f, 0.056), barva, c, a, 10)
+
+    def strevice(s, barva=OCELB, a=KOV, spic=0.05, r=1.0):
+        """Plátové boty: šupiny přes nárt a špička."""
+        for n, c in ((-1, 6), (1, 7)):
+            f = s.t * r
+            for i in range(5):
+                u = i / 4
+                y = 0.035 - 0.150 * u
+                h_ = 0.098 - 0.046 * u
+                s.loft([(s.q(n * 0.12, y + 0.026, 0.0), 0.060 * f * (1 - 0.18 * u * u), h_ * 1.04), (s.q(n * 0.12, y - 0.030, 0.0), 0.061 * f * (1 - 0.30 * u * u), h_ * 0.93)], barva, c, a, 16, (0, 1, 0), uhel=60, tvar=lambda f_: 1.0 if sin(f_) < 0 else 0.35)
+            s.trn(s.q(n * 0.12, -0.125, 0.026), s.q(n * 0.12, -0.185 - spic, 0.018), 0.040 * f, barva, c, n=10, a_=a)
 
     def tasety(s, barva=OCELB, a=KOV, n=8, z=1.0, dl=0.24, r=0.185):
         """Pláty nebo kožené pruhy kolem boků."""
@@ -336,7 +359,9 @@ def uruk(jmeno='uruk', kopi=False):
     K, Z = (0.085, 0.040, 0.026), (0.115, 0.105, 0.095)
     m.trup(TMKOZE, r=1.02), m.nohy(K, TMKOZE, 0.30), m.ruce(K, K, povrch=kuze(1.2), a=0.4), m.hlava(K, (0.65, 0.42, 0.10), typ='ork')
     m.kyrys(Z, KOV, pruhy((0, 0, 1), 9, 0.012, 1.4)), m.ramena(Z, vrstev=3, r=1.12), m.natepnik(Z), m.holene(Z, r=1.02), m.tasety(TMKOZE, 0.35, 12, 1.0, 0.30, 0.175), m.pas(KOZE, 1.0, 0.176, Z)
-    m.vlasy((0.010, 0.008, 0.007), 1.42, 1.0)
+    m.vlasy((0.010, 0.008, 0.007), 1.36, 1.05), m.strevice(Z, spic=0.02)
+    for a, b, w in ((-0.030, 1.655, 0.010), (-0.012, 1.650, 0.011), (0.006, 1.652, 0.011), (0.026, 1.657, 0.010)):  # Sarumanova bílá ruka přes tvář
+        m.tyc([(m.h(a, -0.122 + abs(a) * 0.7, b), 0.002), (m.h(a * 1.05, -0.110 + abs(a) * 0.6, b - 0.035), w * 0.55), (m.h(a * 1.1, -0.096 + abs(a) * 0.5, b - 0.075), 0.002)], (0.50, 0.48, 0.42), 1, 0.2, 5)
     # přilba: plochá hrana přes oči a hřeben dozadu
     prilba(m, Z, KOV, 0.015, 1.12, 1.685, lic=True)
     m.deska([m.h(0, -0.14, 1.735), m.h(0, -0.05, 1.86), m.h(0, 0.10, 1.90), m.h(0, 0.17, 1.80), m.h(0, 0.08, 1.80), m.h(0, -0.06, 1.77)], 0.012, Z, 1, (1, 0, 0))
@@ -370,6 +395,13 @@ def trpaslik(jmeno='trpaslik', tezky=False, gimli=False):
     m.pas(KOZE, 0.99, 0.195, ZLATO, 0.07), m.natepnik(Z if tezky else KOZE, KOV if tezky else 0.3), m.holene(Z) if tezky else None
     m.ramena(Z if not gimli else KOZE, KOV if not gimli else 0.35, 1.15 if tezky else 0.95, 3 if tezky else 2)
     prilba(m, Z, KOV, 0.03 if tezky else 0.05, 1.10, 1.70, nos=True, lem=ZLATO)
+    for n in (-1, 1):  # zapletené copy vousů s kovanými kroužky
+        B = [(m.h(n * (0.060 + 0.030 * u), -0.120 - 0.075 * min(1, 2 * u) + 0.02 * u, 1.575 - 0.33 * u), (0.021 if i % 2 else 0.014) * (1 - 0.3 * u)) for i, u in enumerate(i / 10 for i in range(11))]
+        m.tyc(B, V_, 1, 0.22, 7)
+        for u in (0.45, 0.95):
+            o = m.h(n * (0.060 + 0.030 * u), -0.120 - 0.075 * min(1, 2 * u) + 0.02 * u, 1.575 - 0.33 * u)
+            m.tyc([(o + V((0, 0, 0.010)), 0.023), (o - V((0, 0, 0.010)), 0.023)], ZLATO, 1, OCEL, 9)
+    m.strevice(Z, spic=0.0) if tezky else None
     if tezky:  # hranatý hřeben a obličejová maska
         m.deska([m.h(0, -0.15, 1.77), m.h(0, -0.09, 1.90), m.h(0, 0.08, 1.92), m.h(0, 0.16, 1.82), m.h(0, 0.06, 1.81), m.h(0, -0.07, 1.79)], 0.014, ZLATO, 1, (1, 0, 0), OCEL)
         for n in (-1, 1):
@@ -395,7 +427,7 @@ def elf(jmeno='elf_mec', luk=False, legolas=False):
     m.vlasy(VL, 1.22 if not legolas else 1.26, 0.95, sila=0.005), m.oboci(VL, 0.0045)
     m.roucho(sat, 0.62 if (luk or legolas) else 0.35, 1.02, 0.20, 0.148, 8, 0.013, 0.25, 900)
     if luk or legolas:
-        m.kyrys((0.080, 0.050, 0.026), 0.30, kuze(1.2), 0.93), m.natepnik(KOZE, 0.3), m.pas(KOZE, 1.0, 0.155)
+        m.kyrys((0.080, 0.050, 0.026), 0.30, kuze(1.2), 1.02), m.natepnik(KOZE, 0.3), m.pas(KOZE, 1.0, 0.155)
         p = m.dl[1] + V((0, -0.05, 0))  # dlouhý luk v levé ruce, toulec na zádech
         B = [(p + V((0, 0.02 + 0.17 * abs(u) ** 1.6 - 0.05 * hl(0.8, 1, abs(u)), 0.62 * u)), 0.012 * (1.15 - 0.8 * abs(u))) for u in (i / 8 for i in range(-8, 9))]
         m.tyc(B, (0.16, 0.075, 0.030), 9)
@@ -410,7 +442,7 @@ def elf(jmeno='elf_mec', luk=False, legolas=False):
         if legolas:
             m.mec(0.42, 0.018, STRIBRO, (0.5, 0.45, 0.35), zakriv=0.04)
     else:
-        m.kyrys(ZL, KOV, pruhy((0, 0, 1), 16, 0.006, 0.8), 0.95), m.ramena(ZL, r=0.92, vrstev=3), m.natepnik(ZL), m.holene(ZL), m.tasety(ZL, KOV, 10, 1.0, 0.20, 0.162), m.pas(KOZE, 1.0, 0.160, ZLATO)
+        m.kyrys(ZL, KOV, pruhy((0, 0, 1), 16, 0.006, 0.8), 1.05), m.ramena(ZL, r=0.92, vrstev=3), m.natepnik(ZL), m.holene(ZL), m.strevice(ZL), m.tasety(ZL, KOV, 10, 1.0, 0.20, 0.162), m.pas(KOZE, 1.0, 0.160, ZLATO)
         prilba(m, ZL, KOV, 0.16, 1.0, 1.70, lem=ZLATO)
         m.deska([m.h(0, -0.13, 1.76), m.h(0, -0.04, 1.93), m.h(0, 0.12, 2.02), m.h(0, 0.19, 1.93), m.h(0, 0.10, 1.84), m.h(0, 0.0, 1.80)], 0.006, ZLATO, 1, (1, 0, 0), OCEL)
         m.plast((0.025, 0.040, 0.085), 0.12, 0.30)
@@ -422,7 +454,7 @@ def gondor(jmeno='gondor', kopi=False):
     m = Clovek(jmeno, 1.03, 1.02, 1.0, 1.0)
     C, S = (0.016, 0.016, 0.022), (0.33, 0.34, 0.38)
     m.trup(C, KROUZKY, 0.6), m.nohy(C, TMKOZE, 0.44), m.ruce((0.11, 0.11, 0.12), TMKOZE, povrch=KROUZKY, a=0.65), m.hlava(PLET), m.vlasy((0.03, 0.018, 0.012), 1.48, 0.95), m.vous((0.035, 0.020, 0.013), 1.55, 0.8, 250)
-    m.roucho(C, 0.40, 1.02, 0.205, 0.155, 7, 0.012, 0.3, 800), m.kyrys(S), m.ramena(S, r=1.0), m.natepnik(S), m.holene(S), m.pas(KOZE, 1.0, 0.168)
+    m.roucho(C, 0.40, 1.02, 0.205, 0.155, 7, 0.012, 0.3, 800), m.kyrys(S, r=1.03), m.ramena(S, r=1.0), m.natepnik(S), m.holene(S), m.strevice(S), m.pas(KOZE, 1.0, 0.168)
     # stříbrný strom na hrudi
     for x, z, dx, dz in ((0, 1.20, 0, 0.17), (0, 1.30, -0.06, 0.07), (0, 1.30, 0.06, 0.07), (0, 1.26, -0.05, 0.05), (0, 1.26, 0.05, 0.05)):
         a, b = m.q(x, -0.172, z), m.q(x + dx, -0.160 + abs(dx) * 0.2, z + dz)
@@ -447,7 +479,7 @@ def haradsky():
     m = Clovek('haradsky', 1.0, 1.0, 1.0, 1.0)
     P, R, B = (0.115, 0.055, 0.030), (0.21, 0.018, 0.012), (0.40, 0.24, 0.07)
     m.trup(R, zahyby(9, 0.008, 1.0, 1.4)), m.nohy((0.035, 0.018, 0.014), TMKOZE, 0.36, 1.05), m.ruce(R, P), m.hlava(P)
-    m.roucho(R, 0.30, 1.02, 0.225, 0.155, 9, 0.018, 0.25, 900), m.kyrys(B, KOV, supiny(0.008, 1, 30), 0.98), m.ramena(B, r=0.95, vrstev=2, trny=2, tb=(0.35, 0.30, 0.22)), m.natepnik(B), m.pas((0.03, 0.015, 0.012), 1.0, 0.176, ZLATO, 0.09)
+    m.roucho(R, 0.30, 1.02, 0.225, 0.155, 9, 0.018, 0.25, 900), m.kyrys(B, KOV, supiny(0.008, 1, 30), 1.05), m.ramena(B, r=0.95, vrstev=2, trny=2, tb=(0.35, 0.30, 0.22)), m.natepnik(B), m.pas((0.03, 0.015, 0.012), 1.0, 0.176, ZLATO, 0.09)
     # turban a šátek přes ústa
     t = m.hmota(1, (0.055, 0.016, 0.014), pruhy((0.35, 0, 1), 30, 0.008), 0.25, 700, 0.008, 3)
     h = m.h
@@ -468,17 +500,26 @@ def nazgul(jmeno='nazgul', kral=False):
     m = Clovek(jmeno, 1.08, 1.10, 1.0, 1.0)
     C = CERNA if not kral else (0.010, 0.011, 0.014)
     Z = (0.055, 0.058, 0.066)
-    m.trup(C, zahyby(9, 0.010, 1.0, 1.45), 0.25, 1.08), m.ruce(C, Z, 1.30, zahyby(6, 0.010, 1.0, 1.45, (0, 0)), 0.25)
-    m.roucho(C, 0.02, 1.05, 0.34, 0.165, 11, 0.030, 0.25, 1700), m.natepnik(Z, KOV, 1.02, 0.35, 0.95), m.pas(TMKOZE, 1.02, 0.182, Z, 0.045)
-    m.plast(C, 0.04, 0.42, cipy=0.22, odstup=0.26)
+    m.blato = 0.30
+    m.trup(C, cuchta(0.016), 0.25, 1.0), m.ruce(C, Z, 1.12, cuchta(0.020, 1.3, 0.5), 0.25)
+    m.roucho(C, 0.02, 1.05, 0.33, 0.165, 13, 0.042, 0.25, 2300), m.strevice(Z, spic=0.05, r=1.1), m.natepnik(Z, KOV, 1.02, 0.35, 0.95), m.pas(TMKOZE, 1.02, 0.182, Z, 0.045)
+    m.plast(C, 0.04, 0.42, cipy=0.30, odstup=0.26)
+    for i in range(9):  # cáry kolem pasu a přes ramena
+        f = 2 * pi * i / 9
+        a, b = m.q(cos(f) * 0.20, sin(f) * 0.17, 1.00), m.q(cos(f + 0.6) * 0.20, sin(f + 0.6) * 0.17, 1.00)
+        m.cary(a, b, 2, 0.55, C, lambda p: 0 if abs(p.x) < 0.05 else (4 if p.x < 0 else 5), (cos(f + 0.3), sin(f + 0.3), 0), 0.10, i, 0.4)
+    for n in (-1, 1):
+        for y0, y1, v in ((-0.10, 0.10, 0.30), ):
+            m.cary(m.q(n * 0.285, y0, 1.42), m.q(n * 0.285, y1, 1.42), 4, v, C, 2 if n < 0 else 3, (n, 0, 0), 0.075, 20 + n)
+        m.cary(m.q(n * 0.05, -0.185, 1.25), m.q(n * 0.21, -0.150, 1.27), 4, 0.42, C, 0, (0, -1, 0), 0.07, 30 + n)
     for n, c in ((-1, 8), (1, 9)):  # visící rozedrané rukávy
         lok, dl = m.lok[n], m.dl[n]
         nah = random.Random(n + 5)
         cip = [nah.uniform(0.6, 1.3) for _ in range(7)]
         m.latka(lambda u, v: lok.lerp(dl, 0.05 + 0.80 * u) + V((n * 0.012 * sin(u * 8), 0, -0.03 - (0.10 + 0.22 * u) * v * (cip[int(u * 6)] if v > 0.8 else 1))), 6, 5, C, c, 0.25, 1.0, 0.006)
-    m.pelerina(C, 1.20, 1.02, 10, 0.016)
+    m.pelerina(C, 1.17, 1.16, povrch=cuchta(0.022, 1.0, 0.22), troj=1300)
     if not kral:
-        m.kapuce(C, 0.03, spicka=0.02)
+        m.kapuce(C, 0.045, 1200, spicka=0.045, povrch=cuchta(0.008, 1.4, 0.5))
         m.mec(1.02, 0.026, (0.40, 0.42, 0.48), Z)
         return m
     # Černokněžný král: ocelová maska s vysokou korunou z hrotů, pláty na ramenou, obří řemdih
@@ -491,7 +532,7 @@ def nazgul(jmeno='nazgul', kral=False):
         m.koule(h(n * 0.034, -0.088, 1.690), (0.014, 0.010, 0.008), (0.35, 0.65, 1.0), 1, 1.0, 7)
     for i in range(9):
         f = -pi / 2 + (i - 4) * 0.42
-        v = (0.34, 0.27, 0.22, 0.18, 0.15)[abs(i - 4)]
+        v = (0.40, 0.30, 0.33, 0.22, 0.24)[abs(i - 4)]
         a = h(cos(f) * 0.088, -0.005 + sin(f) * 0.100, 1.735)
         m.trn(a, a + V((cos(f) * 0.055, sin(f) * 0.035 + 0.03, v)), 0.021, (0.17, 0.18, 0.20), 1, (cos(f) * 0.012, 0, 0), 6, OCEL)
     m.ramena(Z, r=1.12, vrstev=3, trny=3), m.kyrys(Z, KOV, pruhy((0, 0, 1), 10, 0.010, 1.0), 1.0)
@@ -516,7 +557,7 @@ def duch():
     """Mrtvý v roztrhaném rubáši, lebka se svítícíma očima (hra ho kreslí průsvitně)."""
     m = Clovek('duch', 0.95, 1.05, 0.72, 1.0)
     B, L = (0.20, 0.27, 0.32), (0.34, 0.42, 0.46)
-    m.trup(B, pruhy((0, 0, 1), 15, 0.014), 0.3, 0.85), m.ruce(L, L, 0.8, kuze(2)), m.roucho(B, 0.05, 1.05, 0.24, 0.13, 8, 0.030, 0.25, 1100), m.plast(B, 0.10, 0.34, cipy=0.34, odstup=0.24)
+    m.trup(B, pruhy((0, 0, 1), 15, 0.018), 0.3, 0.82), m.cary(m.q(-0.18, -0.12, 1.02), m.q(0.18, -0.12, 1.02), 7, 0.6, B, 0, seed=4), m.cary(m.q(-0.24, -0.02, 1.40), m.q(-0.14, -0.13, 1.38), 3, 0.35, B, 0, seed=5), m.cary(m.q(0.14, -0.13, 1.38), m.q(0.24, -0.02, 1.40), 3, 0.35, B, 0, seed=6), m.ruce(L, L, 0.8, kuze(2)), m.roucho(B, 0.05, 1.05, 0.24, 0.13, 8, 0.030, 0.25, 1100), m.plast(B, 0.10, 0.34, cipy=0.34, odstup=0.24)
     h = m.h
     t = m.hmota(1, L, kuze(0.8, 2), 0.2, 900, 0.0055, 3, 1.0, [(h(n * 0.031, -0.085, 1.684), (0.022, 0.045, 0.021)) for n in (-1, 1)] + [(h(0, -0.105, 1.645), (0.011, 0.03, 0.016)), (h(0, -0.095, 1.585), (0.030, 0.05, 0.016))])
     t.k(h(0, 0.005, 1.710), (0.076, 0.094, 0.088)), t.k(h(0, -0.045, 1.655), (0.054, 0.052, 0.055)), t.obe(h(0.045, -0.060, 1.655), (0.022, 0.024, 0.014)), t.k(h(0, -0.050, 1.572), (0.042, 0.046, 0.020)), t.obe(h(0.042, -0.010, 1.600), (0.010, 0.022, 0.040)), t.kost((h(0, 0.02, 1.46), 0.030), (h(0, 0.02, 1.62), 0.032)), t.k(h(0, -0.075, 1.622), (0.034, 0.026, 0.012))
@@ -534,10 +575,10 @@ def carodej(jmeno='gandalf'):
     S = (0.135, 0.135, 0.145) if g else (0.60, 0.58, 0.53)
     VL = (0.42, 0.41, 0.40) if g else (0.62, 0.61, 0.58)
     P = (0.36, 0.215, 0.155)
-    m.trup(S, zahyby(9, 0.010, 1.0, 1.45), 0.25, 1.05), m.ruce(S, P, 1.18, zahyby(6, 0.009, 1.0, 1.45)), m.hlava(P, stari=0.8, zornice=(0.03, 0.05, 0.09))
-    m.roucho(S, 0.02, 1.05, 0.30, 0.160, 10, 0.026, 0.25, 1700), m.pas(KOZE if g else (0.5, 0.48, 0.44), 1.02, 0.180, None, 0.045), m.plast((0.085, 0.088, 0.10) if g else (0.52, 0.50, 0.46), 0.05, 0.37, odstup=0.20)
+    m.trup(S, cuchta(0.012), 0.25, 1.03), m.ruce(S, P, 1.12, cuchta(0.015, 1.3, 0.5)), m.hlava(P, stari=0.8, zornice=(0.03, 0.05, 0.09))
+    m.roucho(S, 0.02, 1.05, 0.30, 0.160, 12, 0.034, 0.25, 2100), m.pas(KOZE if g else (0.5, 0.48, 0.44), 1.02, 0.180, None, 0.045), m.plast((0.085, 0.088, 0.10) if g else (0.52, 0.50, 0.46), 0.05, 0.37, odstup=0.20)
     m.vlasy(VL, 1.24 if g else 1.10, 1.05, sila=0.008), m.vous(VL, 1.10 if g else 1.02, 1.45 if g else 1.15, 1100, sila=0.009)
-    m.pelerina((0.105, 0.108, 0.120) if g else S, 1.24, 0.98, 8, 0.010)
+    m.pelerina((0.105, 0.108, 0.120) if g else S, 1.22, 1.08, povrch=cuchta(0.015, 1.0, 0.25), troj=1100)
     if g:  # špičatý klobouk se širokou krempou
         h, K = m.h, (0.060, 0.066, 0.085)
         kr = lambda f: 1 + 0.10 * sin(2 * f + 0.6) + 0.05 * sin(5 * f)
@@ -571,7 +612,7 @@ def glorfindel():
     m = Clovek('glorfindel', 1.02, 1.10, 1.0, 0.97)
     Z, B, P, VL = (0.60, 0.36, 0.10), (0.55, 0.54, 0.50), (0.52, 0.35, 0.27), (0.62, 0.40, 0.11)
     m.trup(B, zahyby(9, 0.006, 1.0, 1.4)), m.nohy(B, Z, 0.45), m.ruce(B, P), m.hlava(P, typ='elf', zornice=(0.05, 0.10, 0.20)), m.vlasy(VL, 1.08, 1.05, troj=1100), m.oboci(VL, 0.0045)
-    m.roucho(B, 0.28, 1.02, 0.225, 0.155, 9, 0.018, 0.25, 1100), m.kyrys(Z, OCEL, pruhy((0, 0, 1), 13, 0.007, 1.0)), m.ramena(Z, OCEL, 1.08, 4), m.natepnik(Z, OCEL), m.holene(Z, OCEL), m.tasety(Z, OCEL, 10, 1.0, 0.24, 0.170), m.pas(KOZE, 1.0, 0.172, ZLATO), m.plast((0.05, 0.12, 0.10), 0.05, 0.38, odstup=0.22)
+    m.roucho(B, 0.28, 1.02, 0.225, 0.155, 9, 0.018, 0.25, 1100), m.kyrys(Z, OCEL, pruhy((0, 0, 1), 13, 0.007, 1.0), 1.04), m.ramena(Z, OCEL, 1.08, 4), m.natepnik(Z, OCEL), m.holene(Z, OCEL), m.strevice(Z, OCEL), m.tasety(Z, OCEL, 10, 1.0, 0.24, 0.170), m.pas(KOZE, 1.0, 0.172, ZLATO), m.plast((0.05, 0.12, 0.10), 0.05, 0.38, odstup=0.22)
     # čelenka a slunce na hrudi (Dům Zlatého květu)
     m.loft([(m.h(0, 0.004, z), 0.088, 0.104) for z in (1.735, 1.752)], ZLATO, 1, OCEL, 22)
     m.trn(m.h(0, -0.10, 1.74), m.h(0, -0.118, 1.81), 0.016, ZLATO, 1, n=6, a_=OCEL)
@@ -592,7 +633,7 @@ def aragorn():
     m = Clovek('aragorn', 1.05, 1.05, 1.03, 1.0)
     C, S, VL = (0.020, 0.014, 0.012), (0.27, 0.28, 0.32), (0.026, 0.015, 0.010)
     m.trup(C, KROUZKY, 0.6), m.nohy(C, TMKOZE, 0.46), m.ruce((0.12, 0.12, 0.13), TMKOZE, povrch=KROUZKY, a=0.65), m.hlava(PLET, stari=0.25), m.vlasy(VL, 1.42, 1.05), m.vous(VL, 1.555, 0.9, 350)
-    m.roucho(C, 0.26, 1.02, 0.220, 0.155, 9, 0.018, 0.3, 1100), m.kyrys(S), m.ramena(S, r=1.08, vrstev=4), m.natepnik(S), m.holene(S), m.tasety(S, KOV, 8, 1.0, 0.18, 0.170), m.pas(KOZE, 1.0, 0.176, STRIBRO), m.plast((0.12, 0.012, 0.012), 0.05, 0.38, odstup=0.22)
+    m.roucho(C, 0.26, 1.02, 0.220, 0.155, 9, 0.018, 0.3, 1100), m.kyrys(S), m.ramena(S, r=1.08, vrstev=4), m.natepnik(S), m.holene(S), m.strevice(S), m.tasety(S, KOV, 8, 1.0, 0.18, 0.170), m.pas(KOZE, 1.0, 0.176, STRIBRO), m.plast((0.12, 0.012, 0.012), 0.05, 0.38, odstup=0.22)
     for x, z, dx, dz in ((0, 1.18, 0, 0.20), (0, 1.29, -0.07, 0.09), (0, 1.29, 0.07, 0.09), (0, 1.25, -0.06, 0.05), (0, 1.25, 0.06, 0.05)):
         m.tyc([(m.q(x, -0.172, z), 0.008), (m.q(x + dx, -0.160 + abs(dx) * 0.2, z + dz), 0.004)], (0.80, 0.80, 0.84), 0, OCEL, 5)
     m.loft([(m.h(0, 0.004, z), 0.090, 0.106) for z in (1.735, 1.756)], STRIBRO, 1, OCEL, 22)
@@ -608,7 +649,8 @@ def sauron():
     m = Clovek('sauron', 1.10, 1.12, 1.05, 1.0)
     Z, T, ZH = (0.050, 0.047, 0.050), (0.014, 0.013, 0.015), (1.0, 0.26, 0.03)
     pov = pruhy((0, 0, 1), 17, 0.012, 1.6)
-    m.trup(T, KROUZKY, 0.7), m.nohy(T, Z, 0.50, 1.05, povrch=pruhy((0, 0, 1), 20, 0.008)), m.ruce(Z, Z, 1.05, pruhy((0, 0.4, 1), 22, 0.007), KOV), m.kyrys(Z, KOV, pov, 1.03), m.natepnik(Z, KOV, 1.10), m.holene(Z, KOV, 1.12), m.pas(T, 1.0, 0.182, Z, 0.06), m.tasety(Z, KOV, 9, 1.01, 0.42, 0.176), m.ramena(Z, r=1.18, vrstev=4, trny=4, tb=(0.075, 0.072, 0.078)), m.plast(CERNA, 0.03, 0.46, cipy=0.20, odstup=0.30)
+    m.blato, m.otluk = 0.12, 0.45
+    m.trup(T, KROUZKY, 0.7), m.nohy(T, Z, 0.50, 1.05, povrch=pruhy((0, 0, 1), 20, 0.008)), m.ruce(Z, Z, 1.05, pruhy((0, 0.4, 1), 22, 0.007), KOV), m.kyrys(Z, KOV, pov, 1.03), m.natepnik(Z, KOV, 1.10), m.holene(Z, KOV, 1.12), m.strevice(Z, spic=0.09, r=1.15), m.pas(T, 1.0, 0.182, Z, 0.06), m.tasety(Z, KOV, 9, 1.01, 0.42, 0.176), m.ramena(Z, r=1.18, vrstev=4, trny=4, tb=(0.075, 0.072, 0.078)), m.plast(CERNA, 0.03, 0.46, cipy=0.20, odstup=0.30)
     # přilba: úzká škvíra s ohněm a vysoká koruna zubů
     h = m.h
     t = m.hmota(1, Z, pruhy((0, 0, 1), 24, 0.004, 1.2), KOV, 1100, 0.0062, 3, lambda p: hl(h(0, 0, 1.47).z, h(0, 0, 1.58).z, p.z), [(h(n * 0.036, -0.120, 1.690), (0.027, 0.055, 0.0100)) for n in (-1, 1)] + [(h(0, -0.13, 1.615), (0.008, 0.045, 0.045))])
@@ -621,6 +663,13 @@ def sauron():
         a = h(cos(f) * 0.072, sin(f) * 0.090, 1.755)
         o = V((cos(f), sin(f), 0))
         m.deska([a + V((-o.y, o.x, 0)) * 0.026, a + o * 0.028 + V((-o.y, o.x, 0)) * 0.016 + V((0, 0, v * 0.55)), a + o * 0.012 + V((0, 0, v)), a + o * 0.028 - V((-o.y, o.x, 0)) * 0.016 + V((0, 0, v * 0.55)), a - V((-o.y, o.x, 0)) * 0.026], 0.012, Z, 1, o, KOV)
+    for n, c in ((-1, 8), (1, 9)):  # ostny na loktech a hřebeny holení
+        m.trn(m.lok[n] + V((0, 0.03, 0)), m.lok[n] + V((n * 0.05, 0.19, 0.06)), 0.030, Z, c, n=7, a_=KOV)
+        m.trn(m.q(n * 0.115, -0.07, 0.50), m.q(n * 0.13, -0.17, 0.62), 0.030, Z, c - 2, n=7, a_=KOV)
+    for n in (-1, 1):  # druhá řada plátů přes ramena, ostré hroty dolů
+        for i in range(3):
+            y = -0.10 + 0.10 * i
+            m.trn(m.q(n * 0.31, y, 1.33), m.q(n * 0.37, y * 1.2, 1.18), 0.034, Z, 2 if n < 0 else 3, n=7, a_=KOV)
     # palcát se šesti listy a Prsten
     p, sm, ko = m.osa()
     m.tyc([(p - sm * 0.22, 0.017), (p + sm * 0.70, 0.019)], Z, 8, KOV)

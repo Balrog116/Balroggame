@@ -6,6 +6,7 @@ import zlib
 import numpy as np
 
 import knihovna
+import znama  # noqa: F401 – přidá díly do knihovny
 from dilna import A, cos, sin
 
 

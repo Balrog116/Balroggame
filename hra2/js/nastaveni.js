@@ -26,4 +26,4 @@ export function ulozNastaveni() {
   pis('nastaveni', SET);
   pouzijNastaveni();
 }
-export const vibruj = v => SET.vibrace && navigator.vibrate && navigator.vibrate(v);
+export const vibruj = v => SET.vibrace && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive) && navigator.vibrate(v);

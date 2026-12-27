@@ -12,6 +12,7 @@ import { otevriMapu } from './mapa.js';
 import { nactiModel, nasob, novaPoza, novyKreslic, perspektiva, pohled, spocitejPozu } from './model.js';
 import { SET, ulozNastaveni } from './nastaveni.js';
 import { CHRLI, novyPlamen } from './plamen.js';
+import { preletKrok, zacniPrelet } from './prelet.js';
 import { nasazena, SKILLY } from './postava.js';
 import { cisla, noveRozhrani, pauzaPolozky, znacky } from './rozhrani.js';
 import { nactiSin, novaSin } from './sin.js';
@@ -158,6 +159,8 @@ export function doMenu() {
   const k = K;
   if (!k || !k.kresli) return;
   novaHra(k, 'mesto');
+  k.prelet = null;
+  k.hud.prelet(0);
   S.menu = true;
   S.tempo = 0.9;
   Object.assign(k, { x: 0, z: 0, uhel: 0, kamUhel: Math.PI, kamVyska: 0.16, dal: 11 });
@@ -178,12 +181,25 @@ export function vejdi(id, kolo = 1) {
   novaHra(k, id, kolo);
   S.menu = false;
   k.kamUhel = L.start[2];
-  k.kamVyska = 0.5;
+  k.kamVyska = !L.vzhled ? 0.5 : L.vzhled.venku ? 0.33 : 0.42; // venku níž, ať je vidět obzor a co na něm stojí
   k.dal = DOTYK ? 14.5 : 13.5;
   k.cil = [k.x, 2.5, k.z];
   hlas(k.boj, kolo > 1 ? 'Kolo ' + kolo : 'Vstupuješ', L.n);
+  k.prelet = kolo === 1 ? zacniPrelet(id) : null;
+  if (k.prelet) return k.hud.prelet(1, L.n); // nejdřív se kamera porozhlédne, vstup dokončí konecPreletu
+  vstup(k);
+}
+function vstup(k) {
   k.hud.ukaz(true);
-  if (!L.klid) zvuk('rev'); // zařve až tam, kde se bojuje
+  if (!LOKACE[k.lokace].klid) zvuk('rev'); // zařve až tam, kde se bojuje
+}
+export function konecPreletu() {
+  if (!K || !K.prelet) return false;
+  K.prelet = null;
+  K.kl = {};
+  K.hud.prelet(0);
+  vstup(K);
+  return true;
 }
 // nové místo se stahuje až při první cestě: mapa a nepřátelé, kteří tam žijí
 function nactiMisto(k, id, kolo) {
@@ -286,7 +302,7 @@ function novaHra(k, id, kolo) {
 /* ---- ovládání ---- */
 // Esc / P / ⏸ / systémové Zpět: pauza, po konci odchod do menu
 export function pauza() {
-  if (S.menu || !K || !K.kresli) return;
+  if (S.menu || !K || !K.kresli || konecPreletu()) return;
   if (G.konec) doMenu();
   else {
     nastavPauzu(!S.pauza);
@@ -337,7 +353,7 @@ function ovladani(k) {
       if (S.menu || S.nastaveni || S.okno) return; // klávesy má menu.js nebo inventar.js
       if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.code)) return; // zkratky prohlížeče nechat být
       e.preventDefault();
-      if (e.repeat) return;
+      if (e.repeat || konecPreletu()) return;
       const c = e.code;
       if (S.pauza) {
         const n = pauzaPolozky().length;
@@ -404,7 +420,7 @@ function ovladani(k) {
     'pointerdown',
     e => {
       e.preventDefault();
-      if (S.menu || S.pauza || S.okno || G.konec || kamera) return;
+      if (konecPreletu() || S.menu || S.pauza || S.okno || G.konec || kamera) return;
       if (k.hc.setPointerCapture) k.hc.setPointerCapture(e.pointerId);
       k.tahne = true;
       kamera = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
@@ -798,7 +814,7 @@ function smycka(cas) {
   k.raf = requestAnimationFrame(smycka);
   if (preskocSnimek(cas)) return;
   const dt = k.posl ? Math.min(0.05, (cas - k.posl) / 1000) : 1 / 60,
-    hraje = !S.menu && !S.pauza && !S.okno && !G.konec;
+    hraje = !S.menu && !S.pauza && !S.okno && !G.konec && !k.prelet;
   if (k.posl) k.fps += (1000 / Math.max(1, cas - k.posl) - k.fps) * 0.05;
   k.posl = cas;
   hlidejVykon(k.fps, dt);
@@ -811,7 +827,8 @@ function smycka(cas) {
       k.stranou = uzky ? [0, -1.5] : [-2.6, 0];
     } else {
       k.stranou = [0, 0];
-      if (S.okno) k.tKlid = (k.tKlid + dt) % k.pohyby.Klid.delka;
+      if (k.prelet && !S.pauza && !preletKrok(k.prelet, dt)) konecPreletu();
+      if (S.okno || k.prelet) k.tKlid = (k.tKlid + dt) % k.pohyby.Klid.delka;
       else if (!S.pauza && dt > 0) krok(k, dt);
     }
     kresli(k, S.pauza ? 0 : dt);
@@ -833,7 +850,7 @@ function ukazatele(k, dt) {
     dpr = Math.min(2, devicePixelRatio || 1),
     novy = rozmer(k.hc, Math.round(w * dpr), Math.round(h * dpr)),
     { mista } = k,
-    neco = (G.texty.length > 0 || k.boj.dropy.length > 0 || mista.length > 0) && !S.menu && !S.pauza && !S.okno && !(G.konec && G.konecT > 0.9);
+    neco = (G.texty.length > 0 || k.boj.dropy.length > 0 || mista.length > 0) && !k.prelet && !S.menu && !S.pauza && !S.okno && !(G.konec && G.konecT > 0.9);
   if (!neco && !k.neco && !novy) return;
   k.neco = neco;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -915,8 +932,16 @@ function kresli(k, dt) {
       k.cil[2] + tr * Math.sin(k.cas * 83) + bok * Math.sin(kamUhel)
     ],
     oko = [cil[0] - Math.sin(kamUhel) * v, cil[1] + Math.sin(kamVyska) * dal, cil[2] - Math.cos(kamUhel) * v],
-    FOV = 0.87;
-  perspektiva(pr, FOV, pomer, 0.3, 300);
+    FOV = 0.87,
+    pl = k.prelet;
+  if (pl) {
+    for (let i = 0; i < 3; i++) {
+      oko[i] = pl.oko[i];
+      cil[i] = pl.cil[i];
+    }
+    k.hud.prelet(1, '', pl.tma);
+  }
+  perspektiva(pr, FOV, pomer, 0.3, 900);
   pohled(po, oko, cil);
   nasob(PV, pr, po);
   k.bTelo = k.naObraz(k.x, y + 3.1, k.z);
@@ -930,7 +955,7 @@ function kresli(k, dt) {
   sv.mlha.krok(k, dt, sv.pul);
   const nep = k.lide.length ? k.lide : k.boj.nep;
   pozy(nep, k.cas);
-  sv.sin.nastav(nep.some(e => e.sit2) ? [...nep, ...nep.filter(e => e.sit2).map(e => ({ ...e, sit: e.sit2 }))] : nep, [k.x, k.z], oko, cil);
+  sv.sin.nastav(nep.some(e => e.sit2) ? [...nep, ...nep.filter(e => e.sit2).map(e => ({ ...e, sit: e.sit2 }))] : nep, pl ? [oko[0], oko[2]] : [k.x, k.z], oko, cil);
   sv.kruhy.length = 0;
   if (k.oznac && k.oznac.hp > 0) sv.kruhy.push([k.oznac.x, k.oznac.z, 0.95 + k.oznac.T.tl, -1]);
   const hr = hrozba(k.boj);
@@ -961,7 +986,7 @@ function kresli(k, dt) {
   }
   k.kresli(
     k.poza,
-    { PV, oko, cil, obzor: Math.tan(kamVyska) / Math.tan(FOV / 2), prava: [po[0], po[4], po[8]], nahoru: [po[1], po[5], po[9]], pul: [(Math.tan(FOV / 2) * k.sirka) / k.vyska, Math.tan(FOV / 2)] },
+    { PV, oko, cil, daleko: pl ? 2.6 : 1, obzor: Math.tan(kamVyska) / Math.tan(FOV / 2), prava: [po[0], po[4], po[8]], nahoru: [po[1], po[5], po[9]], pul: [(Math.tan(FOV / 2) * k.sirka) / k.vyska, Math.tan(FOV / 2)] },
     kde,
     [k.x, 0, k.z],
     y,

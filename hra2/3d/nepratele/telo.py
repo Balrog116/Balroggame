@@ -51,6 +51,16 @@ def zahyby(k=11, sila=0.010, z0=0.0, z1=1.0, stred=(0, 0)):
     return fn
 
 
+def cuchta(sila=0.016, f=1.0, spad=0.28):
+    """Těžká stará látka: ostré nepravidelné hřbety záhybů, mezi nimi hluboké stíny."""
+    def fn(p, n):
+        w = V((sum3(p, 3 * f), sum3(p, 3 * f, o=6), 0)) * 0.9
+        q = V((p.x * 8 * f, p.y * 8 * f, p.z * 8 * f * spad)) + w
+        a, b = abs(noise.noise(q)), abs(noise.noise(q * 2.1 + V((5, 2, 8))))
+        return sila * (0.9 - 3.0 * min(0.4, a) + 0.5 * min(0.4, b)), 0.9 * hl(0.10, 0.42, a) + 0.25 * hl(0.1, 0.4, b)
+    return fn
+
+
 def srst(sila=0.012, f=1.0, sm=(1, 1, 0.18)):
     def fn(p, n):
         a = noise.noise(V((p.x * 60 * f * sm[0], p.y * 60 * f * sm[1], p.z * 60 * f * sm[2])))
@@ -92,6 +102,8 @@ class Model:
         self.jmeno, self.klouby, self.vel = jmeno, klouby, vel
         self.P, self.N, self.B, self.A, self.D, self.W, self.T, self.S = [], [], [], [], [], [], [], []
         self.t0 = time.time()
+        self.volne = set()
+        self.otluk, self.blato = 0.8, 0.0  # jak moc je kov otlučený a jak vysoko sahá bláto na látce (m)
 
     # ---- hmota z koulí ----
     def hmota(self, cast, barva, povrch=hladky, a=0.3, troj=900, voxel=0.010, hladit=6, vaha=1.0, dulky=()):
@@ -104,6 +116,13 @@ class Model:
             b = barva(p) if callable(barva) else barva
             f = 1 + 0.22 * sum3(p, 7, o=len(b) + od % 7) + 0.14 * sum3(p, 27)
             f *= 1 - 0.72 * min(1, max(0, spina[i] if spina else 0))
+            aa = a(p) if callable(a) else a
+            if 0.5 < aa < 0.95:  # kov: rez a saze ve skvrnách, světlé škrábance
+                b = mix(b, (0.040, 0.026, 0.017), self.otluk * 0.62 * hl(0.02, 0.42, sum3(p, 6, 6, 4, 3)))
+                q = noise.noise(V((p.x * 26 + p.z * 9, p.y * 26, p.z * 70 - p.x * 40)))
+                f *= 1 + self.otluk * 0.9 * math.exp(-(q / 0.035) ** 2) * hl(-0.1, 0.25, sum3(p, 8, o=2))
+            elif self.blato and p.z < self.blato and aa < 0.5:
+                b = mix(b, (0.045, 0.034, 0.022), 0.75 * hl(self.blato, self.blato * 0.1, p.z + 0.12 * sum3(p, 9)))
             self.P.append(V(p)), self.N.append(V(n)), self.B.append([min(1, max(0, x * f)) for x in b] if a != ZAR else list(b))
             self.A.append(a(p) if callable(a) else a), self.D.append(cast(p) if callable(cast) else cast), self.W.append(vaha(p) if callable(vaha) else vaha)
         self.T += [tuple(od + i for i in t) for t in T]
@@ -241,6 +260,54 @@ class Model:
         self.pridej([p + n * tl for p, n in zip(P, N)], N, T, cast, barva, a, vaha, spina)
         self.pridej([p - n * tl for p, n in zip(P, N)], [-n for n in N], [(t[0], t[2], t[1]) for t in T], cast, rub or barva, a, vaha, spina)
 
+    def chomace(self, od, n, barva, dl=0.07, r=0.010, smer=(0, 1, -0.35), zved=0.35, seed=1, kde=None, a=0.3, rozptyl=0.35):
+        """Srst z povrchu (trojúhelníky od indexu od): špičaté chomáče přitisknuté po směru srsti."""
+        nah, T, sm = random.Random(seed), self.T[od:], V(smer).normalized()
+        P_, D_, W_ = self.P, self.D, self.W
+        vaha, s = [], 0.0
+        for t in T:
+            s += (P_[t[1]] - P_[t[0]]).cross(P_[t[2]] - P_[t[0]]).length
+            vaha.append(s)
+        import bisect
+        hot = 0
+        for _ in range(n * 6):
+            if hot >= n:
+                break
+            t = T[min(len(T) - 1, bisect.bisect(vaha, nah.random() * s))]
+            u, v = nah.random(), nah.random()
+            if u + v > 1:
+                u, v = 1 - u, 1 - v
+            p = P_[t[0]] * (1 - u - v) + P_[t[1]] * u + P_[t[2]] * v
+            q = self.N[t[0]].normalized()
+            if kde and not kde(p, q):
+                continue
+            d = sm + V((nah.uniform(-1, 1), nah.uniform(-1, 1), nah.uniform(-1, 1))) * rozptyl
+            d = (d - q * d.dot(q))
+            if d.length < 1e-4:
+                continue
+            d = (d.normalized() + q * zved).normalized()
+            w = d.cross(q).normalized()
+            k = dl * nah.uniform(0.6, 1.25)
+            o = p - q * r * 0.6
+            b = barva(p) if callable(barva) else barva
+            b = mix(b, tuple(x * 0.35 for x in b), nah.random() * 0.8)
+            B = [o + w * r, o - w * r, o + q * r * 1.1, o + d * k * 0.55 + q * r * 0.5, o + d * k]
+            i0 = len(P_)
+            for x, nn in zip(B, (w + q, q - w, q, q, d + q)):
+                self.volne.add(len(P_))
+                P_.append(x), self.N.append(nn.normalized()), self.B.append(list(b)), self.A.append(a), D_.append(D_[t[0]]), W_.append(W_[t[0]])
+            self.T += [(i0, i0 + 4, i0 + 2), (i0 + 2, i0 + 4, i0 + 1), (i0, i0 + 1, i0 + 4)]
+            hot += 1
+
+    def cary(self, a, b, n, dl, barva, cast, ven=(0, -1, 0), sir=0.05, seed=1, vaha=1.0):
+        """Rozedrané cáry látky visící z úsečky a–b."""
+        nah, a, b, ven = random.Random(seed), V(a), V(b), V(ven)
+        s = (b - a).normalized()
+        for i in range(n):
+            o = a.lerp(b, (i + nah.uniform(0.2, 0.8)) / n)
+            k, w, f, g = dl * nah.uniform(0.55, 1.2), sir * nah.uniform(0.7, 1.3), nah.uniform(0, 6), nah.uniform(-0.05, 0.05)
+            self.latka(lambda u, v: o + s * ((u - 0.5) * w * (1 - 0.85 * v ** 1.6) + g * v) + ven * (0.012 + 0.030 * v + 0.010 * sin(v * 7 + f)) + V((0, 0, -k * v)), 2, 4, barva, cast, 0.25, vaha, 0.003)
+
     def koule(self, s, r, barva, cast, a=0.3, n=10, vaha=1.0):
         r = r if isinstance(r, tuple) else (r, r, r)
         rez = [-1.45 + 2.9 * i / 6 for i in range(7)]
@@ -265,7 +332,10 @@ class Model:
             q, f = (i + 0.5) / 26, i * 2.39996
             sm.append(V((math.sqrt(q) * cos(f), math.sqrt(q) * sin(f), math.sqrt(1 - q))))
         B = []
-        for p, n, b, a in zip(P, self.N, self.B, self.A):
+        for i_, (p, n, b, a) in enumerate(zip(P, self.N, self.B, self.A)):
+            if i_ in self.volne:
+                B.append([x * 0.9 for x in b])
+                continue
             if a >= ZAR:
                 B.append(b)
                 continue

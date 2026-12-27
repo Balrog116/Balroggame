@@ -8,6 +8,7 @@ import sys
 from math import cos, pi, sin
 
 import knihovna
+import znama  # noqa: F401 – přidá díly do knihovny
 from dilna import Mapa, uloz_vec
 
 tri = lambda j: [j + '0', j + '1', j + '2']
@@ -50,7 +51,7 @@ def pary(x, zs):
 # ============================================================ Moria, most
 def most():
     m = Mapa('most', knihovna.KNIH, 11)
-    m.prazdno = [[0, -1, 3], [2, 280, 6], [-8, 292, 4], [12, 292, 4]]
+    m.prazdno = [[0, 6, 4], [2, 280, 6], [-8, 292, 4], [12, 292, 4]]
     b0 = m.sal(0, 6, 30, 30, 'zed', 0)              # Západní brána
     c0 = m.mistnost(-5, 17, 5, 34, 'zed', 0)
     s1 = m.sal(0, 54, 44, 48, 'zed', 1)             # Síň předků
@@ -79,6 +80,11 @@ def most():
     m.cesta([(0, -4), (0, 25), (0, 54), (8, 65), (40, 65), (55, 74), (55, 100), (55, 122), (30, 125), (4, 126), (2, 146), (2, 200), (2, 219), (2, 226)], 2.2)
     m.cesta([(2, 266), (2, 290)], 2.4)
     m.steny({'zed': styl_zdi('trp_zed_moria', 'trp_uzka_moria'), 'skala': styl_skal('moria'), 'propast': dict(dily=['utes_moria'], krok=8, sire=8.6, m=(1, 1.1), my=(1.3, 1.5), venku=1, y=-21)})
+    # známá místa: Durinovy dveře, rozpadlá schodiště nad propastí, bubny v hlubinách
+    m.znak('durinovy_dvere', 0, -8.0), m.ohen(0, -5, 3, 0.6)
+    m.znak('schodiste_moria', -20, 231, 0, 1.0), m.znak('schodiste_moria', 24, 261.5, pi, 1.0)
+    for x, z in ((9, 134), (-26, 176), (29, 188), (-30, 122)):
+        m.znak('buben', x, z, x, 1.15, kruh=1.25)
     # brány v průchodech
     for x, z, u in ((0, 19.6, 0), (0, 31.5, 0), (20.6, 65, pi / 2), (55, 106.5, 0), (31.0, 125, pi / 2), (15.6, 125, pi / 2), (2, 140.6, 0), (2, 153.5, 0), (2, 211, 0)):
         m.dej('trp_brana_moria', x, z, u, 1.12)
@@ -157,7 +163,7 @@ def most():
     m.nasyp(ar, ['suti_moria', 'kosti'], 12, 2, (0.9, 1.4))
     m.dej('trp_brana_moria', 2, 304.4, pi, 1.15)
     m.opary = [[56, 72, 18], [84, 62, 10], [2, 230, 18], [-20, 246, 14], [24, 246, 14], [2, 262, 16], [2, 182, 24]]
-    m.uloz([0, -1, 0], [2, 280], [-8, 292, 12, 292])
+    m.uloz([0, 6, 0], [2, 280], [-8, 292, 12, 292])
 
 
 # ============================================================ Angmar
@@ -185,6 +191,12 @@ def angmar():
     m.tvar(2, 46, 94, 64, 112, 17), m.tvar(2, 60, 88, 66, 118, 11)
     m.cesta([(0, -4), (0, 20), (-10, 46), (-20, 70), (-20, 96), (16, 98), (30, 100), (40, 124), (56, 140), (54, 170), (20, 182), (-20, 184), (-20, 210), (-20, 244), (-20, 275), (-20, 300)], 2.4)
     m.steny({'skala': styl_skal('angmar', prez=['utes_angmar', 'skala_angmar0'], dal2=5.0), 'zed': styl_zdi('angmar_zed')})
+    # známá místa: Karn Dûm v dálce, bojovníci zmrzlí v jezeře, šibenice u tábora
+    hor(m, 'carn_dum', [(-20, 408, pi, 1.7)], -4)
+    for i, (x, z) in enumerate(((37, 88), (67, 119), (73, 92), (45, 121), (62, 84), (-36, 228), (-6, 258), (-34, 262))):
+        m.znak('zmrzly' + str(i % 2), x, z, i * 1.3, 1.15, kruh=0.95)
+    for x, z, u in ((-42, 104, 1.6), (-3, 98, -1.2), (-36, 196, 0.3), (0, 192, 2.6)):
+        m.znak('sibenice', x, z, u, 1.15, kruh=0.4)
     B = ['borovice_snih', 'borovice_snih', 'mrtvy_snih']
     for q, kolik in ((a, 14), (a2, 11), (t, 10), (t2, 7), (j, 12), (j2, 6), (h, 9), (h2, 5), (b, 8)):
         m.nasyp(q, B, kolik, 1.4, (0.8, 1.25), kruh=0.55, kde='kraj', rozestup=1.0)
@@ -287,6 +299,13 @@ def roklinka():
     m.cesta([(0, -4), (0, 40), (2, 70), (28, 84), (60, 88), (66, 122), (66, 144)], 2.0), m.cesta([(66, 174), (50, 178), (40, 163), (20, 163), (-10, 164), (-10, 192), (-10, 228)], 2.2)
     m.cesta([(66, 88), (104, 80)], 1.6)
     m.steny({'les': dict(dily=['strom_elf0', 'borovice0', 'borovice1', 'strom_elf1'], krok=3.4, m=(0.95, 1.35), venku=1.4, natoc=0.5, prez=['skala_roklinka0', 'utes_roklinka'], dal2=4.5), 'skala': styl_skal('roklinka', prez=['borovice1', 'utes_roklinka'], dal2=5), 'elf': styl_zdi('elf_zed', prez=['borovice0', 'strom_elf0', 'borovice1'], dal2=5)})
+    # známá místa: Elrondův dům nad vodopády, rada, úlomky Narsilu
+    m.dej('elf_dum', 62, 214, pi, 1.25, y=13), m.dej('elf_dum_maly', 92, 210, pi - 0.25, 1.1, y=10), m.dej('elf_dum', 44, 236, -pi / 2 - 0.3, 1.2, y=6), m.dej('elf_dum_maly', -66, 222, pi / 2, 1.2, y=5)
+    m.znak('elrondova_rada', -51, 164, 0, 1.1, kruh=1.5), m.ohen(-51, 164, 2.6, 1.2)
+    for i in range(10):
+        f = pi / 2 + (i + 1.6) * 2 * pi / 12.2
+        m.znak('elf_kreslo', -51 + sin(f) * 6.0, 164 + cos(f) * 6.0, f + pi, 1.15, kruh=0.6)
+    m.znak('narsil', -10, 146.5, 0, 1.1, kruh=1.4), m.ohen(-10, 149.5, 4, 0.9)
     for q, k in ((a, 9), (b, 16), (b2, 13), (z_, 9), (z2, 7)):
         m.nasyp(q, ['strom_elf0', 'borovice0', 'strom_elf1'], k, 2, (0.8, 1.15), kruh=0.6, rozestup=1.3)
         m.nasyp(q, ['kapradi', 'trava', 'trava', 'ker'], k * 6, 1, (0.8, 1.4))
@@ -383,6 +402,11 @@ def zelezny_pas():
     m.tvar(2, 58, 172, 110, 174, 2.2), m.tvar(2, 110, 174, 134, 168, 2.0)  # žlab s taveninou
     m.cesta([(0, -4), (0, 36), (0, 70), (34, 82), (56, 82), (84, 88), (84, 126), (84, 154), (46, 158), (12, 158), (12, 190), (12, 216), (12, 244), (12, 280)], 2.4)
     m.steny({'skala': styl_skal('pas', prez=['utes_pas', 'skala_pas0'], dal2=5), 'zed': styl_zdi('pas_zed')})
+    # známá místa: sloupy s bílou rukou, palantír, jeřáby nad jámami, přehrada
+    m.znak('sloup_ruka', -6, 9, 0.2 + pi, 1, kruh=1.1), m.znak('sloup_ruka', 6, 9, -0.2 + pi, 1, kruh=1.1)
+    m.znak('palantir', 2, 292, pi, 1.25, kruh=1.5), m.ohen(2, 290, 3, 1.0)
+    m.znak('jerab', 97, 85.5, pi, 1.0, kruh=1.9), m.znak('jerab', 72, 89.5, pi, 1.0, kruh=1.9), m.znak('jerab', 70, 114.5, pi, 1.0, kruh=1.9)
+    m.znak('hraz', -69.6, 82, pi / 2, 1.3)
     # brána
     m.dej('angmar_brana', 0, 30, pi, 1.05, tint=0.75), m.kruhy.extend([[-6.2, 30, 1.6, 0], [6.2, 30, 1.6, 0]])
     m.veci.append(['vrata', 0, 31.5, 0, 9])
@@ -477,6 +501,12 @@ def fangorn():
     m.cesta([(0, -4), (0, 38), (-4, 70), (-34, 78), (-60, 78), (-64, 104), (-76, 118), (-76, 150), (-40, 156), (0, 160), (0, 198), (0, 232)], 2.0)
     m.cesta([(-4, 70), (36, 66)], 1.6), m.cesta([(-76, 150), (-120, 158)], 1.5)
     m.steny({'les': dict(dily=['stena_lesa0', 'stena_lesa1'], krok=6.0, sire=6.6, m=(1, 1.1), my=(1.0, 1.35), venku=0.9, natoc=0.15, uzsi='mrtvy0', sire_uzsi=2.2, prez=['prastary1', 'stena_lesa0', 'prastary0'], dal2=5)})
+    # známá místa: Entí sněm kolem kamenného kruhu, hromada skřetů po Rohirech, nádoby se svítící vodou
+    for i, (x, z) in enumerate(((25, 160), (22.5, 172), (22.5, 148), (12.5, 137), (-12.5, 137), (-23, 172), (-11, 184), (11, 184))):
+        m.znak('entmut' + str(i % 2), x, z, math.atan2(-x, 160 - z), 0.9 + 0.12 * (i % 3), kruh=1.8)
+    m.znak('hromada_skretu', 14, 17, -0.6, 1.0, kruh=2.6), m.ohen(14, 17, 2.2, 1.2), m.znak('hromada_skretu', 44, 71, 2.0, 0.9, kruh=2.4)
+    for i, (x, z) in enumerate(((-21, 230), (21, 224), (-12, 254), (12, 255), (-26, 236))):
+        m.znak('enti_misa_zelena' if i % 2 else 'enti_misa_zlata', x, z, 0, 1.1, kruh=1.2), m.ohen(x, z, 3.2, 0.7)
     for q, k in ((a, 5), (b, 11), (b2, 4), (c, 7), (c2, 4), (d, 15), (d2, 6), (e, 5), (f_, 8)):
         od = len(m.kruhy)
         m.nasyp(q, ['prastary0', 'prastary1', 'prastary2'], k, 4, (0.75, 1.1), kruh=1.6, rozestup=1.8)
@@ -532,6 +562,9 @@ def erebor():
         m.tvar(1, x, z, x, z, 0.1)
     m.cesta([(0, -4), (0, 34), (0, 72), (22, 86), (50, 88), (76, 90), (76, 128), (76, 160), (38, 160), (0, 160), (0, 198), (0, 226), (0, 262), (0, 278)], 2.6)
     m.steny({'zed': styl_zdi('trp_zed_erebor', 'trp_uzka_erebor'), 'skala': styl_skal('erebor'), 'poklad': dict(dily=['trp_zed_erebor'], krok=8.0, sire=6.0, m=(1, 1), my=(1.5, 1.5), venku=0.1, uzsi='trp_uzka_erebor', sire_uzsi=2.0)})
+    # známá místa: zlatá socha krále, větrná kuše s černým šípem
+    m.znak('thror_zlaty', 0, 97.5, pi, 2.0, kruh=3.4), m.ohen(0, 92, 2, 1.0)
+    m.znak('cerny_sip', -12.5, 226, pi / 4, 1.0, kruh=1.5)
     for x, z, u in ((0, 28.4, 0), (0, 41, 0), (27, 86, pi / 2), (45.2, 86, pi / 2), (76, 121.6, 0), (76, 135, 0), (48.4, 160, pi / 2), (27, 160, pi / 2), (0, 190.4, 0), (0, 205, 0), (0, 247.5, 0)):
         m.dej('trp_brana_erebor', x, z, u, 1.12)
     m.dej('trp_brana_erebor', 0, 263.2, 0, 1.25)
@@ -604,7 +637,7 @@ def erebor():
         m.dej('trp_socha_erebor', x, z, -x / abs(x) * pi / 2, 1.9, kruh=3.4)
     for x, z, k in ((-24, 284, 0.8), (22, 282, 0.7), (-24, 328, 1.0), (24, 330, 1.05), (0, 341, 0.95), (-40, 344, 0.8), (41, 344, 0.8), (42, 272, 0.6), (-42, 272, 0.6)):
         m.dej('zlato_kopec', x, z, x, k, k * 1.1, kruh=5.2 * k)
-    m.nasyp(g, ['zlato_hromada', 'truhla_zlato'], 34, 3, (0.9, 1.6))
+    m.nasyp(g, ['zlato_hromada', 'truhla_zlato'], 34, 3, (0.9, 1.6)), m.nasyp(g, 'zlato_hromada', 60, 1, (2.0, 3.6), my=(0.7, 1.1), rozestup=0)
     ohne(m, 'pochoden_erebor', [(-10, 268), (10, 268), (-44, 306), (44, 306), (-12, 344), (12, 344)], 2.6, sila=1.4)
     for x in (-41, 41):
         for z in (292, 310, 328):
@@ -642,6 +675,12 @@ def cirith_ungol():
     m.cesta([(0, -4), (0, 40), (-4, 64), (-30, 67), (-54, 74), (-55, 98), (-50, 118), (-20, 119), (2, 118), (2, 140), (2, 168), (38, 170), (78, 170), (78, 204), (78, 236), (42, 238), (4, 238)], 1.8)
     m.cesta([(3, 108), (3, 78)], 1.5)
     m.steny({'skala': styl_skal('ungol'), 'zed': styl_zdi('mordor_zed')})
+    # známá místa: klikaté schody ve skále, Hlídači u brány, věž nad průsmykem, Galadrielino světlo
+    m.znak('schody_ungol', -11.6, 14, pi / 2, 1.0), m.znak('schody_ungol', 11.6, 22, -pi / 2, 1.0)
+    m.znak('strazce', 50.5, 161.5, -pi / 2, 1.05, kruh=2.0), m.znak('strazce', 50.5, 178.5, -pi / 2, 1.05, kruh=2.0)
+    m.ohen(47, 163, 3, 1.0), m.ohen(47, 177, 3, 1.0)
+    m.dej('vez_ungol', 80, 128, 0, 1.15, y=-1)
+    m.znak('galadrielino_svetlo', -59, 125, 0, 1.1, kruh=0.9), m.ohen(-59, 125, 2.2, 1.3)
     V = [a, b, c1, c2, c3, c4, d, d2, k, k2, o]
     for q in V:
         x0, z0, x1, z1 = m.M[q]
@@ -699,20 +738,22 @@ def minas_morgul():
     m.mistnost(-6, 104, 6, 120, 'skala', 1)
     p = m.sal(0, 126, 40, 18, 'skala', 2)           # před mostem
     m.mistnost(-3.7, 129, 3.7, 183, None, 2)        # Bílý most
-    t = m.sal(0, 194, 60, 32, 'skala', 3)           # Brána
+    t = m.sal(0, 194, 60, 32, 'nizka', 3)           # Brána, za ní je vidět město
     m.mistnost(-6, 206, 6, 228, 'zed', 3)
-    d = m.sal(0, 254, 70, 60, 'zed', 4)             # Dolní město
-    d2 = m.sal(-52, 256, 38, 34, 'zed', 4)
-    d3 = m.sal(52, 250, 38, 34, 'zed', 4)
+    d = m.sal(0, 254, 70, 60, 'dum', 4)             # Dolní město
+    d2 = m.sal(-52, 256, 38, 34, 'dum', 4)
+    d3 = m.sal(52, 250, 38, 34, 'dum', 4)
     m.mistnost(-6, 280, 6, 300, 'zed', 4)
-    v = m.sal(0, 332, 78, 72, 'zed', 5)             # Věž měsíce
+    v = m.sal(0, 332, 78, 72, 'dum', 5)             # Věž měsíce
     m.propast(-44, 134, 44, 179, 'propast', [(-22, 134, 22, 134, 0), (-32, 179, 32, 179, pi)], 'hrana_morgul')
     m.tvar(4, 0, 131, 0, 182, 3.5)
     for i in range(8):
         m.dej('morgul_most', 0, 136.5 + i * 5.8, 0, 1)
     m.tvar(2, -34, 82, -10, 92, 3.2), m.tvar(2, 14, 62, 34, 68, 3.0), m.tvar(2, -50, 14, -40, 26, 3)
     m.cesta([(0, -4), (0, 44), (0, 78), (0, 112), (0, 130)], 2.4), m.cesta([(0, 181), (0, 216), (0, 254), (0, 290), (0, 326)], 2.8), m.cesta([(-48, 256), (0, 254), (48, 250)], 2.0)
-    m.steny({'skala': styl_skal('morgul', prez=['utes_morgul', 'skala_morgul1'], dal2=5), 'zed': styl_zdi('morgul_zed'), 'propast': dict(dily=['utes_morgul'], krok=8, sire=8.6, m=(1, 1.1), my=(1.2, 1.4), venku=1, y=-21)})
+    m.steny({'skala': styl_skal('morgul', prez=['utes_morgul', 'skala_morgul1'], dal2=5), 'nizka': dict(styl_skal('morgul'), my=(0.6, 0.8)), 'zed': styl_zdi('morgul_zed'), 'dum': styl_zdi(['morgul_dum0', 'morgul_dum1', 'morgul_dum2'], 'morgul_zed', prez=['morgul_dum1', 'morgul_dum0'], dal2=7), 'propast': dict(dily=['utes_morgul'], krok=8, sire=8.6, m=(1, 1.1), my=(1.2, 1.4), venku=1, y=-21)})
+    # schody k Cirith Ungolu
+    m.znak('schody_ungol', 28.4, 197, -pi / 2, 1.1)
     zel = lambda body, **k: ohne(m, 'ohniste_morgul', body, **k)
     zel([(-8, 2), (8, 22), (-8, 40), (-34, 10), (-44, 28), (10, 56), (-10, 70), (26, 80), (-26, 64), (12, 98), (-24, 100), (54, 72), (54, 90), (-8, 126), (8, 126)])
     for q, k in ((a, 8), (a2, 6), (b, 7), (b2, 5), (p, 4), (t, 6)):
@@ -740,7 +781,7 @@ def minas_morgul():
     zel([(-8, 244), (8, 244), (-18, 262), (18, 246), (-8, 264), (-44, 246), (-62, 252), (44, 260), (62, 256), (0, 276)])
     m.nasyp(d, ['suti_morgul', 'kosti', 'klec', 'mrtvy1'], 24, 2, (0.9, 1.3)), m.nasyp(d2, ['kosti', 'klec', 'suti_morgul'], 10, 2), m.nasyp(d3, ['kosti', 'klec', 'suti_morgul'], 10, 2)
     # věž měsíce
-    m.dej('morgul_vez', 0, 359, 0, 1.7, 1.7, kruh=5.8)
+    m.dej('mesicni_vez', 0, 358, pi, 1.0, kruh=6.6), m.dej('morgul_paprsek', 0, 358, 0, 1, y=37.5), m.ohen(0, 350, 5, 1.6)
     for i in range(10):
         f = i * pi / 5 + pi / 10
         x, z = sin(f) * 30, 330 + cos(f) * 27
@@ -748,7 +789,7 @@ def minas_morgul():
     zel([(-20, 308), (20, 308), (-28, 332), (28, 332), (-20, 352), (20, 352)], sila=1.3)
     m.nasyp(v, ['suti_morgul', 'kosti', 'kvety_morgul'], 30, 3, (0.9, 1.5))
     m.opary = [[x, z, r + 1.5] for x, z, r in m.mlhy] + [[0, 156, 26], [0, 14, 18], [0, 78, 22], [0, 332, 26]]
-    kolem_hor(m, 'hory', 2.0, 58, 1.5, 11), hor(m, 'morgul_dalka', [(0, 392, pi, 2.0)], -2)
+    kolem_hor(m, 'hory', 2.0, 58, 1.5, 11), hor(m, 'morgul_mesto', [(0, 436, pi, 1.6)], 10)
     m.uloz([0, -3, 0], [0, 334], [-14, 326, 14, 326])
 
 
@@ -775,6 +816,13 @@ def minas_tirith():
     m.cesta([(0, 140), (34, 138)], 2.2), m.cesta([(-8, 242), (28, 240)], 2.2)
     domy = dict(dily=['gondor_dum0', 'gondor_dum1', 'gondor_dum_hori'], krok=6.0, sire=6.0, m=(1, 1), my=(1.05, 1.25), venku=0.1, uzsi='gondor_zed', sire_uzsi=6.0, prez=['gondor_zed', 'gondor_vez', 'gondor_dum1'], dal2=6)
     m.steny({'pole': dict(dily=tri('skala_tirith'), krok=7, sire=7.6, m=(1, 1.1), my=(0.35, 0.6), venku=1, natoc=0.2), 'cerna': styl_zdi('gondor_zed_cerna'), 'dum': domy, 'zed': styl_zdi('gondor_zed'), 'okraj': dict(dily=['gondor_zed'], krok=6, sire=6, m=(1, 1), my=(0.24, 0.24), venku=0.1, uzsi='gondor_zed', sire_uzsi=6)})
+    # známá místa: Grond před branou, obléhací věže, trůn králů a křeslo správce, Denethorova hranice
+    m.znak('grond', 9.5, 33, -0.08, 1.0)
+    m.kruhy += [[9.5, q, 2.9, 0] for q in (29, 33, 37, 40.5)]
+    m.ohen(9, 43, 3, 1.4)
+    m.znak('oblehaci_vez', -21, 42, 0.05, 1.05, kruh=3.5), m.znak('oblehaci_vez', 25, 41, -0.08, 1.05, kruh=3.5), m.dej('oblehaci_vez', -33, 50, 0.1, 1.0, kruh=3.4)
+    m.znak('trun_gondor', -26, 296, pi / 2, 0.95, kruh=4.2), m.ohen(-21, 296, 4, 1.0)
+    m.znak('hranice', 30, 251, 0, 1.1, kruh=2.0), m.ohen(30, 251, 2.4, 1.3)
     # hradba prvního kruhu za Pelennorem
     for s in (-1, 1):
         for i in range(6):
@@ -817,7 +865,7 @@ def minas_tirith():
     # Citadela: sál se sochami králů
     for z in (284, 296, 308):
         for s in (-1, 1):
-            m.dej('gondor_socha', -4 + s * 20, z, -s * pi / 2, 1.3, kruh=2.0), m.dej('trp_sloup_moria', -4 + s * 11, z, 0, 1.0, tint=3.2, kruh=1.7)
+            (s, z) != (-1, 296) and (m.dej('gondor_socha', -4 + s * 20, z, -s * pi / 2, 1.3, kruh=2.0), m.dej('trp_sloup_moria', -4 + s * 11, z, 0, 1.0, tint=3.2, kruh=1.7))
     ohne(m, 'ohniste_gondor', [(-19, 290), (11, 290), (-19, 302), (11, 302), (-12, 278), (6, 278), (-14, 314), (8, 314)])
     # Nádvoří: Bílý strom, fontána, věž
     m.dej('strom_bily', -4, 378, 0, 1.6, kruh=1.4), m.dej('fontana', -4, 386, 0, 1.0, kruh=3.4)
@@ -831,7 +879,7 @@ def minas_tirith():
     ohne(m, 'ohniste_gondor', [(-22, 350), (14, 350), (-26, 368), (18, 368), (-20, 388), (12, 388)], sila=1.3)
     m.nasyp(n, ['trava', 'ker_kvet', 'prapor_gondor'], 26, 1.5, (0.8, 1.1), kde='kraj')
     m.opary = [[0, 24, 28], [-8, 88, 18], [-16, 138, 18]]
-    kolem_hor(m, 'hory', 2.0, 70, 1.6, 11), hor(m, 'tirith_dalka', [(-8, 500, pi, 1.7)], -14)
+    kolem_hor(m, 'hory', 2.0, 70, 1.6, 11), hor(m, 'tirith_dalka', [(-8, 500, pi, 1.7)], 6)
     m.uloz([0, -3, 0], [-4, 364], [-18, 356, 10, 356])
 
 
@@ -864,6 +912,11 @@ def mordor():
         m.ohen((t[0] + t[2]) / 2, (t[1] + t[3]) / 2, 0.6, 1.8), m.ohen(t[0], t[1], 0.5, 1.3), m.ohen(t[2], t[3], 0.5, 1.3)
     m.cesta([(0, -4), (0, 52), (0, 92), (-50, 99), (-88, 102), (-91, 138), (-88, 172), (-48, 179), (0, 184), (0, 224), (0, 250)], 2.8), m.cesta([(0, 304), (0, 336)], 3.0), m.cesta([(0, 184), (54, 188)], 2.0)
     m.steny({'skala': styl_skal('mordor', prez=['utes_mordor', 'skala_mordor2'], dal2=5.5), 'zed': styl_zdi('mordor_zed'), 'propast': dict(dily=['utes_mordor'], krok=8, sire=8.6, m=(1, 1.1), my=(1.0, 1.2), venku=1, y=-21)})
+    # známá místa: Zuby Mordoru u Černé brány, vchod do Pukliny osudu, bubny
+    m.dej('zub_vez', -20, 53, pi, 1.25, y=-0.5), m.dej('zub_vez', 20, 53, pi, 1.25, y=-0.5)
+    m.znak('sammath_naur', 75.5, 188, -pi / 2, 0.85), m.ohen(71, 188, 3, 2.2)
+    for x, z in ((-15, 86), (17, 94), (-128, 186), (-10, 238), (10, 238)):
+        m.znak('buben', x, z, x, 1.35, kruh=1.45)
     for q, k in ((a, 8), (b, 14), (c, 6), (c2, 5), (d, 13), (d2, 7), (e, 13), (e2, 6), (f_, 3)):
         m.nasyp(q, 'jehla_mordor', k // 2 + 1, 3, (0.8, 1.5), kruh=1.5)
         m.nasyp(q, tri('kamen_mordor') + ['mrtvy_popel'], k, 1.5, (0.8, 1.9), kruh=0.9)

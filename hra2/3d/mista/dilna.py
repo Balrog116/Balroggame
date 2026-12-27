@@ -294,6 +294,7 @@ class Mapa:
     """Místnosti jsou obdélníky (x0, z0, x1, z1), které se na průchodech překrývají; po obvodu se samy postaví stěny."""
 
     def __init__(self, id, dily, seed=1):
+        self.znama = []
         self.id, self.knih, self.r = id, dily, random.Random(seed)
         self.jm, self.dily, self.kusy, self.kruhy, self.ohne, self.M, self.vz = {}, [], [], [], [], [], []
         self.tvary, self.stromy, self.opary, self.mlhy, self.veci, self.saly, self.styl = [], [], [], [], [], [], []
@@ -312,6 +313,12 @@ class Mapa:
         self.kusy += [i, round(x * 100), round(z * 100), round(y * 100), round(u * 1000), round(m * 1000), round((my or m) * 1000), round(tint * 100), int(dalka)]
         if kruh:
             self.kruhy.append([round(x, 2), round(z, 2), round(kruh, 2), volne])
+
+    def znak(self, j, x, z, u=0.0, m=1.0, kruh=None, **k):
+        """Známé místo: postaví ho a na konci ohlásí, když se s ním něco kryje."""
+        if kruh:
+            self.znama.append((j, x, z, kruh))
+        self.dej(j, x, z, u, m, kruh=kruh, **k)
 
     def ohen(self, x, z, y=1.4, sila=1.0):
         self.ohne.append([round(x, 2), round(z, 2), round(y, 2), sila])
@@ -522,6 +529,10 @@ class Mapa:
                         self.dej(self.r.choice(dil), x - nx * ven + self.r.uniform(-r, r) * 1.5, z - nz * ven + self.r.uniform(-r, r) * 1.5, u + self.r.uniform(-r, r), self.r.uniform(*S.get('m', (1, 1))) * k, self.r.uniform(*S.get('my', S.get('m', (1, 1)))) * (1.25 if vrstva else 1), S.get('y', 0))
 
     def uloz(self, start, boss, vychod):
+        for n, x, z, R in self.znama:
+            for a, b, q, v in self.kruhy:
+                if not v and math.hypot(a - x, b - z) > 0.05 and math.hypot(a - x, b - z) < 0.75 * (R + q):
+                    print(self.id, 'Error: kryje se', n, (x, z), 'a', (a, b, q))
         z = lambda L: [[round(v, 2) if isinstance(v, float) else v for v in q] for q in L]
         for t in self.tvary:
             t[1:] = [round(v, 2) for v in t[1:]]
