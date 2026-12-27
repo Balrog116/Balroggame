@@ -391,6 +391,7 @@ def zelezny_pas():
     ohne(m, 'ohniste_mordor', [(-8, 20), (8, 20), (-14, 4), (14, 4)])
     m.nasyp(a, ['suti_pas', 'bedna', 'trava_sucha', 'parez'], 22, 1.5, (0.8, 1.2))
     # vykácené pole
+    m.nasyp(p, ['trosky_pas', 'vuz', 'vuz_rozbity', 'trosky_pas'], 6, 5, (0.95, 1.1), kruh=2.7), m.nasyp(p, 'prapor_pas', 5, 3, (0.9, 1.1), kruh=0.4)
     m.nasyp(p, 'parez', 26, 2, (0.7, 1.3), kruh=1.0)
     m.nasyp(p, ['kmen_lezi', 'mrtvy0'], 14, 2, (0.8, 1.2), kruh=0.9)
     m.nasyp(p, ['trava_sucha', 'suti_pas'], 40, 1, (0.8, 1.4))
@@ -408,6 +409,7 @@ def zelezny_pas():
         m.dej('komin', x, z, 0, 1.4, kruh=2.0), m.ohen(x, z + 2, 1.0, 0.8)
     for x, z in ((84, 90), (78, 98), (102, 86)):
         m.dej('retez', x, z, x, 1.3)
+    m.nasyp(j, ['vuz', 'zataras', 'vuz_rozbity'], 4, 4, (1, 1.1), kruh=2.3)
     m.nasyp(j, ['sud', 'bedna', 'suti_pas', 'zbran_stojan'], 26, 1.5, (0.9, 1.3))
     ohne(m, 'ohniste_mordor', [(78, 86), (62, 80), (104, 104), (82, 122), (92, 122)])
     # kovárny
@@ -802,6 +804,13 @@ def minas_tirith():
         m.nasyp(q, ['suti_tirith', 'bedna', 'sud', 'kosti'], 16, 1.6, (0.9, 1.4))
         m.nasyp(q, ['bedna', 'sud', 'kamen_tirith0'], 7, 1.6, (1, 1.3), kruh=0.85, kde='kraj')
         m.nasyp(q, ['prapor_gondor'], 4, 1.4, (0.9, 1.1), kde='kraj')
+    # trh, vozy, studny a zátarasy obránců proti branám
+    for j, x, z, u, R in (('stanek0', -36, 74, 0.5, 2.0), ('stanek1', -28, 72, 0.1, 2.0), ('stanek_spaleny', 20, 74, -0.3, 2.0), ('stanek0', 27, 78, -1.1, 2.0), ('trosky_gondor', 24, 88, 3.6, 2.9), ('trosky_gondor', -20, 101, 2.4, 2.9), ('vuz_rozbity', -14, 92, 1.0, 1.8), ('zataras', -30, 99, 3.5, 2.2), ('zataras', -46, 100, 2.7, 2.2),
+                          ('studna', -30, 134, 0.4, 1.6), ('stanek1', -44, 144, 1.4, 2.0), ('stanek0', -10, 152, 3.1, 2.0), ('vuz', 10, 128, 2.2, 1.8), ('zataras', 4, 148, 3.9, 2.2), ('trosky_gondor', -8, 124, 0.3, 2.9), ('studna', 44, 142, 1.0, 1.6), ('vuz', 32, 130, 0.7, 1.8), ('stanek_spaleny', 48, 132, -1.5, 2.0),
+                          ('stanek1', 24, 188, -1.5, 2.0), ('trosky_gondor', -28, 176, 0.9, 2.9), ('vuz_rozbity', -2, 196, 2.0, 1.8), ('zataras', -24, 200, 3.7, 2.2), ('zataras', -40, 200, 2.6, 2.2), ('studna', 14, 200, 0.2, 1.6),
+                          ('vuz', -36, 252, 2.6, 1.8), ('stanek0', -44, 244, 1.5, 2.0), ('zataras', -16, 254, 3.5, 2.2), ('zataras', 3, 252, 2.7, 2.2), ('studna', -8, 228, 0.6, 1.6), ('trosky_gondor', -40, 260, 1.2, 2.9)):
+        if m.volno(x, z, R) and m.zem(x, z) != 'cesta':
+            m.dej(j, x, z, u, 1.05, kruh=R)
     for x, z in ((36, 240), (22, 246), (44, 232)):
         m.dej('elf_stul', x, z, 0, 1.3, kruh=1.7)
     m.nasyp(p4b, ['ker_kvet', 'ker', 'strom_elf1'], 14, 2, (0.8, 1.1), kde='kraj')
@@ -877,6 +886,8 @@ def mordor():
     for x, z in ((-84, 92), (-100, 92), (-84, 114), (-102, 112), (-130, 98)):
         m.dej('prapor_harad', x, z, 0.4, 1.35)
     ohne(m, 'ohen_tabor', [(-92, 90), (-84, 104), (-102, 102), (-92, 116), (-132, 88), (-138, 98), (-70, 100), (-90, 138)], 0.75, 0.8, 1.4)
+    m.nasyp(b, ['trosky_mordor', 'zataras', 'vuz_rozbity'], 6, 5, (1, 1.2), kruh=2.9), m.nasyp(d, ['trosky_mordor', 'prapor_mordor'], 6, 5, (1, 1.2), kruh=2.9), m.nasyp(e, ['trosky_mordor', 'zataras'], 5, 5, (1, 1.2), kruh=2.9)
+    m.nasyp(c, ['vuz', 'vuz_rozbity', 'zataras'], 4, 4, (1, 1.1), kruh=2.3)
     m.nasyp(c, ['bedna', 'sud', 'truhla_zlato', 'zbran_stojan'], 18, 2, (1, 1.2)), m.nasyp(c2, ['bedna', 'sud', 'klec'], 9, 2)
     # hřbety a lávová pole
     ohn([(-74, 156), (-104, 152), (-72, 190), (-98, 194), (-128, 172), (-146, 188), (-50, 174), (-14, 186), (16, 180), (-10, 210), (10, 210), (28, 188), (48, 180), (66, 204), (-32, 184)])

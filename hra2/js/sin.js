@@ -468,15 +468,23 @@ export function novaSin(gl, lokace, druhy) {
       if (D2[j].dal) vsechny.push(D2[j].dal);
     },
     // kdo na tento snímek stojí ve světě (boj.js: poloha a stav každého)
-    nastav(nep, [bx, bz] = [0, 0]) {
-      for (const K of vsechny) K.pocet = 0;
-      for (const e of nep) {
+    // nejdřív ti před Balrogem (predni), ať se druhé kreslení obejde bez ostatních; koho kamera nevidí, vynechá
+    nastav(nep, [bx, bz] = [0, 0], oko, cil) {
+      for (const K of vsechny) K.pocet = K.predni = 0;
+      const ox = oko[0] - cil[0],
+        oz = oko[2] - cil[2],
+        ol = Math.hypot(ox, oz) || 1,
+        vepredu = e => (e.x - cil[0]) * ox + (e.z - cil[2]) * oz > 0;
+      for (const kolo of [1, 0]) for (const e of nep) {
+        if (vepredu(e) !== !!kolo) continue;
+        if (kolo && ((e.x - oko[0]) * ox + (e.z - oko[2]) * oz) / ol > 7) continue;
         const Z = D2[e.sit],
           K = Z && Z.dal && Math.hypot(e.x - bx, e.z - bz) > DETAIL + Z.vel * 2 ? Z.dal : Z;
         if (!K) continue;
         const { data } = K;
         if (K.pocet >= K.kusu) continue;
         const o = K.pocet++ * NA_SKRETA;
+        K.predni += kolo;
         data[o] = e.x;
         data[o + 1] = e.y;
         data[o + 2] = e.z;
@@ -514,7 +522,8 @@ export function novaSin(gl, lokace, druhy) {
       gl.uniform3fv(skret.u.uMlhaB, W.mlha);
       gl.uniform1f(skret.u.uMlhaD, W.dal);
       for (const K of vsechny) {
-        if (!K.pocet) continue;
+        const kusu = predni ? K.predni : K.pocet;
+        if (!kusu) continue;
         gl.uniform3fv(skret.u['uKl[0]'], K.klouby);
         gl.uniform1f(skret.u.uVel, K.vel);
         gl.bindVertexArray(K.vao);
@@ -522,8 +531,8 @@ export function novaSin(gl, lokace, druhy) {
         gl.uniform1f(skret.u.uKridla, K.s.kridla ? 1 : 0);
         gl.uniform1f(skret.u.uNaBok, K.s.naBok ? 1 : 0);
         gl.uniform1f(skret.u.uDuch, K.s.duch ? 1 : 0);
-        if (K.hladka) gl.drawElementsInstanced(gl.TRIANGLES, K.n, gl.UNSIGNED_SHORT, 0, K.pocet);
-        else gl.drawArraysInstanced(gl.TRIANGLES, 0, K.n, K.pocet);
+        if (K.hladka) gl.drawElementsInstanced(gl.TRIANGLES, K.n, gl.UNSIGNED_SHORT, 0, kusu);
+        else gl.drawArraysInstanced(gl.TRIANGLES, 0, K.n, kusu);
       }
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);

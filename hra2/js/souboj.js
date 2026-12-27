@@ -58,7 +58,7 @@ export function zranBalroga(n, kde) {
   G.nezr = 0.7;
   G.klid = 0;
   if (Math.random() < HRDINA.vykryti) return text(kde[0], kde[1] - 40, 'Vykryto!', '#6cf');
-  n *= 1 - HRDINA.odolnost;
+  n *= (1 - HRDINA.odolnost) * (G.rany || 1);
   komboKonec('Kombo přerušeno', kde);
   G.zB = Math.max(0, G.zB - n);
   zvuk('zraneni');

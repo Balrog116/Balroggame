@@ -522,8 +522,35 @@ def kmen(d, h, q, b, koreny=5, r=None, ohyb=0.25, n=11):
 
 
 def listi(d, p, R, b, seed, plochost=0.6, sit=2):
-    """Chomáč listí: rozježená koule, listy naznačí hluboký šum."""
-    return d.balvan(p, (R, R * plochost, R), b, LISTI, sit, 0.75, 2.4, seed, 0, uhel=22, sumek=0.6, tma=0, spina=lambda P: np.clip((p[1] - P[:, 1]) / R * 0.7, 0, 0.7))
+    """Chomáč listí: tmavé jádro a kolem něj trsy (šestiúhelníky z obou stran), kterým misto.js vykrojí lístky.
+    Průhlednost v trsu klesá od středu k okraji = lístky řídnou, takže není vidět žádná hrana."""
+    p, v = A(p, float), A([1, plochost, 1])
+    d.balvan(p, tuple(v * R * 0.66), s_(b, 0.42), 0.135, 1, 0.5, 2.0, seed, 0, uhel=70, tma=0)
+    r = random.Random(int(seed * 31) + 7)
+    n = 20 if sit > 1 else 11
+    P, N, B, T = [], [], [], []
+    for i in range(n):
+        y = 1 - 1.75 * (i + 0.5) / n
+        f, s = i * 2.39996 + r.uniform(-0.3, 0.3), (1 - y * y) ** 0.5
+        o = A([sin(f) * s, y, cos(f) * s])
+        c = p + o * v * R * r.uniform(0.72, 0.98)
+        w = o + A([r.uniform(-0.75, 0.75) for _ in range(3)])
+        w /= np.linalg.norm(w)
+        e1 = np.cross(w, (0.3, 0.9, 0.2))
+        e1 /= np.linalg.norm(e1)
+        e2, q = np.cross(w, e1), R * r.uniform(0.58, 0.80)
+        z = r.uniform(0.75, 1.25) * (0.62 + 0.38 * y)
+        for strana in (1, -1):
+            k = len(P)
+            for j in range(7):
+                g, m = j * pi / 3, 0 if j == 0 else q * r.uniform(0.85, 1.15)
+                P.append(c + (e1 * cos(g) + e2 * sin(g)) * m - w * m * 0.22)
+                N.append(o)
+                B.append((*(x * z for x in b), 0.120 if j == 0 else 0.066))
+            T += [(k, k + 1 + j, k + 1 + (j + 1) % 6)[::strana] for j in range(6)]
+    d.P.append(A(P)), d.N.append(A(N)), d.B.append(A(B)), d.T.append(A(T) + d.n)
+    d.n += len(P)
+    return d
 
 
 @dil('strom_elf0', 'strom_elf1', b=[(0.23, 0.115, 0.03), (0.105, 0.125, 0.035)], seed=[3, 8])
@@ -555,8 +582,9 @@ def borovice(h, b, sn):
         for k in range(2 * n):
             T.append((0, 1 + k, 1 + (k + 1) % (2 * n)))
         bar = (lambda p, y=y: SNIH if p[1] > y + 0.4 or sum3(A([p]), 1.4)[0] > 0.12 else b) if sn else b
-        d.pridej(P, T, bar, LISTI, 75, False, 0.5, tma=0)
-        d.pridej(P, [t_[::-1] for t_ in T], s_(b, 0.45), LISTI, 75, False, 0.5, tma=0)
+        kraj = lambda p, y=y, R=R: 0.118 - 0.050 * min(1, math.hypot(p[0], p[2]) / R) ** 2  # ke špičkám větví jehličí řídne
+        d.pridej(P, T, bar, kraj, 75, False, 0.5, tma=0)
+        d.pridej(P, [t_[::-1] for t_ in T], s_(b, 0.45), kraj, 75, False, 0.5, tma=0)
     return d
 
 
@@ -1237,12 +1265,131 @@ def gondor_oblouk():
     return d.kvadr((0, 7.4, 1.3), (1.3, 1.3, 0.12), (0.45, 0.45, 0.50), 0.8, 0.05, tma=0)
 
 
-@dil('prapor_gondor', 'prapor_mordor', 'prapor_harad', 'prapor_pas', b=[(0.030, 0.034, 0.055), (0.030, 0.012, 0.010), (0.30, 0.03, 0.02), (0.035, 0.032, 0.030)], z=[(0.72, 0.72, 0.76), (0.75, 0.08, 0.02), (0.75, 0.50, 0.10), (0.65, 0.63, 0.58)])
-def prapor(b, z):
+@dil('prapor_gondor', 'prapor_mordor', 'prapor_harad', 'prapor_pas', b=[(0.030, 0.034, 0.055), (0.030, 0.012, 0.010), (0.30, 0.03, 0.02), (0.035, 0.032, 0.030)], z=[(0.72, 0.72, 0.76), (0.75, 0.08, 0.02), (0.75, 0.50, 0.10), (0.65, 0.63, 0.58)], zn=['strom', 'oko', 'had', 'ruka'])
+def prapor(b, z, zn):
     d = Dil().trubka([((0, -0.1, 0), 0.075), ((0, 6.3, 0), 0.05)], DREVO2, 0.46, 7).rotace([(0.05, 6.2), (0.12, 6.4), (0.01, 6.9)], ZELEZO, 0.7, 6, tma=0)
     d.trubka([((-0.1, 5.9, 0), 0.04), ((1.7, 5.9, 0.05), 0.035)], DREVO2, 0.46, 5)
     vl = lambda u, v: 0.16 * sin(u * 5 + v * 6) * (0.3 + v)
-    d.plocha(lambda u, v: (1.65 - u * 1.55, 5.85 - v * (3.4 + 0.35 * abs(sin(u * 8))), vl(u, v)), 9, 9, lambda p: z if (0.86 - p[0]) ** 2 / 0.16 + (p[1] - 4.5) ** 2 / 0.35 < 1 and ((p[0] - 0.86) ** 2 / 0.05 + (p[1] - 4.5) ** 2 / 0.1 > 1) else b, 0.25, 80, True, sumek=0.2, tma=0)
+    d.plocha(lambda u, v: (1.65 - u * 1.55, 5.85 - v * (3.4 + 0.35 * abs(sin(u * 8))), vl(u, v)), 9, 9, lambda p: b, 0.25, 80, True, sumek=0.2, tma=0)
+    # znak: tahy [(x, y, šířka), …] položené na látku z obou stran
+    for tah in ZNAKY[zn]:
+        if len(tah) == 1:  # tečka
+            x, y, w = tah[0]
+            tah = [(x, y - w, w * 0.3), (x, y, w), (x, y + w, w * 0.3)]
+        Q = A(tah, float)
+        P, T = [], []
+        for i, (x, y, w) in enumerate(Q):
+            s = Q[min(i + 1, len(Q) - 1), :2] - Q[max(i - 1, 0), :2]
+            s = A([-s[1], s[0]]) / (np.linalg.norm(s) or 1) * w
+            for k in (1, -1):
+                X, Y = 0.86 + x + s[0] * k, 4.45 + y + s[1] * k
+                P.append((X, Y, vl((1.65 - X) / 1.55, (5.85 - Y) / 3.6)))
+        for i in range(len(Q) - 1):
+            T += [(2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2)]
+        for k in (1, -1):
+            d.pridej(A(P) + A([0, 0, 0.035 * k]), T + [t[::-1] for t in T], z, 0.25, 80, False, sumek=0.1, tma=0)
+    return d
+
+
+def _vetve():
+    L = [[(0, -1.0, 0.10), (0.01, -0.5, 0.055), (0, 0.1, 0.045), (0, 0.55, 0.015)], [(-0.28, -1.05, 0.02), (0, -0.92, 0.05), (0.28, -1.05, 0.02)]]
+    for s in (-1, 1):
+        L += [[(0, -0.45, 0.04), (s * 0.26, -0.18, 0.03), (s * 0.44, 0.12, 0.012)], [(0, -0.15, 0.035), (s * 0.18, 0.14, 0.025), (s * 0.30, 0.48, 0.010)], [(s * 0.26, -0.18, 0.025), (s * 0.50, -0.20, 0.010)], [(0, 0.15, 0.03), (s * 0.10, 0.40, 0.018), (s * 0.12, 0.62, 0.008)]]
+        L += [[(s * x, y, 0.055)] for x, y in ((0.48, 0.18), (0.33, 0.54), (0.56, -0.18), (0.20, 0.30), (0.38, -0.02))]
+    return L + [[(sin(f) * 0.62, 0.42 + cos(f) * 0.52, 0.045)] for f in (-1.35, -0.9, -0.45, 0, 0.45, 0.9, 1.35)]
+
+
+_oko = lambda s: [(x, s * 0.30 * max(0, 1 - (x / 0.62) ** 2), 0.045) for x in (-0.62, -0.45, -0.25, 0, 0.25, 0.45, 0.62)]
+ZNAKY = dict(
+    strom=_vetve(),
+    oko=[_oko(1), _oko(-1), [(0, -0.26, 0.02), (0, 0, 0.085), (0, 0.26, 0.02)]] + [[(sin(f) * 0.50, cos(f) * 0.42, 0.05), (sin(f) * 0.62, cos(f) * 0.78, 0.008)] for f in (-0.9, -0.45, 0, 0.45, 0.9, 2.3, 2.75, 3.14, 3.55, 4.0)],
+    had=[[(0.42 * sin(t * 2.1), -0.95 + t * 0.42, 0.075 - 0.012 * abs(t - 2.5)) for t in [i * 0.35 for i in range(13)]], [(0.0, 0.80, 0.05), (-0.16, 0.92, 0.11), (-0.36, 0.86, 0.03)]],
+    ruka=[[(0, -0.62, 0.20), (0, -0.30, 0.26), (0, -0.02, 0.24)]] + [[(x, -0.08, 0.055), (x * 1.25, 0.32 + h, 0.052), (x * 1.4, 0.48 + h, 0.02)] for x, h in ((-0.18, 0.0), (-0.06, 0.13), (0.07, 0.10), (0.19, -0.06))] + [[(0.20, -0.42, 0.06), (0.42, -0.14, 0.055), (0.52, 0.04, 0.02)]])
+
+
+# ---- život ve městě: stánek, vůz, studna, zátaras, pobořená zeď ----
+@dil('stanek0', 'stanek1', 'stanek_spaleny', b=[((0.34, 0.06, 0.045), (0.46, 0.42, 0.34)), ((0.05, 0.10, 0.20), (0.46, 0.42, 0.34)), ((0.035, 0.030, 0.028), (0.07, 0.06, 0.055))], celek=[1, 1, 0])
+def stanek(b, celek):
+    d, r = Dil(), random.Random(5)
+    for x, z, h in ((-1.6, 1.0, 2.5), (1.6, 1.0, 2.5), (-1.6, -1.0, 3.1), (1.6, -1.0, 3.1 if celek else 1.7)):
+        d.trubka([((x, -0.1, z), 0.085), ((x + r.uniform(-0.05, 0.05), h, z), 0.065)], DREVO, 0.46, 6)
+    d.kvadr((0, 0.95, 0.75), (3.4, 0.10, 1.1), s_(DREVO, 1.2), 0.46, 0.03).kvadr((0, 0.15, 0.75), (3.1, 0.8, 0.10), DREVO2, 0.46, 0.02)
+    d.plocha(lambda u, v: (-1.95 + 3.9 * u, 3.25 - v * 0.95 - 0.22 * sin(v * pi) * (0.6 + 0.4 * sin(u * 13)) - (0 if celek else 1.4 * max(0, u - 0.55)), -1.2 + 2.9 * v), 16, 6, lambda p: b[int((p[0] + 1.95) / 0.488) % 2], 0.3, 70, True, sumek=0.25, tma=0)
+    if celek:
+        for i in range(16):
+            d.balvan((r.uniform(-1.5, 1.5), 1.14, r.uniform(0.4, 1.1)), (0.13, 0.12, 0.13), r.choice(((0.35, 0.05, 0.02), (0.38, 0.20, 0.03), (0.10, 0.16, 0.03), (0.30, 0.20, 0.10))), 0.35, 1, 0.1, 1, i, 0, tma=0)
+        d.rotace([(0.30, 0), (0.42, 0.3), (0.40, 0.55), (0.33, 0.5)], (0.20, 0.13, 0.06), 0.45, 12, s=(1.0, 0, 1.75))
+    return d
+
+
+def _kolo(d, x, y, z, R, sklon=0.0):
+    K = [(x, y + sin(i * pi / 8) * R, z + cos(i * pi / 8) * R) for i in range(17)]
+    d.trubka([(k, 0.075) for k in K], DREVO2, 0.46, 6)
+    for i in range(4):
+        f = i * pi / 4
+        d.trubka([((x, y + sin(f) * R, z + cos(f) * R), 0.04), ((x, y - sin(f) * R, z - cos(f) * R), 0.04)], DREVO, 0.46, 5)
+    return d.balvan((x, y, z), (0.14, 0.13, 0.13), ZELEZO, 0.6, 1, 0, 1, 1, 0)
+
+
+@dil('vuz', 'vuz_rozbity', cely=[1, 0])
+def vuz(cely):
+    d = Dil()
+    for i in range(5):
+        d.kvadr((-0.72 + i * 0.36, 0.95, 0), (0.34, 0.08, 3.0), s_(DREVO, 0.9 + 0.1 * (i % 3)), 0.46, 0.02)
+    for s in (-1, 1):
+        for y in (1.12, 1.42):
+            d.kvadr((s * 0.92, y, 0), (0.07, 0.22, 3.05), s_(DREVO, 1.1), 0.46, 0.02)
+        _kolo(d, s * 1.10, 0.72, 0.55, 0.72) if cely or s < 0 else d.trubka([((1.6 + sin(i * 0.4) * 0.7, 0.08, 1.4 + cos(i * 0.4) * 0.7), 0.075) for i in range(12)], DREVO2, 0.46, 6)
+        d.trubka([((s * 0.55, 0.95, 1.4), 0.07), ((s * 0.5, 0.55, 2.9), 0.055), ((s * 0.42, 0.12, 4.1), 0.05)], DREVO2, 0.46, 6)
+    for i, (x, z) in enumerate(((-0.4, -0.8), (0.4, -0.5), (0, 0.3), (-0.3, 0.9))):
+        d.balvan((x, 1.32, z), (0.42, 0.32, 0.46), (0.22, 0.17, 0.10), 0.40, 2, 0.2, 1.2, i, 0.1)
+    return d
+
+
+@dil('studna')
+def studna():
+    b = KAMEN['gondor']
+    d = Dil().rotace([(1.25, 0), (1.22, 0.85), (1.32, 0.9), (1.30, 1.05), (0.95, 1.05), (0.92, 0.5)], b, 0.38, 18, uhel=30)
+    d.rotace([(0.93, 0.55), (0.1, 0.56)], (0.02, 0.04, 0.05), 0.66, 16, tma=0)
+    for s in (-1, 1):
+        d.trubka([((s * 1.12, 0.9, 0), 0.10), ((s * 1.12, 2.9, 0), 0.08)], DREVO, 0.46, 7)
+        d.deska([(-1.55, 0), (1.55, 0), (1.55, 1.25), (-1.55, 1.25)], 0.05, s_(DREVO, 0.8), 0.46, s=(0, 2.65, s * 0.95), toc=(-s * 0.75, 0, 0))
+    d.trubka([((-1.2, 2.35, 0), 0.10), ((1.2, 2.35, 0), 0.10)], DREVO2, 0.46, 8).trubka([((0, 2.35, 0.1), 0.02), ((0, 1.5, 0.1), 0.02)], (0.2, 0.16, 0.1), 0.4, 5)
+    return d.rotace([(0.16, 1.15), (0.22, 1.5), (0.20, 1.48)], DREVO, 0.46, 10, s=(0, 0, 0.1))
+
+
+@dil('zataras')
+def zataras():
+    # Narychlo naházené trámy, sudy a štíty.
+    d, r = Dil(), random.Random(8)
+    for i in range(9):
+        x = -2.4 + i * 0.6
+        d.trubka([((x, -0.1, r.uniform(-0.5, 0.2)), 0.11), ((x + r.uniform(-0.7, 0.7), r.uniform(1.4, 2.3), r.uniform(0.3, 1.1)), 0.08)], DREVO if i % 2 else DREVO2, 0.46, 7, hrb=0.15)
+    d.trubka([((-2.9, 0.8, 0.35), 0.13), ((2.9, 1.1, 0.35), 0.10)], DREVO, 0.46, 7, hrb=0.15)
+    for x, q in ((-1.3, 1), (1.5, -1)):
+        d.rotace([(0.42, 0), (0.50, 0.55), (0.42, 1.1)], DREVO, 0.46, 12, s=(x, 0, -0.75), sklon=(0, 0, 0.06 * q))
+    for x, y in ((-0.3, 0.75), (0.9, 0.55), (-2.0, 0.6)):
+        d.rotace([(0.62, 0), (0.45, 0.10), (0.12, 0.17), (0.01, 0.24)], (0.30, 0.30, 0.33), 0.72, 16, s=(x, y, 0.95), sklon=(1.35, 0, 0), tma=0)
+    return d
+
+
+@dil('trosky_gondor', 'trosky_pas', 'trosky_mordor', b=[KAMEN['gondor'], KAMEN['pas'], KAMEN['mordor']])
+def trosky(b):
+    # Pobořený kout domu: zubatá zeď s oknem a hromada kamene.
+    d, r = Dil(), random.Random(11)
+    for i in range(7):
+        for j in range(int(6 - abs(i - 1.5) * 1.1 + r.uniform(0, 1.2))):
+            if i == 3 and j in (1, 2):
+                continue
+            d.kvadr((-2.7 + i * 0.86 + (j % 2) * 0.2, j * 0.62 - 0.05, r.uniform(-0.05, 0.05)), (0.84, 0.60, 0.72), s_(b, r.uniform(0.82, 1.1)), 0.38, 0.06, toc=(0, r.uniform(-0.05, 0.05), r.uniform(-0.03, 0.03)))
+    for i in range(4):
+        for j in range(int(4 - i + r.uniform(0, 1))):
+            d.kvadr((-2.75, j * 0.62 - 0.05, 0.85 + i * 0.86), (0.72, 0.60, 0.84), s_(b, r.uniform(0.82, 1.1)), 0.38, 0.06)
+    for i in range(16):
+        f, l, q = r.uniform(0, 6.3), r.uniform(0, 2.4), r.uniform(0.18, 0.5)
+        d.kvadr((0.6 + sin(f) * l, max(-0.05, 0.55 - l * 0.3), 1.5 + cos(f) * l * 0.7), (q * 1.5, q, q), s_(b, r.uniform(0.8, 1.1)), 0.38, 0.05, toc=(r.uniform(-0.5, 0.5), f, r.uniform(-0.5, 0.5)))
+    for x in (0.4, 1.3):
+        d.trubka([((x, 0.2, 0.5), 0.14), ((x + 1.2, 2.2, 1.6), 0.11)], (0.03, 0.025, 0.022), 0.46, 6, hrb=0.3)
     return d
 
 

@@ -26,7 +26,7 @@ ${SVETLO}
 void main(){
   vec3 d=uCil-uOko; float t=dot(vP-uOko,d)/dot(d,d);
   bool listi=vB.a>.06&&vB.a<.14;
-  if(t<.86&&uDalka<.5){ float r=length(vP-uOko-d*t); float R=.35+3.1*t; if(listi) R=max(R,9.*(1.-t*2.)); if(r<R&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<smoothstep(R,R*.72,r)) discard; }
+  if(t<.86&&uDalka<.5){ float r=length(vP-uOko-d*t); float R=.35+3.1*t+14.*smoothstep(.56,.34,t); if(listi) R=max(R,9.*(1.-t*2.)); if(r<R&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<smoothstep(R,R*.72,r)) discard; }
   vec3 n=normalize(vN),o=normalize(uOko-vP); float a=vB.a, m=1.+.07*sin(uCas*9.+vP.x*.6)+.05*sin(uCas*15.7+vP.z*.6);
   if(a>.95){ ven=vec4(dolad(zamlz(vB.rgb*(.75+.35*m)*(.45+.75*abs(dot(n,o)))*(.6+.8*texture(uKuze,vP.xy*.4+vP.zz*.3).r),(vP-uOko)*(uDalka>.5?uDalka:1.))),1.); return; }
   vec3 q=abs(n), T=q.y>.6?vec3(1.,0.,0.):q.x>q.z?vec3(0.,0.,1.):vec3(1.,0.,0.), S=q.y>.6?vec3(0.,0.,1.):vec3(0.,1.,0.);
@@ -35,7 +35,7 @@ void main(){
   float vlh=.55+.9*g.r; vec3 z=vB.rgb*mix(1.,vlh,sila);
   if(listi){ vec2 p=vec2(dot(vP,T),dot(vP,S))*5.2; float je=0.,tn=.30; // dvě vrstvy natočených lístků, mezery tmavé a na okraji koruny průhledné
     for(int i=0;i<2;i++){ vec2 w=p+float(i)*vec2(.53,.41),c=floor(w),f=fract(w)-.5; float k=h(c+float(i)*17.),s=sin(k*6.3),e=cos(k*6.3); f=mat2(e,s,-s,e)*f; if(je<.5&&length(f*vec2(1.75,2.9))<1.){ je=1.; tn=.62+.85*h(c+5.); n=normalize(n+vec3(k-.5,.25,h(c+9.)-.5)*.9); } }
-    if(je<.5&&uDalka<.5&&dot(normalize(vN),o)<.55) discard; z=vB.rgb*tn; }
+    if(a<.128&&uDalka<.5){ float e=(.12-a)/.055; if(je<.5||h(floor(p)+3.)<e*e*1.1) discard; } z=vB.rgb*tn; }
   float pok=smoothstep(uPokryv.a,uPokryv.a+.22,normalize(vN).y+(g.r-.5)*.35)*step(a,.94); z=mix(z,uPokryv.rgb*(.75+.5*g.r),pok);
   float kl=max(dot(n,uSmer),0.); vec3 b=uCil-vP; float d2=dot(b,b);
   vec3 sv=uKlic*kl+uOkoli*(.62+.38*n.y)+vS*5.5*m*uOhen+vec3(2.6,.80,.20)*max(dot(n,b)/sqrt(d2)*.7+.3,0.)/(1.+d2*.16);
@@ -130,6 +130,48 @@ const DALEKO = 62,
   MAX_STREL = 160,
   CTVEREC = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
 
+const BUNKA = 24,
+  ZBLIZKA = 17; // dál od Balroga se kreslí zjednodušené tvary
+// zjednodušený tvar: body blízko sebe (0,34 m a podobný směr) splynou, trojúhelníky bez plochy zmizí; listí zůstává
+function zjednodus(P, N, B, T) {
+  const kam = new Uint16Array(P.length / 3),
+    mam = new Map(),
+    L = [];
+  for (let i = 0; i < kam.length; i++) {
+    const a = B[i * 14 + 13];
+    if (a > 14 && a < 33) {
+      // listí: ze šestiúhelníku trojúhelník (okraj má průhlednost 17)
+      kam[i] = i && a === 17 && B[(i - 1) * 14 + 13] === 17 && kam[i - 1] === i - 1 ? i - 1 : i;
+      continue;
+    }
+    let n = 0;
+    for (let c = 0; c < 3; c++) n = n * 256 + Math.round(P[i * 3 + c] / 0.34) + 128;
+    for (let c = 0; c < 3; c++) n = n * 3 + Math.round(N[i * 3 + c] * 0.8) + 1;
+    if (!mam.has(n)) mam.set(n, i);
+    kam[i] = mam.get(n);
+  }
+  const stejny = (a, b) => Math.abs(P[a * 3] - P[b * 3]) + Math.abs(P[a * 3 + 1] - P[b * 3 + 1]) + Math.abs(P[a * 3 + 2] - P[b * 3 + 2]) < 1e-4;
+  for (let i = 0; i < T.length; i += 3) {
+    const a = kam[T[i]],
+      b = kam[T[i + 1]],
+      c = kam[T[i + 2]];
+    if (!stejny(a, b) && !stejny(b, c) && !stejny(a, c)) L.push(a, b, c);
+  }
+  return new Uint16Array(L);
+}
+// je kvádr [x0, y0, z0, x1, y1, z1] aspoň zčásti v záběru kamery? (levá, pravá, dolní, horní a blízká rovina)
+function vZaberu(M, k) {
+  for (let i = 0; i < 5; i++) {
+    const s = i & 1 ? -1 : 1,
+      r = i >> 1,
+      a = M[3] + s * M[r],
+      b = M[7] + s * M[4 + r],
+      c = M[11] + s * M[8 + r];
+    if (a * k[a > 0 ? 3 : 0] + b * k[b > 0 ? 4 : 1] + c * k[c > 0 ? 5 : 2] + M[15] + s * M[12 + r] < 0) return false;
+  }
+  return true;
+}
+
 export function novaMista(gl, KUZE) {
   const pr = program(gl, V, F),
     zem = program(gl, V_ZEM, F_ZEM),
@@ -190,7 +232,8 @@ export function novaMista(gl, KUZE) {
       }
       r = Math.max(r, Math.hypot(P[i * 3], P[i * 3 + 2]));
     }
-    return { n: s.n, P, N, B, T: new Uint16Array(T.buffer), r };
+    const tr = new Uint16Array(T.buffer);
+    return { n: s.n, P, N, B, T: tr, L: zjednodus(P, N, B, tr), r };
   };
   const mapaTex = (sir, hl, d) => {
     const t = gl.createTexture();
@@ -211,27 +254,20 @@ export function novaMista(gl, KUZE) {
     const dily = D.dily.map(dekoduj),
       M = D.mistnosti,
       vsude = [...M, ...(D.vzduch || [])],
-      kos = Array.from({ length: vsude.length + 1 }, () => ({ kusy: [], n: 0, t: 0 })); // poslední = dálka
-    const kde = (x, z) => {
-      let nej = 0,
-        nd = 1e9;
-      vsude.forEach(([a, b, c, d], i) => {
-        const v = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d)) * 10 + Math.hypot((a + c) / 2 - x, (b + d) / 2 - z) * 0.01;
-        if (v < nd) [nd, nej] = [v, i];
-      });
-      return nej;
-    };
+      kos = new Map(); // čtverce po BUNKA metrech: kreslí se jen ty, které kamera vidí; 'dalka' = kulisy na obzoru
     for (let i = 0; i < D.kusy.length; i += 9) {
       const q = D.kusy.slice(i, i + 9),
-        k = kos[q[8] ? vsude.length : kde(q[1] / 100, q[2] / 100)],
+        kl = q[8] ? 'dalka' : Math.floor(q[1] / 100 / BUNKA) + ',' + Math.floor(q[2] / 100 / BUNKA),
         d = dily[q[0]];
+      if (!kos.has(kl)) kos.set(kl, { kusy: [], n: 0, t: 0, l: 0 });
+      const k = kos.get(kl);
       k.kusy.push(q);
       k.n += d.n;
-      k.t += d.T.length;
+      k.t += d.T.length + d.L.length;
+      k.l += d.T.length;
     }
     const casti = [];
     kos.forEach((k, ki) => {
-      if (!k.n) return;
       const V = new ArrayBuffer(k.n * 20),
         f = new Float32Array(V),
         i8 = new Int8Array(V),
@@ -239,10 +275,13 @@ export function novaMista(gl, KUZE) {
         I = new Uint32Array(k.t);
       let v = 0,
         t = 0,
+        l = k.l, // za plnými trojúhelníky leží zjednodušené
         x0 = 1e9,
         z0 = 1e9,
         x1 = -1e9,
-        z1 = -1e9;
+        z1 = -1e9,
+        y0 = 1e9,
+        y1 = -1e9;
       for (const [di, X, Z, Y, U, SX, SY, tint] of k.kusy) {
         const d = dily[di],
           c = Math.cos(U / 1000),
@@ -254,12 +293,13 @@ export function novaMista(gl, KUZE) {
           pz = Z / 100,
           R = d.r * sx,
           jas = Math.sqrt(tint / 100),
-          ohne = ki < vsude.length ? D.ohne.filter(o => Math.hypot(o[0] - px, o[1] - pz) < 16 + R) : [];
+          ohne = ki !== 'dalka' ? D.ohne.filter(o => Math.hypot(o[0] - px, o[1] - pz) < 16 + R) : [];
         x0 = Math.min(x0, px - R);
         x1 = Math.max(x1, px + R);
         z0 = Math.min(z0, pz - R);
         z1 = Math.max(z1, pz + R);
         for (let i = 0; i < d.T.length; i++) I[t++] = v + d.T[i];
+        for (let i = 0; i < d.L.length; i++) I[l++] = v + d.L[i];
         for (let i = 0; i < d.n; i++, v++) {
           const ax = d.P[i * 3] * sx,
             az = d.P[i * 3 + 2] * sx,
@@ -271,6 +311,8 @@ export function novaMista(gl, KUZE) {
             nz = d.N[i * 3 + 2] / sx;
           const l = Math.hypot(nx, ny, nz) || 1;
           [nx, ny, nz] = [(c * nx + s * nz) / l, ny / l, (c * nz - s * nx) / l];
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
           f[v * 5] = x;
           f[v * 5 + 1] = y;
           f[v * 5 + 2] = z;
@@ -303,7 +345,7 @@ export function novaMista(gl, KUZE) {
         gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16);
         b2 = buf(I, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER);
       });
-      casti.push({ va, b1, b2, n: k.t, m: [x0, z0, x1, z1], dalka: ki === vsude.length });
+      casti.push({ va, b1, b2, n: k.l, nl: k.t - k.l, m: [x0, y0, z0, x1, y1, z1], dalka: ki === 'dalka', d: 0 });
     });
     // mapa země
     const kr = W.venku ? 30 : 3,
@@ -400,9 +442,12 @@ export function novaMista(gl, KUZE) {
     zahod,
     kresli(m, kam, cil, cas) {
       const { W } = m,
-        vx = kam.cil[0] - kam.oko[0],
-        vz = kam.cil[2] - kam.oko[2],
-        vl = Math.hypot(vx, vz) || 1;
+        dohled = Math.min(DALEKO, W.dal * 1.7);
+      for (const c of m.casti) {
+        const [a, , b, d, , e] = c.m;
+        c.d = c.dalka ? 999 : Math.hypot(Math.max(a - cil[0], 0, cil[0] - d), Math.max(b - cil[2], 0, cil[2] - e));
+      }
+      m.casti.sort((a, b) => a.d - b.d); // od nejbližších: co je zakryté, se nepočítá
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.enable(gl.CULL_FACE);
@@ -416,15 +461,11 @@ export function novaMista(gl, KUZE) {
       gl.uniform1i(pr.u.uKuze, KUZE);
       svetlo(pr.u, W);
       for (const c of m.casti) {
-        const [a, b, d, e] = c.m;
-        if (!c.dalka) {
-          if (Math.hypot(Math.max(a - cil[0], 0, cil[0] - d), Math.max(b - cil[2], 0, cil[2] - e)) > Math.min(DALEKO, W.dal * 1.7)) continue;
-          // celá za zády kamery
-          if (Math.max((a - kam.oko[0]) * vx, (d - kam.oko[0]) * vx) + Math.max((b - kam.oko[2]) * vz, (e - kam.oko[2]) * vz) < -2 * vl) continue;
-        }
+        if (!c.dalka && (c.d > dohled || !vZaberu(kam.PV, c.m))) continue;
         gl.uniform1f(pr.u.uDalka, c.dalka ? W.dalkaMlha || 0.3 : 0);
         gl.bindVertexArray(c.va);
-        gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0);
+        if (c.d > ZBLIZKA) gl.drawElements(gl.TRIANGLES, c.nl, gl.UNSIGNED_INT, c.n * 4);
+        else gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0);
       }
       gl.disable(gl.CULL_FACE);
     },

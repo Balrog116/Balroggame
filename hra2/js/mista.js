@@ -1,6 +1,6 @@
 /* Nová místa Středozemě: jména částí, nepřátelé, boss, vzhled a zvláštnost místa. Mapy (modely/mista/<id>.json) staví 3d/mista/.
    Hra je stahuje až při první cestě (nactiMisto v hra.js). Lokace: n jméno · siny jména částí · nepratele tabulka { druh: počet } pro každou část ·
-   sila násobek životů · uroven základ úrovně · vitez hláška po bossovi · vzhled viz misto.js · krok(k, dt) co místo dělá Balrogovi. */
+   sila násobek životů (a podle něj i síly ran, boj.js) · uroven základ úrovně · vitez hláška po bossovi · vzhled viz misto.js · krok(k, dt) co místo dělá Balrogovi. */
 import { DRUHY } from './druhy.js';
 import { vTekutine } from './boj.js';
 import { G, text } from './souboj.js';

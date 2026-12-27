@@ -930,7 +930,7 @@ function kresli(k, dt) {
   sv.mlha.krok(k, dt, sv.pul);
   const nep = k.lide.length ? k.lide : k.boj.nep;
   pozy(nep, k.cas);
-  sv.sin.nastav(nep.some(e => e.sit2) ? [...nep, ...nep.filter(e => e.sit2).map(e => ({ ...e, sit: e.sit2 }))] : nep, [k.x, k.z]);
+  sv.sin.nastav(nep.some(e => e.sit2) ? [...nep, ...nep.filter(e => e.sit2).map(e => ({ ...e, sit: e.sit2 }))] : nep, [k.x, k.z], oko, cil);
   sv.kruhy.length = 0;
   if (k.oznac && k.oznac.hp > 0) sv.kruhy.push([k.oznac.x, k.oznac.z, 0.95 + k.oznac.T.tl, -1]);
   const hr = hrozba(k.boj);

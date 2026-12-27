@@ -25,6 +25,7 @@ export const novyBoj = (D0, klid, kolo = 1, L = {}) => {
     n = D.saly ? D.saly.length : D.mistnosti ? (D.mistnosti.length + 1) >> 1 : 0,
     siny = Array.from({ length: n }, (_, i) => ({ celkem: diry.reduce((s, d) => s + (d.sin === i ? d.ks : 0), 0), zabito: 0 }));
   if (n) siny[n - 1].celkem++; // boss
+  G.rany = 1 + ((L.sila || 1) - 1) * 2.4; // na jak těžkém místě se bojuje: násobek všech ran (souboj.js), v síních 1, v Mordoru 4,6
   const b = {
     D,
     klid, // ve městě se nebojuje
