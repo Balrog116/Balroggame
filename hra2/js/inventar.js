@@ -2,11 +2,12 @@
    na dotyku tlačítkem s brašnou. Hra zatím stojí a kamera ukazuje Balroga zepředu (hra.js, S.okno). Vzhled css/hra.css (.i2).
    Pravidla věcí jsou v predmety.js, co hráč má v postava.js. */
 import { HRDINA } from './hrdina.js';
-import { chybiPasivka, chybiSkill, enchantuj, jeNasazena, kup, MAX_SKILL, MAX_UROVEN, nasazena, naucPasivku, naucSkill, P, PASIVKY, prepniVec, SKILLY, xpNa } from './postava.js';
+import { chybiPasivka, chybiSkill, enchantuj, jeNasazena, kup, kupNavic, NAVIC, obarvi, smiModry, MAX_SKILL, MAX_UROVEN, nasazena, naucPasivku, naucSkill, P, PASIVKY, prepniVec, SKILLY, xpNa } from './postava.js';
 import { def, ENCH_MAX, obrazek, PREDMETY, rizikoNa, SVITKY, TYPY, ucinek } from './predmety.js';
 import { enchantJiskri, enchantKonec, enchantVysledek, NAPETI, platno, PRIBLIZ } from './ohnostroj.js';
 import { IKONY } from './rozhrani.js';
 import { noveZivoty } from './souboj.js';
+import { otevriRisi, rise, RISE_AKCE, riseJde, riseNova, risKrok } from './rise-okno.js';
 import { DOTYK, S } from './stav.js';
 import { BUILD } from './verze.js';
 import { zvuk } from './zvuky.js';
@@ -40,8 +41,10 @@ export function postavOkna(obal, poZmene) {
     if (!b || b.disabled) return;
     const [co, arg] = b.dataset.a.split(':');
     AKCE[co](arg);
+    if (RISE_AKCE[co]) zmena();
     if (co !== 'zavri') kresli();
   });
+  setInterval(() => S.okno === 'rise' && !document.hidden && risKrok(okno) && kresli(), 1000); // odpočty v Říši
   addEventListener(
     'keydown',
     e => {
@@ -52,9 +55,10 @@ export function postavOkna(obal, poZmene) {
       e.stopImmediatePropagation();
       if (e.repeat || kov?.faze === 'jede') return;
       if (c === 'Escape' && kov) AKCE.zavriKov();
-      else if (c === 'Escape' || (c === 'KeyF' && S.okno === 'obchod') || (c === 'KeyI' && S.okno === 'vybava') || (c === 'KeyK' && S.okno === 'skilly')) return zavriOkno();
+      else if (c === 'Escape' || (c === 'KeyF' && S.okno === 'obchod') || (c === 'KeyI' && S.okno === 'vybava') || (c === 'KeyK' && S.okno === 'skilly') || (c === 'KeyR' && S.okno === 'rise')) return zavriOkno();
       else if (c === 'KeyI') AKCE.karta('vybava');
       else if (c === 'KeyK') AKCE.karta('skilly');
+      else if (c === 'KeyR' && riseJde()) AKCE.karta('rise');
       else return;
       kresli();
     },
@@ -63,6 +67,7 @@ export function postavOkna(obal, poZmene) {
 }
 export function otevriOkno(co) {
   S.okno = co;
+  if (co === 'rise') otevriRisi();
   kov = null;
   zprava = '';
   vybrano = null;
@@ -98,6 +103,16 @@ function rada() {
   }
 }
 const AKCE = {
+  ...RISE_AKCE,
+  podoba(m) {
+    obarvi(m === 'modry');
+    zvuk('nabito');
+    zmena();
+  },
+  navic() {
+    zprava = kupNavic() ? 'Srdce ohně je tvoje.' : 'Nemáš dost zlata.';
+    zvuk(zprava[0] === 'S' ? 'koupe' : 'klik');
+  },
   zavri: zavriOkno,
   karta(k) {
     S.okno = k;
@@ -199,12 +214,13 @@ function kresli() {
   const posun = okno.querySelector('.i2-telo')?.scrollTop || 0,
     karta = okno.dataset.karta,
     karty = [['vybava', 'Výbava', 'brasna'], ['skilly', 'Schopnosti', 'skilly']];
+  if (riseJde()) karty.push(['rise', 'Říše', 'koruna']);
   if (S.okno === 'obchod') karty.push(['obchod', 'Tržiště', 'zlato']);
   okno.dataset.karta = S.okno;
   okno.innerHTML = `<section class="i2-panel${karta ? '' : ' i2-nove'}" role="dialog" aria-label="Postava">
-    <header><nav>${karty.map(([id, n, ik]) => `<button data-a="karta:${id}"${S.okno === id ? ' class="je"' : ''}>${IKONY[ik]}<span>${n}</span>${id === 'skilly' && P.body + P.bodyP ? `<em>${P.body + P.bodyP}</em>` : ''}</button>`).join('')}</nav>
+    <header><nav>${karty.map(([id, n, ik]) => `<button data-a="karta:${id}"${S.okno === id ? ' class="je"' : ''}>${IKONY[ik]}<span>${n}</span>${id === 'skilly' && P.body + P.bodyP ? `<em>${P.body + P.bodyP}</em>` : id === 'rise' && riseNova() ? `<em>${riseNova()}</em>` : ''}</button>`).join('')}</nav>
       ${zlato(P.zlato)}<button class="i2-x" data-a="zavri" aria-label="Zavřít">×</button></header>
-    <div class="i2-telo i2-${S.okno}">${{ vybava, skilly, obchod }[S.okno]()}</div></section>${kov ? kovarna() : ''}`;
+    <div class="i2-telo i2-${S.okno}">${{ vybava, skilly, obchod, rise }[S.okno]()}</div></section>${kov ? kovarna() : ''}`;
   okno.append(platno);
   if (karta === S.okno) okno.querySelector('.i2-telo').scrollTop = posun;
   rada();
@@ -227,6 +243,7 @@ function vybava() {
       })
       .join('')}</div>
     <div class="i2-udaje">${udaj('Životy', cislo(H.zivoty))}${udaj('Bič', cislo(H.bic.dmg * H.poskozeni))}${udaj('Meč', cislo(H.mec.dmg * H.poskozeni))}${udaj('Kritický zásah', proc(H.kriticky))}${udaj('Obrana', proc(H.odolnost))}${udaj('Vysávání', proc(H.vysavani))}</div>
+    <h3>Podoba</h3><div class="i2-pod"><button data-a="podoba:ohen"${P.modry && smiModry() ? '' : ' class="je"'}>Ohnivý</button><button data-a="podoba:modry"${smiModry() ? (P.modry ? ' class="je"' : '') : ' disabled'}>${smiModry() ? 'Modrý' : 'Modrý (svrhni Gandalfa Šedého)'}</button></div>
     <h3>Batoh</h3>
     <div class="i2-batoh">${P.veci.map(v => policko(v)).join('')}${sv.map(s => `<button class="i2-pole${vybrano === s ? ' je' : ''}" data-a="vyber:${s.id}" aria-label="${s.n}">${img(s)}<b>${P.svitky[s.id]}×</b></button>`).join('')}${'<span class="i2-pole"></span>'.repeat(volna)}</div>
     <div class="i2-popis">${popis()}</div>`;
@@ -283,7 +300,9 @@ function pasivky() {
 }
 function obchod() {
   const zbozi = [...SVITKY, ...PREDMETY.filter(p => p.cena)];
-  return `<p class="i2-body">${zprava || 'Trpaslíci utekli, výheň zůstala. Za zlato si tu vezmeš nebo ukováš, co chceš.'}</p>${zbozi
+  return `<p class="i2-body">${zprava || 'Trpaslíci utekli, výheň zůstala. Za zlato si tu vezmeš nebo ukováš, co chceš.'}</p>
+    <div class="i2-skill"><span class="i2-pole"><img src="obrazky/znak-ohen.webp?v=${BUILD}" alt=""></span><div><h4>Srdce ohně <small>máš ${P.navic} ze ${NAVIC.max}</small></h4><p>Život navíc: když padneš, hned vstaneš s plnými životy.</p></div>
+      <button data-a="navic"${P.navic >= NAVIC.max || P.zlato < NAVIC.cena ? ' disabled' : ' class="hl"'}>${zlato(NAVIC.cena)}</button></div>${zbozi
     .map(d => {
       const mam = d.typ ? P.veci.filter(v => v.id === d.id).length : P.svitky[d.id];
       return `<div class="i2-skill"><span class="i2-pole">${img(d)}</span><div><h4>${d.n}${mam ? ` <small>máš ${mam}×</small>` : ''}</h4><p>${d.typ ? ucinek(d, 0) + '.' : d.d}</p></div>

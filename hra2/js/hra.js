@@ -5,7 +5,7 @@
    Na dotyku tlačítka #btns a joystick (dotyk.js). S.menu = za hlavním menu se Balrog jen ukazuje. Ladění pohybu: LADENI. */
 import { DRUHY } from './druhy.js';
 import { MORIA, MISTA, SINE, poskladej } from './mista.js';
-import { bojBic, bojNapreh, kopni, bojCukni, bojDopad, bojKrok, bojMec, bojOhen, bojPriskok, bojPritah, bojPust, bojVlna, daleko, hlas, hrozba, mimoPrekazky, nadPropasti, nejblizsi, novyBoj, oznac, seber, bojZreceni, otevriTruhlu, tezkeRany } from './boj.js';
+import { bojAura, bojBic, bojNapreh, bojStrach, kopni, bojCukni, bojDopad, bojKrok, bojMec, bojOhen, bojPriskok, bojPritah, bojPust, bojVlna, daleko, hlas, hrozba, mimoPrekazky, nadPropasti, nejblizsi, novyBoj, oznac, seber, bojZreceni, otevriTruhlu, tezkeRany } from './boj.js';
 import { HRDINA } from './hrdina.js';
 import { otevriOkno } from './inventar.js';
 import { novaMlha } from './mlha.js';
@@ -15,7 +15,9 @@ import { SET, ulozNastaveni } from './nastaveni.js';
 import { ovladacKrok } from './ovladac.js';
 import { CHRLI, novyPlamen } from './plamen.js';
 import { preletKrok, zacniPrelet } from './prelet.js';
-import { nasazena, P, SKILLY, skonciVyuku, zacniVyuku } from './postava.js';
+import { nasazena, ozij, P, SKILLY, skonciVyuku, smiModry, zacniVyuku } from './postava.js';
+import { obarviOhen } from './barva-ohne.js';
+import { otevrena, radaRise, vyuctuj } from './rise.js';
 import { hlaskyKrok, hlaskyNove, rekniKovar } from './hlasky.js';
 import { ukolKrok } from './ukol.js';
 import { cisla, noveRozhrani, pauzaPolozky, znacky } from './rozhrani.js';
@@ -51,7 +53,7 @@ export const LOKACE = {
       { x: 24, z: 48, r: 4.6, vys: 8, n: 'Most Khazad-dûm', akce: 'Vstoupit na most', jdi: 'most' },
       { x: -23.5, z: 48, r: 4.8, vys: 11, n: 'Západní brána', akce: 'Vyjít k jezeru', jdi: 'brana' },
       { x: 22.5, z: -4, r: 5, vys: 7.8, n: 'Důl pod Morií', akce: 'Zopakovat výuku', jdi: 'sachta' },
-      { x: 0, z: -11, r: 5.5, vys: 7, n: 'Trůn', akce: 'Usednout na trůn', okno: 'skilly' }
+      { x: 0, z: -11, r: 5.5, vys: 7, n: 'Trůn', akce: 'Usednout na trůn a vládnout', okno: 'rise' }
     ],
     lide: []
   },
@@ -143,6 +145,7 @@ export function priprav(obal, { menu, nastaveni, napoveda }) {
       // po změně výbavy a schopností: nová barva záře a rychlost
       vybaveno: () => {
         Object.assign(k.svit, barvyVybaveni(), { maRohy: !!nasazena('rohy') });
+        obarviOhen(P.modry && smiModry());
         k.rychlost = HRDINA.rychlost;
       },
       svit: { kruhy: [], cas: 0, vitr: [0, 0, 0], pul: false, hori: 1 } // hori = síla ohně na těle (0 = uhašený v jezeře)
@@ -351,7 +354,9 @@ function novaHra(k, id, kolo) {
     misto: null, // co jde právě použít (LOKACE.mista)
     skokZ: 0, // plynulé navázání animace při mávnutí: odkud a zbývající váha
     skokZv: 0,
-    pamet: { skok: 0, dash: 0, bic: 0, pritah: 0, priskok: 0, mec: 0, ohen: 0, vlna: 0 },
+    pamet: { skok: 0, dash: 0, bic: 0, pritah: 0, priskok: 0, mec: 0, ohen: 0, vlna: 0, aura: 0, strach: 0, mala: 0 },
+    auraT: 0,
+    vel: 1, // velikost Balroga (7 = zmenšení)
     bic: -1, // čas animace švihu, -1 = nešvihá
     druh: SVIH.E,
     prasklo: false,
@@ -435,7 +440,7 @@ function pouzij() {
   else if (m.okno === 'mapa') otevriMapu();
   else {
     if (m.okno === 'vybava') rekniKovar();
-    otevriOkno(m.okno);
+    otevriOkno(m.okno === 'rise' && !otevrena() ? 'skilly' : m.okno);
   }
 }
 const k_x = () => K.sirka / 2,
@@ -453,9 +458,12 @@ const KLAVESY = {
   Digit1: 'priskok',
   Digit2: 'mec',
   Digit3: 'ohen',
-  Digit4: 'vlna'
+  Digit4: 'vlna',
+  Digit5: 'aura',
+  Digit6: 'strach',
+  Digit7: 'mala'
 };
-const TLACITKA = { bD: 'skok', bF: 'dash', bE: 'bic', bQ: 'pritah', b1: 'priskok', b2: 'mec', b3: 'ohen', b4: 'vlna' };
+const TLACITKA = { bD: 'skok', bF: 'dash', bE: 'bic', bQ: 'pritah', b1: 'priskok', b2: 'mec', b3: 'ohen', b4: 'vlna', b5: 'aura', b6: 'strach', b7: 'mala' };
 const stisk = (k, co) => !k.scena && !k.film && !S.pauza && !S.okno && !G.konec && (k.pamet[co] = PAMET);
 function zaZady(k) {
   SET.zaZady = SET.zaZady ? 0 : 1;
@@ -511,6 +519,7 @@ function ovladani(k) {
       else if (KLAVESY[c]) stisk(k, KLAVESY[c]);
       else if (c === 'KeyI') stiskOkno('vybava');
       else if (c === 'KeyK') stiskOkno('skilly');
+      else if (c === 'KeyR' && otevrena() && !S.vyuka) stiskOkno('rise');
       else if (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'z' : c === 'KeyZ') {
         // podle písmene, ne podle místa: na české klávesnici je Z tam, kde má anglická Y
         zaZady(k);
@@ -968,6 +977,37 @@ function ohenKrok(k, dt) {
     if (k.vlna.v >= 1) k.vlna = null;
   }
 }
+// 5 temná aura, 6 zastrašení, 7 zmenšení
+function temnotaKrok(k, dt) {
+  const p = k.pamet;
+  for (const co of ['aura', 'strach', 'mala']) {
+    if (!(p[co] > 0) || G.cd[co] > 0) continue;
+    p[co] = 0;
+    const H = HRDINA[co],
+      s = SKILLY.find(q => q.id === co);
+    if (!H.ma) {
+      text(k.bTelo[0], k.bTelo[1] - 60, `${s.n}: naučíš se od úrovně ${s.od} (klávesa K)`, '#ffe680');
+      continue;
+    }
+    if (co === 'strach') {
+      nabij(co, H.dobijeni);
+      k.rve = 1.1;
+      zvuk('rev', { vyska: 0.85, sila: 1.5 });
+      bojStrach(k);
+      continue;
+    }
+    nabij(co, H.dobijeni + H.trva);
+    G[co] = H.trva;
+    k.auraT = 0;
+    zvuk('vlna_ohne', { vyska: co === 'aura' ? 0.55 : 1.7, sila: 0.8 });
+    text(k.bTelo[0], k.bTelo[1] - 70, s.n, '#cdb4ff');
+  }
+  if (G.aura > 0 && (k.auraT -= dt) <= 0) {
+    k.auraT = 0.5;
+    bojAura(k);
+  }
+  k.vel = blizko(k.vel, G.mala > 0 ? 0.5 : 1, dt * 2.2);
+}
 export function krok(k, dt) {
   const kde0 = k.lokace;
   const [doprava, dopredu] = smer(k),
@@ -975,7 +1015,7 @@ export function krok(k, dt) {
     c = Math.cos(k.kamUhel + S.hlava),
     sx = s * dopredu - c * doprava,
     sz = c * dopredu + s * doprava,
-    rychle = k.rychlost * (k.plachti ? 1.25 : 1) * (k.zpomalen > 0 ? 0.5 : 1),
+    rychle = k.rychlost * (k.plachti ? 1.25 : 1) * (k.zpomalen > 0 ? 0.5 : 1) * (G.mala > 0 ? 1.33 : 1),
     jede = !!(doprava || dopredu),
     // se zamčenou kamerou do stran zatáčí obloukem, ať je pořád vidět zezadu (Shift uhýbá přímo do strany)
     bocne = SET.zaZady && !S.vr && !k.tahne && dopredu > -0.3 ? Math.atan2(doprava, Math.max(0, dopredu)) * 0.6 : 0,
@@ -1030,6 +1070,7 @@ export function krok(k, dt) {
   bicKrok(k, dt);
   mecKrok(k, dt);
   ohenKrok(k, dt);
+  temnotaKrok(k, dt);
   if (k.mava >= 0 && (k.mava += dt) > 1) k.mava = -1;
   k.otres = Math.max(0, k.otres - dt * 2.6);
   if (k.boj.hotovo && k.mista !== LOKACE[k.lokace].mista) k.mista = LOKACE[k.lokace].mista;
@@ -1041,6 +1082,17 @@ export function krok(k, dt) {
   if (LOKACE[k.lokace].krok && !G.konec) LOKACE[k.lokace].krok(k, dt);
   if (!G.konec) pribehKrok(k, LOKACE[k.lokace], dt, vejdi);
   if (k.lokace !== kde0) return; // příběh ho právě přenesl jinam
+  if (G.konec === 'prohra' && G.konecT < 0.1 && ozij()) {
+    // Srdce ohně: rovnou vstane a odhodí všechny kolem
+    G.konec = null;
+    G.zB = G.zBmax;
+    G.nezr = 3;
+    k.rve = 1.4;
+    k.krvaci = k.zpomalen = 0;
+    bojVlna(k);
+    zvuk('rev', { vyska: 0.8, sila: 1.4 });
+    text(k.bTelo[0], k.bTelo[1] - 90, 'Srdce ohně tě vrátilo!', '#ffb060');
+  }
   if (!byl && G.konec === 'prohra') {
     S.tempo = 0.8;
     zvuk('prohra');
@@ -1188,8 +1240,9 @@ function kresli(k, dt) {
     sb = Math.sin(k.bok),
     cb = Math.cos(k.bok);
   kde.set([c * cb + s * sa * sb, ca * sb, c * sa * sb - s * cb, 0, s * sa * cb - c * sb, ca * cb, s * sb + c * sa * cb, 0, s * ca, -sa, c * ca, 0, 0, 0, 0, 1]);
+  if (k.vel < 1) for (let i = 0; i < 11; i++) kde[i] *= k.vel;
   kde[12] = k.x - kde[4] * HRUD;
-  kde[13] = y + HRUD - kde[5] * HRUD - k.poza.mavy[0] * 0.28; // záběr křídel ho nadnese
+  kde[13] = y + HRUD * k.vel - kde[5] * HRUD - k.poza.mavy[0] * 0.28; // záběr křídel ho nadnese
   kde[14] = k.z - kde[6] * HRUD;
   k.svit.stopa.krok(k.poza, kde, dt, k.mecTed === 2 && !k.zriti && !k.zritil ? k.mec > 0.26 && k.mec < 0.68 : k.mec > SEK[0] - 0.02 && k.mec < SEK[1] + 0.05);
   // kamera jede za Balrogem s malým zpožděním, skok sleduje jen zčásti (je vidět, jak vysoko je)
@@ -1259,6 +1312,7 @@ function kresli(k, dt) {
   sv.sin.chapadla(k.boj.chapadla, oko, [k.x, k.z]);
   sv.kruhy.length = 0;
   if (k.oznac && k.oznac.hp > 0 && !k.oznac.skryt) sv.kruhy.push([k.oznac.x, k.oznac.z, 0.95 + k.oznac.T.tl, -1]);
+  if (G.aura > 0) sv.kruhy.push([k.x, k.z, HRDINA.aura.dosah, 0.35 + 0.2 * Math.sin(k.cas * 5), [0.35, 0.06, 0.6]]);
   const hr = hrozba(k.boj);
   if (hr) sv.kruhy.push(hr);
   tezkeRany(k.boj, sv.kruhy);
@@ -1272,6 +1326,13 @@ function kresli(k, dt) {
     for (let i = 0; i < 5; i++) sv.strely.push({ x: q.x + Math.sin(k.cas * 2 + i * 1.26) * 0.35, y: 0.5 + ((k.cas * 0.8 + i * 0.2) % 1) * 3, z: q.z + Math.cos(k.cas * 2 + i * 1.26) * 0.35, r: 0.24, b: q.b });
   }
   jiskryKrok(dt, sv.strely);
+  if (G.aura > 0)
+    for (let i = 0; i < 16; i++) {
+      // chuchvalce tmy krouží na okraji aury
+      const u = i * 0.393 + k.cas * (i % 2 ? 1.1 : 0.8),
+        r = HRDINA.aura.dosah * (0.55 + 0.4 * ((i * 0.618) % 1));
+      sv.strely.push({ x: k.x + Math.sin(u) * r, y: 0.5 + 2 * ((i * 0.37 + k.cas * 0.4) % 1), z: k.z + Math.cos(u) * r, r: 0.34, b: [0.3, 0.07, 0.5] });
+    }
   const kopb = Math.exp(-dt * 11);
   k.kopX *= kopb;
   k.kopZ *= kopb;

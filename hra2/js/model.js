@@ -2,6 +2,7 @@
    ve WebGL2. Umí jen to, co modely/balrog.glb potřebuje (staví ho 3d/balrog/hra.py): souvislé vzorky po stejných
    krocích, barva + záře, průhledný oheň. Osy: Y nahoru, postava v klidu kouká na +Z. */
 
+import { barvaOhne, nastavOhen, OHEN_GLSL } from './barva-ohne.js';
 import { novyZavoj } from './zavoj.js';
 import { novaHriva } from './hriva.js';
 import { F_ZARE, mistaZare, V_ZARE } from './zare.js';
@@ -547,6 +548,7 @@ float sum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h
 const F_TELO = `${SPOLECNE}
 in vec3 vN,vP; in vec2 vU; out vec4 ven;
 uniform sampler2D uB,uZ,uR,uSum; uniform float uSila,uCas,uZavoj; uniform bool uRelief; uniform vec3 uOko,uHriva; uniform float uHori;
+${OHEN_GLSL}
 ${DOLADENI}
 ${SUM}
 void main(){
@@ -575,13 +577,14 @@ void main(){
     float kde=sum(vec2((vP.x-vP.z)*.75+uCas*.23,vP.y*.62-uCas*.42))*.62+sum(vec2((vP.x+vP.z)*1.7-uCas*.3,vP.y*1.2-uCas*.9))*.38, m=smoothstep(.52,.80,kde)*uHori*mix(1.,.36,smoothstep(1.2,2.3,length(l.xz)));
     vec2 j=vec2((vP.x+vP.z*.8)*.95,vP.y*.42-uCas*.62); float f=texture(uSum,j).r*.55+texture(uSum,j*2.3+vec2(.2,-uCas*.25)).r*.45, t=smoothstep(.50,.80,f+m*.22);
     v+=m*((b.rgb*7.+vec3(.022,.016,.014))*vec3(2.2,.50,.09)*(.35+.65*max(n.y*.5+.5,0.))+t*(vec3(.36,.040,.004)+vec3(.30,.11,.012)*smoothstep(.6,1.,t*m)))*(.55+.8*obrys+.35*zar); }
-  ven=vec4(dolad(v),1.);
+  ven=vec4(dolad(ohniva(v)),1.);
 }`;
 // jiskry, které z Balroga létají (plameny kreslí hriva.js)
 const F_JISKRY = `${SPOLECNE}
 in vec3 vN,vP; in vec2 vU; out vec4 ven;
 ${DOLADENI}
-void main(){ ven=vec4(dolad(vec3(1.9,.52,.07)),1.); }`;
+${OHEN_GLSL}
+void main(){ ven=vec4(dolad(ohniva(vec3(1.9,.52,.07))),1.); }`;
 const JISKRY = 26 * 4 * 3; // poslední body sítě Ohen (ohen.py: 26 jisker po čtyřech trojúhelnících)
 // nasazené rohy (predmety.js, typ rohy): o něco mohutnější a rozžhavené, v prasklinách teče láva (barva podle enchantu)
 const V_ROHY = V_TELO.replace('vec4 p=m*vec4(aP,1.);', 'vQ=aP; vec4 p=m*vec4(aP+aN*.022,1.);').replace('out vec2 vU;', 'out vec2 vU; out vec3 vQ;');
@@ -746,7 +749,7 @@ export function novyKreslic(gl, M) {
     gl.uniformMatrix4fv(r.uM, false, kde);
     gl.uniform3fv(r.uOko, kam.oko);
     gl.uniform1f(r.uCas, svit.cas % 100);
-    gl.uniform3fv(r.uZar, svit.rohy || (svit.maRohy ? LAVA : ZHAVE));
+    gl.uniform3fv(r.uZar, svit.rohy || barvaOhne(svit.maRohy ? LAVA : ZHAVE));
     gl.uniform1i(r.uKuze, 1);
     gl.uniform1i(r.uKosti, 2);
     gl.uniform1i(r.uB, 0);
@@ -826,6 +829,7 @@ export function novyKreslic(gl, M) {
       gl.uniform1i(u.uZ, 1);
       gl.uniform1i(u.uKosti, 2);
       gl.uniform1f(u.uCas, svit.cas % 100);
+      nastavOhen(gl, u);
       if (p === telo.p) {
         gl.uniform1i(u.uR, 3);
         gl.uniform1i(u.uSum, 4);

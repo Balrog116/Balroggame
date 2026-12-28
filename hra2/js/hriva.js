@@ -1,6 +1,7 @@
 /* Hořící hříva Balroga: šlehající jazyky ohně, které vyrůstají z temene, šíje a páteře (místa a délky určuje kostra ohně v balrog.glb,
    model.js, HRIVA). U kořene jsou žluté, výš rudnou, dělí se do cípů a mizí v kouři.
    Levné kreslení jako zavoj.js: jedno volání za snímek, pohyb počítá grafická karta. */
+import { nastavOhen, OHEN_GLSL } from './barva-ohne.js';
 import { HRIVA, program } from './model.js';
 
 const VYSKA = 0.62; // jak dlouhé plameny jsou proti kostře ohně v modelu
@@ -29,6 +30,7 @@ void main(){
 const F = `#version 300 es
 precision highp float;
 in vec2 vR; in vec3 vS; in float vH; out vec4 ven; uniform sampler2D uSum; uniform float uKryti,uCas;
+${OHEN_GLSL}
 float sum(vec2 p){ return texture(uSum,p).r; }
 void main(){
   float y=vR.y, t=uCas*.085;
@@ -41,7 +43,7 @@ void main(){
   float tvar=smoothstep(.0,.20,e); if(tvar<=.004) discard;
   float vl=sum(vec2(x*.62+w1*.7+vS.y*3.,y*.17*vS.z-t*1.35)); vl=1.-smoothstep(.0,.085,abs(vl-.5)); // světlá vlákna
   float zar=clamp(e*.60+vl*.44-y*.72+.32,0.,1.);
-  vec3 c=mix(vec3(.30,.018,.004),vec3(.86,.12,.012),smoothstep(.0,.26,zar)); c=mix(c,vec3(1.,.36,.035),smoothstep(.22,.52,zar)); c=mix(c,vec3(1.,.70,.17),smoothstep(.50,.78,zar)); c=mix(c,vec3(1.,.93,.62),smoothstep(.80,1.,zar));
+  vec3 c=mix(vec3(.30,.018,.004),vec3(.86,.12,.012),smoothstep(.0,.26,zar)); c=mix(c,vec3(1.,.36,.035),smoothstep(.22,.52,zar)); c=mix(c,vec3(1.,.70,.17),smoothstep(.50,.78,zar)); c=mix(c,vec3(1.,.93,.62),smoothstep(.80,1.,zar)); c=ohniva(c);
   float kour=smoothstep(.72,1.,y+(tr-.5)*.5)*vH; c=mix(c,vec3(.05,.022,.018),kour*.8);
   float a=tvar*smoothstep(0.,.10,y)*(1.-smoothstep(.80,1.,y))*mix(.62,1.,smoothstep(.12,.6,zar))*uKryti;
   ven=vec4(c*a,a*mix(.60,.72,kour)); // žhavé jádro přisvětluje, řídká místa prosvítají
@@ -137,6 +139,7 @@ export function novaHriva(gl, M) {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, svit.mlha.textura);
     gl.uniform1i(u.uSum, 0);
+    nastavOhen(gl, u);
     gl.uniformMatrix4fv(u.uPV, false, kam.PV);
     gl.uniform3fv(u.uPrava, kam.prava);
     gl.uniform3fv(u.uOko, kam.oko);

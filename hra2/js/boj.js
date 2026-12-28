@@ -891,6 +891,35 @@ export function bojVlna(k) {
   k.vlna = { x: k.x, z: k.z, r: 0.5, v: 0, dosah: HRDINA.vlna.dosah };
   k.otres = 0.9;
 }
+// 5: temná aura pálí všechny kolem (dvakrát za sekundu, volá hra.js)
+export function bojAura(k) {
+  ted = 'aura';
+  let n = 0;
+  for (const e of zivi(k)) {
+    if (daleko(k, e) > HRDINA.aura.dosah) continue;
+    zranE(k, e, HRDINA.aura.dmg, n++ > 5, true);
+    zlom(k, e, 0.012);
+  }
+}
+// 6: zastrašení: malí utečou, velcí chvíli bijí slaběji
+export function bojStrach(k) {
+  let velci = false;
+  for (const e of zivi(k)) {
+    if (daleko(k, e) > HRDINA.strach.dosah || e.T.stat || e.T.ohebne) continue;
+    if (veliky(e)) {
+      velci = true;
+      zlom(k, e, 0.08);
+      napis(k, e, 'Zaváhal', '#cdb4ff', 40);
+    } else {
+      e.strach = Math.max(e.strach, HRDINA.strach.trva);
+      e.utok = -1;
+      e.zeton = false;
+    }
+  }
+  if (velci) G.strach = HRDINA.strach.trva;
+  k.vlna = { x: k.x, z: k.z, r: 0.5, v: 0, dosah: HRDINA.strach.dosah };
+  k.otres = Math.max(k.otres, 0.7);
+}
 // dopad z výšky (m)
 export function bojDopad(k, vyska) {
   ted = '';

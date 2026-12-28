@@ -1,5 +1,6 @@
 /* Živá tráva kolem Balroga na travnatých místech: trsy tenkých stébel, která se vlní ve větru a před Balrogem se ohnou.
    Žádná data: místo trsu se počítá z čísla kusu v shaderu, kde růst nemá (cesta, voda, propast, zdi), pozná z mapy podlahy. */
+import { nastavOhen, OHEN_GLSL } from './barva-ohne.js';
 import { DOLADENI, program } from './model.js';
 import { STINY } from './povrch.js';
 import { nizka, pulka } from './vykon.js';
@@ -35,12 +36,13 @@ const F = `#version 300 es
 precision highp float;
 in vec3 vP,vN,vC; in float vV,vS; out vec4 ven;
 uniform vec3 uOko,uStred,uKlic,uSmer,uOkoli,uOhen,uMlhaB,uZareB,uZareS; uniform float uMlhaD,uCas,uHori;
+${OHEN_GLSL}
 ${DOLADENI}
 ${STINY}
 void main(){
   vec3 n=normalize(vN),o=normalize(uOko-vP),d=vP-uOko; if(dot(n,o)<0.) n=normalize(n+o*.6);
   float st=stin(vP,vec3(0.,1.,0.),uSmer),pros=pow(max(dot(-o,uSmer),0.),3.),m=1.+.07*sin(uCas*9.+vP.x*.6); vec3 b=vec3(uStred.x,2.6,uStred.z)-vP; float d2=dot(b,b);
-  vec3 c=vC*(uKlic*st*(max(dot(n,uSmer),0.)*.9+.25+pros*1.6*vV)+uOkoli*(.45+.65*vV)+vS*m*uOhen*3.6+vec3(1.9,.58,.16)*uHori*(.35+.65*max(dot(n,normalize(b)),0.))*exp(-d2/34.));
+  vec3 c=vC*(uKlic*st*(max(dot(n,uSmer),0.)*.9+.25+pros*1.6*vV)+uOkoli*(.45+.65*vV)+vS*m*uOhen*3.6+ohniva(vec3(1.9,.58,.16))*uHori*(.35+.65*max(dot(n,normalize(b)),0.))*exp(-d2/34.));
   c+=vV*vV*uKlic*st*.045*pow(max(dot(n,normalize(uSmer+o)),0.),16.);
   float l=length(d); c=mix(c,uMlhaB+uZareB*pow(max(dot(d/l,uZareS),0.),4.)*.6,1.-exp(-pow(l/uMlhaD,2.)));
   ven=vec4(dolad(c),1.); }`;
@@ -61,6 +63,7 @@ export function novaTrava(gl) {
     gl.uniform3fv(u.uStred, stred);
     gl.uniform1f(u.uCas, cas);
     gl.uniform1f(u.uHori, hori);
+    nastavOhen(gl, u);
     gl.uniform3f(u.uSit, n, krok, (n * krok) / 2 - krok);
     gl.uniform3fv(u.uVzhled, W.trava || [0.17, 0.32, 0.93]); // výška, rozptyl výšky, od kolika je stéblo suché
     gl.uniform4fv(u.uMapa, m.mapa);

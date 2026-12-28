@@ -4,6 +4,7 @@ import { HRDINA } from './hrdina.js';
 import { cti, pis } from './nastaveni.js';
 import { serverZmena } from './server.js';
 import { def, ENCH_MAX, rizikoNa, silaVeci, SVITKY } from './predmety.js';
+import { maPrsten, uroven as stavba, vyuctuj } from './rise.js';
 
 export const MAX_UROVEN = 30;
 export const xpNa = u => Math.round(120 * Math.pow(u, 1.5)); // kolik zkušeností chce úroveň u → u + 1
@@ -17,7 +18,10 @@ export const SKILLY = [
   { id: 'priskok', vetev: 'Pohyb', po: 'dash', kl: '1', n: 'Přískok', od: 1, zaklad: 1, h: l => ({ dmg: 80 + 40 * l, dosah: 9.5 + 1.5 * l, dobijeni: 6.6 - 0.6 * l }), p: 'Skočí k označenému nepříteli.', c: h => `až ${cis(h.dosah)} m · zranění ${h.dmg} · znovu za ${cis(h.dobijeni)} s` },
   { id: 'mec', vetev: 'Meč a oheň', kl: '2', n: 'Meč', od: 1, zaklad: 1, h: l => ({ dmg: 210 + 50 * l, dosah: 4.6, dobijeni: 2.6 - 0.2 * l }), p: 'Tři rány po sobě, třetí srazí všechny kolem. Ve vzduchu se s mečem zřítíš na zem.', c: h => `zranění ${h.dmg} · znovu za ${cis(h.dobijeni)} s` },
   { id: 'ohen', vetev: 'Meč a oheň', po: 'mec', kl: '3', n: 'Oheň', od: 2, zaklad: 0, h: l => ({ ma: l > 0, delka: 5.5 + 0.5 * l, sire: 0.9 + 0.1 * l, dobijeni: 9 - l, dmg: 15 + 3 * l }), p: 'Chrlí oheň před sebe.', c: h => `${cis(h.delka)} m · znovu za ${cis(h.dobijeni)} s` },
-  { id: 'vlna', vetev: 'Meč a oheň', po: 'ohen', kl: '4', n: 'Tlaková vlna', od: 5, zaklad: 0, h: l => ({ ma: l > 0, dmg: 180 + 40 * l, dosah: 7 + 0.5 * l }), p: 'Odhodí a zapálí všechny kolem. Nabíjí se tím, jak trefuješ nepřátele bičem a mečem.', c: h => `zranění ${h.dmg} · do ${cis(h.dosah)} m` }
+  { id: 'vlna', vetev: 'Meč a oheň', po: 'ohen', kl: '4', n: 'Tlaková vlna', od: 5, zaklad: 0, h: l => ({ ma: l > 0, dmg: 180 + 40 * l, dosah: 7 + 0.5 * l }), p: 'Odhodí a zapálí všechny kolem. Nabíjí se tím, jak trefuješ nepřátele bičem a mečem.', c: h => `zranění ${h.dmg} · do ${cis(h.dosah)} m` },
+  { id: 'aura', vetev: 'Temnota', kl: '5', n: 'Temná aura', od: 8, zaklad: 0, h: l => ({ ma: l > 0, dmg: 32 + 10 * l, dosah: 5 + 0.3 * l, trva: 6, dobijeni: 26 - 2 * l }), p: 'Na chvíli kolem tebe zhoustne tma: všechny blízko pálí a jejich rány jsou o pětinu slabší.', c: h => `zranění ${2 * h.dmg} za sekundu · ${cis(h.dosah)} m · znovu za ${cis(h.dobijeni)} s` },
+  { id: 'strach', vetev: 'Temnota', po: 'aura', kl: '6', n: 'Zastrašení', od: 11, zaklad: 0, h: l => ({ ma: l > 0, dosah: 10 + l, trva: 2.5 + 0.5 * l, dobijeni: 24 - 2 * l }), p: 'Zařve tak, že se menší nepřátelé dají na útěk. Velcí a bossové chvíli bijí o třetinu slaběji.', c: h => `${cis(h.trva)} s · ${cis(h.dosah)} m · znovu za ${cis(h.dobijeni)} s` },
+  { id: 'mala', vetev: 'Temnota', po: 'strach', kl: '7', n: 'Zmenšení', od: 14, zaklad: 0, h: l => ({ ma: l > 0, trva: 5 + l, dobijeni: 30 - 2 * l }), p: 'Smrskne se na polovinu: běhá o třetinu rychleji a každá druhá rána ho mine.', c: h => `${cis(h.trva)} s · znovu za ${cis(h.dobijeni)} s` }
 ];
 // Pasivky: platí pořád, hodnoty za stupeň jsou z Hry 1 (Inventář → Vlastnosti), Vysávání životů je nové
 export const PASIVKY = [
@@ -34,7 +38,7 @@ export const MAX_SKILL = 5;
 
 export const P = {};
 let klic = 'postava';
-const nova = () => ({ uroven: 1, xp: 0, zlato: 0, body: 0, bodyP: 0, pasivky: Object.fromEntries(PASIVKY.map(s => [s.id, 0])), skilly: Object.fromEntries(SKILLY.map(s => [s.id, s.zaklad])), veci: [], nasazeno: {}, hotovo: {}, svitky: { svitek: 0, blessed: 0 } });
+const nova = () => ({ uroven: 1, xp: 0, zlato: 0, body: 0, bodyP: 0, pasivky: Object.fromEntries(PASIVKY.map(s => [s.id, 0])), skilly: Object.fromEntries(SKILLY.map(s => [s.id, s.zaklad])), veci: [], nasazeno: {}, hotovo: {}, navic: 0, svitky: { svitek: 0, blessed: 0 } });
 // u = postava ze serveru, jinak ta z prohlížeče
 export function nactiPostavu(nick, u) {
   klic = 'postava_' + nick.toLowerCase();
@@ -58,6 +62,7 @@ export function nactiPostavu(nick, u) {
     for (const s of PASIVKY) P.pasivky[s.id] = MAX_SKILL;
   }
   prepocitej();
+  vyuctuj(); // co se stalo v Říši, když se nehrálo (rise.js)
 }
 /* výuka (první kolo): nový hráč ji hraje se svou postavou a co získá, to má; kdo už má rozehráno, dostane na ni cvičnou */
 let schovana = null;
@@ -88,7 +93,7 @@ export const kUlozeni = () => {
   return u;
 };
 const uloz = () => {
-  if (P.cvicna) return;
+  if (P.cvicna || !P.skilly) return;
   pis(klic, kUlozeni());
   serverZmena();
 };
@@ -97,6 +102,7 @@ export function ulozVyuku(i) {
   P.vyuka = i;
   uloz();
 }
+export const ulozPostavu = uloz;
 const zmeneno = () => {
   prepocitej();
   uloz();
@@ -137,7 +143,11 @@ export function prepocitej() {
     else if (v.id === 'prsten_khazad') H.zlato += s;
     else H.poskozeni *= 1 + s;
   }
-  for (const co of ['dash', 'pritah', 'priskok', 'mec', 'ohen']) H[co].dobijeni *= 1 - 0.05 * q.dobijeni;
+  // prsteny moci a stavby Říše (rise.js)
+  if (maPrsten('narya')) (H.ohen.dmg *= 1.15), (H.vlna.dmg *= 1.15);
+  H.poskozeni *= (1 + 0.01 * stavba('trun')) * (maPrsten('jeden') ? 1.1 : 1);
+  H.zivoty = Math.round(H.zivoty * (1 + 0.01 * stavba('draci')) * (maPrsten('jeden') ? 1.1 : 1));
+  for (const co of ['dash', 'pritah', 'priskok', 'mec', 'ohen', 'aura', 'strach', 'mala']) H[co].dobijeni *= 1 - 0.05 * q.dobijeni;
 }
 
 // poražený boss: kde a nejvyšší kolo (úkoly, otevřené portály)
@@ -187,6 +197,27 @@ export function naucPasivku(s) {
 export function ziskej(id, ks = 1) {
   if (SVITKY.some(s => s.id === id)) P.svitky[id] += ks;
   else P.veci.push({ u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id, en: 0 });
+  uloz();
+}
+// Srdce ohně: život navíc, Balrog po smrti rovnou vstane (nejvýš tři)
+export const NAVIC = { max: 3, cena: 3000 };
+export function kupNavic() {
+  if (P.navic >= NAVIC.max || P.zlato < NAVIC.cena) return false;
+  P.zlato -= NAVIC.cena;
+  P.navic++;
+  uloz();
+  return true;
+}
+export function ozij() {
+  if (P.cvicna || !(P.navic > 0)) return false;
+  P.navic--;
+  uloz();
+  return true;
+}
+// podoba: ohnivý, nebo modrý Balrog (po svržení Gandalfa Šedého)
+export const smiModry = () => !!P.hotovo.schody;
+export function obarvi(modry) {
+  P.modry = modry && smiModry();
   uloz();
 }
 export function prepniVec(v) {

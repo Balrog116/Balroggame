@@ -167,8 +167,11 @@ export function ovladacKrok(k, dt, H) {
   } else if (hraje) {
     for (const i in AKCE) if (novy(i)) H.stisk(k, AKCE[i]);
     if (novy(12)) H.pouzij();
-    else if (novy(13) || novy(10)) H.zaZady(k);
-    else if (novy(14) || novy(15) || novy(11)) H.oznac(k);
+    else if (novy(13)) H.zaZady(k);
+    else if (novy(11)) H.oznac(k);
+    else if (novy(15)) H.stisk(k, 'aura');
+    else if (novy(14)) H.stisk(k, 'strach');
+    else if (novy(10)) H.stisk(k, 'mala');
     else if (novy(8)) H.okno('vybava');
     else if (novy(9)) H.pauza();
     H.kamera(k, px, py, dt);

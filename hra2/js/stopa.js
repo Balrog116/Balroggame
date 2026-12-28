@@ -1,5 +1,6 @@
 /* Žhavá stopa za čepelí při ráně mečem (2). Pás mezi špičkou a půlkou čepele z několika posledních snímků; mezi snímky se poloha
    dopočítá otáčením kolem ramene, takže je oblouk hladký i při 30 fps. Dvě volání kreslení, jen během rány. */
+import { barvaOhne } from './barva-ohne.js';
 import { program } from './model.js';
 
 const MISTA = 40, // bodů pásu nejvíc
@@ -123,7 +124,7 @@ export function novaStopa(gl, M) {
       }
       gl.useProgram(p);
       gl.uniformMatrix4fv(u.uPV, false, kam.PV);
-      gl.uniform3fv(u.uBarva, barva || ZAR);
+      gl.uniform3fv(u.uBarva, barva || barvaOhne(ZAR));
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

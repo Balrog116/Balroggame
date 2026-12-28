@@ -2124,7 +2124,7 @@ body.lev #btns {
 }
 .i2-strom {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   text-align: center;
 }
@@ -2895,4 +2895,300 @@ body.vr-telefon::after { content: ''; position: fixed; z-index: 199; top: 0; bot
 }
 .b3-dotyk .b3-povaha {
   font-size: 11px;
+}
+
+/* nové schopnosti (5–7): ikona je obrázek, ne kresba */
+.b3-obr {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.i2-ik .b3-obr {
+  scale: 1.35;
+}
+#btns .b3-neumi {
+  display: none;
+}
+#btns #b5,
+#btns #b6,
+#btns #b7 {
+  width: 48px;
+  height: 48px;
+}
+#btns #b5 {
+  inset-block-end: 0;
+  inset-inline-end: 208px;
+}
+#btns #b6 {
+  inset-block-end: 56px;
+  inset-inline-end: 210px;
+}
+#btns #b7 {
+  inset-block-end: 110px;
+  inset-inline-end: 192px;
+}
+@media (orientation: portrait) {
+  #btns #b5 {
+    inset-block-end: 176px;
+    inset-inline-end: 134px;
+  }
+  #btns #b6 {
+    inset-block-end: 212px;
+    inset-inline-end: 84px;
+  }
+  #btns #b7 {
+    inset-block-end: 230px;
+    inset-inline-end: 24px;
+  }
+}
+.b3-navic img {
+  width: 20px;
+  height: 20px;
+  margin-left: 5px;
+  vertical-align: -4px;
+}
+
+/* Říše (js/rise-okno.js) */
+.i2-panel:has(.i2-rise) {
+  width: min(760px, 100%);
+}
+.r2-sur {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.r2-sur div {
+  display: grid;
+  justify-items: center;
+  padding: 5px 2px;
+  border: 1px solid var(--linka);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.28);
+}
+.r2-sur img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.r2-sur b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.r2-sur small {
+  color: var(--popel);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.r2-sur .plno small {
+  color: #ff8a5a;
+}
+.i2-pod.r2-pod {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 10px;
+}
+.r2-rada {
+  margin: 0 0 10px;
+}
+.r2-dily {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.r2-dily button {
+  flex: 1;
+  min-height: 38px;
+  border: 0;
+  border-bottom: 2px solid var(--linka);
+  background: none;
+  color: var(--popel);
+}
+.r2-dily .je {
+  border-color: var(--zar);
+  color: var(--kost);
+}
+.r2-smena img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.r2-mriz {
+  display: grid;
+  gap: 8px;
+}
+.r2-vec {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--linka);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.22);
+}
+.r2-vec.r2-kraj {
+  grid-template-columns: 1fr auto;
+}
+.r2-vec h4 small,
+.i2-rise h3 small {
+  color: var(--zlato);
+}
+.r2-vec p {
+  font-size: 14px;
+}
+.r2-obr img {
+  display: block;
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+}
+.r2-vec.neni .r2-obr img {
+  opacity: 0.6;
+}
+.r2-prsten {
+  border-color: rgba(255, 170, 90, 0.55);
+  background: rgba(255, 120, 50, 0.1);
+}
+.r2-cena {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  font-size: 13px;
+}
+.r2-cena i {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+}
+.r2-cena .malo {
+  color: #ff7a55;
+}
+.r2-cena img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.r2-doba {
+  margin-left: 10px;
+  color: var(--popel);
+}
+.r2-tl {
+  display: grid;
+  gap: 5px;
+  width: 128px;
+}
+.r2-tl button,
+.r2-fronta div {
+  min-height: 40px;
+}
+.r2-fronta {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.r2-fronta div {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 12px 2px 6px;
+  border-left: 3px solid var(--zar);
+  background: rgba(255, 110, 40, 0.1);
+}
+.r2-fronta img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+.r2-cas {
+  color: #ffd27a;
+  font-variant-numeric: tabular-nums;
+}
+.r2-vojsko {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+}
+.r2-vojsko div {
+  display: grid;
+  justify-items: center;
+  padding: 5px;
+  border: 1px solid var(--linka);
+  border-radius: 5px;
+}
+.r2-vojsko img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+.r2-vojsko span {
+  display: flex;
+  gap: 3px;
+}
+.r2-vojsko button {
+  min-width: 30px;
+  min-height: 32px;
+  border: 1px solid var(--linka);
+  border-radius: 4px;
+  background: none;
+  color: var(--popel);
+}
+.r2-vojsko .je {
+  border-color: var(--zar);
+  color: var(--kost);
+}
+.r2-strach {
+  position: relative;
+  height: 24px;
+  border: 1px solid var(--linka);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.4);
+  text-align: center;
+  line-height: 23px;
+  overflow: hidden;
+}
+.r2-strach i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #4a1470, #a5260c);
+}
+.r2-strach b {
+  position: relative;
+}
+.r2-zprava {
+  padding: 6px 0;
+  border-top: 1px solid var(--linka);
+  font-size: 14px;
+}
+.r2-zprava small {
+  color: var(--popel);
+}
+@media (max-width: 560px) {
+  .r2-sur {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .r2-vec {
+    grid-template-columns: 54px 1fr;
+    gap: 6px 10px;
+  }
+  .r2-vec.r2-kraj {
+    grid-template-columns: 1fr;
+  }
+  .r2-obr img {
+    width: 54px;
+    height: 54px;
+  }
+  .r2-tl {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    width: auto;
+  }
+  .i2-panel nav button span {
+    font-size: 13px;
+  }
+}
+.i2-panel nav .b3-obr {
+  width: 28px;
+  height: 28px;
 }

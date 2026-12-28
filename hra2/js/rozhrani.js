@@ -25,6 +25,7 @@ export const pauzaPolozky = () => [
   ['menu', S.potvrd ? 'Opravdu? Potvrď' : 'Zpět do menu', 'odejit']
 ];
 const svg = (v, w = 48) => `<svg viewBox="0 0 ${w} ${w}" aria-hidden="true">${v}</svg>`,
+  obrazekIkony = (n, f = '', v = 1) => `<img class="b3-obr" src="obrazky/${n}.webp?v=${BUILD}" alt="" draggable="false" style="${f ? `filter:${f};` : ''}transform:scale(${v})">`,
   dvakrat = p => p + `<g transform="matrix(-1 0 0 1 48 0)">${p}</g>`; // souměrný obrázek z poloviny
 export const IKONY = {
   ohen: svg(
@@ -59,19 +60,24 @@ export const IKONY = {
   cela: svg('<path fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" d="M7 17V7h10M31 7h10v10M41 31v10H31M17 41H7V31"/>'),
   nastaveni: svg('<path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 13h16M34 13h8M6 35h8M26 35h16"/><circle cx="28" cy="13" r="6"/><circle cx="20" cy="35" r="6"/>'),
   odejit: svg('<path fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" d="M20 7H8v34h12M19 24h22M32 14l10 10-10 10"/>'),
+  // nové schopnosti a Říše: obrázky dodané uživatelem a vykreslené z modelů hry, nekreslit vlastní
+  aura: obrazekIkony('znak-ohen', 'hue-rotate(255deg) saturate(1.3)'),
+  strach: obrazekIkony('znak'),
+  mala: obrazekIkony('znak', 'hue-rotate(200deg)', 0.6),
+  koruna: obrazekIkony('rise/trun'),
   znovu: svg('<path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M38 16a17 17 0 1 0 3 11"/><path d="M42 5v15H27z"/>')
 };
 // tlačítka schopností: id jako v postava.js, bt = dotykové tlačítko; čísla mají na liště volná místa pro další
 const ZAKLAD = [['pritah', 'bQ', 'Q'], ['bic', 'bE', 'E'], ['dash', 'bF', 'Shift'], ['skok', 'bD', 'Mezerník']],
-  CISLA = [['priskok', 'b1', '1'], ['mec', 'b2', '2'], ['ohen', 'b3', '3'], ['vlna', 'b4', '4']],
+  CISLA = [['priskok', 'b1', '1'], ['mec', 'b2', '2'], ['ohen', 'b3', '3'], ['vlna', 'b4', '4'], ['aura', 'b5', '5'], ['strach', 'b6', '6'], ['mala', 'b7', '7']],
   SCHOPNOSTI = [...ZAKLAD, ...CISLA].map(([id, bt, kl]) => ({ id, bt, kl, jm: SKILLY.find(s => s.id === id).n })),
-  VOLNA = 8; // kolik čísel lišta ukazuje
+  VOLNA = 7; // kolik čísel lišta ukazuje
 // hlava Balroga: obrázky dodal uživatel (hořící hlava: znak = malá, znak-ohen = velká, znak-padl = šedá), nepřekreslovat
 export const znak = n => `<img src="obrazky/${n}.webp?v=${BUILD}" alt="" draggable="false">`;
 const VNITREK = i => `<i class="b3-kruh"></i><span class="b3-ik">${IKONY[i]}</span><b class="b3-cd"></b><span class="b3-poc"></span>`;
 
 // popisek klávesy; při hraní na ovladači se místo ní ukáže jeho tlačítko (css body.pad, body.ps = PlayStation)
-const PAD = { Q: ['LB', 'L1'], E: ['X', '□'], Shift: ['B', '○'], Mezerník: ['A', '✕'], 1: ['RB', 'R1'], 2: ['Y', '△'], 3: ['RT', 'R2'], 4: ['LT', 'L2'], F: ['▲', '▲'], I: ['Back', 'Share'] },
+const PAD = { Q: ['LB', 'L1'], E: ['X', '□'], Shift: ['B', '○'], Mezerník: ['A', '✕'], 1: ['RB', 'R1'], 2: ['Y', '△'], 3: ['RT', 'R2'], 4: ['LT', 'L2'], 5: ['▶', '▶'], 6: ['◀', '◀'], 7: ['L3', 'L3'], F: ['▲', '▲'], I: ['Back', 'Share'] },
   padDo = kl => (PAD[kl] ? ` data-pad="${PAD[kl][0]}" data-ps="${PAD[kl][1]}"` : ''),
   kbd = kl => `<kbd${padDo(kl)}>${kl}</kbd>`;
 
@@ -85,7 +91,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
   <div class="b3-tma"></div><div class="b3-slabost"></div><div class="b3-bolest"></div>
   <div class="b3-hra">
     <section class="b3-hrac"><div class="b3-znak">${znak('znak')}<b class="b3-ur" data-uroven></b></div><div class="b3-pruhy">
-      <div class="b3-radek"><span>Balrog</span><span class="b3-cislo"><b data-zivot></b> / <i data-max></i></span></div>
+      <div class="b3-radek"><span>Balrog<span class="b3-navic" data-navic></span></span><span class="b3-cislo"><b data-zivot></b> / <i data-max></i></span></div>
       <div class="b3-zivot b3-mira"><div><i data-duch></i><i data-plny></i><span data-dilky></span></div></div>
       <div class="b3-xp"><i data-xp></i></div><div class="b3-hnev b3-mira"><div><i data-hnev></i></div></div><div class="b3-pripraveno">Tlaková vlna připravena</div></div></section>
     <section class="b3-vlna"><div class="b3-vt" data-vlna></div><div class="b3-pul" data-puly></div>
@@ -108,7 +114,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
   obal.appendChild(r);
   const q = s => r.querySelector(s),
     d = s => r.querySelector('[data-' + s + ']'),
-    e = Object.fromEntries(['zivot', 'max', 'duch', 'plny', 'dilky', 'hnev', 'vlna', 'puly', 'zbyva', 'zlato', 'kombo', 'kombot', 'uroven', 'xp', 'ciln', 'cilu', 'cilz', 'zlom', 'povaha', 'styl', 'body', 'pouzij'].map(s => [s, d(s)])),
+    e = Object.fromEntries(['zivot', 'max', 'duch', 'plny', 'dilky', 'hnev', 'vlna', 'puly', 'zbyva', 'zlato', 'kombo', 'kombot', 'uroven', 'xp', 'ciln', 'cilu', 'cilz', 'zlom', 'povaha', 'styl', 'body', 'pouzij', 'navic'].map(s => [s, d(s)])),
     bolest = q('.b3-bolest'),
     slabost = q('.b3-slabost'),
     tmaE = q('.b3-tma'),
@@ -425,6 +431,13 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
       schopnost(5, cd('mec'));
       schopnost(6, HRDINA.ohen.ma ? { ...cd('ohen'), ...(G.stit > 0 ? { dil: G.stit / CHRLI, cd: 0 } : {}) } : { dil: 0, jde: false });
       schopnost(7, { dil: HRDINA.vlna.ma ? G.zar / 100 : 0, jde: HRDINA.vlna.ma && G.zar >= 100, zvlast: HRDINA.vlna.ma && G.zar >= 100 });
+      for (let i = 8; i < 11; i++) {
+        const co = SCHOPNOSTI[i].id,
+          H = HRDINA[co];
+        if (zmena('ma' + co, H.ma)) tlac[i].b.classList.toggle('b3-neumi', !H.ma);
+        schopnost(i, H.ma ? { ...cd(co), ...(G[co] > 0 ? { dil: G[co] / H.trva, cd: 0 } : {}) } : { dil: 0, jde: false });
+      }
+      if (zmena('navic', S.vyuka ? 0 : P.navic)) e.navic.innerHTML = Array.from({ length: S.vyuka ? 0 : P.navic }, () => znak('znak-ohen')).join('');
 
       ukol(k, dt);
       const bj = k.boj;

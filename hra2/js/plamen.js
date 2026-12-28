@@ -1,6 +1,7 @@
 /* Chrlení ohně z tlamy (klávesa 3 / tlačítko ohně). Délka a šířka plamene: hrdina.js (ohen).
    Levné kreslení: procesor jen zapíše pár nových plamínků za snímek (místo, směr, čas vzniku), jejich let, růst,
    barvu a vyhasnutí počítá grafická karta. Jedno volání kreslení a jen po dobu, co oheň hoří. */
+import { nastavOhen, OHEN_GLSL } from './barva-ohne.js';
 import { HRDINA } from './hrdina.js';
 import { program } from './model.js';
 
@@ -26,6 +27,7 @@ void main(){
 const F = `#version 300 es
 precision highp float;
 in vec2 vR; in float vV,vN; out vec4 ven; uniform sampler2D uSum;
+${OHEN_GLSL}
 void main(){
   // potrhané cípy a světlá vlákna stejně jako hříva (hriva.js)
   float s=sin(vN),q=cos(vN); vec2 p=vec2(q*vR.x-s*vR.y,s*vR.x+q*vR.y);
@@ -34,7 +36,7 @@ void main(){
   if(a<=0.||dot(vR,vR)>1.) discard;
   a=min(a,(1.-dot(vR,vR))*3.); float vl=1.-smoothstep(0.,.10,abs(tr-.53));
   vec3 c=mix(mix(vec3(1.,.50,.10),vec3(1.,.25,.025),min(1.,vV*2.2)),vec3(.42,.045,.01),smoothstep(.45,1.,vV));
-  c=mix(c,vec3(1.,.72,.26),vl*.55*(1.-vV)); ven=vec4(c*min(1.,a*2.2)*.44*smoothstep(0.,.025,vV)*(1.-vV*vV),0.);
+  c=mix(c,vec3(1.,.72,.26),vl*.55*(1.-vV)); c=ohniva(c); ven=vec4(c*min(1.,a*2.2)*.44*smoothstep(0.,.025,vV)*(1.-vV*vV),0.);
 }`;
 
 export function novyPlamen(gl, M) {
@@ -133,6 +135,7 @@ export function novyPlamen(gl, M) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, sum);
       gl.uniform1i(u.uSum, 0);
+      nastavOhen(gl, u);
       gl.uniform1f(u.uCas, cas);
       gl.uniform1f(u.uSire, sire);
       gl.bindVertexArray(vao);

@@ -6,7 +6,7 @@ export const S = {
   vyber: 0, // vybraná položka pauzy
   potvrd: false, // odchod do menu čeká na druhé potvrzení
   nastaveni: false, // otevřené okno nastavení
-  okno: '', // otevřené okno postavy: 'vybava' | 'skilly' | 'obchod' (inventar.js) | 'mapa' (mapa.js)
+  okno: '', // otevřené okno postavy: 'vybava' | 'skilly' | 'rise' | 'obchod' (inventar.js) | 'mapa' (mapa.js)
   joyX: 0, // joystick −1 až 1
   joyY: 0,
   pad: false, // hraje se na ovladači (ovladac.js)

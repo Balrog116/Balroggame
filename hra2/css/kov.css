@@ -310,6 +310,7 @@
 .m2-velke,
 .i2-tl button,
 .i2-skill > button,
+.r2-tl button,
 .i2-pod button,
 .i2-svitky button,
 .m3-karta button {
@@ -328,6 +329,7 @@
 .m2-velke,
 .i2 .i2-tl .hl,
 .i2 .i2-skill > .hl,
+.i2 .r2-tl .hl,
 .i2-pod button.je,
 .i2-svitky button.je,
 .m3-karta button {
@@ -345,12 +347,14 @@
   filter: drop-shadow(0 1px 1px #000);
 }
 .i2-tl button,
-.i2-skill > button {
+.i2-skill > button,
+.r2-tl button {
   min-height: 46px;
   padding: 4px 24px;
 }
 .i2-tl button,
 .i2-skill > button,
+.r2-tl button,
 .i2-pod button,
 .i2-svitky button,
 .m3-karta button {
@@ -711,4 +715,10 @@
   bottom: auto;
   top: 3vh;
   font-family: var(--nadpis);
+}
+
+.r2-tl button {
+  min-height: 40px;
+  padding: 2px 10px;
+  font-size: 14px;
 }

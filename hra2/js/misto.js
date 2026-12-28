@@ -1,6 +1,7 @@
 /* Kreslení nových míst Středozemě (modely/mista/<id>.json, staví 3d/mista/*.py): stavby a příroda složené z dílů, země, propast, obloha, počasí a opar.
    Vzhled místa (světlo, mlha, obloha, země, počasí) je v mista.js, položka vzhled. Povrchy (textury) a stíny jsou v povrch.js a stiny.js.
    Levné pro telefon: díly se při vstupu jednou rozkopírují do sítě po místnostech a světlo ohňů se spočítá předem; kreslí se jen místnosti poblízku. */
+import { nastavOhen, OHEN_GLSL } from './barva-ohne.js';
 import { DOLADENI, program } from './model.js';
 import { novyPovrch, POVRCH, STINY } from './povrch.js';
 import { serad } from './poradi.js';
@@ -94,6 +95,7 @@ void main(){ vP=uSit>.5?aP.xyz:vec3(aP.x*220.+uStred.x,uY,aP.y*220.+uStred.z); v
 // Mapa: R světlo ohňů, G tma, B tekutina, A cesta; druhá mapa R = propast
 const F_ZEM = `${HLAVA}
 in vec3 vP; in float vCelo; out vec4 ven;
+${OHEN_GLSL}
 uniform float uSit,uHori,uPatro; uniform vec3 uStred,uOko,uZemA,uZemB,uCesta,uTekut,uHloubka; uniform float uVyska,uSvit,uCas,uSviti,uY; uniform vec4 uPlamen,uMapa,uOkrehek; uniform float uMokro; uniform int uTyp; uniform ivec3 uVrstvy; uniform sampler2D uPodlaha,uPropast;
 ${DOLADENI}
 ${SUM}
@@ -134,14 +136,14 @@ void main(){
     else { // voda: vlnky ve dvou směrech, odraz oblohy a světel
       float h1=sum(x*1.1+uCas*vec2(.35,.22)),h2=sum(x*2.6-uCas*vec2(.30,.45)),h3=sum(x*6.5+uCas*vec2(-.6,.5)); vec2 g=vec2(sum(x*1.1+vec2(.25,0.)+uCas*vec2(.35,.22))-h1,sum(x*1.1+vec2(0.,.25)+uCas*vec2(.35,.22))-h1)*1.5+vec2(sum(x*2.6+vec2(.3,0.)-uCas*vec2(.30,.45))-h2,sum(x*2.6+vec2(0.,.3)-uCas*vec2(.30,.45))-h2)*.8+(h3-.5)*.10;
       vec3 w=normalize(vec3(-g.x,2.4,-g.y)),r=reflect(-o,w); float fr=.03+.97*pow(1.-max(dot(w,o),0.),4.5);
-      c=uTekut*(.45+.5*n1)*(.6+.4*st)+(uMlhaB*1.5+uOkoli*.7+uZareB*.6*pow(max(dot(r,uZareS),0.),6.))*fr*.95+min(odlesk(w,o,uSmer,.22,vec3(.03))*2.2,vec3(.28))*uKlic*st+odlesk(w,o,bn,.35,vec3(.03))*vec3(4.,1.2,.3)*3./(1.+d*d*.06)*uHori+sv.r*uOhen*(.10+pow(max(dot(r,on),0.),24.)*1.6);
+      c=uTekut*(.45+.5*n1)*(.6+.4*st)+(uMlhaB*1.5+uOkoli*.7+uZareB*.6*pow(max(dot(r,uZareS),0.),6.))*fr*.95+min(odlesk(w,o,uSmer,.22,vec3(.03))*2.2,vec3(.28))*uKlic*st+odlesk(w,o,bn,.35,vec3(.03))*ohniva(vec3(4.,1.2,.3))*3./(1.+d*d*.06)*uHori+sv.r*uOhen*(.10+pow(max(dot(r,on),0.),24.)*1.6);
       if(uOkrehek.a>.01){ // bažina: okřehek, řasy a listí na hladině, hustší u břehu
         vec2 xo=x+vec2(sum(x*.4+uCas*.02),sum(x*.4+7.))*.8; float ok=sum(xo*.55)*.5+sum(xo*1.9)*.3+sum(xo*7.)*.2+smoothstep(.95,.5,sv.b+okraj*.3)*.22; naZem(24,xo*1.6,0.); ok=smoothstep(0.,.10,ok-(.80-.42*uOkrehek.a)+(pV-.5)*.16);
-        vec3 no=normalize(vec3(0.,1.,0.)+pN*.55); vec3 co=uOkrehek.rgb*pB*(uKlic*max(dot(no,uSmer),0.)*st+uOkoli*pA+sv.r*m*uOhen*2.6+vec3(1.6,.47,.13)*bal*.8); c=mix(c,co+odlesk(no,o,uSmer,.45,vec3(.04))*uKlic*st,ok*.96); } } }
+        vec3 no=normalize(vec3(0.,1.,0.)+pN*.55); vec3 co=uOkrehek.rgb*pB*(uKlic*max(dot(no,uSmer),0.)*st+uOkoli*pA+sv.r*m*uOhen*2.6+ohniva(vec3(1.6,.47,.13))*bal*.8); c=mix(c,co+odlesk(no,o,uSmer,.45,vec3(.04))*uKlic*st,ok*.96); } } }
   else { dr=mix(dr,.30,smoothstep(.12,.44,sv.b+okraj*.3)*(uSviti>.5?0.:1.)); // břeh je mokrý
-    vec3 s=uKlic*max(dot(n,uSmer),0.)*st*1.1+(uOkoli*(.7+.3*n.y)+uKlic*.05)*ao+sv.r*m*uOhen*3.5*(.25+.95*max(dot(n,on),0.))*(.4+.6*ao)+vec3(1.6,.47,.13)*bal*(.25+.95*max(dot(n,bn),0.))*ao;
+    vec3 s=uKlic*max(dot(n,uSmer),0.)*st*1.1+(uOkoli*(.7+.3*n.y)+uKlic*.05)*ao+sv.r*m*uOhen*3.5*(.25+.95*max(dot(n,on),0.))*(.4+.6*ao)+ohniva(vec3(1.6,.47,.13))*bal*(.25+.95*max(dot(n,bn),0.))*ao;
     vec3 od=uTyp==4?z*1.2+.03:vec3(.04); if(uTyp==4) s*=.75;
-    c=z*s+(odlesk(n,o,uSmer,dr,od)*uKlic*st*2.6+odlesk(n,o,bn,dr,od)*vec3(3.4,1.05,.26)*bal*4.+odlesk(n,o,on,dr,od)*uOhen*sv.r*m*7.+uOkoli*pow(1.-max(dot(n,o),0.),4.)*(1.-dr)*.6)*ao;
+    c=z*s+(odlesk(n,o,uSmer,dr,od)*uKlic*st*2.6+odlesk(n,o,bn,dr,od)*ohniva(vec3(3.4,1.05,.26))*bal*4.+odlesk(n,o,on,dr,od)*uOhen*sv.r*m*7.+uOkoli*pow(1.-max(dot(n,o),0.),4.)*(1.-dr)*.6)*ao;
     c*=1.-.55*smoothstep(.25,.44,sv.b+okraj*.5);
     if(lz>.02){ vec3 w=normalize(vec3((sum(x*3.+uCas*.4)-.5)*.05,1.,(sum(x*3.-uCas*.4+5.)-.5)*.05)),rr=reflect(-o,w); float fr=.04+.96*pow(1.-max(dot(w,o),0.),4.); c+=lz*fr*(uMlhaB*1.6+uOkoli*.8+uZareB*.7*pow(max(dot(rr,uZareS),0.),6.)+sv.r*uOhen*pow(max(dot(rr,on),0.),20.)*1.4); }
     if(uSviti>.5) c+=uTekut*.35*smoothstep(.05,.44,sv.b)*(.5+vy); }
@@ -821,6 +823,7 @@ export function novaMista(gl) {
       gl.uniform4f(u.uPlamen, plamen[0], plamen[1], plamen[2], plamen[3]);
       gl.uniform1f(u.uSvit, plamen[4]);
       gl.uniform1f(u.uHori, this.hori ?? 1);
+      nastavOhen(gl, u);
       gl.uniform1f(u.uPatro, this.patro || 0);
       gl.uniform1f(u.uCas, cas);
       gl.uniform4fv(u.uMapa, m.mapa);
