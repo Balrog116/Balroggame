@@ -310,10 +310,38 @@ def temny_hvozd():
 
 
 # ================= Moria: Balrogova základna =================
+@dil('stola_vchod')
+def stola_vchod():
+    """Vchod do dolu: vylámaná skála kolem černé štoly, dřevěné výztuhy a za nimi tma. Čelem k +z, šířka asi 11 m."""
+    d, r = Dil(), random.Random(4)
+    b = KAMEN['moria']
+    d.kvadr((0, 0, -0.85), (7.8, 7.0, 0.3), (0.002, 0.0015, 0.001), 0.30, 0.02)     # tma štoly
+    for s in (-1, 1):
+        for y, q, v in ((0.7, 4.6, 1.7), (2.6, 4.75, 1.5), (4.5, 4.6, 1.45), (6.2, 4.0, 1.4)):
+            d.balvan((s * (q + r.uniform(-0.1, 0.25)), y, -0.4), (v * r.uniform(0.9, 1.1), v, 1.5), s_(b, r.uniform(0.8, 1.15)), 0.42, 3, 0.42, 0.9, int(y * 10) + s, 0.8)
+    for x, y, v in ((-2.3, 7.3, 1.6), (0.1, 7.7, 1.8), (2.5, 7.2, 1.6)):
+        d.balvan((x, y, -0.4), (v * 1.1, v * 0.8, 1.5), s_(b, r.uniform(0.85, 1.1)), 0.42, 3, 0.42, 0.9, int(x * 7) + 40, 0.8)
+    for z, q in ((0.9, 1.06), (-0.5, 0.96)):
+        for s in (-1, 1):
+            d.trubka([((s * 3.1 * q, 0, z), 0.32), ((s * 3.0 * q, 2.9, z + 0.04), 0.29), ((s * 2.85 * q, 5.7 * q, z), 0.27)], (0.17, 0.10, 0.055), 0.46, 10, hrb=0.18)
+            d.trubka([((s * 2.9 * q, 4.1 * q, z), 0.17), ((s * 1.5 * q, 5.6 * q, z), 0.17)], (0.13, 0.08, 0.045), 0.46, 8)
+        d.trubka([((-3.7 * q, 5.8 * q, z), 0.31), ((0, 5.95 * q, z + 0.04), 0.34), ((3.7 * q, 5.8 * q, z), 0.30)], (0.17, 0.10, 0.055), 0.46, 10, hrb=0.15)
+    return d
+
+
+@dil('pruchod_tma')
+def pruchod_tma():
+    """Tma za bránou: místo zdi je v oblouku vidět černý průchod se schody dolů. Čelem k +z."""
+    d = Dil().kvadr((0, 0, -0.1), (4.6, 5.4, 0.2), (0.002, 0.0015, 0.001), 0.30, 0.02)
+    for i in range(4):  # kamenné stupně mizí do tmy
+        d.kvadr((0, 0, 0.10 + i * 0.16), (4.3, 0.44 - i * 0.11, 0.17), s_(KAMEN['moria'], 0.35 + 0.25 * i), 0.42, 0.02)
+    return d
+
+
 def moria():
     """Velká trpasličí síň s trůnem, tržiště s mithrilem, Durinova výheň, teleporter a brána do hlubších síní."""
     m = Mapa('moria', KNIH, 501)
-    m.prazdno = [[0, 0, 8], [0, 40, 7], [0, 66, 5], [-48, 22, 8], [48, 22, 9], [0, 20, 5]]
+    m.prazdno = [[0, 0, 8], [0, 40, 7], [0, 66, 5], [-48, 22, 8], [48, 22, 9], [0, 20, 5], [-22, 48, 6], [21, 48, 7], [21, -4, 7]]
     h = m.sal(0, 24, 58, 104, 'zed', 0)             # Dvacátá první síň
     m.mistnost(-40, 14, -26, 30, 'zed', 0)
     t = m.sal(-58, 22, 44, 52, 'zed', 0)            # tržiště
@@ -327,8 +355,7 @@ def moria():
         for s in (-1, 1):
             m.dej('sloup_obri', s * 17, z, 0, 1.0, kruh=3.4)
     ohne(m, 'ohniste_moria', [(s * 10, z) for z in (-10, 8, 32, 50, 66) for s in (-1, 1)], sila=1.25, mer=1.3)
-    for z in (-4, 48, 68):
-        for s in (-1, 1):
+    for z, s in ((-4, -1), (62, -1), (62, 1), (71, -1), (71, 1)):
             m.dej('trp_socha_moria', s * 26.4, z, -s * pi / 2, 1.35, kruh=2.2)
     m.dej('trun_balrog', 0, -20, 0, 1.0, kruh=5.6), m.ohen(0, -17, 5, 2.0), m.ohen(-4, -14, 2, 1.0), m.ohen(4, -14, 2, 1.0)
     for x, z, v in ((-10, -22, 1.2), (10, -22, 1.3), (-15, -24, 0.9), (15, -23, 1.0)):
@@ -338,7 +365,17 @@ def moria():
     m.dej('trp_brana_moria', 0, 74.6, pi, 2.0), m.ohen(0, 71, 3, 0.8)
     for x, z in ((-26.6, 22), (26.6, 22)):
         m.dej('trp_brana_moria', x, z, pi / 2, 1.7)
-    m.dej('trp_brana_moria', -28.2, 58, pi / 2, 1.7), m.ohen(-25.5, 53.5, 2.4, 0.7), m.ohen(-25.5, 62.5, 2.4, 0.7)  # chodba k Západní bráně
+    # vchody do ostatních kol, každý jiný (napojené v hra.js, LOKACE.mesto.mista); stojí v mezerách mezi sloupy, ať je vidět ze síně
+    m.dej('durinovy_dvere', -27.3, 48, pi / 2, 0.95)                       # Západní brána: měsíční písmo
+    m.dej('trp_brana_moria', 28.2, 48, -pi / 2, 1.7)                       # most: brána za žhavou spárou, přes ni kus mostu
+    m.dej('pruchod_tma', 28.0, 48, -pi / 2, 1.7), m.dej('pruchod_tma', 0, 74.8, pi, 2.0)
+    m.tvar(2, 21.2, 41, 21.2, 55, 1.5), m.dej('most_dil', 21.2, 48, pi / 2, 1.0, y=0.10)
+    for z in (43.4, 52.6):
+        m.dej('ohniste_moria', 25.6, z, z, 1.1, kruh=0.75), m.ohen(25.6, z, 1.6, 1.2)
+    m.dej('stola_vchod', 26.3, -4, -pi / 2, 1.0)                           # důl: štola, koleje a vozík
+    m.dej('koleje', 22.6, -4, pi / 2, 1.0), m.dej('vozik', 22.0, -11.6, 0.5, 1.1, kruh=1.3), m.dej('krystaly_mithril', 24.6, 2.6, 0.6, 1.2, kruh=0.9), m.dej('bedna', 24.4, -10.4, 0.4, 1.2, kruh=0.8)
+    for z in (-8.6, 0.6):
+        m.dej('pochoden_moria', 24.6, z, z), m.ohen(24.6, z, 2.6, 1.0)
     # tržiště
     for i, z in enumerate((4, 13, 31, 40)):
         m.dej('stanek_trp' + str(i % 3), -76, z, pi / 2, 1.15, kruh=3.4)

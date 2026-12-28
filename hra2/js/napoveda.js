@@ -6,10 +6,10 @@ const r = (ik, n, kl, pad, t) => `<div class="n-radek"><span class="n-ik">${IKON
 export const NAPOVEDA = [
   ['lebka', 'O co jde', () =>
     `<p class="n-uvod">Jsi Balrog, démon z hlubin Morie. Dobyj Středozem, místo po místě.</p>` +
-    bod('1. Moria je tvůj domov', 'Kovárna na vylepšování, trpasličí tržiště, teleportér a brána do Hlubších síní.') +
+    bod('1. Moria je tvůj domov', 'Kovárna na vylepšování, trpasličí tržiště, teleportér a čtvery dveře do podzemí.') +
+    bod('Dveře v Morii', 'Vzadu Hlubší síně se skřety. Vlevo za žhavou spárou most a Gandalf. Vpravo svítící Západní brána k jezeru, kde něco číhá. U trůnu štola: zopakování výuky.') +
     bod('2. Vyber místo', 'U teleportéru se otevře mapa Středozemě. Zlatý ukazatel vlevo nahoře a na minimapě radí, kam jít teď.') +
     bod('3. Probij se k bossovi', 'Každé místo má několik částí. Na konci čeká boss a po něm portál domů, dál, nebo do těžšího kola.') +
-    bod('Bonus: Západní brána', 'Dveře v Morii vlevo za teleportérem vedou ven k jezeru. Něco v něm číhá.') +
     bod('4. Zesil', 'Zkušenosti dávají úrovně a body do schopností. Věci nasaď a v kovárně vylepši svitky.')],
   ['hrat', 'Ovládání', () =>
     `<p class="n-uvod n-dotyk">Na telefonu: palec vlevo dole je pohyb, tažení po obrazu otáčí kameru, tlačítka vpravo jsou schopnosti.</p>` +

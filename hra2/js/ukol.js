@@ -19,8 +19,8 @@ export const klav = (a, b, pad) => (S.pad ? pad : DOTYK ? b : a);
 // pár rad po příchodu do Morie; hlavní výuka je první kolo (vyuka.js). [nadpis, text, splněno(k, pamet)]
 const VYUKA = [
   ['Moria je tvoje', () => klav('Klávesa Z = kamera drží za tebou. Zkus ji.', 'Kameru za zády zapneš v Nastavení. Teď se tu projdi.', 'Klikni levou páčkou = kamera drží za tebou.'), (k, m) => (m.z ??= SET.zaZady) !== SET.zaZady || (m.a = (m.a || 0) + Math.hypot(k.vx, k.vz) / 60) > 24],
-  ['Výheň a tržiště', () => 'Vpravo kováš a vylepšuješ, vlevo za zlato kupuješ. Zajdi se podívat.', (k, m) => !!S.okno || k.z > 58 || (m.b = (m.b || 0) + 1) > 2400, [58, 22]],
-  ['Vyber si cestu', () => 'Brána vede do Hlubších síní. Teleportér otevře mapu Středozemě.', () => false, [0, 69]]
+  ['Výheň a tržiště', () => 'Vlevo kováš a vylepšuješ, vpravo za zlato kupuješ. Zajdi se podívat.', (k, m) => !!S.okno || k.z > 58 || (m.b = (m.b || 0) + 1) > 2400, [58, 22]],
+  ['Vyber si cestu', () => 'Ze síně vedou čtvery dveře: do síní, na most, k jezeru a do dolu. Teleportér otevře mapu Středozemě.', () => false, [0, 69]]
 ];
 let pamet = {};
 export const vyukaBezi = k => k.lokace === 'mesto' && P.vyuka < VYUKA.length;
@@ -90,6 +90,8 @@ function spocitej(k, L) {
     const d = dalsiMisto();
     if (!d) return { n: 'Středozem je tvoje', t: 'Vrať se kamkoli do těžšího kola a sbírej lepší věci.', cil: [0, 39.5] };
     if (d[0] === 'sin') return { n: 'Hlubší síně', t: 'Projdi bránou, vyčisti síně a poraz trolla.', cil: [0, 69] };
+    const dvere = L.mista.find(m => m.jdi === d[0]);
+    if (dvere) return { n: dvere.n, t: 'Vchod je přímo tady v síni.', cil: [dvere.x, dvere.z] };
     return { n: MISTA[d[0]].n, t: `Teleportérem se přenes na místo ${MISTA[d[0]].n}${P.uroven < MISTA[d[0]].uroven - 2 ? ` (doporučená úroveň ${MISTA[d[0]].uroven})` : ''}.`, cil: [0, 39.5] };
   }
   if (b.hotovo) {

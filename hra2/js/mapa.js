@@ -1,4 +1,4 @@
-/* Mapa Středozemě u teleportéru v Morii (okno 'mapa'). Místa a jejich polohy jsou převzaté z Hry 1; Moria je jen jedna.
+/* Mapa Středozemě u teleportéru v Morii (okno 'mapa'). Místa a jejich polohy jsou převzaté z Hry 1; Moria je jen jedna: most, síně, Západní brána a důl mají vchody přímo v její síni (hra.js).
    Kam se dá cestovat, říká lok (klíč do LOKACE v hra.js); bez něj je místo zamčené. Na telefonu se mapa posouvá prstem,
    na počítači tažením, kolečko a tlačítka přibližují. Vzhled css/hra.css (.m3). */
 import { MISTA as MISTA_L } from './mista.js';
@@ -12,9 +12,7 @@ import { zvuk } from './zvuky.js';
 const TADY = 'moria';
 // x, y = díl šířky a výšky mapy; s = strana popisku (l, r, u, d); obr = má obrázek
 const MISTA = [
-  { id: 'moria', n: 'Moria', x: 0.5198, y: 0.3395, s: 'r', obr: true },
-  { id: 'brana', lok: 'brana', n: 'Západní brána', x: 0.4965, y: 0.3395, s: 'l' },
-  { id: 'most', lok: 'most', n: 'Most Khazad-dûm', x: 0.5445, y: 0.3795, s: 'r', obr: true },
+  { id: 'moria', n: 'Moria', x: 0.5198, y: 0.3395, s: 'l', obr: true },
   { id: 'angmar', lok: 'angmar', n: 'Angmar', x: 0.4651, y: 0.1115, s: 'r', obr: true },
   { id: 'erebor', lok: 'erebor', n: 'Erebor', x: 0.6703, y: 0.2083, s: 'u', obr: true },
   { id: 'roklinka', lok: 'roklinka', n: 'Roklinka', x: 0.5092, y: 0.2409, s: 'r', obr: true },
@@ -132,5 +130,5 @@ function priblizit(kolik, x = innerWidth / 2, y = innerHeight / 2) {
 function vyber() {
   const m = MISTA.find(q => q.id === vybrano);
   okno.querySelectorAll('.m3-misto').forEach((b, i) => b.classList.toggle('je', MISTA[i] === m));
-  okno.querySelector('.m3-karta').innerHTML = `<span class="m3-ik">${znak('znak-ohen')}</span><div><h3>${m.n}</h3><p>${m.id === TADY ? 'Tady jsi. Vyber, kam se chceš přenést.' : volno(m) ? (hotove(m) ? 'Dobyto. Můžeš se vrátit do těžšího kola.' : MISTA_L[m.lok] ? `Úroveň nepřátel ${MISTA_L[m.lok].uroven}+ · ${MISTA_L[m.lok].siny.length} částí` : 'Portál je otevřený.') : m.chce ? 'Portál se otevře, až svrhneš Gandalfa Šedého z hory. Začni na mostě Khazad-dûm.' : 'Portál je zatím zavřený. Tohle místo se připravuje.'}</p></div>${volno(m) ? `<button data-a="jdi:${m.id}">Přenést se</button>` : ''}`;
+  okno.querySelector('.m3-karta').innerHTML = `<span class="m3-ik">${znak('znak-ohen')}</span><div><h3>${m.n}</h3><p>${m.id === TADY ? 'Tady jsi. Do síní, na most, k jezeru i do dolu se chodí dveřmi v síni.' : volno(m) ? (hotove(m) ? 'Dobyto. Můžeš se vrátit do těžšího kola.' : MISTA_L[m.lok] ? `Úroveň nepřátel ${MISTA_L[m.lok].uroven}+ · ${MISTA_L[m.lok].siny.length} částí` : 'Portál je otevřený.') : m.chce ? 'Portál se otevře, až svrhneš Gandalfa Šedého z hory. Začni na mostě Khazad-dûm.' : 'Portál je zatím zavřený. Tohle místo se připravuje.'}</p></div>${volno(m) ? `<button data-a="jdi:${m.id}">Přenést se</button>` : ''}`;
 }

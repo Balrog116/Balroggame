@@ -48,7 +48,9 @@ export const LOKACE = {
       { x: 0, z: 39.5, r: 6, vys: 11.5, n: 'Teleporter', akce: 'Otevřít mapu', okno: 'mapa' },
       { x: -58, z: 22, r: 13, vys: 8, n: 'Trpasličí tržiště', akce: 'Prohlédnout poklady', okno: 'obchod' },
       { x: 58, z: 22, r: 12, vys: 8, n: 'Durinova výheň', akce: 'Kovat a vylepšovat', okno: 'vybava' },
-      { x: -25, z: 58, r: 4.6, vys: 7.5, n: 'Západní brána', akce: 'Vyjít před Morii', jdi: 'brana' },
+      { x: 24, z: 48, r: 4.6, vys: 8, n: 'Most Khazad-dûm', akce: 'Vstoupit na most', jdi: 'most' },
+      { x: -23.5, z: 48, r: 4.8, vys: 11, n: 'Západní brána', akce: 'Vyjít k jezeru', jdi: 'brana' },
+      { x: 22.5, z: -4, r: 5, vys: 7.8, n: 'Důl pod Morií', akce: 'Zopakovat výuku', jdi: 'sachta' },
       { x: 0, z: -11, r: 5.5, vys: 7, n: 'Trůn', akce: 'Usednout na trůn', okno: 'skilly' }
     ],
     lide: []
@@ -205,17 +207,30 @@ export function znovuVyuku() {
   nastavPauzu(false);
   if (K && K.kresli) vejdi('sachta');
 }
+// do Morie se vrací dveřmi, kterými odešel (pokračování patří ke dveřím svého začátku)
+const dvereZ = id => {
+  while (LOKACE[id].rodic) id = LOKACE[id].rodic;
+  return LOKACE.mesto.mista.find(m => m.jdi === id);
+};
+function postavKeDverim(k, m) {
+  const u = Math.atan2(-m.x, 22 - m.z); // kouká do středu síně
+  k.uhel = u;
+  k.x = Math.abs(m.x) < 1 ? m.x : m.x - Math.sign(m.x) * 9.5;
+  k.z = Math.abs(m.x) < 1 ? m.z - 9.5 : m.z;
+}
 // přejde do lokace; kořist, která ještě leží na zemi, si vezme s sebou
 export function vejdi(id, kolo = 1) {
   const k = K,
     L = LOKACE[id];
   if (L.vzhled && (!k.data[id] || modelyMista(L).some(T => !k.svit.sin.maDruh(T.model)))) return nactiMisto(k, id, kolo);
   if (!S.menu && !G.konec) seber(k, true);
+  const odkud = !S.menu && id === 'mesto' && dvereZ(k.lokace);
   if (id === 'sachta') zacniVyuku();
   else if (S.vyuka) skonciVyuku();
   novaHra(k, id, kolo);
   S.menu = false;
-  k.kamUhel = L.start[2];
+  if (odkud) postavKeDverim(k, odkud);
+  k.kamUhel = k.uhel;
   k.kamVyska = !L.vzhled ? 0.5 : L.vzhled.venku ? 0.33 : 0.42; // venku níž, ať je vidět obzor a co na něm stojí
   k.dal = DOTYK ? 14.5 : 13.5;
   k.cil = [k.x, 2.5, k.z];
