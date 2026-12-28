@@ -1,7 +1,20 @@
 /* Přílet: při prvním vstupu do nového místa kamera krátce ukáže, co je na něm k vidění (město, věž, trůn, most), a pak skončí za Balrogem.
    Záběr = [odkud oko, kam kouká, kam oko dojede, kam bude koukat, s]; souřadnice jsou z mapy místa (3d/mista/mapy.py).
    Svět mezitím stojí; přeskočí se klávesou, ťuknutím nebo tlačítkem ovladače. Ve VR se nepouští (cizí pohyb kamery dělá nevolno). */
+import { P } from './postava.js';
 const ZABERY = {
+  mesto: [
+    [[0, 11, 6], [0, 6, 69], [0, 5, 26], [0, 9, 69], 3.4],
+    [[44, 8, 8], [66, 3, 30], [48, 5, 16], [66, 3, 28], 2.4],
+    [[0, 4, 14], [0, 5, -20], [0, 7, 9], [0, 8, -20], 2.6]
+  ],
+  temny_hvozd: [
+    [[6, 3, 6], [-8, 9, 40], [2, 5, 16], [-6, 11, 46], 2.8],
+    [[-22, 9, 222], [0, 4, 262], [-10, 6, 226], [0, 3, 262], 2.8]
+  ],
+  hora_osudu: [
+    [[-26, 6, -26], [-6, 22, 60], [-22, 12, -14], [-8, 30, 80], 3]
+  ],
   most: [
     [[5, 2.6, 3], [0, 5.2, -8], [1, 4.2, 4.5], [0, 5.4, -8], 2.6],
     [[-31, 9, 224], [4, -2, 252], [-20, 6, 226], [3, 1, 256], 3]
@@ -46,7 +59,7 @@ const ZABERY = {
 const videno = new Set(); // každé místo jen jednou za spuštění
 
 export function zacniPrelet(id) {
-  if (!ZABERY[id] || videno.has(id)) return null;
+  if (!ZABERY[id] || videno.has(id) || (id === 'mesto' && P.vyuka)) return null;
   videno.add(id);
   return { Z: ZABERY[id], i: 0, t: 0, oko: [0, 0, 0], cil: [0, 0, 0], tma: 1 };
 }
@@ -67,4 +80,3 @@ export function preletKrok(p, dt) {
   p.tma = Math.max(0, 1 - p.t / 0.35, 1 - (T - p.t) / 0.3);
   return true;
 }
-export const _z = id => ({ Z: ZABERY[id] }); // na zkoušení

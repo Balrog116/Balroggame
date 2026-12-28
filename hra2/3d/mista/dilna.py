@@ -299,9 +299,10 @@ class Mapa:
         self.jm, self.dily, self.kusy, self.kruhy, self.ohne, self.M, self.vz = {}, [], [], [], [], [], []
         self.tvary, self.stromy, self.opary, self.mlhy, self.veci, self.saly, self.styl = [], [], [], [], [], [], []
         self.troj, self.vyrez = 0, []
+        self.vysky = []  # u stoupajících míst pro každou místnost [osa, p0, h0, p1, h1], viz js/vyska.js
         self.prazdno = []  # [x, z, r] kam se nic nerozsype: start, boss, portály
 
-    def dej(self, j, x, z, u=0.0, m=1.0, my=None, y=0.0, tint=None, kruh=None, dalka=False, volne=0):
+    def dej(self, j, x, z, u=0.0, m=1.0, my=None, y=0.0, tint=None, kruh=None, dalka=False, volne=0, zem=True):
         """Postaví díl; kruh = poloměr překážky."""
         if j not in self.jm:
             d, t = self.knih[j]().data()
@@ -309,6 +310,8 @@ class Mapa:
             self.dily.append(d)
         i, t = self.jm[j]
         self.troj += t
+        if self.vysky and not dalka and zem:
+            y += self.H(x, z)
         tint = tint if tint is not None else self.r.uniform(0.86, 1.14)
         self.kusy += [i, round(x * 100), round(z * 100), round(y * 100), round(u * 1000), round(m * 1000), round((my or m) * 1000), round(tint * 100), int(dalka)]
         if kruh:
@@ -321,7 +324,18 @@ class Mapa:
         self.dej(j, x, z, u, m, kruh=kruh, **k)
 
     def ohen(self, x, z, y=1.4, sila=1.0):
-        self.ohne.append([round(x, 2), round(z, 2), round(y, 2), sila])
+        self.ohne.append([round(x, 2), round(z, 2), round(y + (self.H(x, z) if self.vysky else 0), 2), sila])
+
+    def plocha(self, x0, z0, x1, z1, h, sal, svah=None):
+        """Místnost ve výšce h; svah = (osa 0/1, p0, h0, p1, h1) schody."""
+        self.vysky.append(list(svah) if svah else [0, 0, h, 1, h])
+        return self.mistnost(x0, z0, x1, z1, None, sal)
+
+    def H(self, x, z):
+        """Výška země (stejný výpočet jako js/vyska.js)."""
+        q = min(range(len(self.vysky)), key=lambda i: (max(self.M[i][0] - x, 0, x - self.M[i][2]) ** 2 + max(self.M[i][1] - z, 0, z - self.M[i][3]) ** 2, self.vysky[i][2] == self.vysky[i][4]))
+        o, p0, h0, p1, h1 = self.vysky[q]
+        return h0 + (h1 - h0) * max(0, min(1, ((z if o else x) - p0) / (p1 - p0)))
 
     def mistnost(self, x0, z0, x1, z1, styl, sal=None):
         self.M.append([x0, z0, x1, z1])
@@ -537,6 +551,8 @@ class Mapa:
         for t in self.tvary:
             t[1:] = [round(v, 2) for v in t[1:]]
         D = dict(dily=self.dily, kusy=self.kusy, mistnosti=z(self.M), saly=self.saly, vzduch=[z([q[:4]])[0] for q in self.vz], kruhy=self.kruhy, ohne=self.ohne, tvary=self.tvary, stromy=z(self.stromy), opary=z(self.opary), mlhy=z(self.mlhy), veci=z(self.veci), start=[round(v, 3) for v in start], boss=boss, vychod=vychod)
+        if self.vysky:
+            D['vysky'] = z(self.vysky)
         cil = KOREN / 'modely' / 'mista'
         cil.mkdir(exist_ok=True)
         s = cil / (self.id + '.json')

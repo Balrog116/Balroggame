@@ -553,6 +553,37 @@ def nazgul(jmeno='nazgul', kral=False):
     return m
 
 
+def usta():
+    """Ústa Sauronova: přilba bez průzoru až po nos a pod ní jen obrovská, zkažená ústa."""
+    m = Clovek('usta', 1.10, 1.08, 1.0, 1.0)
+    C, Z, H = (0.010, 0.009, 0.011), (0.050, 0.050, 0.058), (0.085, 0.082, 0.090)
+    KUZE = (0.30, 0.25, 0.20)
+    m.blato = 0.2
+    m.trup(C, cuchta(0.012), 0.25, 1.0), m.ruce(C, Z, 1.1, cuchta(0.016, 1.3, 0.5), 0.25), m.roucho(C, 0.02, 1.05, 0.33, 0.165, 13, 0.040, 0.25, 2200), m.strevice(Z, spic=0.06, r=1.1)
+    m.kyrys(Z, KOV, pruhy((0, 0, 1), 12, 0.010, 1.0), 1.0), m.natepnik(Z, KOV, 1.02, 0.35, 0.95), m.pas(TMKOZE, 1.02, 0.182, H, 0.05), m.ramena(Z, r=1.1, vrstev=3, trny=2)
+    m.plast(C, 0.04, 0.42, cipy=0.22, odstup=0.26)
+    h = m.h
+    t = m.hmota(1, KUZE, hladky, 0.3, 700, 0.006, 3, 1.0, [(h(0, -0.135, 1.600), (0.052, 0.045, 0.018))])
+    t.k(h(0, -0.045, 1.625), (0.066, 0.070, 0.070)), t.k(h(0, -0.080, 1.565), (0.040, 0.034, 0.026))
+    t.hotovo()
+    m.koule(h(0, -0.092, 1.600), (0.050, 0.020, 0.016), (0.035, 0.006, 0.006), 1, 0.4, 9)
+    for i in range(9):
+        x = (i - 4) * 0.0112
+        y = -0.118 + 0.0035 * (i - 4) ** 2 * 0.35
+        m.trn(h(x, y, 1.617), h(x, y - 0.002, 1.600 + 0.003 * (i % 3)), 0.0062, (0.34, 0.27, 0.13), 1, n=5, a_=0.3)
+        m.trn(h(x, y, 1.584), h(x, y - 0.002, 1.600 - 0.003 * ((i + 1) % 3)), 0.0058, (0.30, 0.23, 0.11), 1, n=5, a_=0.3)
+    p = m.hmota(1, Z, hladky, KOV, 900, 0.006, 3, 1.0)  # přilba zakryje oči i nos
+    p.k(h(0, -0.022, 1.715), (0.094, 0.104, 0.095)), p.kost((h(0, -0.115, 1.74), 0.016), (h(0, -0.128, 1.640), 0.012)), p.obe(h(0.070, -0.045, 1.64), (0.018, 0.040, 0.055), (0, 0, 0))
+    p.hotovo()
+    for i in range(7):
+        f = -pi / 2 + (i - 3) * 0.50
+        v = (0.34, 0.24, 0.27, 0.17)[abs(i - 3)]
+        a = h(cos(f) * 0.082, -0.015 + sin(f) * 0.092, 1.765)
+        m.trn(a, a + V((cos(f) * 0.05, sin(f) * 0.03 + 0.03, v)), 0.019, H, 1, (cos(f) * 0.012, 0, 0), 6, OCEL)
+    m.mec(1.15, 0.034, (0.36, 0.37, 0.42), Z)
+    return m
+
+
 def duch():
     """Mrtvý v roztrhaném rubáši, lebka se svítícíma očima (hra ho kreslí průsvitně)."""
     m = Clovek('duch', 0.95, 1.05, 0.72, 1.0)
@@ -570,11 +601,13 @@ def duch():
 
 
 def carodej(jmeno='gandalf'):
-    g = jmeno == 'gandalf'
+    g, bily = jmeno == 'gandalf', jmeno == 'gandalf_bily'
     m = Clovek(jmeno, 1.0, 1.06, 1.0, 1.0)
     S = (0.135, 0.135, 0.145) if g else (0.60, 0.58, 0.53)
     VL = (0.42, 0.41, 0.40) if g else (0.62, 0.61, 0.58)
     P = (0.36, 0.215, 0.155)
+    if bily:
+        S, VL = (0.80, 0.80, 0.80), (0.74, 0.74, 0.74)
     m.trup(S, cuchta(0.012), 0.25, 1.03), m.ruce(S, P, 1.12, cuchta(0.015, 1.3, 0.5)), m.hlava(P, stari=0.8, zornice=(0.03, 0.05, 0.09))
     m.roucho(S, 0.02, 1.05, 0.30, 0.160, 12, 0.034, 0.25, 2100), m.pas(KOZE if g else (0.5, 0.48, 0.44), 1.02, 0.180, None, 0.045), m.plast((0.085, 0.088, 0.10) if g else (0.52, 0.50, 0.46), 0.05, 0.37, odstup=0.20)
     m.vlasy(VL, 1.24 if g else 1.10, 1.05, sila=0.008), m.vous(VL, 1.10 if g else 1.02, 1.45 if g else 1.15, 1100, sila=0.009)
@@ -584,7 +617,7 @@ def carodej(jmeno='gandalf'):
         kr = lambda f: 1 + 0.10 * sin(2 * f + 0.6) + 0.05 * sin(5 * f)
         m.loft([(h(0, 0.004, 1.728), 0.086, 0.104), (h(0, 0.0, 1.722), 0.150, 0.165), (h(0, 0.0, 1.712), 0.215, 0.225), (h(0, 0.0, 1.720), 0.217, 0.227), (h(0, 0.0, 1.736), 0.150, 0.165), (h(0, 0.004, 1.752), 0.092, 0.108), (h(0, 0.010, 1.82), 0.078, 0.088), (h(0.004, 0.035, 1.90), 0.052, 0.058), (h(0.012, 0.075, 1.965), 0.030, 0.032), (h(0.022, 0.125, 2.005), 0.012, 0.013), (h(0.026, 0.155, 2.012), 0.002, 0.002)], K, 1, 0.3, 26, tvar=kr, uhel=80)
         m.loft([(h(0, 0.004, z), 0.094, 0.110) for z in (1.752, 1.772)], (0.03, 0.03, 0.035), 1, 0.3, 24)
-    if not g:  # černé pruhy v Sarumanových vousech
+    if not g and not bily:  # černé pruhy v Sarumanových vousech
         for n in (-1, 1):
             m.tyc([(m.h(n * 0.020, -0.118, 1.585), 0.008), (m.h(n * 0.020, -0.146, 1.48), 0.009), (m.h(n * 0.010, -0.150, 1.33), 0.004)], (0.012, 0.012, 0.013), 1)
     for n, c in ((-1, 8), (1, 9)):  # široké rukávy
@@ -599,12 +632,14 @@ def carodej(jmeno='gandalf'):
         m.koule(b + V((0, 0, 0.055)), (0.026, 0.026, 0.042), (0.90, 0.95, 1.0), c, 1.0, 8)
         m.mec(0.92, 0.028, (0.62, 0.70, 0.85), (0.5, 0.42, 0.25))
     else:
-        b, c = m.hul((0.018, 0.018, 0.022), -1, 1.82, 0.015)
+        b, c = m.hul((0.62, 0.60, 0.55) if bily else (0.018, 0.018, 0.022), -1, 1.82, 0.015)
         for i in range(4):
             f = i * pi / 2 + pi / 4
             o = V((cos(f), sin(f), 0))
-            m.tyc([(b - V((0, 0, 0.04)), 0.010), (b + o * 0.050 + V((0, 0, 0.03)), 0.011), (b + o * 0.052 + V((0, 0, 0.12)), 0.007), (b + o * 0.030 + V((0, 0, 0.20)), 0.002)], (0.03, 0.03, 0.036), c, KOV, 6)
+            m.tyc([(b - V((0, 0, 0.04)), 0.010), (b + o * 0.050 + V((0, 0, 0.03)), 0.011), (b + o * 0.052 + V((0, 0, 0.12)), 0.007), (b + o * 0.030 + V((0, 0, 0.20)), 0.002)], (0.60, 0.58, 0.54) if bily else (0.03, 0.03, 0.036), c, KOV, 6)
         m.koule(b + V((0, 0, 0.055)), 0.033, (0.95, 0.95, 1.0), c, 1.0, 9)
+        if bily:
+            m.mec(0.92, 0.028, (0.62, 0.70, 0.85), (0.6, 0.5, 0.28), 1 if c != 1 else 0)
     return m
 
 
@@ -687,7 +722,7 @@ def sauron():
 VSE = {
     'uruk': uruk, 'uruk_kopi': lambda: uruk('uruk_kopi', True), 'trpaslik': trpaslik, 'trpaslik_tezky': lambda: trpaslik('trpaslik_tezky', True), 'gimli': lambda: trpaslik('gimli', gimli=True),
     'elf_mec': elf, 'elf_luk': lambda: elf('elf_luk', True), 'legolas': lambda: elf('legolas', legolas=True), 'gondor': gondor, 'gondor_kopi': lambda: gondor('gondor_kopi', True), 'haradsky': haradsky,
-    'nazgul': nazgul, 'angmar': lambda: nazgul('angmar', True), 'duch': duch, 'gandalf': carodej, 'saruman': lambda: carodej('saruman'), 'glorfindel': glorfindel, 'aragorn': aragorn, 'sauron': sauron,
+    'nazgul': nazgul, 'angmar': lambda: nazgul('angmar', True), 'duch': duch, 'usta': usta, 'gandalf': carodej, 'saruman': lambda: carodej('saruman'), 'gandalf_bily': lambda: carodej('gandalf_bily'), 'glorfindel': glorfindel, 'aragorn': aragorn, 'sauron': sauron,
 }
 
 

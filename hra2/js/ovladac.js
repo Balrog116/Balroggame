@@ -10,6 +10,7 @@ const MRTVE = 0.2, // jak moc musí být páčka vychýlená
   AKCE = { 0: 'skok', 1: 'dash', 2: 'bic', 3: 'mec', 4: 'pritah', 5: 'priskok', 6: 'vlna', 7: 'ohen' };
 // které okno je nahoře
 const OKNA = [
+  ['.m2-napoveda:not([hidden])', () => S.nastaveni],
   ['.m2-okno', () => S.nastaveni],
   ['.m2', () => S.menu],
   ['.b3-pauza', () => S.pauza],
@@ -183,7 +184,7 @@ export function ovladacKrok(k, dt, H) {
     }
     smerK = s;
     // pravá páčka posouvá dlouhý seznam nebo mapu
-    const t = (px || py) && o.querySelector('.m3-vyrez,.i2-telo,.m2-karta');
+    const t = (px || py) && o.querySelector('.m3-vyrez,.i2-telo,.m2-telo');
     if (t) t.scrollBy(px * dt * 900, py * dt * 900);
     if (novy(0)) potvrd();
     else if (novy(1) || (novy(9) && S.pauza)) S.menu && !S.nastaveni ? 0 : klavesa('Escape');
@@ -194,6 +195,6 @@ export function ovladacKrok(k, dt, H) {
   }
   // držení: skok = plachtění, bič švihá pořád
   if (hraje || byl[0]) k.kl.Space = hraje && !!p.tl[0];
-  if (hraje || byl[2]) k.kl.KeyE = hraje && !!p.tl[2];
+  if ((hraje && p.tl[2]) || byl[2]) k.kl.KeyE = hraje && !!p.tl[2]; // jen když se mění páčkou, ať jde vedle něj držet i klávesa
   for (let i = 0; i < p.tl.length; i++) byl[i] = p.tl[i];
 }

@@ -3,7 +3,7 @@ import './dotyk.js';
 import { doMenu, hraj, pauza, priprav, smyckaXR, svet, vejdi } from './hra.js';
 import { postavOkna, zavriOkno } from './inventar.js';
 import { postavMapu, zavriMapu } from './mapa.js';
-import { otevriNastaveni, postavMenu, ukazMenu, zavriNastaveni } from './menu.js';
+import { otevriNapovedu, otevriNastaveni, postavMenu, ukazMenu, zavriNastaveni } from './menu.js';
 import { pouzijNastaveni } from './nastaveni.js';
 import { nactiPostavu } from './postava.js';
 import { G } from './souboj.js';
@@ -26,7 +26,7 @@ if (!smiHrat(kdo)) {
   postavOkna(obal, () => svet().vybaveno());
   postavMapu(obal, vejdi);
   postavMenu(obal, { nick: kdo.nick, hraj: start, vr: () => prepniVR(svet(), smyckaXR) });
-  priprav(obal, { menu: ukazMenu, nastaveni: otevriNastaveni })
+  priprav(obal, { menu: ukazMenu, nastaveni: otevriNastaveni, napoveda: otevriNapovedu })
     .then(zvukyZapni)
     .catch(e => {
       varuj('main', e);

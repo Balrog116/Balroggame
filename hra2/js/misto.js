@@ -46,19 +46,20 @@ void main(){
   ven=vec4(dolad(zamlz(c,(vP-uOko)*(uDalka>.01?uDalka:1.))),1.);
 }`;
 const V_ZEM = `${HLAVA}
-layout(location=0) in vec2 aP; uniform mat4 uPV; uniform vec3 uStred; uniform float uY; out vec3 vP;
-void main(){ vP=vec3(aP.x*220.+uStred.x,uY,aP.y*220.+uStred.z); gl_Position=uPV*vec4(vP,1.); }`;
+layout(location=0) in vec4 aP; uniform mat4 uPV; uniform vec3 uStred; uniform float uY,uSit; out vec3 vP; out float vCelo;
+void main(){ vP=uSit>.5?aP.xyz:vec3(aP.x*220.+uStred.x,uY,aP.y*220.+uStred.z); vCelo=uSit>.5?aP.w:0.; gl_Position=uPV*vec4(vP,1.); }`;
 // uTyp: 0 dlaždice, 1 sníh, 2 tráva a listí, 3 skála a popel, 4 zlato. Mapa: R světlo ohňů, G tma, B tekutina, A cesta; druhá mapa R = propast
 const F_ZEM = `${HLAVA}
-in vec3 vP; out vec4 ven;
-uniform vec3 uStred,uOko,uZemA,uZemB,uCesta,uTekut,uHloubka; uniform float uVyska,uSvit,uCas,uSviti,uY,uDrs; uniform vec4 uPlamen,uMapa; uniform int uTyp; uniform sampler2D uPodlaha,uPropast,uKuze;
+in vec3 vP; in float vCelo; out vec4 ven;
+uniform float uSit,uHori,uPatro; uniform vec3 uStred,uOko,uZemA,uZemB,uCesta,uTekut,uHloubka; uniform float uVyska,uSvit,uCas,uSviti,uY,uDrs; uniform vec4 uPlamen,uMapa; uniform int uTyp; uniform sampler2D uPodlaha,uPropast,uKuze;
 ${DOLADENI}
 ${SUM}
 ${SVETLO}
 vec3 lava(vec2 p,out float z){ float a=sum(p*.55+vec2(uCas*.10,uCas*.05))*.6+sum(p*1.7-uCas*.13)*.4; z=smoothstep(.52,.10,abs(a-.5)*3.4+(sum(p*5.)-.5)*.22); return mix(uTekut*vec3(.05,.10,.2),uTekut*1.25,z*z)+uTekut.r*vec3(.55,.20,.02)*pow(z,7.); }
 void main(){
   vec2 x=vP.xz,uv=(x-uMapa.xy)*uMapa.zw;
-  if(uY<-1.){ float z; vec3 c=uHloubka*(.35+.9*sum(x*.06+uCas*.05)*sum(x*.17-uCas*.03)); if(uSviti>.5) c+=lava(x*.35,z)*.5; ven=vec4(dolad(zamlz(c,(vP-uOko)*.8)),1.); return; }
+  if(uSit>.5&&vP.y>uPatro+6.5&&length(x-uStred.xz)<17.) discard; // patro nad Balrogem nesmí zakrýt výhled
+  if(uY<-1.&&vP.y<uY+.01){ float z; vec3 c=uHloubka*(.35+.9*sum(x*.06+uCas*.05)*sum(x*.17-uCas*.03)); if(uSviti>.5) c+=lava(x*.35,z)*.5; ven=vec4(dolad(zamlz(c,(vP-uOko)*.8)),1.); return; }
   float okraj=(sum(x*1.1)-.5)*.30+(sum(x*4.)-.5)*.12;
   if(texture(uPropast,uv).r+okraj>.5) discard;
   vec4 sv=texture(uPodlaha,uv); vec3 g=texture(uKuze,x*.22).rgb,n=normalize(vec3((g.g-.5)*uDrs,1.,(g.b-.5)*uDrs)); float m=1.+.07*sin(uCas*9.+x.x*.6)+.05*sin(uCas*15.7+x.y*.6);
@@ -72,7 +73,7 @@ void main(){
   else { vec2 w=x*7.; vec2 i=floor(w); float j=h(i),r=length(fract(w)-.5-vec2(h(i+3.)-.5,h(i+7.)-.5)*.35); z=mix(uZemA,uZemB,j)*(.35+.9*smoothstep(.46,.36,r)); n=normalize(n+vec3(j-.5,0.,h(i+5.)-.5)*1.5); lesk=.9; }
   float ce=smoothstep(.40,.60,sv.a+okraj*.6); z=mix(z,uCesta*dl*1.3,ce); if(uTyp==4) lesk*=1.-ce;
   float te=smoothstep(.44,.56,sv.b+okraj*.5); vec3 o=normalize(uOko-vP),c;
-  float d=length(x-uStred.xz),bal=exp(-d*d/30.);
+  float d=length(x-uStred.xz),bal=exp(-d*d/30.)*uHori;
   if(te>.5){ float zz; if(uSviti>.5){ c=lava(x,zz); }
     else { vec3 w=normalize(vec3(sum(x*1.6+uCas*.5)-.5,2.2,sum(x*1.6+5.-uCas*.4)-.5)); float fr=pow(1.-max(dot(w,o),0.),3.); c=uTekut*(.5+.5*n1)+uMlhaB*fr*.9+uKlic*pow(max(dot(reflect(-o,w),uSmer),0.),90.)*.22+vec3(.5,.14,.03)*bal*.35+sv.r*uOhen*.10; } }
   else { vec3 s=uKlic*max(dot(n,uSmer),0.)+uOkoli+sv.r*m*uOhen*4.2+vec3(1.5,.44,.12)*bal;
@@ -81,7 +82,7 @@ void main(){
     if(uSviti>.5) c+=uTekut*.35*smoothstep(.05,.44,sv.b); }
   if(te<.5||uSviti<.5) c*=1.-(.78-.10*uVyska)*exp(-d*d/(1.5+uVyska*.9));
   if(uSvit>.01){ vec2 a=x-uPlamen.xy,b=uPlamen.zw-uPlamen.xy; a-=b*clamp(dot(a,b)/dot(b,b),0.,1.); c+=(z*3.+.03)*vec3(1.,.36,.08)*uSvit*exp(-dot(a,a)/7.); }
-  c*=sv.g;
+  c*=sv.g*(1.-.62*vCelo);
   ven=vec4(dolad(zamlz(c*smoothstep(0.,.15,sv.g),vP-uOko)),1.);
 }`;
 const V_NEBE = `${HLAVA}
@@ -413,13 +414,53 @@ export function novaMista(gl, KUZE) {
       bOpar = buf(new Float32Array(chuch.flat()));
       kus(1, 4, 0, 0);
     });
-    return { D, W, casti, vOpar, bOpar, nOpar: chuch.length, podlaha: mapaTex(sir, hl, A), propast: mapaTex(sir, hl, B), jePropast: pr_.some(x => x > 127), mapa: [x0, z0, 1 / (sir * BOD), 1 / (hl * BOD)] };
+    // stoupající místa: podlahy a schody jako síť; čtvrté číslo = svislé čelo schodu
+    let vSit = null,
+      bSit = null,
+      nSit = 0;
+    if (D.vysky) {
+      const Q = [],
+        ctyr = (a, b, c, d, w) => Q.push(...a, w, ...b, w, ...c, w, ...b, w, ...d, w, ...c, w);
+      D.vysky.forEach(([osa, p0, h0, p1, h1], i) => {
+        const [ax, az, bx, bz] = D.mistnosti[i],
+          bod = (p, h, s) => (osa ? [s ? bx : ax, h, p] : [p, h, s ? bz : az]),
+          [q0, q1] = osa ? [az, bz] : [ax, bx],
+          pas = (a, b, h) => ctyr(bod(a, h, 0), bod(b, h, 0), bod(a, h, 1), bod(b, h, 1), 0);
+        if (h0 === h1) return pas(q0, q1, h0);
+        const n = Math.max(1, Math.round(Math.abs(h1 - h0) / 0.42)),
+          [pa, pb] = [Math.min(p0, p1), Math.max(p0, p1)],
+          [ha, hb] = p0 < p1 ? [h0, h1] : [h1, h0];
+        if (pa > q0) pas(q0, pa, ha);
+        if (pb < q1) pas(pb, q1, hb);
+        for (let j = 0; j < n; j++) {
+          const a = pa + ((pb - pa) * j) / n,
+            b = pa + ((pb - pa) * (j + 1)) / n,
+            h = ha + ((hb - ha) * (j + 0.5)) / n,
+            pred = j ? h - (hb - ha) / n : ha;
+          pas(a, b, h);
+          ctyr(bod(a, pred, 0), bod(a, pred, 1), bod(a, h, 0), bod(a, h, 1), 1);
+        }
+        const h = hb - (hb - ha) / n / 2;
+        ctyr(bod(pb, h, 0), bod(pb, h, 1), bod(pb, hb, 0), bod(pb, hb, 1), 1);
+      });
+      nSit = Q.length / 4;
+      vSit = vao(() => {
+        bSit = buf(new Float32Array(Q));
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+      });
+    }
+    return { D, W, casti, vSit, bSit, nSit, vOpar, bOpar, nOpar: chuch.length, podlaha: mapaTex(sir, hl, A), propast: mapaTex(sir, hl, B), jePropast: pr_.some(x => x > 127), mapa: [x0, z0, 1 / (sir * BOD), 1 / (hl * BOD)] };
   }
   const zahod = m => {
     for (const c of m.casti) {
       gl.deleteVertexArray(c.va);
       gl.deleteBuffer(c.b1);
       gl.deleteBuffer(c.b2);
+    }
+    if (m.vSit) {
+      gl.deleteVertexArray(m.vSit);
+      gl.deleteBuffer(m.bSit);
     }
     gl.deleteVertexArray(m.vOpar);
     gl.deleteBuffer(m.bOpar);
@@ -474,6 +515,7 @@ export function novaMista(gl, KUZE) {
     // země, dno propasti a obloha
     zem(m, kam, stred, vyska, plamen, cas) {
       const { W } = m;
+      if (W.pad) stred = [stred[0], 0, stred[2]];
       gl.bindVertexArray(plocha);
       gl.useProgram(zem.p);
       const u = zem.u;
@@ -483,6 +525,8 @@ export function novaMista(gl, KUZE) {
       gl.uniform1f(u.uVyska, vyska);
       gl.uniform4f(u.uPlamen, plamen[0], plamen[1], plamen[2], plamen[3]);
       gl.uniform1f(u.uSvit, plamen[4]);
+      gl.uniform1f(u.uHori, this.hori ?? 1);
+      gl.uniform1f(u.uPatro, this.patro || 0);
       gl.uniform1f(u.uCas, cas);
       gl.uniform4fv(u.uMapa, m.mapa);
       gl.uniform1i(u.uTyp, W.zem.typ);
@@ -502,9 +546,15 @@ export function novaMista(gl, KUZE) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, m.podlaha);
       gl.uniform1f(u.uY, 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (m.jePropast) {
-        gl.uniform1f(u.uY, -26);
+      gl.uniform1f(u.uSit, m.vSit ? 1 : 0);
+      if (m.vSit) {
+        gl.bindVertexArray(m.vSit);
+        gl.drawArrays(gl.TRIANGLES, 0, m.nSit);
+        gl.bindVertexArray(plocha);
+        gl.uniform1f(u.uSit, 0);
+      } else if (!W.pad) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (m.jePropast || W.dno) {
+        gl.uniform1f(u.uY, W.dno || -26);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
       const n = nebe.u,
@@ -559,12 +609,12 @@ export function novaMista(gl, KUZE) {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(VLOCEK, pul ? p.n >> 1 : p.n));
     },
     // střely a blesky: { x, y, z, dx, dy, dz (šmouha), r, b: [r,g,b] }; sčítá se se světlem
-    strely(L, kam) {
+    strely(L, kam, vys) {
       const n = Math.min(MAX_STREL, L.length);
       if (!n) return;
       for (let i = 0; i < n; i++) {
         const s = L[i];
-        strData.set([s.x, s.y, s.z, s.r, s.dx || 0, s.dy || 0, s.dz || 0, 0, s.b[0], s.b[1], s.b[2]], i * 11);
+        strData.set([s.x, s.y + (vys ? vys(s.x, s.z) : 0), s.z, s.r, s.dx || 0, s.dy || 0, s.dz || 0, 0, s.b[0], s.b[1], s.b[2]], i * 11);
       }
       gl.useProgram(str.p);
       gl.uniformMatrix4fv(str.u.uPV, false, kam.PV);

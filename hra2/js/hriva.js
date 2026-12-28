@@ -5,7 +5,7 @@ import { program } from './model.js';
 
 const NA_PLAMEN = 7; // kolik obláčků má jeden plamen; slabší telefon má polovinu o něco větších
 
-const V = n => `#version 300 es
+const V = (n, h) => `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aR; layout(location=1) in vec4 aB;
 uniform mat4 uPV; uniform vec3 uPrava,uNahoru,uOko,uVitr; uniform vec4 uKoren[${n}],uSpice[${n}]; uniform float uCas,uVel;
@@ -19,9 +19,9 @@ void main(){
   float r=uVel*d*(.17+.17*sin(min(1.,v*1.9+.35)*2.2)); // u kořene se rozšíří, ke špičce ztenčí
   vec3 sm=normalize(s-a); vec2 osa=vec2(dot(sm,uPrava),dot(sm,uNahoru)); osa=normalize(osa+vec2(0.,.001)); // jazyk se táhne ve směru plamene
   vec2 q=vec2(aR.x*.80,aR.y*1.55)*r; q=vec2(q.x*osa.y+q.y*osa.x,-q.x*osa.x+q.y*osa.y);
-  vR=aR; vV=v; vN=k; vT=vec2(aR.x*.17,aR.y*.20-uCas*.42)+vec2(aB.y*5.,aB.z*9.+k);
+  vR=aR; vV=i>=${h}?mix(.22,1.,v):v; vN=k; vT=vec2(aR.x*.17,aR.y*.20-uCas*.42)+vec2(aB.y*5.,aB.z*9.+k);
   p+=uPrava*q.x+uNahoru*q.y; gl_Position=uPV*vec4(p,1.);
-  vec4 b=uPV*vec4(p+normalize(uOko-p)*(d<.75?.0:.10),1.); gl_Position.z=b.z/b.w*gl_Position.w; // plamen nezmizí v těle
+  vec4 b=uPV*vec4(p+normalize(uOko-p)*(i>=${h}?.55:d<.75?.0:.10),1.); gl_Position.z=b.z/b.w*gl_Position.w; // plamen nezmizí v těle
 }`;
 const F = `#version 300 es
 precision highp float;
@@ -42,9 +42,15 @@ export function novaHriva(gl, M) {
   const koreny = [],
     spice = [];
   M.jmena.forEach((n, i) => (/^plamen\d+_0$/.test(n) ? koreny.push(i) : /^plamen\d+_3$/.test(n) && spice.push(i)));
-  const n = koreny.length;
-  if (!n) return () => {};
-  const { p, u } = program(gl, V(n), F),
+  const hriva = koreny.length;
+  // malé plaménky po celém těle: [kost, další kost, jak daleko k ní, délka v m, posun ven]; každý chvíli hoří a pak zhasne
+  const LIZE = [
+    ...['L', 'R'].flatMap(s => [['paze.' + s, 'predlokti.' + s, 0.35, 0.95], ['paze.' + s, 'predlokti.' + s, 0.9, 0.7], ['predlokti.' + s, 'ruka.' + s, 0.55, 0.8], ['stehno.' + s, 'holen.' + s, 0.3, 0.95], ['stehno.' + s, 'holen.' + s, 0.85, 0.75], ['holen.' + s, 'kopyto.' + s, 0.6, 0.7], ['kridlo1.' + s, 'kridlo2.' + s, 0.45, 0.9]]),
+    ['pater', 'hrud', 0.5, 0.9], ['panev', 'pater', 0.2, 0.8], ['ocas2', 'ocas3', 0.5, 0.7], ['ocas4', 'ocas5', 0.5, 0.6], ['ocas6', 'ocas7', 0.5, 0.5]
+  ].map(([a, b, t, l]) => [M.jmena.indexOf(a), M.jmena.indexOf(b), t, l]).filter(q => q[0] >= 0 && q[1] >= 0);
+  const n = hriva + LIZE.length;
+  if (!hriva) return () => {};
+  const { p, u } = program(gl, V(n, hriva), F),
     A = new Float32Array(n * 4),
     B = new Float32Array(n * 4),
     d = new Float32Array(n * NA_PLAMEN * 4),
@@ -65,7 +71,7 @@ export function novaHriva(gl, M) {
   // kde = matice postavy, svet = matice kostí, sila = 1 běžně, 0 = uhašený
   return (kam, kde, svet, svit, sila = 1) => {
     if (sila < 0.02) return;
-    for (let k = 0; k < n; k++) {
+    for (let k = 0; k < hriva; k++) {
       const a = svet[koreny[k]],
         b = svet[spice[k]];
       let l = 0;
@@ -78,6 +84,20 @@ export function novaHriva(gl, M) {
       }
       A[k * 4 + 3] = Math.sqrt(l);
     }
+    LIZE.forEach(([i, j, t, delka], q) => {
+      const a = svet[i],
+        b = svet[j],
+        k = hriva + q,
+        plane = Math.max(0, Math.sin(svit.cas * (0.7 + (q % 5) * 0.13) + q * 2.4) + 0.25) * 0.8 * sila, // 0 = zrovna nehoří
+        l = delka * plane;
+      for (let c = 0; c < 3; c++) {
+        const w = 12 + c,
+          s = v => kde[c] * v[12] + kde[4 + c] * v[13] + kde[8 + c] * v[14] + kde[w];
+        A[k * 4 + c] = s(a) + (s(b) - s(a)) * t;
+        B[k * 4 + c] = A[k * 4 + c] + (c === 1 ? l : Math.sin(svit.cas * 1.7 + q * 1.3 + c) * l * 0.18);
+      }
+      A[k * 4 + 3] = Math.max(0.001, l);
+    });
     gl.useProgram(p);
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND);

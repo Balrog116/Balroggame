@@ -7,6 +7,8 @@ import numpy as np
 
 import knihovna
 import znama  # noqa: F401 – přidá díly do knihovny
+import veze  # noqa: F401
+import cesta  # noqa: F401
 from dilna import A, cos, sin
 
 

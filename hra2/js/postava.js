@@ -33,7 +33,7 @@ export const MAX_SKILL = 5;
 
 export const P = {};
 let klic = 'postava';
-const nova = () => ({ uroven: 1, xp: 0, zlato: 0, body: 0, bodyP: 0, pasivky: Object.fromEntries(PASIVKY.map(s => [s.id, 0])), skilly: Object.fromEntries(SKILLY.map(s => [s.id, s.zaklad])), veci: [], nasazeno: {}, svitky: { svitek: 0, blessed: 0 } });
+const nova = () => ({ uroven: 1, xp: 0, zlato: 0, body: 0, bodyP: 0, pasivky: Object.fromEntries(PASIVKY.map(s => [s.id, 0])), skilly: Object.fromEntries(SKILLY.map(s => [s.id, s.zaklad])), veci: [], nasazeno: {}, hotovo: {}, svitky: { svitek: 0, blessed: 0 } });
 export function nactiPostavu(nick) {
   klic = 'postava_' + nick.toLowerCase();
   const u = cti(klic),
@@ -41,8 +41,10 @@ export function nactiPostavu(nick) {
   Object.assign(P, n, u);
   P.skilly = { ...n.skilly, ...P.skilly };
   P.pasivky = { ...n.pasivky, ...P.pasivky };
+  P.hotovo = { ...P.hotovo };
   if (u && u.bodyP === undefined) P.bodyP = P.uroven - 1; // postava z doby před pasivkami
   P.veci = P.veci.filter(v => def(v.id));
+  if (P.vyuka === undefined) P.vyuka = P.hotovo.sin ? 99 : 0;
   P.test = nick.toLowerCase() === 'test';
   if (P.test) {
     // účet TEST má všechno na maximu
@@ -57,6 +59,11 @@ const uloz = () => {
   const { test, ...u } = P;
   pis(klic, u);
 };
+// výuka: kolikátý krok je na řadě (ukol.js)
+export function ulozVyuku(i) {
+  P.vyuka = i;
+  uloz();
+}
 const zmeneno = () => {
   prepocitej();
   uloz();
@@ -100,6 +107,11 @@ export function prepocitej() {
   for (const co of ['dash', 'pritah', 'priskok', 'mec', 'ohen']) H[co].dobijeni *= 1 - 0.05 * q.dobijeni;
 }
 
+// poražený boss: kde a nejvyšší kolo (úkoly, otevřené portály)
+export function dokonceno(lok, kolo = 1) {
+  P.hotovo[lok] = Math.max(P.hotovo[lok] || 0, kolo);
+  uloz();
+}
 // zkušenosti a zlato za zabití; vrátí, o kolik úrovní postava povýšila
 export function odmena(xp, zlato) {
   P.zlato += Math.round(zlato * HRDINA.zlato);

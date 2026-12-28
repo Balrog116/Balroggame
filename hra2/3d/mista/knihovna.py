@@ -96,7 +96,7 @@ def krapnik(b):
 
 @dil('snih_zavej')
 def zavej():
-    return Dil().plocha(lambda u, v: ((u - 0.5) * 5, 0.95 * max(0, sin(pi * u)) ** 1.4 * max(0, sin(pi * v)) ** 1.2 * (1 + 0.4 * sin(u * 7)) - 0.05, (0.5 - v) * 3.4), 12, 9, SNIH, 0.12, 80, sumek=0.06, tma=0.05)
+    return Dil().plocha(lambda u, v: ((u - 0.5) * 5, 0.95 * max(0, sin(pi * u)) ** 1.4 * max(0, sin(pi * v)) ** 1.2 * (1 + 0.4 * sin(u * 7)) - 0.05, (0.5 - v) * 3.4), 12, 9, SNIH, 0.16, 80, sumek=0.06, tma=0.05)
 
 
 @dil('ledovec', 'ledovec2', h=[4.2, 2.4])

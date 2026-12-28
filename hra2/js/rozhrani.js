@@ -3,6 +3,7 @@
    Do stránky se zapisuje jen to, co se změnilo. Na dotyku se schopnosti kreslí do tlačítek #btns, na počítači do lišty dole.
    Hlavní menu a nastavení jsou v menu.js, inventář v inventar.js. */
 import { HRDINA } from './hrdina.js';
+import { novaMapka } from './mapka.js';
 import { SET } from './nastaveni.js';
 import { CHRLI } from './plamen.js';
 import { P, SKILLY, xpNa } from './postava.js';
@@ -14,6 +15,7 @@ import { zvuk } from './zvuky.js';
 
 export const pauzaPolozky = () => [
   'Pokračovat',
+  'Nápověda',
   'Zvuk: ' + (SET.ticho ? 'vypnutý' : 'zapnutý'),
   'Celá obrazovka: ' + (celaObrazovka() ? 'zapnutá' : 'vypnutá'),
   'Nastavení',
@@ -70,7 +72,7 @@ const PAD = { Q: ['LB', 'L1'], E: ['X', '□'], Shift: ['B', '○'], Mezerník: 
   padDo = kl => (PAD[kl] ? ` data-pad="${PAD[kl][0]}" data-ps="${PAD[kl][1]}"` : ''),
   kbd = kl => `<kbd${padDo(kl)}>${kl}</kbd>`;
 
-export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
+export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno }) {
   const r = document.createElement('div');
   r.className = 'b3' + (DOTYK ? ' b3-dotyk' : '');
   const slot = a => `<div class="b3-slot" title="${a.jm}"><div class="b3-tl" data-s="${a.id}">${VNITREK(a.id)}</div>${kbd(a.kl)}</div>`;
@@ -85,11 +87,14 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       <div class="b3-zbyva">${IKONY.lebka}<b data-zbyva></b></div></section>
     <section class="b3-cil" hidden><div><b data-ciln></b><span data-cilu></span></div><div class="b3-zivot"><i data-cilz></i></div></section>
     <section class="b3-skore"><button class="b3-brasna" aria-label="Inventář">${IKONY.brasna}<em data-body hidden></em>${DOTYK ? '' : kbd('I')}</button>
-      <span class="b3-zlato">${IKONY.zlato}<b data-zlato></b></span><div class="b3-kombo"><b data-kombo></b><span>kombo</span><i data-kombot></i></div></section>
+      <span class="b3-zlato">${IKONY.zlato}<b data-zlato></b></span><canvas class="b3-mapka" hidden></canvas><div class="b3-kombo"><b data-kombo></b><span>kombo</span><i data-kombot></i></div></section>
     <button class="b3-pouzij" hidden>${DOTYK ? '' : kbd('F')}<span data-pouzij></span></button>
     ${DOTYK ? '' : `<section class="b3-akce">${SCHOPNOSTI.slice(0, 4).map(slot).join('')}<hr>${SCHOPNOSTI.slice(4).map(slot).join('')}${Array.from({ length: VOLNA - CISLA.length }, (_, i) => `<div class="b3-slot b3-volny"><div class="b3-tl"></div><kbd>${CISLA.length + 1 + i}</kbd></div>`).join('')}</section>`}
+    <section class="b3-ukol" hidden><i></i><div><b></b><p></p></div><em></em></section>
+    <div class="b3-sipka" hidden><i></i><em></em></div>
     <div class="b3-titul"><small></small><b></b></div>
   </div>
+  <div class="b3-rec"><b></b><span></span></div>
   <div class="b3-okno b3-pauza" hidden></div><div class="b3-okno b3-konec" hidden></div>
   <div class="b3-nacti"><div class="b3-znak">${znak('znak-ohen')}</div><h2>Balrog</h2><div class="b3-nactip"><i></i></div><p>Probouzím Balroga…</p></div>
   <div class="b3-prelet" hidden><b></b><small>${DOTYK ? 'ťukni a hraj' : 'mezerník = přeskočit'}</small></div>
@@ -109,7 +114,12 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     cilE = q('.b3-cil'),
     pouzijE = q('.b3-pouzij'),
     fps = q('.b3-fps'),
-    preletE = q('.b3-prelet');
+    preletE = q('.b3-prelet'),
+    recE = q('.b3-rec'),
+    ukolE = q('.b3-ukol'),
+    sipkaE = q('.b3-sipka'),
+    mapkaE = q('.b3-mapka'),
+    mapka = novaMapka(mapkaE);
   const tlac = SCHOPNOSTI.map(a => {
     const b = DOTYK ? document.getElementById(a.bt) : q(`[data-s="${a.id}"]`);
     if (DOTYK) {
@@ -165,7 +175,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       oknoP.hidden = !klic;
       hra.classList.toggle('b3-pryc', !!klic);
       if (klic) {
-        const ik = ['hrat', 'zvuk', 'cela', 'nastaveni', 'odejit'];
+        const ik = ['hrat', 'skilly', 'zvuk', 'cela', 'nastaveni', 'odejit'];
         oknoP.innerHTML = `<div class="b3-karta"><h2>Pauza</h2>${pauzaPolozky()
           .map((p, i) => {
             const [a, b] = p.split(': ');
@@ -177,6 +187,46 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     }
     if (klic && zmena('vyber', S.vyber)) oknoP.querySelectorAll('[data-i]').forEach(b => b.classList.toggle('je', +b.dataset.i === S.vyber));
   }
+  // kam jít: text úkolu, minimapa a šipka ve světě (u okraje obrazu, když cíl není vidět)
+  function ukol(k, dt) {
+    const u = SET.mapka && !G.konec ? k.ukol : null;
+    if (zmena('mapkaJe', !!SET.mapka)) mapkaE.hidden = !SET.mapka;
+    if (SET.mapka) mapka.krok(k, dt, k.mista);
+    if (zmena('ukolN', u ? u.n + u.t + (u.vyuka || '') : '')) {
+      ukolE.hidden = !u;
+      if (u) {
+        ukolE.children[1].firstChild.textContent = (u.vyuka ? u.vyuka + ' · ' : '') + u.n;
+        ukolE.children[1].lastChild.textContent = u.t;
+        ukolE.classList.toggle('b3-vyuka', !!u.vyuka);
+      }
+    }
+    if (u && zmena('ukolD', u.cil ? u.dal : '')) ukolE.lastChild.textContent = u.cil ? u.dal + ' m' : '';
+    const d = u && u.bod && !S.vr ? Math.hypot(u.bod[0] - k.x, u.bod[1] - k.z) : 0,
+      je = d > (u && u.boss ? 11 : 6);
+    if (zmena('sipka', je)) sipkaE.hidden = !je;
+    if (!je) return;
+    const w = k.sirka,
+      h = k.vyska,
+      vpred = (u.bod[0] - k.x) * Math.sin(k.kamUhel) + (u.bod[1] - k.z) * Math.cos(k.kamUhel);
+    let [x, y] = k.naObraz(u.bod[0], (k.zem || 0) + 3.2, u.bod[1]);
+    const okx = DOTYK ? 46 : 70,
+      dole = h * (DOTYK ? 0.56 : 0.7),
+      nahore = h * 0.26,
+      mimo = vpred < 1 || x < okx || x > w - okx || y < nahore || y > dole;
+    if (mimo) {
+      // směr na obrazovce, promítnutý na okraj
+      const doprava = -(u.bod[0] - k.x) * Math.cos(k.kamUhel) + (u.bod[1] - k.z) * Math.sin(k.kamUhel),
+        a = Math.atan2(doprava, vpred),
+        rx = w / 2 - okx,
+        ry = (dole - nahore) / 2;
+      x = w / 2 + Math.sin(a) * rx;
+      y = (dole + nahore) / 2 - Math.cos(a) * ry;
+      sipkaE.firstChild.style.transform = `rotate(${Math.round((a * 180) / Math.PI)}deg)`;
+    }
+    if (zmena('sipkaM', mimo)) sipkaE.classList.toggle('b3-mimo', mimo);
+    sipkaE.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+    if (zmena('sipkaD', Math.round(d))) sipkaE.lastChild.textContent = Math.round(d) + ' m';
+  }
   function konec() {
     const je = !!G.konec && G.konecT > 0.9;
     if (!zmena('konec', je)) return;
@@ -187,7 +237,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
     oknoK.innerHTML = `<div class="b3-zaver"><div class="b3-znak">${znak('znak-padl')}</div><h1>Balrog padl</h1>
       <p>O nic jsi nepřišel. Věci, zlato i zkušenosti ti zůstávají.</p>
       <div class="b3-udaje">${udaj('Zkušenosti', '+' + G.xp.toLocaleString('cs'))}${udaj('Zlato', '+' + G.zlato.toLocaleString('cs'))}${udaj('Zabití nepřátelé', G.zabito)}${udaj('Nejvyšší kombo', '×' + G.bicKomboMax)}</div>
-      <div class="b3-volby"><button data-znovu class="je">${IKONY.znovu}<span>Vstát ve městě</span>${DOTYK ? '' : '<kbd>Enter</kbd>'}</button><button data-odejit>${IKONY.odejit}<span>Do menu</span>${DOTYK ? '' : '<kbd>Esc</kbd>'}</button></div></div>`;
+      <div class="b3-volby"><button data-znovu class="je">${IKONY.znovu}<span>${G.pravy ? 'Znovu' : 'Vstát'}</span>${DOTYK ? '' : '<kbd>Enter</kbd>'}</button><button data-domu>${IKONY.hrat}<span>Do Morie</span></button><button data-odejit>${IKONY.odejit}<span>Do menu</span>${DOTYK ? '' : '<kbd>Esc</kbd>'}</button></div></div>`;
   }
   r.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('button');
@@ -199,6 +249,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       S.vyber = +b.dataset.i;
       volba(S.vyber);
     } else if ('znovu' in b.dataset) znovu();
+    else if ('domu' in b.dataset) domu();
     else if ('odejit' in b.dataset) odejit();
     zvuk('klik');
   });
@@ -245,6 +296,20 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       titul.classList.remove('b3-jede');
       pauza();
       konec();
+    },
+    // věta postavy: kdo, co, jestli mluví Balrog
+    rec(kdo, t, ja) {
+      const je = !!t && !!SET.titulky;
+      recE.classList.toggle('je', je);
+      if (!je) return;
+      recE.classList.toggle('b3-ja', !!ja);
+      recE.classList.toggle('b3-vyprav', !kdo);
+      recE.firstChild.textContent = kdo;
+      recE.lastChild.textContent = t;
+    },
+    splneno() {
+      znova(ukolE, 'b3-splneno');
+      zvuk('drop_sebran');
     },
     // jednou za snímek; vrací 0–1, jak vážné je zranění
     krok(k, dt) {
@@ -332,6 +397,7 @@ export function noveRozhrani(obal, { volba, znovu, odejit, pouzij, okno }) {
       schopnost(6, HRDINA.ohen.ma ? { ...cd('ohen'), ...(G.stit > 0 ? { dil: G.stit / CHRLI, cd: 0 } : {}) } : { dil: 0, jde: false });
       schopnost(7, { dil: HRDINA.vlna.ma ? G.zar / 100 : 0, jde: HRDINA.vlna.ma && G.zar >= 100, zvlast: HRDINA.vlna.ma && G.zar >= 100 });
 
+      ukol(k, dt);
       const bj = k.boj;
       if (bj.napis && nadpis !== bj.napis) {
         nadpis = bj.napis;

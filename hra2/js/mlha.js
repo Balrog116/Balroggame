@@ -197,7 +197,7 @@ export function novaMlha(gl) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, textura);
       gl.bindVertexArray(vao);
-      if (pred) {
+      if (pred && !this.bezZeme) {
         gl.useProgram(zem.p);
         gl.uniformMatrix4fv(zem.u.uPV, false, kam.PV);
         gl.uniform3fv(zem.u.uKde, kdeZem);

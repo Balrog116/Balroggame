@@ -1,8 +1,8 @@
 /* Nastavení Hry 2 a čtení / zápis uložených dat (jen v tomhle prohlížeči, klíče začínají hra2_). Se starou hrou nic nesdílí. */
 import { S, varuj } from './stav.js';
 
-// kvalita: 0 automatická, 1 nízká, 2 vysoká · levak: joystick vpravo · tlacitka: velikost dotykových tlačítek v % · vrPosun: jak moc jsou půlky obrazu ve VR u sebe (%) · zaZady: kamera drží za Balrogem (klávesa Z)
-export const SET = { hudba: 50, efekty: 80, ticho: 0, kvalita: 0, vibrace: 1, levak: 0, tlacitka: 100, zaZady: 0, fps: 0, vrPosun: 0 };
+// kvalita: 0 automatická, 1 nízká, 2 vysoká · levak: joystick vpravo · tlacitka: velikost dotykových tlačítek v % · vrPosun: jak moc jsou půlky obrazu ve VR u sebe (%) · mapka: minimapa a šipka k cíli · titulky: text k hláškám · zaZady: kamera drží za Balrogem (klávesa Z)
+export const SET = { hudba: 50, efekty: 80, hlasy: 100, titulky: 1, mapka: 1, ticho: 0, kvalita: 0, vibrace: 1, levak: 0, tlacitka: 100, zaZady: 0, fps: 0, vrPosun: 0 };
 export const cti = k => {
   try {
     return JSON.parse(localStorage.getItem('hra2_' + k));

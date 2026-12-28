@@ -52,6 +52,12 @@ const BOSSOVE = {
   mini: { svitku: 1, blessed: 0.03, veci: { mec: 0.05, bic: 0.05, kridla: 0.05, rohy: 0.05 } },
   gandalf: { svitku: 3, blessed: 0.12, veci: { mec: 0.15, bic: 0.12, rohy: 0.12, prsten_ohne: 0.2 } },
   angmar: { svitku: 3, blessed: 0.14, veci: { mec: 0.12, kridla: 0.12, prsten_angmar: 0.2 } },
+  kral_nazgulu: { svitku: 6, blessed: 0.24, veci: { prsten_angmar: 0.2, kridla: 0.18, kridla_andela: 0.06 } },
+  gandalf_vrchol: { svitku: 4, blessed: 0.16, veci: { mec: 0.15, bic: 0.12, rohy: 0.12, prsten_ohne: 0.25 } },
+  gandalf_bily: { svitku: 6, blessed: 0.22, veci: { mec: 0.18, prsten_ohne: 0.2, kridla_andela: 0.08 } },
+  khamul: { svitku: 5, blessed: 0.24, veci: { kridla: 0.18, prsten_angmar: 0.12, bic_masostip: 0.06 } },
+  ugluk: { svitku: 3, blessed: 0.13, veci: { mec: 0.12, bic: 0.12, rohy: 0.12 } },
+  usta_saurona: { svitku: 5, blessed: 0.22, veci: { mec: 0.2, rohy: 0.15, prsten_khazad: 0.1 } },
   glorfindel: { svitku: 3, blessed: 0.14, veci: { mec: 0.15, bic: 0.12, kridla: 0.12, kridla_andela: 0.03 } },
   saruman: { svitku: 4, blessed: 0.15, veci: { bic: 0.15, rohy: 0.15, prsten_ohne: 0.1, bic_masostip: 0.03 } },
   stromovous: { svitku: 4, blessed: 0.16, veci: { mec: 0.12, bic: 0.12, rohy: 0.12, kridla_andela: 0.03 } },
@@ -71,7 +77,7 @@ export function losujDrop({ boss, stat, ma }) {
       if (m.length) ven.push(m[Math.floor(n() * m.length)].id);
     };
   if (boss) {
-    const B = BOSSOVE[boss];
+    const B = BOSSOVE[boss] || BOSSOVE.gandalf;
     for (let i = 0; i < B.svitku; i++) ven.push('svitek');
     if (n() < B.blessed) ven.push('blessed');
     for (const id in B.veci) if (n() < B.veci[id] && !ma.includes(id)) ven.push(id);

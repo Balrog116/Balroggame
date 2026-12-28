@@ -4,7 +4,7 @@
    přiblíží, a v poslední síni čeká boss. Nová místa (mista.js) mají místnosti větvené, části D.saly = seznamy jejich místností a nepřátele
    ve skupinách, které spí, dokud Balrog nepřijde. Druhy nepřátel a obtížnost jsou v druhy.js, kouzla bossů v boss.js. */
 import { HRDINA } from './hrdina.js';
-import { P, odmena, ziskej } from './postava.js';
+import { P, dokonceno, odmena, ziskej } from './postava.js';
 import { def, losujDrop } from './predmety.js';
 import { G, noveZivoty, text, vysaj, zranBalroga } from './souboj.js';
 import { bossKrok, hrozbyKrok, novaKouzla, strelNa, strelyKrok } from './boss.js';
@@ -13,19 +13,34 @@ import { TYPY, nahodnyTyp, vyberUtok } from './nepratele.js';
 import { MAX_SKRETU } from './sin.js';
 import { DOTYK, S } from './stav.js';
 import { nizka } from './vykon.js';
+import { vyskaV } from './vyska.js';
 import { zvuk } from './zvuky.js';
 
 const NARAZ = () => (nizka() || DOTYK ? 22 : MAX_SKRETU - 6), // nejvíc živých najednou
   DIRA = { dosah: 20, za: 0.4, leze: 0.6 }, // kdy z díry začnou lézt, s mezi skřety, s než jeden vyleze
   DUP = { priprava: 1.5, cd: 9, dosah: 9, dmg: 420 }; // dupnutí trolla: kruh na zemi, jde vyskočit nebo utéct
 
+// jak silný má být hráč úrovně u: zranění a výdrž proti úrovni 1 (změřeno s rozumně rozdanými body a běžnými věcmi)
+const cekaSilu = u => 1 + 0.195 * (u - 1),
+  cekaVydrz = u => 2000 + 400 * (u - 1);
+// kdo je na místo moc silný, tomu nepřátelé zčásti přidají (0–1 = o kolik), ať není ani první místo bez boje
+const PRIDAJI = 0.7;
+function srovnej(L) {
+  const u = Math.max(2, L.uroven || 0),
+    H = HRDINA,
+    s = (H.poskozeni * (H.bic.dmg / 120 + H.mec.dmg / 520)) / cekaSilu(u),
+    z = H.zivoty / (1 - H.odolnost) / cekaVydrz(u);
+  return [Math.pow(Math.max(1, s), PRIDAJI), Math.pow(Math.max(1, z), PRIDAJI)];
+}
 export const novyBoj = (D0, klid, kolo = 1, L = {}) => {
   const D = { ...D0, kruhy: [...D0.kruhy], stromy: (D0.stromy || []).map(q => q.slice(0, 3)) }, // brány a pavučiny v boji přidávají a berou překážky
     diry = (D.diry || []).map(([x, z, ks]) => ({ x, z, ks, leze: false, za: 0, sin: mistnost(D, x, z, 0) >> 1 })),
     n = D.saly ? D.saly.length : D.mistnosti ? (D.mistnosti.length + 1) >> 1 : 0,
     siny = Array.from({ length: n }, (_, i) => ({ celkem: diry.reduce((s, d) => s + (d.sin === i ? d.ks : 0), 0), zabito: 0 }));
   if (n) siny[n - 1].celkem++; // boss
-  G.rany = 1 + ((L.sila || 1) - 1) * 2.4; // na jak těžkém místě se bojuje: násobek všech ran (souboj.js), v síních 1, v Mordoru 4,6
+  // násobek všech ran (souboj.js) podle místa: v síních 1, v Mordoru 4,6; u bosse podle jeho vlastního čísla
+  const [navicHp, navicRany] = srovnej(L);
+  G.rany = (1 + ((L.sila || 1) - 1) * 2.4) * navicRany;
   const b = {
     D,
     klid, // ve městě se nebojuje
@@ -36,7 +51,11 @@ export const novyBoj = (D0, klid, kolo = 1, L = {}) => {
     siny,
     tabory: [], // nová místa: skupiny, které přijdou na svět, až bude Balrog blízko { druh, x, z, ks, sin }
     boss1: L.boss || 'troll',
-    sila: L.sila || 1, // o kolik mají nepřátelé místa víc životů
+    padlo: L.padlo,
+    sila: (L.sila || 1) * navicHp, // o kolik mají nepřátelé místa víc životů
+    bossHp: L.bossHp || 1, // vyladění bosse: životy a síla ran
+    bossRany: L.bossRany || 1,
+    odmena: Math.max(1, Math.pow((L.uroven || 0) / 5, 2)), // těžší místo dá víc zkušeností, ať hráč stíhá příběh
     uroven: L.uroven || 0,
     sin: -1, // ve které síni Balrog je
     kde: 0, // poslední místnost, ve které byl (nad propastí platí dál)
@@ -49,7 +68,8 @@ export const novyBoj = (D0, klid, kolo = 1, L = {}) => {
     strely: [],
     pozary: [],
     oblaky: [],
-    jeUvnitr: (x, z) => uvnitr(D, x, z),
+    jeUvnitr: (x, z) => uvnitr(D, x, z) && (!D.vysky || Math.abs(vyskaV(D, x, z) - b.vys) < 6),
+    vys: 0, // výška země pod Balrogem (věže)
     privolej: (k, druh, ks, e) => privolej(k, druh, ks, e),
     hlaska: (k, e, s) => napis(k, e, s, '#ffb060', 30),
     // true jednou za s sekund
@@ -111,6 +131,7 @@ const uvnitr = (D, x, z) => !D.mistnosti || vObd(D.mistnosti, x, z) || (!!D.vzdu
 function vidi(D, a, b) {
   if (!D.mistnosti) return true;
   const n = Math.ceil(Math.hypot(a.x - b.x, a.z - b.z));
+  if (D.vysky && Math.abs(vyskaV(D, a.x, a.z) - vyskaV(D, b.x, b.z)) > n * 0.45 + 1.5) return false; // jiné patro věže
   for (let i = 1; i < n; i++) if (!uvnitr(D, a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n)) return false;
   return true;
 }
@@ -199,7 +220,7 @@ function privolej(k, druh, ks, e) {
         r = e.T.tl + 3 + Math.random() * 6;
       x = e.x + Math.sin(u) * r;
       z = e.z + Math.cos(u) * r;
-      if (mistnost(b.D, x, z, 0) >= 0 && !nadPropasti(b.D, x, z)) break;
+      if (b.jeUvnitr(x, z) && mistnost(b.D, x, z, 0) >= 0 && !nadPropasti(b.D, x, z)) break;
     }
     const n = prijde(b, druh, x, z, e.sin);
     n.hp = n.hpMax *= 0.7;
@@ -214,7 +235,8 @@ function prijde(b, druh, x, z, sin) {
   const T = DRUHY[druh],
     typ = T.model || T.boss ? TYP[T.postoj] || 0 : nahodnyTyp(),
     N = T.model || T.boss ? STEJNE : TYPY[typ],
-    hp = (T.hp + T.hpVlna * (sin + 1)) * (1 + 0.35 * (b.kolo - 1)) * b.sila;
+    hp = (T.hp + T.hpVlna * (sin + 1)) * (1 + 0.35 * (b.kolo - 1)) * b.sila * (T.boss ? b.bossHp : 1);
+  if (druh === b.boss1) G.rany *= b.bossRany;
   const e = {
     N,
     T,
@@ -324,7 +346,7 @@ function postupMista(k) {
   }
   let volnych = Math.min(MAX_SKRETU - b.nep.length, NARAZ() - b.nep.filter(e => e.hp > 0 && !e.T.stat).length);
   for (const t of b.tabory) {
-    if (t.ks > volnych || Math.hypot(t.x - k.x, t.z - k.z) > 36) continue;
+    if (t.ks > volnych || Math.hypot(t.x - k.x, t.z - k.z) > 36 || (D.vysky && Math.abs(vyskaV(D, t.x, t.z) - b.vys) > 12)) continue;
     for (let i = 0; i < t.ks; i++) {
       const u = i * 2.1 + t.x,
         r = i || t.ks > 1 ? 1 + DRUHY[t.druh].tl * 0.6 : 0,
@@ -438,8 +460,8 @@ function padl(k, e) {
   const b = k.boj,
     { T } = e,
     sila = 1 + 0.3 * (b.kolo - 1),
-    xp = Math.round((T.xp + e.sin + 1) * sila),
-    zlato = Math.round(T.zlato * sila * (0.7 + Math.random() * 0.6) * HRDINA.zlato);
+    xp = Math.round((T.xp + e.sin + 1) * sila * b.odmena),
+    zlato = Math.round(T.zlato * sila * (1 + b.uroven / 15) * (0.7 + Math.random() * 0.6) * HRDINA.zlato);
   e.hp = 0;
   e.smrtT = 0;
   e.utok = e.dup = -1;
@@ -457,7 +479,8 @@ function padl(k, e) {
     zvuk('vyhra');
     S.tempo = 1;
     b.hotovo = true;
-    hlas(b, 'Boss padl', k.vitez || 'Síně jsou tvoje');
+    hlas(b, b.padlo || 'Boss padl', k.vitez || 'Síně jsou tvoje');
+    dokonceno(k.lokace, b.kolo);
     b.hrozby.length = b.prstence.length = b.strely.length = 0;
   }
   const povysil = odmena(xp, zlato);
@@ -467,7 +490,7 @@ function padl(k, e) {
     hlas(b, 'Nový bod schopností i pasivek', 'Úroveň ' + P.uroven);
     zvuk('vlna_hotova');
   }
-  const L = losujDrop({ boss: T.boss ? e.druh : T.mini && 'mini', stat: T.stat, ma: [...P.veci, ...b.dropy].map(v => v.id) });
+  const L = T.bezKoristi ? [] : losujDrop({ boss: T.boss ? e.druh : T.mini && 'mini', stat: T.stat, ma: [...P.veci, ...b.dropy].map(v => v.id) });
   L.forEach((id, i) => {
     const u = i * 2.4 + e.uhel,
       r = L.length > 1 ? 1.6 : 0,
@@ -500,7 +523,7 @@ const odhod = (k, e, sila, prerus = true) => {
 };
 const omrac = (e, s) => (e.stun = Math.max(e.stun, e.T.boss || e.T.mini || e.T.stat ? 0 : e.T.velky ? s * 0.4 : s));
 const zivi = k => k.boj.nep.filter(e => e.hp > 0);
-export const daleko = (k, e) => Math.max(0, Math.hypot(e.x - k.x, e.z - k.z) - e.T.tl) + Math.max(0, e.y - k.y - 3); // k tělu nepřítele (letícímu je třeba vyskočit)
+export const daleko = (k, e) => Math.max(0, Math.hypot(e.x - k.x, e.z - k.z) - e.T.tl) + Math.max(0, e.y - k.y - 3) + (k.D.vysky && Math.abs(vyskaV(k.D, e.x, e.z) - k.boj.vys) > 5 ? 99 : 0); // k tělu nepřítele (letícímu je třeba vyskočit)
 const vpredu = (k, e) => Math.cos(Math.atan2(e.x - k.x, e.z - k.z) - k.uhel); // 1 = přímo před Balrogem
 // nejbližší nepřítel do vzdálenosti; přednost má označený a ten, na kterého Balrog kouká. pred = nejmenší vpredu()
 export function nejblizsi(k, dosah, pred = -1) {
@@ -672,6 +695,7 @@ export function bojKrok(k, dt) {
     { nep, D } = b;
   if (b.klid) return;
   k_cas += dt;
+  if (D.vysky) b.vys = vyskaV(D, k.x, k.z);
   for (const d of b.dropy) d.t += dt;
   if (!G.konec) {
     seber(k);
@@ -702,6 +726,7 @@ export function bojKrok(k, dt) {
     const brzda = Math.exp(-dt * 6);
     e.ox *= brzda;
     e.oz *= brzda;
+    if (e.scena) continue; // řídí ho příběh (pribeh.js)
     if (e.hp <= 0) {
       // spadne na záda, chvíli leží a propadne se do země
       e.smrtT += dt;
@@ -794,7 +819,7 @@ export function bojKrok(k, dt) {
           }
           if (U.strela) {
             // zraní až střela
-          } else if (d < (U.zblizka ? 3.4 : T.dosah) + 0.4 && k.y < (velky ? 2.2 : 1.2) && (!velky || Math.cos(Math.atan2(dx, dz) - e.uhel) > 0.4)) {
+          } else if (d < (U.zblizka ? 3.4 : T.dosah) + 0.4 && k.y - (T.vzduchem ? 1.5 : 0) < (velky ? 2.2 : 1.2) && (!velky || Math.cos(Math.atan2(dx, dz) - e.uhel) > 0.4)) {
             const bylo = G.zB;
             zranBalroga(dmg, k.bTelo);
             if (G.zB < bylo) k.otres = Math.max(k.otres, 0.35);

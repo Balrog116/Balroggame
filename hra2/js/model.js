@@ -529,7 +529,13 @@ void main(){
   // kouř přímo na kůži (druhá půlka je zavoj.js): valí se vzhůru, žhavé oči a jádra žil jím prosvítají
   vec2 q=vec2((vP.x+vP.z*.8)*.20,vP.y*.17-uCas*.05); float s=texture(uSum,q).r*.6+texture(uSum,q*2.7+vec2(.3,-uCas*.05)).r*.4;
   float kryt=uZavoj*(.72+.28*smoothstep(.25,.60,s))*(1.-.75*smoothstep(.35,1.1,z.g))*mix(1.,.30,smoothstep(2.6,1.0,dl)), hr=smoothstep(.46,.84,s);
-  ven=vec4(dolad(mix(c+z,vec3(.006,.004,.004)+vec3(.012,.006,.005)*hr,kryt)),1.);
+  vec3 v=mix(c+z,vec3(.006,.004,.004)+vec3(.012,.006,.005)*hr,kryt);
+  // plameny olizují celé tělo: žhavá místa se pomalu stěhují, jazyky běží vzhůru a kolem nich na chvíli prosvítí kůže
+  if(uHori>0.){
+    float kde=sum(vec2((vP.x-vP.z)*.75+uCas*.23,vP.y*.62-uCas*.42))*.62+sum(vec2((vP.x+vP.z)*1.7-uCas*.3,vP.y*1.2-uCas*.9))*.38, m=smoothstep(.52,.80,kde)*uHori*mix(1.,.36,smoothstep(1.2,2.3,length(l.xz)));
+    vec2 j=vec2((vP.x+vP.z*.8)*.95,vP.y*.42-uCas*.62); float f=texture(uSum,j).r*.55+texture(uSum,j*2.3+vec2(.2,-uCas*.25)).r*.45, t=smoothstep(.50,.80,f+m*.22);
+    v+=m*((b.rgb*7.+vec3(.022,.016,.014))*vec3(2.2,.50,.09)*(.35+.65*max(n.y*.5+.5,0.))+t*(vec3(.36,.040,.004)+vec3(.30,.11,.012)*smoothstep(.6,1.,t*m)))*(.55+.8*obrys+.35*zar); }
+  ven=vec4(dolad(v),1.);
 }`;
 // jiskry, které z Balroga létají (plameny kreslí hriva.js)
 const F_JISKRY = `${SPOLECNE}

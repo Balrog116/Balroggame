@@ -186,7 +186,7 @@ function kresli() {
   const posun = okno.querySelector('.i2-telo')?.scrollTop || 0,
     karta = okno.dataset.karta,
     karty = [['vybava', 'Výbava', 'brasna'], ['skilly', 'Schopnosti', 'skilly']];
-  if (S.okno === 'obchod') karty.push(['obchod', 'Obchod', 'zlato']);
+  if (S.okno === 'obchod') karty.push(['obchod', 'Tržiště', 'zlato']);
   okno.dataset.karta = S.okno;
   okno.innerHTML = `<section class="i2-panel${karta ? '' : ' i2-nove'}" role="dialog" aria-label="Postava">
     <header><nav>${karty.map(([id, n, ik]) => `<button data-a="karta:${id}"${S.okno === id ? ' class="je"' : ''}>${IKONY[ik]}<span>${n}</span>${id === 'skilly' && P.body + P.bodyP ? `<em>${P.body + P.bodyP}</em>` : ''}</button>`).join('')}</nav>
@@ -219,7 +219,7 @@ function vybava() {
 }
 function popis() {
   const q = vybrano;
-  if (!q) return `<p>${P.veci.length || P.svitky.svitek || P.svitky.blessed ? 'Klikni na věc a uvidíš, co umí.' : 'Zatím nic nemáš. Věci a svitky padají z nepřátel v síni nebo je koupíš v obchodě.'}</p>`;
+  if (!q) return `<p>${P.veci.length || P.svitky.svitek || P.svitky.blessed ? 'Klikni na věc a uvidíš, co umí.' : 'Zatím nic nemáš. Věci a svitky padají z nepřátel v síni nebo je získáš na trpasličím tržišti v Morii.'}</p>`;
   if (!q.u) return `<h4>${q.n}</h4><p>${q.d}</p><div class="i2-tl"><button class="hl" data-a="kov:${q.id}">Vylepšit věc</button></div>`;
   const d = def(q.id),
     svitku = P.svitky.svitek + P.svitky.blessed;
@@ -269,7 +269,7 @@ function pasivky() {
 }
 function obchod() {
   const zbozi = [...SVITKY, ...PREDMETY.filter(p => p.cena)];
-  return `<p class="i2-body">${zprava || 'Co to bude, pane plamenů?'}</p>${zbozi
+  return `<p class="i2-body">${zprava || 'Trpaslíci utekli, výheň zůstala. Za zlato si tu vezmeš nebo ukováš, co chceš.'}</p>${zbozi
     .map(d => {
       const mam = d.typ ? P.veci.filter(v => v.id === d.id).length : P.svitky[d.id];
       return `<div class="i2-skill"><span class="i2-pole">${img(d)}</span><div><h4>${d.n}${mam ? ` <small>máš ${mam}×</small>` : ''}</h4><p>${d.typ ? ucinek(d, 0) + '.' : d.d}</p></div>

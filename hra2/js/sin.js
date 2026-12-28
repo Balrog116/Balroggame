@@ -1,6 +1,7 @@
 /* Lokace (Moria, velké síně) a nepřátelé (skřet, troll): kreslení. Tvary jsou v modely/*.json (staví 3d/sin/sin.py, skreti.py, troll.py a mesto.py), bez textur; jen troll má hladkou síť a kůži z textur (troll_*.webp).
    Levné pro telefon: celá lokace je jedno volání kreslení a světlo ohnišť má spočítané předem; každý druh skřeta je
    jedno volání a klouby ohýbá grafická karta (každý bod ví, ke které části těla patří; pózu počítá nepratele.js). Místo stínů tmavá kola. */
+import { vyskaV, zvedni } from './vyska.js';
 import { bajty, novaMista } from './misto.js';
 import { DOLADENI, MLHA, program } from './model.js';
 import { POZA } from './nepratele.js';
@@ -126,9 +127,9 @@ void main(){
   ven=vec4(dolad(mix(c,uMlhaB,f)),1.);
 }`;
 const V_STIN = `${HLAVA}
-layout(location=0) in vec2 aR; layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; uniform mat4 uPV; uniform float uVel; out vec2 vR; flat out float vA;
-void main(){ vR=aR; vA=clamp(1.+aI.y*1.6,0.,1.); float s=sin(aI.w),c=cos(aI.w); vec2 q=aR*vec2(.62,.62+.4*aJ.w)-vec2(0.,.7*aJ.w); q*=uVel;
-  gl_Position=uPV*vec4(aI.x+c*q.x+s*q.y,.025,aI.z-s*q.x+c*q.y,1.); }`;
+layout(location=0) in vec2 aR; layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; uniform mat4 uPV; uniform float uVel,uSvah; out vec2 vR; flat out float vA;
+void main(){ vR=aR; vA=clamp(1.+aI.y*1.6,0.,1.); if(uSvah>.5) vA=1.; float s=sin(aI.w),c=cos(aI.w); vec2 q=aR*vec2(.62,.62+.4*aJ.w)-vec2(0.,.7*aJ.w); q*=uVel;
+  gl_Position=uPV*vec4(aI.x+c*q.x+s*q.y,uSvah>.5?aI.y+.04:.025,aI.z-s*q.x+c*q.y,1.); }`;
 const F_STIN = `${HLAVA}
 in vec2 vR; flat in float vA; out vec4 ven; void main(){ float d=1.-dot(vR,vR); if(d<=0.) discard; ven=vec4(0.,0.,0.,.62*vA*min(1.,d*1.4)); }`;
 // plameny ohnišť; s uVlna.z > 0 tytéž plamínky letí do kruhu = ohnivá vlna
@@ -151,7 +152,7 @@ void main(){
 }`;
 // kruh na zemi: varování před dupnutím bosse (plní se) a značka pod označeným nepřítelem
 const V_KRUH = `${HLAVA}
-layout(location=0) in vec2 aR; uniform mat4 uPV; uniform vec4 uKruh; out vec2 vR; void main(){ vR=aR; gl_Position=uPV*vec4(uKruh.x+aR.x*uKruh.z,.05,uKruh.y+aR.y*uKruh.z,1.); }`;
+layout(location=0) in vec2 aR; uniform mat4 uPV; uniform vec4 uKruh; uniform float uY; out vec2 vR; void main(){ vR=aR; gl_Position=uPV*vec4(uKruh.x+aR.x*uKruh.z,.05+uY,uKruh.y+aR.y*uKruh.z,1.); }`;
 const F_KRUH = `${HLAVA}
 in vec2 vR; out vec4 ven; uniform vec4 uKruh; uniform float uCas; uniform vec3 uBarva;
 void main(){ float r=length(vR); if(r>1.) discard;
@@ -383,8 +384,12 @@ export function novaSin(gl, lokace, druhy) {
   gl.vertexAttribDivisor(1, 1);
   const mista = {}; // připraví se až při prvním vstupu
   gl.bindVertexArray(null);
-  let ted = null;
+  let ted = null,
+    vyB = 0; // výška země pod Balrogem
+  const vys = (x, z) => (ted.D.vysky ? vyskaV(ted.D, x, z) - vyB : 0); // o kolik je tam zem výš
 
+  // o kolik svět klesne pod Balroga; při volném pádu (vzhled.pad = m/s) naopak ubíhá vzhůru a po 19 m se opakuje
+  const posun = cas => vyB - (ted.W && ted.W.pad ? (cas * ted.W.pad) % 19 : 0);
   function misto(D) {
     if (D.dily) {
       const vOhen = gl.createVertexArray(),
@@ -449,8 +454,12 @@ export function novaSin(gl, lokace, druhy) {
     get nove() {
       return ted.nove;
     },
+    hori(v) {
+      mista2.hori = v;
+      mista2.patro = vyB;
+    },
     zem(kam, stred, vyska, plamen, cas) {
-      mista2.zem(ted.nove, kam, stred, vyska, plamen, cas);
+      mista2.zem(ted.nove, zvedni(kam, posun(cas)), stred, vyska, plamen, cas);
     },
     lokace(id) {
       // z nových míst zůstává v paměti jen to poslední
@@ -469,8 +478,9 @@ export function novaSin(gl, lokace, druhy) {
     },
     // kdo na tento snímek stojí ve světě (boj.js: poloha a stav každého)
     // nejdřív ti před Balrogem (predni), ať se druhé kreslení obejde bez ostatních; koho kamera nevidí, vynechá
-    nastav(nep, [bx, bz] = [0, 0], oko, cil) {
+    nastav(nep, [bx, bz] = [0, 0], oko, cil, zem = 0) {
       for (const K of vsechny) K.pocet = K.predni = 0;
+      vyB = zem;
       const ox = oko[0] - cil[0],
         oz = oko[2] - cil[2],
         ol = Math.hypot(ox, oz) || 1,
@@ -486,12 +496,12 @@ export function novaSin(gl, lokace, druhy) {
         const o = K.pocet++ * NA_SKRETA;
         K.predni += kolo;
         data[o] = e.x;
-        data[o + 1] = e.y;
+        data[o + 1] = e.y + vys(e.x, e.z);
         data[o + 2] = e.z;
         data[o + 3] = e.uhel + e.poza[POZA - 1];
         data[o + 4] = Math.min(1, e.hit / 0.15) * (K.vel > 1.6 ? 0.35 : 1);
         data[o + 5] = e.hori;
-        data[o + 6] = svetloOhnu(ted.D.ohne, e.x, 1, e.z);
+        data[o + 6] = svetloOhnu(ted.D.ohne, e.x, 1 + vyB + vys(e.x, e.z), e.z);
         data[o + 7] = e.pad;
         for (let i = 0; i < 16; i++) data[o + 8 + i] = e.poza[i];
       }
@@ -541,7 +551,10 @@ export function novaSin(gl, lokace, druhy) {
     // neprůhledné věci (před Balrogem); cil = kam kouká kamera, cas = s
     kresli(kam, cil, cas) {
       this.nepratele(kam, cil, 0);
-      if (ted.nove) return mista2.kresli(ted.nove, kam, cil, cas);
+      if (ted.nove) {
+        const h = posun(cas);
+        return mista2.kresli(ted.nove, zvedni(kam, h), h ? [cil[0], cil[1] + h, cil[2]] : cil, cas);
+      }
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.enable(gl.CULL_FACE);
@@ -557,11 +570,13 @@ export function novaSin(gl, lokace, druhy) {
     },
     // tmavá kola pod skřety (až po zemi)
     stiny(kam) {
+      if (ted.W && ted.W.pad) return;
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       gl.useProgram(stin.p);
       gl.uniformMatrix4fv(stin.u.uPV, false, kam.PV);
+      gl.uniform1f(stin.u.uSvah, ted.D.vysky ? 1 : 0);
       for (const K of vsechny) {
         if (!K.pocet) continue;
         gl.uniform1f(stin.u.uVel, K.vel);
@@ -575,7 +590,8 @@ export function novaSin(gl, lokace, druhy) {
     // a kruhy na zemi [x, z, poloměr, 0–1 plnost nebo -1 = značka]
     // pozary = [{ x, y, z }] ohně, které vznikly v boji, strely viz misto.js, pul = méně vloček
     efekty(kam, cas, vlna, lano, kruhy, pozary = [], strely = [], pul = false) {
-      if (ted.nove) mista2.vzduch(ted.nove, kam, cas, pul);
+      const kamV = zvedni(kam, vyB);
+      if (ted.nove) mista2.vzduch(ted.nove, kamV, cas, pul);
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
@@ -587,12 +603,13 @@ export function novaSin(gl, lokace, druhy) {
         gl.bindVertexArray(vCtverec);
         for (const q of kruhy) {
           gl.uniform4f(kruh.u.uKruh, q[0], q[1], q[2], q[3]);
+          gl.uniform1f(kruh.u.uY, vys(q[0], q[1]));
           gl.uniform3fv(kruh.u.uBarva, q[4] || [1, 0.1, 0.03]);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         }
       }
       gl.useProgram(ohynky.p);
-      gl.uniformMatrix4fv(ohynky.u.uPV, false, kam.PV);
+      gl.uniformMatrix4fv(ohynky.u.uPV, false, kamV.PV);
       gl.uniform3fv(ohynky.u.uPrava, kam.prava);
       gl.uniform3fv(ohynky.u.uNahoru, kam.nahoru);
       gl.uniform1f(ohynky.u.uCas, cas);
@@ -602,6 +619,7 @@ export function novaSin(gl, lokace, druhy) {
       gl.uniform3fv(ohynky.u.uO2, o2);
       gl.bindVertexArray(ted.vOhen);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ted.N);
+      if (vyB) gl.uniformMatrix4fv(ohynky.u.uPV, false, kam.PV);
       gl.uniform3f(ohynky.u.uO1, 1, 0.42, 0.07);
       gl.uniform3f(ohynky.u.uO2, 0.75, 0.1, 0.012);
       if (pozary.length) {
@@ -611,14 +629,14 @@ export function novaSin(gl, lokace, druhy) {
             const q = pozary[i],
               r = (q.r || 0.5) * ((j % 3) / 2),
               u = j * 2.4 + i;
-            ohneBuf.set([q.x + Math.sin(u) * r, (q.y || 0) - 1.3, q.z + Math.cos(u) * r, ((i * 7.13 + j) / PLAMENU) % 1], (i * PLAMENU + j) * 4);
+            ohneBuf.set([q.x + Math.sin(u) * r, (q.y || 0) - 1.3 + vys(q.x, q.z), q.z + Math.cos(u) * r, ((i * 7.13 + j) / PLAMENU) % 1], (i * PLAMENU + j) * 4);
           }
         gl.bindBuffer(gl.ARRAY_BUFFER, bPozary);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, ohneBuf, 0, n * PLAMENU * 4);
         gl.bindVertexArray(vPozary);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * PLAMENU);
       }
-      mista2.strely(strely, kam);
+      mista2.strely(strely, kam, ted.D.vysky && vys);
       if (vlna) {
         gl.useProgram(ohynky.p);
         gl.bindVertexArray(ted.vOhen);

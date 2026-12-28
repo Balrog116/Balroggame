@@ -9,6 +9,8 @@ from math import cos, pi, sin
 
 import knihovna
 import znama  # noqa: F401 – přidá díly do knihovny
+import veze
+from veze import barad_dur, minas_morgul_vez, orthank  # noqa: F401
 from dilna import Mapa, uloz_vec
 
 tri = lambda j: [j + '0', j + '1', j + '2']
@@ -51,7 +53,7 @@ def pary(x, zs):
 # ============================================================ Moria, most
 def most():
     m = Mapa('most', knihovna.KNIH, 11)
-    m.prazdno = [[0, 6, 4], [2, 280, 6], [-8, 292, 4], [12, 292, 4]]
+    m.prazdno = [[0, 6, 4], [2, 280, 6], [-14, 216, 4], [18, 216, 4]]
     b0 = m.sal(0, 6, 30, 30, 'zed', 0)              # Západní brána
     c0 = m.mistnost(-5, 17, 5, 34, 'zed', 0)
     s1 = m.sal(0, 54, 44, 48, 'zed', 1)             # Síň předků
@@ -163,7 +165,7 @@ def most():
     m.nasyp(ar, ['suti_moria', 'kosti'], 12, 2, (0.9, 1.4))
     m.dej('trp_brana_moria', 2, 304.4, pi, 1.15)
     m.opary = [[56, 72, 18], [84, 62, 10], [2, 230, 18], [-20, 246, 14], [24, 246, 14], [2, 262, 16], [2, 182, 24]]
-    m.uloz([0, 6, 0], [2, 280], [-8, 292, 12, 292])
+    m.uloz([0, 6, 0], [2, 248], [-14, 216, 18, 216])
 
 
 # ============================================================ Angmar
@@ -968,5 +970,6 @@ def veci():
 
 
 if __name__ == '__main__':
+    import cesta  # až tady: cesta.py si bere pomocníky odsud
     for j in sys.argv[1:]:
-        globals()[j]()
+        (globals().get(j) or getattr(cesta, j))()

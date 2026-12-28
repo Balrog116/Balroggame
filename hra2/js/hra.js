@@ -4,7 +4,7 @@
    Ovladač řeší ovladac.js (NA_OVLADACI = co z něj hra umí).
    Na dotyku tlačítka #btns a joystick (dotyk.js). S.menu = za hlavním menu se Balrog jen ukazuje. Ladění pohybu: LADENI. */
 import { DRUHY } from './druhy.js';
-import { MISTA, poskladej } from './mista.js';
+import { MORIA, MISTA, poskladej } from './mista.js';
 import { bojBic, bojCukni, bojDopad, bojKrok, bojMec, bojOhen, bojPriskok, bojPritah, bojPust, bojVlna, daleko, hlas, hrozba, mimoPrekazky, nadPropasti, nejblizsi, novyBoj, oznac, seber } from './boj.js';
 import { HRDINA } from './hrdina.js';
 import { otevriOkno } from './inventar.js';
@@ -15,7 +15,9 @@ import { SET, ulozNastaveni } from './nastaveni.js';
 import { ovladacKrok } from './ovladac.js';
 import { CHRLI, novyPlamen } from './plamen.js';
 import { preletKrok, zacniPrelet } from './prelet.js';
-import { nasazena, SKILLY } from './postava.js';
+import { nasazena, P, SKILLY } from './postava.js';
+import { hlaskyKrok, hlaskyNove, rekniKovar } from './hlasky.js';
+import { ukolKrok } from './ukol.js';
 import { cisla, noveRozhrani, pauzaPolozky, znacky } from './rozhrani.js';
 import { nactiSin, novaSin } from './sin.js';
 import { G, nabij, soubojKrok, soubojReset, text } from './souboj.js';
@@ -25,8 +27,10 @@ import { BUILD } from './verze.js';
 import { pozy } from './nepratele.js';
 import { kresliTabuli, naTabuli, oci, pripravTabuli, tabule, VR_VYSKA } from './vr.js';
 import { hlidejVykon, preskocSnimek, pulka, rozliseni } from './vykon.js';
+import { pribehKrok } from './pribeh.js';
+import { vyskaV } from './vyska.js';
 import { barvyVybaveni } from './zare.js';
-import { ac, zvuk, zvukyKrok } from './zvuky.js';
+import { hudbaMista, ac, zvuk, zvukyKrok } from './zvuky.js';
 
 // start = [x, z, úhel]; siny = jména síní; mista = kde jde něco použít: { x, z, r, n (nápis), akce (popis tlačítka),
 // jdi (lokace), dal (o kolo těžší), po (až padne boss) nebo okno }
@@ -34,16 +38,20 @@ export const LOKACE = {
   mesto: {
     n: 'Moria',
     klid: true,
-    start: [0, 5, Math.PI],
+    start: [0, 2, 0],
+    vzhled: MORIA,
     mista: [
-      { x: 0, z: 18.6, r: 4, vys: 6.8, n: 'Síně Morie', akce: 'Vstoupit do síní', jdi: 'sin' },
-      { x: 0, z: -9.2, r: 5.2, vys: 7.2, n: 'Teleporter', akce: 'Otevřít mapu', okno: 'mapa' },
-      { x: -8.2, z: 5.5, r: 6.2, vys: 4.6, n: 'Obchod', akce: 'Otevřít obchod', okno: 'obchod' }
+      { x: 0, z: 69, r: 5.5, vys: 8.5, n: 'Hlubší síně', akce: 'Vstoupit do síní', jdi: 'sin' },
+      { x: 0, z: 39.5, r: 6, vys: 11.5, n: 'Teleporter', akce: 'Otevřít mapu', okno: 'mapa' },
+      { x: -58, z: 22, r: 13, vys: 8, n: 'Trpasličí tržiště', akce: 'Prohlédnout poklady', okno: 'obchod' },
+      { x: 58, z: 22, r: 12, vys: 8, n: 'Durinova výheň', akce: 'Kovat a vylepšovat', okno: 'vybava' },
+      { x: 0, z: -11, r: 5.5, vys: 7, n: 'Trůn', akce: 'Usednout na trůn', okno: 'skilly' }
     ],
-    lide: [{ x: -8.2, z: 5.5, uhel: 2.3 }] // obchodník
+    lide: []
   },
   sin: {
     n: 'Síně Morie',
+    bossRany: 0.5,
     start: [0, 1, 0],
     siny: ['Vstupní síň', 'Velká síň', 'Síň sloupů', 'Trollí doupě'],
     mista: [
@@ -86,12 +94,14 @@ const SKOK = { odraz: 3 / 30, mav: 5 / 30, let: 23 / 30, dopad: 25 / 30, konec: 
 
 let K = null, // stav světa
   naMenu = () => {}, // co udělat při návratu do menu (main.js)
-  naNastaveni = () => {};
+  naNastaveni = () => {},
+  naNapovedu = () => {};
 
 // načte svět a pustí smyčku; Balrog se zatím jen ukazuje za menu
-export function priprav(obal, { menu, nastaveni }) {
+export function priprav(obal, { menu, nastaveni, napoveda }) {
   naMenu = menu;
   naNastaveni = nastaveni;
+  naNapovedu = napoveda;
   const cv = document.getElementById('svet'),
     hc = document.getElementById('cisla'),
     k = (K = {
@@ -105,6 +115,7 @@ export function priprav(obal, { menu, nastaveni }) {
       sirka: 1,
       bTelo: [0, 0], // střed Balroga na obrazovce
       naObraz: (x, y, z) => {
+        if (k.D && k.D.vysky) y += vyskaV(k.D, x, z) - vyskaV(k.D, k.x, k.z);
         if (S.vr && k.tabule) return naTabuli(k.tabule, x, y, z, k.sirka, k.vyska);
         const w = PV[3] * x + PV[7] * y + PV[11] * z + PV[15] || 1;
         return [
@@ -126,7 +137,7 @@ export function priprav(obal, { menu, nastaveni }) {
       },
       svit: { kruhy: [], cas: 0, vitr: [0, 0, 0], pul: false, hori: 1 } // hori = síla ohně na těle (0 = uhašený v jezeře)
     });
-  k.hud = noveRozhrani(obal, { volba, odejit: doMenu, znovu: () => vejdi('mesto'), pouzij, okno: co => stiskOkno(co) });
+  k.hud = noveRozhrani(obal, { volba, odejit: doMenu, znovu, domu: () => vejdi('mesto'), pouzij, okno: co => stiskOkno(co) });
   let gl = null;
   try {
     gl = cv.getContext('webgl2', { antialias: true, alpha: false });
@@ -141,7 +152,8 @@ export function priprav(obal, { menu, nastaveni }) {
     k.hud.nacitani(0, 'Obraz se ztratil. Načti stránku znovu.');
   });
   const data = j => nactiSin(`modely/${j}.json?v=${BUILD}`);
-  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), data('mesto'), data('sin'), data('troll'), data('skreti')]).then(([M, mesto, sin, troll, skreti]) => {
+  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), data('mista/moria'), data('sin'), data('troll'), data('skreti')]).then(([M, mesto, sin, troll, skreti]) => {
+    mesto.vzhled = LOKACE.mesto.vzhled;
     k.data = { mesto, sin };
     k.poza = novaPoza(M);
     k.svit.plamen = novyPlamen(gl, M);
@@ -167,7 +179,7 @@ export function doMenu() {
   k.hud.prelet(0);
   S.menu = true;
   S.tempo = 0.9;
-  Object.assign(k, { x: 0, z: 0, uhel: 0, kamUhel: Math.PI, kamVyska: 0.16, dal: 11 });
+  Object.assign(k, { x: 0, z: 0, uhel: 0, kamUhel: Math.PI, kamVyska: 0.16, dal: 11, cil: [0, 2.5, 0] });
   k.hud.ukaz(false);
   naMenu();
 }
@@ -192,6 +204,10 @@ export function vejdi(id, kolo = 1) {
   k.prelet = kolo === 1 && !S.vr ? zacniPrelet(id) : null;
   if (k.prelet) return k.hud.prelet(1, L.n); // nejdřív se kamera porozhlédne, vstup dokončí konecPreletu
   vstup(k);
+}
+// po smrti: v pokračování (věž, jezero…) znovu od jeho začátku, jinak v Morii
+function znovu() {
+  vejdi(LOKACE[K.lokace].rodic ? K.lokace : 'mesto', LOKACE[K.lokace].rodic ? K.boj.kolo : 1);
 }
 function vstup(k) {
   k.hud.ukaz(true);
@@ -297,11 +313,17 @@ function novaHra(k, id, kolo) {
     zpomalen: 0, // s, jak dlouho ještě vázne v síti nebo v mrazu
     odhozX: 0, // odhození kouzlem (m/s)
     odhozZ: 0,
+    hodiny: null, // časovače místa (mista.js)
+    scena: null, // příběh právě hraje (pribeh.js)
+    scenaByla: false,
+    pada: false,
     nad: false, // je nad propastí
     boj,
     kopyto: 0 // které kopyto došláplo naposled (zvuk kroku)
   });
+  k.ukol = null;
   k.hud.nova();
+  hlaskyNove(k, L.klid);
 }
 /* ---- ovládání ---- */
 // Esc / P / ⏸ / systémové Zpět: pauza, po konci odchod do menu
@@ -314,13 +336,14 @@ export function pauza() {
   }
 }
 function volba(i) {
-  if (i !== 4) S.potvrd = false;
+  if (i !== 5) S.potvrd = false;
   if (i === 0) nastavPauzu(false);
-  else if (i === 1) {
+  else if (i === 1) naNapovedu();
+  else if (i === 2) {
     SET.ticho = SET.ticho ? 0 : 1;
     ulozNastaveni();
-  } else if (i === 2) prepniObrazovku();
-  else if (i === 3) naNastaveni();
+  } else if (i === 3) prepniObrazovku();
+  else if (i === 4) naNastaveni();
   else if (S.potvrd) doMenu();
   else S.potvrd = true;
 }
@@ -328,11 +351,17 @@ function volba(i) {
 function pouzij() {
   const m = K.misto;
   if (!m || S.okno || S.pauza || G.konec) return;
+  if (m.podminka && !P.hotovo[m.podminka]) return text(k_x(), k_y(), 'Nejdřív svrhni Gandalfa Šedého z hory (Most Khazad-dûm)', '#ffe680');
   if (m.jdi) zvuk('portal');
-  if (m.jdi) vejdi(m.jdi, m.dal ? K.boj.kolo + 1 : 1);
+  if (m.jdi) vejdi(m.jdi, m.dal ? K.boj.kolo + 1 : m.stejne ? K.boj.kolo : 1);
   else if (m.okno === 'mapa') otevriMapu();
-  else otevriOkno(m.okno);
+  else {
+    if (m.okno === 'vybava') rekniKovar();
+    otevriOkno(m.okno);
+  }
 }
+const k_x = () => K.sirka / 2,
+  k_y = () => K.vyska * 0.3;
 function stiskOkno(co) {
   if (!S.menu && !S.pauza && !G.konec) otevriOkno(co);
 }
@@ -348,7 +377,7 @@ const KLAVESY = {
   Digit4: 'vlna'
 };
 const TLACITKA = { bD: 'skok', bF: 'dash', bE: 'bic', bQ: 'pritah', b1: 'priskok', b2: 'mec', b3: 'ohen', b4: 'vlna' };
-const stisk = (k, co) => !S.pauza && !S.okno && !G.konec && (k.pamet[co] = PAMET);
+const stisk = (k, co) => !k.scena && !S.pauza && !S.okno && !G.konec && (k.pamet[co] = PAMET);
 function zaZady(k) {
   SET.zaZady = SET.zaZady ? 0 : 1;
   ulozNastaveni();
@@ -399,7 +428,7 @@ function ovladani(k) {
       }
       k.kl[c] = true;
       if (c === 'Escape' || c === 'KeyP') pauza();
-      else if (c === 'Enter' && G.konec && G.konecT > 1) vejdi('mesto');
+      else if (c === 'Enter' && G.konec && G.konecT > 1) znovu();
       else if (KLAVESY[c]) stisk(k, KLAVESY[c]);
       else if (c === 'KeyI') stiskOkno('vybava');
       else if (c === 'KeyK') stiskOkno('skilly');
@@ -470,7 +499,7 @@ function ovladani(k) {
 }
 // směr z kláves / společného joysticku: [doprava, dopředu], délka nejvýš 1
 function smer(k) {
-  if (G.konec) return [0, 0];
+  if (G.konec || k.scena) return [0, 0];
   const q = k.kl;
   let x = (q.KeyD || q.ArrowRight ? 1 : 0) - (q.KeyA || q.ArrowLeft ? 1 : 0),
     y = (q.KeyW || q.ArrowUp ? 1 : 0) - (q.KeyS || q.ArrowDown ? 1 : 0);
@@ -495,8 +524,14 @@ function skokKrok(k, dt, jede) {
   k.skokZv = Math.max(0, k.skokZv - dt * 8);
   k.plachti = false;
   if (k.priskok) return;
+  if (k.pada) {
+    // vrhne se do propasti za čarodějem
+    k.leti = k.plachti = true;
+    k.skok = SKOK.let;
+    return;
+  }
   // nad propastí ho křídla nesou: nespadne a může přejít
-  if ((k.nad = !!k.D.saly && nadPropasti(k.D, k.x, k.z)) && k.y < 1.15) {
+  if ((k.nad = !!k.D.saly && (!!k.D.vzhled.pad || nadPropasti(k.D, k.x, k.z))) && k.y < 1.15) {
     if (k.skok < 0 || k.skok > SKOK.let) {
       k.skok = SKOK.mav;
       zvuk('kridla', { sila: 0.7 });
@@ -720,6 +755,10 @@ function ohenKrok(k, dt) {
     p.ohen = 0;
     text(k.bTelo[0], k.bTelo[1] - 60, `Oheň se naučíš od úrovně ${SKILLY.find(s => s.id === 'ohen').od} (klávesa K)`, '#ffe680');
   }
+  if (k.svit.hori < 0.3 && (p.ohen > 0 || p.vlna > 0)) {
+    p.ohen = p.vlna = 0;
+    text(k.bTelo[0], k.bTelo[1] - 60, 'Tvůj oheň uhasl. Vystoupej nahoru.', '#9fdcff');
+  }
   if (p.ohen > 0 && k.ohen < 0 && G.cd.ohen <= 0) {
     p.ohen = 0;
     nabij('ohen', CHRLI + HRDINA.ohen.dobijeni);
@@ -753,6 +792,7 @@ function ohenKrok(k, dt) {
   }
 }
 export function krok(k, dt) {
+  const kde0 = k.lokace;
   const [doprava, dopredu] = smer(k),
     s = Math.sin(k.kamUhel + S.hlava),
     c = Math.cos(k.kamUhel + S.hlava),
@@ -813,6 +853,8 @@ export function krok(k, dt) {
   const byl = G.konec;
   bojKrok(k, dt);
   if (LOKACE[k.lokace].krok && !G.konec) LOKACE[k.lokace].krok(k, dt);
+  if (!G.konec) pribehKrok(k, LOKACE[k.lokace], dt, vejdi);
+  if (k.lokace !== kde0) return; // příběh ho právě přenesl jinam
   if (!byl && G.konec === 'prohra') {
     S.tempo = 0.8;
     zvuk('prohra');
@@ -872,8 +914,10 @@ function snimek(cas) {
     } else {
       k.stranou = [0, 0];
       if (k.prelet && !S.pauza && !preletKrok(k.prelet, dt)) konecPreletu();
+      if (!S.pauza && (!k.prelet || k.lokace === 'mesto')) hlaskyKrok(k, G, dt);
       if (S.okno || k.prelet) k.tKlid = (k.tKlid + dt) % k.pohyby.Klid.delka;
       else if (!S.pauza && dt > 0) krok(k, dt);
+      if (!S.pauza && !k.prelet && ukolKrok(k, LOKACE[k.lokace], dt)) k.hud.splneno();
     }
     kresli(k, S.pauza ? 0 : dt);
     ukazatele(k, dt);
@@ -889,7 +933,8 @@ const rozmer = (c, w, h) => {
 };
 // ukazatele, pauza a konec kreslí rozhrani.js; na plátno jdou jen čísla zásahů (překresluje se, jen když nějaká jsou)
 function ukazatele(k, dt) {
-  zvukyKrok(k, { hudba: k.lokace === 'mesto' && !S.menu ? 'hudba_moria' : 'hudba', ticho: S.menu || S.pauza || S.okno || !!G.konec, slabost: S.menu ? 0 : k.hud.krok(k, dt) });
+  const L0 = LOKACE[k.lokace];
+  zvukyKrok(k, { hudba: S.menu || k.lokace === 'sin' ? 'hudba' : k.lokace === 'mesto' ? 'hudba_moria' : hudbaMista(k.lokace), okoli: !S.menu && L0.ruch ? 'okoli/' + L0.ruch : 'okoli', ticho: S.menu || S.pauza || S.okno || !!G.konec, slabost: S.menu ? 0 : k.hud.krok(k, dt) });
   const { ctx, sirka: w, vyska: h } = k,
     dpr = S.vr ? 1 : Math.min(2, devicePixelRatio || 1),
     novy = rozmer(k.hc, Math.round(w * dpr), Math.round(h * dpr)),
@@ -948,10 +993,13 @@ function kresli(k, dt) {
   kde[14] = k.z - kde[6] * HRUD;
   k.svit.stopa.krok(k.poza, kde, dt, k.mec > SEK[0] - 0.02 && k.mec < SEK[1] + 0.05);
   // kamera jede za Balrogem s malým zpožděním, skok sleduje jen zčásti (je vidět, jak vysoko je)
-  const f = 1 - Math.exp(-9 * dt);
-  k.cil[0] += (k.x - k.cil[0]) * f;
-  k.cil[1] += (2.5 + y * 0.4 + Math.max(0, y - 2) * 0.4 - k.cil[1]) * f;
-  k.cil[2] += (k.z - k.cil[2]) * f;
+  const f = 1 - Math.exp(-9 * dt),
+    sl = k.scena && k.scena.co === 'vrchol' ? k.scena : null; // kamera se ohlédne za padajícím čarodějem
+  // za padajícím čarodějem se ohlédne jen na chvíli a nejvýš 7 m
+  const slK = sl ? (sl.t < 2.6 ? 1 : 0) * Math.min(0.55, 7 / (Math.hypot(sl.e.x - k.x, sl.e.z - k.z) || 1)) : 0;
+  k.cil[0] += ((sl ? k.x + (sl.e.x - k.x) * slK : k.x) - k.cil[0]) * f;
+  k.cil[1] += (2.5 + Math.max(k.pada ? -2 : -99, y) * 0.4 + Math.max(0, y - 2) * 0.4 - k.cil[1]) * f;
+  k.cil[2] += ((sl ? k.z + (sl.e.z - k.z) * slK : k.z) - k.cil[2]) * f;
   k.cas = (k.cas + dt) % 1000;
   if (SET.zaZady && !S.vr && !k.tahne && !(k.padT > 0) && !S.menu && !S.okno) {
     // kamera za zády: za běhu dojíždí podle zatáčky (couvání ji neotočí), ve stoje se srovná úplně
@@ -965,8 +1013,9 @@ function kresli(k, dt) {
   const pomer = w / h,
     q = k.okno * k.okno * (3 - 2 * k.okno),
     kamUhel = k.kamUhel + kUhlu(k.kamUhel, k.uhel + Math.PI) * q,
-    kamVyska = S.vr ? VR_VYSKA : k.kamVyska + (0.12 - k.kamVyska) * q,
-    dal = S.vr ? 12.5 : (k.dal + ((pomer < 1 ? 13 : 10.5) - k.dal) * q) * (pomer < 1 ? 1.35 : 1), // na výšku se jinak křídla nevejdou
+    kamVyska = S.vr ? VR_VYSKA : k.kamVyska + 0.16 * (k.bossK || 0) * (1 - q) + (0.12 - k.kamVyska) * q,
+    bl = (k.bossK = blizko(k.bossK || 0, !S.vr && !S.menu && k.boj.nep.some(e => e.T.boss && e.hp > 0 && Math.hypot(e.x - k.x, e.z - k.z) < 26) ? 1 : 0, dt * 0.8)), // u bosse kamera couvne a zvedne se, ať ho Balrog nezakryje
+    dal = S.vr ? 12.5 : (k.dal + ((pomer < 1 ? 13 : 10.5) - k.dal) * q) * (pomer < 1 ? 1.35 : 1) + 3.5 * bl * (1 - q), // na výšku se jinak křídla nevejdou
     v = Math.cos(kamVyska) * dal,
     tr = S.vr ? 0 : k.otres * k.otres * 0.35,
     [bok, vys] = pomer < 1 ? [k.stranou[0], k.stranou[1] - 4.6 * q] : [k.stranou[0] + 3.3 * q, k.stranou[1] + 0.4 * q],
@@ -995,11 +1044,13 @@ function kresli(k, dt) {
   sv.vitr[1] = -k.vy * 0.06;
   sv.vitr[2] = -k.vz * 0.12;
   sv.pul = pulka();
+  sv.sin.hori(sv.hori);
+  sv.mlha.bezZeme = !!(k.D.vzhled && k.D.vzhled.pad);
   sv.plamen.krok(k, dt, kde, sv.pul);
   sv.mlha.krok(k, dt, sv.pul);
   const nep = k.lide.length ? k.lide : k.boj.nep;
   pozy(nep, k.cas);
-  sv.sin.nastav(nep.some(e => e.sit2) ? [...nep, ...nep.filter(e => e.sit2).map(e => ({ ...e, sit: e.sit2 }))] : nep, pl ? [oko[0], oko[2]] : [k.x, k.z], oko, cil);
+  sv.sin.nastav(nep.some(e => e.sit2) ? [...nep, ...nep.filter(e => e.sit2).map(e => ({ ...e, sit: e.sit2 }))] : nep, pl ? [oko[0], oko[2]] : [k.x, k.z], oko, cil, vyskaV(k.D, k.x, k.z));
   sv.kruhy.length = 0;
   if (k.oznac && k.oznac.hp > 0) sv.kruhy.push([k.oznac.x, k.oznac.z, 0.95 + k.oznac.T.tl, -1]);
   const hr = hrozba(k.boj);
@@ -1020,7 +1071,7 @@ function kresli(k, dt) {
       z = hl(Math.max(0, Math.min(1, (t - LANO.pust) / (LANO.konec - LANO.pust))));
     sv.lano = {
       a: [0, 1, 2].map(i => kde[i] * r[12] + kde[4 + i] * r[13] + kde[8 + i] * r[14] + kde[12 + i]),
-      b: [e.x, e.y + (1.15 - 0.8 * e.pad) * vel, e.z],
+      b: [e.x, e.y + (1.15 - 0.8 * e.pad) * vel + (k.D.vysky ? vyskaV(k.D, e.x, e.z) - vyskaV(k.D, k.x, k.z) : 0), e.z],
       r: 0.5 * vel,
       v: 0.42 * vel, // půlka výšky závitů
       obmotani: hl(Math.min(1, t / LANO.obmotani)) * (1 - z), // 0–1 kolik závitů kolem nepřítele už je

@@ -25,10 +25,13 @@ const ubirej = (n, dt) => {
 };
 const uOhne = (k, r) => k.D.ohne.some(o => Math.hypot(o[0] - k.x, o[1] - k.z) < r) || k.boj.pozary.some(o => Math.hypot(o.x - k.x, o.z - k.z) < r);
 
+// Balrogova základna: velké trpasličí síně (mapa 3d/mista/cesta.py, moria)
+export const MORIA = vzhled({ venku: false, stmav: -300, klic: [0.74, 0.58, 0.50], smerN: sm(-0.35, 0.8, 0.45), okoli: [0.22, 0.17, 0.17], mlha: [0.026, 0.013, 0.010], dal: 78, zare: [0.40, 0.13, 0.03], zareN: sm(0, -0.2, 1), nebe: [0.006, 0.004, 0.004], zem: { typ: 0, a: [0.070, 0.062, 0.064], b: [0.105, 0.088, 0.082], cesta: [0.19, 0.12, 0.065] }, tekut: [1.1, 0.18, 0.016], lava: true, opar: [0.16, 0.10, 0.08, 0.24], pocasi: { n: 110, vitr: [0.1, 0.6, 0.1], vel: 0.035, barva: [1.7, 0.7, 0.18, 0.8] } });
+
 export const MISTA = {
   most: {
     n: 'Most Khazad-dûm',
-    boss: 'gandalf', sila: 1.1, uroven: 4, vitez: 'Čaroděj spadl do stínu',
+    ruch: 'lava', boss: 'gandalf', bossHp: 1, bossRany: 0.7, sila: 1.1, uroven: 4, vitez: 'Čaroděj spadl do stínu',
     siny: ['Západní brána', 'Síň předků', 'Zatopené doly', 'Trpasličí kovárny', 'Mazarbulova komnata', 'Druhá síň', 'Durinův most'],
     nepratele: [
       { skret: 10 },
@@ -43,7 +46,7 @@ export const MISTA = {
   },
   angmar: {
     n: 'Angmar',
-    boss: 'angmar', sila: 1.2, uroven: 6, vitez: 'Karn Dûm mlčí',
+    ruch: 'vitr', boss: 'angmar', bossHp: 1, bossRany: 0.85, sila: 1.2, uroven: 6, vitez: 'Černokněžný král uprchl do Minas Morgul',
     siny: ['Zmrzlá stezka', 'Tábor vrrků', 'Ledové jezero', 'Mohylové pole', 'Brána Karn Dûmu', 'Nádvoří mrtvých', 'Trůn Černokněžníka'],
     nepratele: [
       { vrrk: 8, skret: 4 },
@@ -68,7 +71,7 @@ export const MISTA = {
   },
   roklinka: {
     n: 'Roklinka',
-    boss: 'glorfindel', sila: 1.3, uroven: 8, vitez: 'Poslední domácký dům hoří',
+    ruch: 'les', boss: 'glorfindel', bossHp: 1, bossRany: 0.55, sila: 1.3, uroven: 8, vitez: 'Poslední domácký dům hoří',
     siny: ['Brod Bruinen', 'Borová stezka', 'Zahrady', 'Vodopády', 'Síň ohně', 'Elrondovo nádvoří'],
     nepratele: [
       { elf_mec: 6, elf_luk: 4 },
@@ -82,8 +85,8 @@ export const MISTA = {
   },
   zelezny_pas: {
     n: 'Železný pas',
-    boss: 'saruman', sila: 1.45, uroven: 10, vitez: 'Orthank je tvůj',
-    siny: ['Brána Železného pasu', 'Vykácené pole', 'Jámy', 'Kovárny', 'Líheň skurut-hai', 'Zbrojnice', 'Orthank'],
+    ruch: 'dilny', boss: 'ugluk', bossHp: 1.1, bossRany: 0.6, sila: 1.45, uroven: 10, vitez: 'Cesta do Orthanku je volná', dalsi: 'orthank', dvere: 'Vejít do Orthanku',
+    siny: ['Brána Železného pasu', 'Vykácené pole', 'Jámy', 'Kovárny', 'Líheň skurut-hai', 'Zbrojnice', 'Pod Orthankem'],
     nepratele: [
       { uruk: 8, vrrk_jezdec: 1 },
       { vrrk_jezdec: 5, uruk: 6 },
@@ -97,7 +100,7 @@ export const MISTA = {
   },
   fangorn: {
     n: 'Fangorn',
-    boss: 'stromovous', sila: 1.55, uroven: 12, vitez: 'Prastarý les je popel',
+    ruch: 'les', boss: 'stromovous', bossHp: 1, bossRany: 0.7, sila: 1.55, uroven: 12, vitez: 'Prastarý les je popel',
     siny: ['Okraj lesa', 'Stará stezka', 'Entí koupel', 'Temný háj', 'Kamenný kruh', 'Studánkov'],
     nepratele: [
       { huorn: 6 },
@@ -117,7 +120,7 @@ export const MISTA = {
   },
   erebor: {
     n: 'Erebor',
-    boss: 'smak', sila: 1.75, uroven: 15, vitez: 'Poslední velký drak padl',
+    ruch: 'lava', boss: 'smak', bossHp: 0.85, bossRany: 0.65, sila: 1.75, uroven: 15, vitez: 'Poslední velký drak padl',
     siny: ['Přední brána', 'Síň králů', 'Lávové hutě', 'Královské doly', 'Trůnní síň Thrórova', 'Strážnice pokladu', 'Šmakův poklad'],
     nepratele: [
       { trpaslik_tezky: 5, trpaslik: 6 },
@@ -139,7 +142,7 @@ export const MISTA = {
   },
   cirith_ungol: {
     n: 'Cirith Ungol',
-    boss: 'odula', sila: 1.9, uroven: 18, vitez: 'Tma v tunelu utichla',
+    ruch: 'duchove', boss: 'odula', bossHp: 1.25, bossRany: 0.7, sila: 1.9, uroven: 18, vitez: 'Tma v tunelu utichla',
     siny: ['Nekonečné schody', 'Ústí tunelu', 'Pavoučí chodby', 'Líheň', 'Skřetí věž', 'Síň kostí', 'Odulino doupě'],
     nepratele: [
       { skret: 10 },
@@ -160,8 +163,8 @@ export const MISTA = {
   },
   minas_morgul: {
     n: 'Minas Morgul',
-    boss: 'okridlenec', sila: 2.05, uroven: 21, vitez: 'Měsíční světlo zhaslo',
-    siny: ['Morgulské údolí', 'Louka mrtvých květů', 'Bílý most', 'Brána s tesáky', 'Dolní město', 'Věž měsíce'],
+    ruch: 'duchove', boss: 'okridlenec', bossHp: 1, bossRany: 0.93, sila: 2.05, uroven: 21, vitez: 'Věž měsíce se otevřela', dalsi: 'minas_morgul_vez', dvere: 'Vejít do věže',
+    siny: ['Morgulské údolí', 'Louka mrtvých květů', 'Bílý most', 'Brána s tesáky', 'Dolní město', 'Pod Věží měsíce'],
     nepratele: [
       { skret: 14 },
       { skret: 10, duch: 8 },
@@ -181,7 +184,7 @@ export const MISTA = {
   },
   minas_tirith: {
     n: 'Minas Tirith',
-    boss: 'aragorn', sila: 2.25, uroven: 24, vitez: 'Bílé město padlo',
+    ruch: 'valka', boss: 'aragorn', bossHp: 1.15, bossRany: 0.76, sila: 2.25, uroven: 24, vitez: 'Bílé město padlo',
     siny: ['Pelennor', 'První patro', 'Druhé patro', 'Třetí patro', 'Domy uzdravování', 'Citadela', 'Nádvoří Bílého stromu'],
     nepratele: [
       { gondor: 10, gondor_kopi: 6 },
@@ -196,7 +199,7 @@ export const MISTA = {
   },
   mordor: {
     n: 'Mordor',
-    boss: 'sauron', sila: 2.5, uroven: 28, vitez: 'Nový Temný pán: ty',
+    ruch: 'valka', boss: 'usta_saurona', bossHp: 1.9, bossRany: 0.77, sila: 2.5, uroven: 28, vitez: 'Barad-dûr otevřel brány', dalsi: 'barad_dur', dvere: 'Vejít do Barad-dûru',
     siny: ['Černá brána', 'Pláň Gorgoroth', 'Haradský tábor', 'Popelavé hřbety', 'Lávová pole', 'Most k Barad-dûru', 'Úpatí Temné věže'],
     nepratele: [
       { uruk: 10, troll_zbroj: 2 },
@@ -216,10 +219,107 @@ export const MISTA = {
     }
   }
 };
+// Věže a další pokračování míst: vchází se do nich dveřmi (dalsi) po bossovi předchozí části, vzhled mají po něm; stavi je 3d/mista/veze.py
+const TMA_HOR = { ...MISTA.most.vzhled };
+MISTA.most.vitez = 'Most praskl';
+Object.assign(MISTA.most, { scena: 'most', dal: 'pad', siny: MISTA.most.siny });
+// tvary mezi dvěma vzhledy podle výšky (schodiště: dole tma hory, nahoře sníh a blesky)
+const mich = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => mich(v, b[i], t)) : typeof a === 'number' ? a + (b - a) * t : t < 0.5 ? a : b);
+const DOLE = { klic: [0.50, 0.46, 0.54], okoli: [0.16, 0.14, 0.17], mlha: [0.014, 0.010, 0.013], dal: 52, zare: [0.25, 0.07, 0.015], nebe: [0.004, 0.003, 0.005], mraky: 0, opar: [0.10, 0.085, 0.09, 0.30] },
+  NAHORE = { klic: [0.80, 0.90, 1.12], okoli: [0.24, 0.29, 0.38], mlha: [0.10, 0.125, 0.165], dal: 88, zare: [0.55, 0.65, 0.85], nebe: [0.022, 0.032, 0.058], mraky: 1, opar: [0.34, 0.40, 0.50, 0.26] };
+const PRIDAVKY = {
+  pad: {
+    n: 'Propast pod mostem', rodic: 'most', ruch: 'vitr', boss: 'gandalf_pad', bossHp: 1.2, bossRany: 0.75, sila: 1.1, uroven: 5, vitez: 'Voda!', padlo: 'Dole se leskne hladina', scena: 'pad', dal: 'jezero',
+    siny: ['Volný pád'], nepratele: [{}],
+    vzhled: { ...TMA_HOR, pad: 46, klic: [0.62, 0.46, 0.44], okoli: [0.20, 0.14, 0.15], mlha: [0.030, 0.012, 0.010], dal: 60, stmav: -300, pocasi: { n: 420, vitr: [0, 24, 0], vel: 0.05, barva: [1.7, 0.7, 0.2, 0.9] } },
+    krok(k) {
+      for (const e of k.boj.nep) if (e.hp > 0) { e.y = 1 + 0.5 * Math.sin(k.cas * 1.7); e.pad = 0.10 + 0.06 * Math.sin(k.cas * 2.3); }
+    }
+  },
+  jezero: {
+    n: 'Podzemní jezero', rodic: 'most', ruch: 'voda', boss: 'gandalf_jezero', bossHp: 1.2, bossRany: 0.85, sila: 1.15, uroven: 6, vitez: 'Čaroděj prchá na schody', padlo: 'Za ním!', dalsi: 'schody', dvere: 'Vystoupat Nekonečným schodištěm',
+    siny: ['Bezedné jezero', 'Kořeny hor', 'Brána Nekonečného schodiště'],
+    nepratele: [{ bezejmenny: 6 }, { bezejmenny: 16 }, { bezejmenny: 10 }],
+    hori: () => 0,
+    vzhled: { ...TMA_HOR, klic: [0.40, 0.56, 0.72], okoli: [0.11, 0.17, 0.22], ohen: [0.35, 0.75, 1], mlha: [0.008, 0.018, 0.026], dal: 48, zare: [0.03, 0.10, 0.16], plamen: [[0.35, 0.8, 1], [0.05, 0.2, 0.5]], tekut: [0.010, 0.045, 0.062], opar: [0.08, 0.16, 0.21, 0.40], pocasi: { n: 70, vitr: [0.1, -0.5, 0.1], vel: 0.03, barva: [0.35, 0.8, 1.1, 0.6] } },
+    krok(k) {
+      if (!k.hodiny) {
+        k.hodiny = {};
+        k.boj.oblaky.push(...Array.from({ length: 7 }, (_, i) => ({ x: k.x + Math.sin(i) * 3, z: k.z + Math.cos(i) * 3, t: -0.3 * i })));
+        napis(k, 'Voda uhasila tvůj oheň!', '#9fdcff');
+      }
+    }
+  },
+  schody: {
+    n: 'Nekonečné schodiště', rodic: 'most', ruch: 'vitr', boss: 'gandalf_vrchol', bossHp: 1, bossRany: 0.7, sila: 1.2, uroven: 7, vitez: 'Svrhni ho z hory!', padlo: 'Poslední rána', scena: 'vrchol',
+    siny: ['Nejhlubší sklepení', 'Nekonečné schodiště', 'Durinova věž', 'Vrchol Zirakzigilu'],
+    nepratele: [{ bezejmenny: 8 }, { skret: 18, bezejmenny: 6 }, { skret: 16 }, {}],
+    hori: k => Math.min(1, 0.12 + k.boj.vys / 34),
+    vzhled: { ...TMA_HOR, ...structuredClone(DOLE), venku: true, dno: -14, hloubka: [0.006, 0.006, 0.009], blesky: true, dalkaMlha: 0.2, pokryv: [0.75, 0.82, 0.95, 9], pocasi: { n: 380, vitr: [5, -2.4, 3], vel: 0.055, barva: [0.8, 0.88, 1, 0] } },
+    krok(k) {
+      const t = Math.max(0, Math.min(1, (k.boj.vys - 38) / 18)),
+        W = k.D.vzhled;
+      for (const j in DOLE) W[j] = mich(DOLE[j], NAHORE[j], t);
+      [0.8, 0.88, 1, 0.9].forEach((v, i) => (W.pocasi.barva[i] = v * t));
+      W.pokryv[3] = t > 0.6 ? 0.55 : 9;
+      if (t > 0.9 && !k.hodiny) {
+        k.hodiny = {};
+        napis(k, 'Oheň zase hoří naplno!', '#ffb060');
+      }
+    }
+  },
+  temny_hvozd: {
+    n: 'Temný hvozd', rodic: 'fangorn', ruch: 'les', boss: 'gandalf_bily', bossHp: 0.85, bossRany: 0.62, sila: 1.7, uroven: 14, vitez: 'Bílý plášť zčernal. Navěky.', podminka: 'schody',
+    siny: ['Elfí stezka', 'Začarovaná řeka', 'Pavoučí hnízdo', 'Síně lesních elfů', 'Stíny Nekromanta', 'Dol Guldur'],
+    nepratele: [{ pavouk: 8 }, { pavouk: 12, elf_luk: 4 }, { pavouk: 20 }, { elf_mec: 10, elf_luk: 8 }, { duch: 10, pavouk: 8 }, { duch: 6 }],
+    vzhled: vzhled({ klic: [0.46, 0.66, 0.70], smerN: sm(0.4, 0.8, 0.45), okoli: [0.15, 0.20, 0.21], ohen: [0.9, 0.6, 0.28], mlha: [0.016, 0.028, 0.030], dal: 38, zare: [0.10, 0.18, 0.18], zareN: sm(0.3, 0.45, 1), nebe: [0.010, 0.017, 0.020], mesic: 1, zem: { typ: 2, a: [0.026, 0.036, 0.024], b: [0.055, 0.045, 0.032], cesta: [0.10, 0.085, 0.065] }, tekut: [0.006, 0.014, 0.018], pokryv: [0.028, 0.050, 0.030, 0.62], opar: [0.10, 0.16, 0.16, 0.44], pocasi: { n: 110, vitr: [0.3, 0.1, 0.2], vel: 0.045, barva: [0.5, 1.2, 0.6, 0.7] } }),
+    krok(k) {
+      if (k.hodiny) return;
+      k.hodiny = {};
+      napis(k, 'Nesejdi ze stezky…', '#a8e0c0');
+    }
+  }
+};
+Object.assign(MISTA, PRIDAVKY);
+Object.assign(MISTA.fangorn, { dalsi: 'temny_hvozd', dvere: 'Do Temného hvozdu', podminka2: 'schody' });
+Object.assign(MISTA.mordor, { dalsi: 'hora_osudu', dvere: 'Vystoupat na Horu osudu', vitez: 'Cesta k ohni je volná' });
+const po = (rodic, L) => ({ rodic, ...L, vzhled: { ...MISTA[rodic].vzhled, dalkaMlha: 0.16, dno: -14, ...L.vzhled } });
+Object.assign(MISTA, {
+  minas_morgul_vez: po('minas_morgul', {
+    n: 'Věž měsíce',
+    ruch: 'duchove', boss: 'kral_nazgulu', bossHp: 1.1, bossRany: 0.83, sila: 2.1, uroven: 23, vitez: 'Žádný živý muž. Ale démon ano.',
+    siny: ['Síň chrličů', 'Dolní schody', 'Horní schody', 'Trůn Krále nazgúlů'],
+    nepratele: [{ duch: 8 }, { duch: 12, skret: 10, nazgul: 1 }, { nazgul: 3, duch: 6 }, { duch: 4 }],
+    vzhled: { dal: 74, zem: { typ: 0, a: [0.085, 0.105, 0.096], b: [0.13, 0.155, 0.142], cesta: [0.22, 0.25, 0.235] } }
+  }),
+  orthank: po('zelezny_pas', {
+    n: 'Orthank',
+    ruch: 'dilny', boss: 'saruman', bossHp: 1.05, bossRany: 0.9, sila: 1.5, uroven: 12, vitez: 'Mnohobarevný čaroděj dohrál',
+    siny: ['Vstupní síň', 'Černé schody', 'Knihovna a vyhlídky', 'Střecha čtyř rohů'],
+    nepratele: [{ uruk: 8 }, { uruk: 12, uruk_kopi: 8 }, { uruk_kopi: 12, uruk: 6 }, { uruk: 4 }],
+    vzhled: { dal: 78, lava: false, dno: -20, zem: { typ: 0, a: [0.040, 0.040, 0.047], b: [0.065, 0.064, 0.074], cesta: [0.09, 0.09, 0.10] } }
+  }),
+  hora_osudu: po('mordor', {
+    n: 'Hora osudu',
+    ruch: 'lava', boss: 'khamul', bossHp: 1.8, bossRany: 0.82, sila: 2.5, uroven: 29, vitez: 'Oheň hory tě uznal za pána', dalsi: 'barad_dur', dvere: 'Přeletět do Barad-dûru',
+    siny: ['Úpatí hory', 'Sauronova cesta', 'Horní serpentiny', 'Sammath Naur'],
+    nepratele: [{ uruk: 10, troll_zbroj: 1 }, { uruk: 10, uruk_kopi: 6 }, { uruk_kopi: 10, troll_zbroj: 2 }, { nazgul: 2 }],
+    vzhled: { dal: 86, dno: -12, tekut: [1.25, 0.20, 0.016], mlha: [0.075, 0.026, 0.014] },
+    krok: MISTA.mordor.krok
+  }),
+  barad_dur: po('mordor', {
+    n: 'Barad-dûr',
+    ruch: 'lava', boss: 'sauron', bossHp: 1.5, bossRany: 0.87, sila: 2.6, uroven: 30, vitez: 'Nový Temný pán: ty',
+    siny: ['Železná síň', 'Schody z ohně', 'Horní bašty', 'Pod Okem'],
+    nepratele: [{ uruk: 10, troll_zbroj: 1 }, { uruk: 10, uruk_kopi: 8, haradsky: 6 }, { troll_zbroj: 2, uruk_kopi: 8, nazgul: 1 }, { uruk: 4 }],
+    vzhled: { dal: 92, dno: -18, zem: { typ: 0, a: [0.050, 0.042, 0.042], b: [0.082, 0.066, 0.062], cesta: [0.12, 0.10, 0.09] } }
+  })
+});
 // koho je potřeba stáhnout: tabulka místa, boss, jeho posily a věci na mapě
-const POSILY = { angmar: ['duch'], saruman: ['uruk', 'uruk_kopi'], stromovous: ['huorn'], odula: ['pavouk', 'kokon', 'sit'], aragorn: ['duch', 'vrata'], sauron: ['nazgul', 'vrata'] };
+const POSILY = { khamul: ['duch', 'nazgul'], gandalf_vrchol: [], kral_nazgulu: ['duch'], ugluk: ['uruk'], usta_saurona: ['troll_zbroj'], angmar: ['duch'], saruman: ['uruk', 'uruk_kopi'], stromovous: ['huorn'], odula: ['pavouk', 'kokon', 'sit'], aragorn: ['duch', 'vrata'], sauron: ['nazgul', 'vrata'] };
 for (const id in MISTA) {
   const L = MISTA[id];
+  L.dil ||= L.rodic; // pokračování jiného místa
   L.druhy = [...new Set([...L.nepratele.flatMap(Object.keys), L.boss, ...(POSILY[L.boss] || []), 'vrata'])].filter(j => DRUHY[j].model || DRUHY[j].sTrollem);
   L.start = [0, 0, 0];
   L.mista = [];
@@ -234,7 +334,9 @@ export function poskladej(L, D) {
   L.mista = [
     { x: x - Math.sin(u) * 5, z: z - Math.cos(u) * 5, r: 3.6, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto' },
     { x: D.vychod[0], z: D.vychod[1], r: 4.5, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto', po: true },
-    { x: D.vychod[2], z: D.vychod[3], r: 4.5, vys: 6.4, n: 'Znovu a těžší', akce: 'Znovu (těžší kolo)', jdi: id, dal: true, po: true }
+    L.dalsi
+      ? { x: D.vychod[2], z: D.vychod[3], r: 4.5, vys: 6.4, n: MISTA[L.dalsi].n, akce: L.dvere, jdi: L.dalsi, stejne: true, podminka: L.podminka2, po: true }
+      : { x: D.vychod[2], z: D.vychod[3], r: 4.5, vys: 6.4, n: 'Znovu a těžší', akce: 'Znovu (těžší kolo)', jdi: L.rodic || id, dal: true, po: true }
   ];
 }
 

@@ -83,7 +83,7 @@ export function novyObtisk(koren) {
     const t = uzel.data;
     if (!t.trim() || parseFloat(cs.fontSize) < 2) return;
     g.font = pismo(cs);
-    g.fillStyle = cs.color;
+    g.fillStyle = cs.backgroundClip === 'text' ? '#ffa845' : cs.color; // přechodový nadpis
     g.textBaseline = 'middle';
     g.textAlign = 'left';
     const v = document.createRange();
@@ -161,7 +161,7 @@ export function novyObtisk(koren) {
         g.beginPath();
         g.arc(r.left + r.width / 2, r.top + r.height / 2, R, -Math.PI / 2, -Math.PI / 2 + p * 2 * Math.PI);
         g.stroke();
-      } else pozadi(e, r, cs);
+      } else if (cs.backgroundClip !== 'text') pozadi(e, r, cs);
       if (jm === 'IMG') {
         const i = obr(e.currentSrc || e.src);
         if (i) g.drawImage(i, r.left, r.top, r.width, r.height);

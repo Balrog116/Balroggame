@@ -46,7 +46,19 @@ const SEZNAM = {
 };
 const NAJEDNOU = 22; // nejvíc zvuků zároveň
 
-const HUDBY = { hudba_moria: 0.9, hudba: 1 }; // klidná do města, dramatická do síní a menu: nejvyšší hlasitost
+// klidná do města, dramatická do síní a menu; každé místo má svou (hudba/<místo>.mp3), stáhne se až při vstupu
+const HUDBY = { hudba_moria: 0.9, hudba: 1 };
+export const hudbaMista = id => (HUDBY['hudba/' + id] = 1) && 'hudba/' + id;
+let OKOLI = 'okoli'; // ruch kolem: v síních hukot, jinde vítr, les, voda… (okoli/<druh>.mp3)
+function dotahni(q, j) {
+  if (q.buf[j] || q.taham[j]) return;
+  q.taham[j] = 1;
+  fetch(`zvuky/${j}.mp3?v=${BUILD}`)
+    .then(o => (o.ok ? o.arrayBuffer() : Promise.reject(new Error(j + ' ' + o.status))))
+    .then(b => new Promise((ano, ne) => q.a.decodeAudioData(b, ano, ne)))
+    .then(b => (q.buf[j] = b))
+    .catch(e => varuj('zvuky', e));
+}
 let A = null, // AudioContext
   Z = null;
 
@@ -73,8 +85,8 @@ export function zvukyZapni() {
   lis.release.value = 0.18;
   ven.connect(lis);
   lis.connect(a.destination);
-  const z = (Z = { a, ven, buf: {}, posl: {}, hraje: 0, smycky: {}, x: 0, z: 0, px: -1, pz: 0 }),
-    soubory = Object.keys(HUDBY);
+  const z = (Z = { a, ven, buf: {}, taham: {}, posl: {}, hraje: 0, smycky: {}, x: 0, z: 0, px: -1, pz: 0 }),
+    soubory = ['hudba_moria', 'hudba'];
   for (const j in SEZNAM) for (let i = 1; i <= SEZNAM[j][0]; i++) soubory.push(SEZNAM[j][0] > 1 ? j + i : j);
   for (const soubor of soubory)
     fetch('zvuky/' + soubor + '.mp3?v=' + BUILD)
@@ -82,6 +94,37 @@ export function zvukyZapni() {
       .then(b => new Promise((ano, ne) => a.decodeAudioData(b, ano, ne)))
       .then(b => (z.buf[soubor] = b))
       .catch(e => varuj('zvuky', e));
+}
+// věta postavy (zvuky/hlasy/<id>.mp3): stáhne se, až když je potřeba; hudba při ní ztichne a nová věta utne tu starou
+let mluvi = null;
+export function hlasPostavy(id) {
+  const q = Z;
+  if (!q || SET.ticho || !SET.hlasy || q.a.state !== 'running') return;
+  const j = 'hlas_' + id,
+    hraj = b => {
+      if (mluvi) mluvi.src.stop();
+      const src = q.a.createBufferSource(),
+        g = q.a.createGain();
+      src.buffer = b;
+      g.gain.value = (SET.hlasy / 100) * 1.15;
+      src.connect(g);
+      g.connect(q.a.destination);
+      const m = (mluvi = { src, g });
+      src.onended = () => {
+        g.disconnect();
+        if (mluvi === m) mluvi = null;
+      };
+      src.start();
+    };
+  if (q.buf[j]) return hraj(q.buf[j]);
+  fetch(`zvuky/hlasy/${id}.mp3?v=${BUILD}`)
+    .then(o => (o.ok ? o.arrayBuffer() : Promise.reject(new Error(id + ' ' + o.status))))
+    .then(b => new Promise((ano, ne) => q.a.decodeAudioData(b, ano, ne)))
+    .then(b => hraj((q.buf[j] = b)))
+    .catch(e => varuj('hlasy', e));
+}
+export function ticho() {
+  if (mluvi) mluvi.src.stop();
 }
 // nekonečný zvuk (hukot síně, hudba): spustí se, jakmile je načtený, a hlasitost plynule dojede
 function smycka(q, jmeno, hlas, kam) {
@@ -141,7 +184,7 @@ export function zvuk(jmeno, { x, z, sila = 1, vyska = 1 } = {}) {
   src.start();
 }
 // každý snímek: kde stojí Balrog, kam kouká kamera (úhel), hukot ohně a síně, tlukot srdce při málo životech
-export function zvukyKrok(k, { ticho, slabost, hudba }) {
+export function zvukyKrok(k, { ticho, slabost, hudba, okoli = 'okoli' }) {
   const q = Z;
   if (!q) return;
   q.x = k.x;
@@ -149,19 +192,30 @@ export function zvukyKrok(k, { ticho, slabost, hudba }) {
   q.px = -Math.cos(k.kamUhel); // směr doprava na obrazovce
   q.pz = Math.sin(k.kamUhel);
   const chci = SET.ticho ? 0 : SEZNAM.okoli[1] * (SET.efekty / 100) * (ticho ? 0.35 : 1);
-  smycka(q, 'okoli', chci, q.ven);
+  if (okoli !== 'okoli') dotahni(q, okoli);
+  if (OKOLI !== okoli && q.buf[okoli]) {
+    smycka(q, OKOLI, 0, q.ven);
+    OKOLI = okoli;
+  }
+  smycka(q, OKOLI, chci * (OKOLI === 'okoli' ? 1 : 1.6), q.ven);
+  // než se stáhne hudba místa, hraje ta ze síní
+  if (hudba !== 'hudba' && hudba !== 'hudba_moria') {
+    dotahni(q, hudba);
+    if (!q.buf[hudba]) hudba = 'hudba';
+  }
   for (const j in HUDBY) {
     // druhá skladba se plynule ztiší, a když dozní, uvolní se
-    const h = smycka(q, j, SET.ticho || hudba !== j ? 0 : HUDBY[j] * (SET.hudba / 100) * (S.pauza ? 0.5 : 1), q.a.destination);
+    const h = smycka(q, j, SET.ticho || hudba !== j ? 0 : HUDBY[j] * (SET.hudba / 100) * (S.pauza ? 0.5 : mluvi ? 0.4 : 1), q.a.destination);
     if (!h) continue;
     if (h.h) h.ticho = 0;
     else if (hudba !== j && (h.ticho = h.ticho || q.a.currentTime) < q.a.currentTime - 3) {
       h.src.stop();
       h.g.disconnect();
       delete q.smycky[j];
+      if (j.includes('/')) (delete q.buf[j], delete q.taham[j]); // rozbalená hudba je velká, v paměti jen ta, co hraje
       continue;
     }
-    if (j === 'hudba' && h.t !== S.tempo) h.src.playbackRate.value = h.t = S.tempo; // poslední vlna žene rychleji
+    if (j !== 'hudba_moria' && h.t !== S.tempo) h.src.playbackRate.value = h.t = S.tempo; // poslední vlna žene rychleji
   }
   if (slabost > 0 && !ticho && q.a.currentTime - (q.posl.tlukot ?? -9) > 1.15 - 0.45 * slabost) zvuk('tlukot', { sila: 0.6 + 0.4 * slabost });
 }

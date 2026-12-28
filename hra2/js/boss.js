@@ -65,6 +65,13 @@ const KOUZLA = {
       }
     }
   },
+  slunecni_kruh: { cd: 7, dosah: [0, 40], poza: 'hul', udelej: (k, e, z) => {
+    for (let i = 0; i < (z ? 18 : 12); i++) {
+      const u = (i / (z ? 18 : 12)) * 6.283;
+      strel(k.boj, { x: e.x, y: 2.6, z: e.z, vx: Math.sin(u) * 11, vy: 0, vz: Math.cos(u) * 11, r: 0.45, dmg: 110, b: SVETLO });
+    }
+  } },
+  bourka: { cd: 9, dosah: [0, 34], poza: 'hul', udelej: (k, e, z) => kolem(k, z ? 13 : 8, 11, (x, za, i) => hrozbaNa(k.boj, x, za, 2.6, 1.1, 180, { za: i * 0.2, b: SVETLO, blesk: true })) },
   dupnuti: { cd: 9, dosah: [0, 11], poza: 'obe', udelej: (k, e) => hrozbaNa(k.boj, e.x, e.z, 8.5, 0.55, 360, { otres: true }) },
 
   // Angmar
@@ -90,6 +97,7 @@ const KOUZLA = {
   } },
 
   // Železný pas
+  prstenec_ohne: { cd: 11, dosah: [0, 14], poza: 'obe', udelej: (k, e, z) => (prstenec(k, e, { dmg: 210 }), z && prstenec(k, e, { r: -5, dmg: 210 })) },
   vejir_ohne: { cd: 5.5, dosah: [3, 30], poza: 'ruka', udelej: (k, e, z) => vejir(k, e, z ? 9 : 5, 1, { v: 17, dmg: 130, r: 0.5, b: OHEN }) },
   skuruti: { cd: 26, dosah: [0, 40], poza: 'obe', hlaska: 'Do boje, skurut-hai!', udelej: (k, e, z) => k.boj.privolej(k, z ? 'uruk_kopi' : 'uruk', z ? 6 : 4, e) },
   kameny: { cd: 8, dosah: [0, 30], poza: 'hul', udelej: (k, e, z) => kolem(k, z ? 6 : 4, 7, (x, za, i) => {
@@ -117,6 +125,12 @@ const KOUZLA = {
   } },
 
   // Minas Morgul
+  morgulsky_mec: { cd: 6, dosah: [2, 18], poza: 'ruka', udelej(k, e, z) { // tři seky po zemi do vějíře
+    for (const o of z ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.35, 0, 0.35]) {
+      const u = Math.atan2(k.x - e.x, k.z - e.z) + o;
+      for (let i = 1; i < 7; i++) hrozbaNa(k.boj, e.x + Math.sin(u) * i * 2.4, e.z + Math.cos(u) * i * 2.4, 1.6, 0.6, 170, { za: i * 0.07, b: ZELENA, blesk: true });
+    }
+  } },
   skrek: { cd: 12, dosah: [0, 26], poza: 'rev', hlaska: 'Skřek nazgúla!', udelej(k, e, z) {
     zvuk('skret_rev', { ...e, vyska: 2.1, sila: 3 });
     for (let i = 0; i < (z ? 3 : 2); i++) prstenec(k, e, { r: 1 - i * 6, v: 13, dmg: 170, b: ZELENA });
@@ -146,6 +160,7 @@ const KOUZLA = {
     if (z) prstenec(k, e, { dmg: 220 });
   } },
   ohnive_sloupy: { cd: 8, dosah: [0, 40], poza: 'ruka', hlaska: 'Hora osudu se hněvá!', udelej: (k, e, z) => kolem(k, z ? 12 : 8, 12, (x, za, i) => hrozbaNa(k.boj, x, za, 2.7, 1.1, 210, { za: i * 0.17, b: OHEN, blesk: true, ohen: true })) },
+  trolli: { cd: 38, dosah: [0, 60], poza: 'obe', hlaska: 'Přiveďte trolla!', udelej: (k, e) => k.boj.privolej(k, 'troll_zbroj', 1, e) },
   nazgulove: { cd: 34, dosah: [0, 60], poza: 'obe', hlaska: 'Nazgúlové, ke mně!', udelej: (k, e, z) => k.boj.privolej(k, 'nazgul', z ? 3 : 2, e) }
 };
 // odkud drak chrlí
