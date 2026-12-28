@@ -10,7 +10,7 @@ from dilna import A, Dil, cos, fbm, pi, sin, sum3
 KAMEN = dict(moria=(0.125, 0.112, 0.112), erebor=(0.075, 0.105, 0.088), elf=(0.44, 0.42, 0.40), gondor=(0.50, 0.485, 0.455), pas=(0.075, 0.068, 0.066), morgul=(0.17, 0.205, 0.19), mordor=(0.055, 0.045, 0.043), ungol=(0.085, 0.086, 0.095), angmar=(0.105, 0.115, 0.14))
 SKALA = dict(moria=(0.085, 0.076, 0.075), angmar=(0.17, 0.19, 0.225), roklinka=(0.21, 0.20, 0.185), pas=(0.12, 0.105, 0.095), fangorn=(0.125, 0.125, 0.105), erebor=(0.08, 0.082, 0.07), ungol=(0.075, 0.076, 0.085), morgul=(0.075, 0.088, 0.083), tirith=(0.25, 0.235, 0.215), mordor=(0.075, 0.060, 0.055))
 DREVO, DREVO2, ZELEZO, BRONZ, ZLATO = (0.105, 0.065, 0.036), (0.065, 0.042, 0.027), (0.075, 0.072, 0.075), (0.30, 0.17, 0.065), (0.74, 0.40, 0.075)
-OHEN, KOST, SNIH = (1.0, 0.42, 0.07), (0.42, 0.37, 0.28), (0.62, 0.68, 0.76)
+OHEN, KOST, SNIH = (1.0, 0.42, 0.07), (0.42, 0.37, 0.28), (0.30, 0.34, 0.40)
 s_ = lambda b, k: tuple(x * k for x in b)
 ctyr = lambda ostrost=1.0: (lambda f: 1 + ostrost * (1 / max(abs(sin(f)), abs(cos(f))) - 1) * 0.92)
 LISTI = 0.10  # průhlednost 0,06–0,14 = listí a jehličí (misto.js z něj vykrojí lístky)
@@ -1664,7 +1664,20 @@ def truhla_poklad():
     return d
 
 
-VECI = dict(vrata=vrata, sit=sit, kokon=kokon, truhla=truhla_poklad)
+def zaval():
+    """Hromada skály, ve které spí Balrog: balvany a mezi nimi žhavé spáry (3d svět ji rozbije při probuzení)."""
+    d, r = Dil(), random.Random(21)
+    b = SKALA['moria']
+    d.balvan((0, 1.5, 0), (1.55, 1.75, 1.45), (1.0, 0.20, 0.02), 1.0, 3, 0.10, 1.2, 3, 0)  # žár uvnitř, prosvítá spárami
+    for y, n, q, v in ((0.35, 10, 2.05, 0.95), (1.35, 9, 1.75, 0.86), (2.35, 7, 1.35, 0.78), (3.15, 4, 0.72, 0.72)):
+        for i in range(n):
+            f = i * 2 * pi / n + y * 1.3 + r.uniform(-0.12, 0.12)
+            w = v * r.uniform(0.86, 1.14)
+            d.balvan((sin(f) * q, y + r.uniform(-0.15, 0.15), cos(f) * q), (w * 0.92, w * 0.86, w * 0.80), s_(b, r.uniform(0.75, 1.15)), 0.44, 2, 0.42, 1.1, i + int(y * 10), 0.8)
+    return d
+
+
+VECI = dict(vrata=vrata, sit=sit, kokon=kokon, truhla=truhla_poklad, zaval=zaval)
 
 
 # ================= doplňky map =================

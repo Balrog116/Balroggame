@@ -1,13 +1,14 @@
 /* Hlášky postav: kdo co řekne, když se s Balrogem potká, když padne a co mu Balrog odpoví. Titulek kreslí rozhrani.js (rec),
    hlas zvuky/hlasy/<id>.mp3 vyrábí 3d/zvuky/hlasy.py. Věta bez nahrávky (není v MA) má jen titulek a Balrog u ní zavrčí.
    Věty jsou vlastní, ve stylu postav (ne opsané z filmů a knih). */
-import { P } from './postava.js';
 import { hlasPostavy, ticho, zvuk } from './zvuky.js';
 
-const MA = new Set('b_moria b_most b_pad b_jezero b_vrchol b_let b_hvozd b_angmar b_glorfindel b_ugluk b_saruman b_strom b_smak b_odula b_nazgul b_aragorn b_usta b_khamul b_sauron b_popel b_dalsi b_hor b_nikdo b_smrt b_sin b_kov saruman_prichod saruman_smrt smak_prichod smak_smrt strom_prichod strom_smrt gandalf_most gandalf_pad gandalf_jezero gandalf_vrchol gandalf_smrt bily_prichod bily_smrt angmar_prichod okridlenec_prichod nazgul_prichod nazgul_smrt khamul_prichod sauron_prichod sauron_smrt ugluk_prichod usta_prichod skret_strach trpaslik_boj skret_boj aragorn_prichod aragorn_smrt glorfindel_prichod glorfindel_smrt legolas_boj odula_prichod prolog1 prolog2 prolog3 prolog4 prolog5'.split(' '));
+const MA = new Set('b_moria b_most b_pad b_jezero b_vrchol b_let b_hvozd b_angmar b_glorfindel b_ugluk b_saruman b_strom b_smak b_odula b_nazgul b_aragorn b_usta b_khamul b_sauron b_popel b_dalsi b_hor b_nikdo b_smrt b_sin b_kov saruman_prichod saruman_smrt smak_prichod smak_smrt strom_prichod strom_smrt gandalf_most gandalf_pad gandalf_jezero gandalf_vrchol gandalf_smrt bily_prichod bily_smrt angmar_prichod okridlenec_prichod nazgul_prichod nazgul_smrt khamul_prichod sauron_prichod sauron_smrt ugluk_prichod usta_prichod skret_strach trpaslik_boj skret_boj aragorn_prichod aragorn_smrt glorfindel_prichod glorfindel_smrt legolas_boj odula_prichod'.split(' '));
 const B = 'Balrog';
 // druh bosse: [příchod, Balrogova odpověď, poslední slova, Balrog nad poraženým]; věta = [kdo, id, text]
 const BOSS = {
+  durin_film: [['Durin', '', 'Ty jsi ta zkáza, co spala pod mými sály. Tady skončíš!'], [B, '', 'Tvá hora. Tvůj hrob.'], ['Durin', '', 'Moria… odpusť…'], [B, 'b_moria', 'Moria je moje. A já mám hlad.']],
+  hlidac: [[B, '', 'Něco se pod tou vodou hýbe. Něco starého.'], [B, '', 'Usekám ti jedno po druhém.'], null, [B, 'b_nikdo', 'Nikdo mě nezastaví.']],
   troll: [['Skřet', 'skret_boj', 'Je náš! Trhejte ho!'], [B, 'b_hor', 'Hoř!'], null, [B, 'b_nikdo', 'Nikdo mě nezastaví.']],
   gandalf: [['Gandalf', 'gandalf_most', 'Neprojdeš! Tady tvá cesta končí, stvůro z hlubin!'], [B, 'b_most', 'Tvé světlo zhasne dřív, než dopadneš.'], null, null],
   gandalf_pad: [['Gandalf', 'gandalf_pad', 'I pád má svůj konec, démone!'], [B, 'b_pad', 'Padej se mnou, starče!'], null, null],
@@ -31,6 +32,8 @@ const BOSS = {
 // výkřiky obyčejných nepřátel (jednou za čas)
 const KRIK = {
   skret: [['Skřet', 'skret_strach', 'Balrog! Utíkejte!'], ['Skřet', 'skret_boj', 'Je náš! Trhejte ho!']],
+  havir: [['Horník', '', 'Je vzhůru! Utíkejte!'], ['Horník', '', 'Kopali jsme moc hluboko!']],
+  trpaslik_kuse: [['Střelec', '', 'Miřte na oči!']],
   trpaslik: [['Trpaslík', 'trpaslik_boj', 'Za Durina! Moria byla naše, ty přerostlý uhlíku!']],
   trpaslik_tezky: [['Železný gardista', 'trpaslik_boj', 'Za Durina! Moria byla naše, ty přerostlý uhlíku!']],
   gimli: [['Gimli', 'trpaslik_boj', 'Za Durina! Moria byla naše, ty přerostlý uhlíku!']],
@@ -39,13 +42,6 @@ const KRIK = {
   uruk: [['Skurut-hai', 'ugluk_prichod', 'Čerstvé maso! Do něj, skurut-hai!']]
 };
 const DOMA = [[B, 'b_moria', 'Moria je moje. A já mám hlad.'], [B, 'b_sin', 'Durinova síň má nového pána.']];
-const PROLOG = [
-  ['', 'prolog1', 'V hlubinách pod Mlžnými horami spal oheň. Starší než slunce. Starší než strach.'],
-  ['', 'prolog2', 'Trpaslíci kopali pro mithril… a probudili ho.'],
-  ['', 'prolog3', 'Čarodějové, králové i stíny Mordoru se ho pokusí zastavit.'],
-  ['', 'prolog4', 'Ale z hlubin tentokrát nevychází hrdina.'],
-  ['', 'prolog5', 'Vychází… Balrog.']
-];
 const KOVARNA = [B, 'b_kov', 'Kladivo a oheň. To stačí.'];
 const SMRT = [B, 'b_smrt', 'Vrátím se… v plamenech.'];
 
@@ -67,7 +63,7 @@ export function hlaskyNove(k, klid) {
   hud = k.hud;
   hud.rec(null);
   ticho();
-  if (klid) rekni(...(P.vyuka === 0 ? PROLOG : [DOMA[(Math.random() * 2) | 0]]));
+  if (klid) rekni(DOMA[(Math.random() * 2) | 0]);
 }
 export const rekniKovar = () => !fronta.length && zbyva <= 0 && rekni(KOVARNA);
 export function hlaskyKrok(k, G, dt) {

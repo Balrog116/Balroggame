@@ -9,6 +9,7 @@ export const NAPOVEDA = [
     bod('1. Moria je tvůj domov', 'Kovárna na vylepšování, trpasličí tržiště, teleportér a brána do Hlubších síní.') +
     bod('2. Vyber místo', 'U teleportéru se otevře mapa Středozemě. Zlatý ukazatel vlevo nahoře a na minimapě radí, kam jít teď.') +
     bod('3. Probij se k bossovi', 'Každé místo má několik částí. Na konci čeká boss a po něm portál domů, dál, nebo do těžšího kola.') +
+    bod('Bonus: Západní brána', 'Dveře v Morii vlevo za teleportérem vedou ven k jezeru. Něco v něm číhá.') +
     bod('4. Zesil', 'Zkušenosti dávají úrovně a body do schopností. Věci nasaď a v kovárně vylepši svitky.')],
   ['hrat', 'Ovládání', () =>
     `<p class="n-uvod n-dotyk">Na telefonu: palec vlevo dole je pohyb, tažení po obrazu otáčí kameru, tlačítka vpravo jsou schopnosti.</p>` +
@@ -28,6 +29,9 @@ export const NAPOVEDA = [
     bod('Dokonalý úskok', 'Uskoč (Posun) těsně před ranou: všichni se zpomalí a tvoje další rána je dvojnásobná.') +
     bod('Vykřičník a žlutý kruh', 'Nepřítel chystá těžkou ránu. Uhni, nebo ho dřív sraz mečem.') +
     bod('Zlom velké nepřátele', 'Světlý pruh pod životy bosse plní meč, přískok, vlna a dobré úskoky. Když se naplní, klesne: dobij ho mečem.') +
+    bod('Slabina bosse', 'Každý boss má jinou zbroj a jiné schopnosti. Pod jeho jménem je napsáno, co ho nebolí a co na něj platí.') +
+    bod('Štít bosse', 'Modrý pruh pod životy je štít. Dokud ho nerozbiješ, boss skoro nic necítí.') +
+    bod('Když tě něco drží', 'Chapadlo nebo síť přetrhneš ranami: bij kolem sebe, co to jde.') +
     bod('Truhly', 'Stojí ve slepých uličkách a na minimapě svítí zlatě. Je v nich zlato, občas svitek nebo věc.') +
     bod('Kruhy na zemi', 'Ohlašují kouzlo bosse. Než se zaplní, uskoč nebo odleť.') +
     bod('Kombo a oheň', 'Zásahy bičem a mečem plní ohnivý pruh pod životy. Když svítí, máš tlakovou vlnu.') +

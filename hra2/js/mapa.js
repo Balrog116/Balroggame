@@ -13,6 +13,7 @@ const TADY = 'moria';
 // x, y = díl šířky a výšky mapy; s = strana popisku (l, r, u, d); obr = má obrázek
 const MISTA = [
   { id: 'moria', n: 'Moria', x: 0.5198, y: 0.3395, s: 'r', obr: true },
+  { id: 'brana', lok: 'brana', n: 'Západní brána', x: 0.4965, y: 0.3395, s: 'l' },
   { id: 'most', lok: 'most', n: 'Most Khazad-dûm', x: 0.5445, y: 0.3795, s: 'r', obr: true },
   { id: 'angmar', lok: 'angmar', n: 'Angmar', x: 0.4651, y: 0.1115, s: 'r', obr: true },
   { id: 'erebor', lok: 'erebor', n: 'Erebor', x: 0.6703, y: 0.2083, s: 'u', obr: true },

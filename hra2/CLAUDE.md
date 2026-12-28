@@ -23,6 +23,11 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
   `hrdina.js` (`HRDINA` = hodnoty pro boj; `enchant` řídí barvu a sílu záře)
 - `predmety.js` věci, svitky, šance dropů a enchantu (převzaté z Hry 1, bossové mají vlastní tabulku `BOSSOVE`) · `mapa.js` mapa Středozemě u teleportéru (místo se otevře přidáním `lok` = klíč z `LOKACE`) · `inventar.js` okno Výbava / Schopnosti (Aktivní, Pasivní) / Obchod a enchant (výsledek se nesmí prozradit před animací) · `ohnostroj.js` jiskry a ohňostroj enchantu z Hry 1
 - `souboj.js` stav hráče `G` (životy, dobíjení, kombo, konec) · `boj.js` skřeti z děr, boss troll v poslední síni, cesta místnostmi (`mistnosti` a `diry` v `modely/mista/sin.json`), zásahy, kořist, těžší kolo · `nepratele.js` pózy a útoky nepřátel (tři druhy skřetů, každý tři útoky v tabulce `UTOKY`; troll čtyři v `TROLL`, klíčové pózy)
+- **Výuka = první kolo** (`sachta`, Důl pod Morií): `vyuka.js` úvodní film (trpaslíci vykopou Balroga) a 23 kroků `KROKY`, na konci boss Durin (`durin_film`), první úroveň, věc a enchant. Hraje se s dočasnou postavou od úrovně 1
+  (`zacniVyuku` / `skonciVyuku` v `postava.js`, vlastní postava se vrátí), nedá se prohrát, jde přeskočit v pauze a zopakovat z nápovědy. Hotovo = `P.hotovo.sachta`.
+- **Bonus** (`brana`, Západní brána Morie; dveře v Morii vlevo nebo mapa): `hlidac.js` pravidla Hlídače ve vodě (useknout chapadla → vynoří se hlava → znovu s chapadlem navíc), `chapadla.js` pohyb a kreslení ohebných chapadel.
+- **Pohyby a boj**: `utoky.js` útoky a pózy všech nepřátel (`SADY` podle zbraně, `KOUZLIT` pózy kouzel) · `kouzla.js` kouzla bossů, **každé patří jen jednomu bossovi** · `povahy.js` zbroj, slabina a zvláštnost každého bosse (text pod jeho jménem) · `jiskry.js` jiskry při zásahu.
+  Nový boss = řádek v `druhy.js`, vlastní kouzla, vlastní povaha.
 - **Příběh** (`pribeh.js` scény a přechody): Síně → Most → Propast pod mostem (boj v pádu) → Podzemní jezero (Balrog uhasne) → Nekonečné schodiště a vrchol (Balrog svrhne Gandalfa Šedého)
   → Angmar → Roklinka → Železný pas → Orthank (Saruman nahoře) → Fangorn → Temný hvozd (Gandalf Bílý, naposledy) → Erebor → Cirith Ungol → Minas Morgul → věž krále nazgúlů → Minas Tirith → Mordor → Hora osudu → Barad-dûr (Sauron).
   Pokračování mají v `mista.js` `rodic`, předchozí místo `dalsi` / `dvere` / `dal` / `scena`. Pořadí pro ukazatel je `PRIBEH` v `ukol.js`.
@@ -32,7 +37,7 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
 - **Obtížnost**: v `mista.js` `sila` (místo), `bossHp` / `bossRany` (boss); `srovnej` v `boj.js` přidá nepřátelům, když je hráč na místo moc silný. Cíl: boss 45–90 s, hráč bez vyhýbání padne asi jednou.
 - **Deset nových míst** (Most Khazad-dûm, Angmar, Roklinka, Železný pas, Fangorn, Erebor, Cirith Ungol, Minas Morgul, Minas Tirith, Mordor):
   `mista.js` tabulka `MISTA` (části, nepřátelé, boss, `sila` = životy i síla ran, barvy a počasí, zvláštnost místa v `krok`) · `misto.js` kreslení (země, obloha, počasí, listí, střely; kreslí se jen čtverce v záběru, dál než `ZBLIZKA` zjednodušené tvary) ·
-  `druhy.js` tabulka nepřátel a bossů · `boss.js` kouzla bossů (`KOUZLA`), varovné kruhy, střely. Mapa = `modely/mista/<id>.json`, nepřítel = `modely/nep/<jméno>.json`; obojí se dělá skriptem, ručně neupravovat
+  `druhy.js` tabulka nepřátel a bossů · `boss.js` kdy boss kouzlí, varovné kruhy, střely. Po každé stavbě mapy pustit `3d/mista/truhly.py <id>` (stavba truhly smaže). Mapa = `modely/mista/<id>.json`, nepřítel = `modely/nep/<jméno>.json`; obojí se dělá skriptem, ručně neupravovat
 - **Boj** (`souboj.js` `uder`, `boj.js`): střídání útoků zvyšuje zuřivost `G.styl`, samotný bič slábne; meč má tři rány, ve vzduchu zřícení; úskok těsně před ranou = zpomalení a odveta;
   velcí nepřátelé mají pruh zlomu; naráz útočí nejvýš `NAJEDNOU`. Nikdy to nesmí být jen držení jedné klávesy.
 - **Truhly** ve slepých uličkách: `3d/mista/truhly.py` je najde a zapíše do mapy (`truhly`), obsah `losujTruhlu` v `predmety.js`.
@@ -50,9 +55,10 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
   Nová místa: `3d/mista/znama.py` = známá místa z filmů, `veze.py` = věže s patry, `cesta.py` = propast, jezero, schody, Hora osudu, Temný hvozd, Moria (`moria`) a Síně Morie (`sin_`), `3d/mista/mapy.py <id>` = mapy (funkce na každé místo; hlásí, kam se nedá dojít), `knihovna.py` = díly (`@dil`), `dilna.py` = tvary a skládání, `nahled.py` = obrázek dílů; stačí Python z Blenderu.
   **Zvolený styl (platí pro všechno): realistický + temný**, podle Durina „film“. Postavy staví `3d/nepratele/postavy.py [jméno]` (Blender): lidi, elfy, trpaslíky a skřety má v sobě,
   zvířata bere ze `zver.py`; `realne.py` dá každému dílu malovaný materiál z `latky.py`. Ze `lide.py` se berou jen barvy a stavebnice, samostatně už nespouštět (vyrobí starý vzhled).
+  Hlídače a jeho chapadlo dělá `3d/nepratele/hlidac.py [hlidac|chapadlo]` (Blender).
   Díly map přepisuje `3d/mista/realne_dily.py` (stromy, bažina, domy, sochy, teleportér…); listí, rákos, břečťan a pavučiny jsou karty (`Dil.karta`, obrázky `3d/textury/karty.py`; u břečťanu a lišejníku je rovný konec nahoře karty).
   `Dil.mat(číslo)` vynutí povrch, `PATA` = drobnosti u stěn, `BREH` = co roste u vody. V `mista.js` `mokro` = kaluže, `okrehek` = zelená hladina.
-  `platno.py` = dílna pro postavy s vlastní malovanou texturou (pláty, prameny vousů, rytiny, runy; ve hře `textura` v JSON, větev `uHladka>2.5` v `sin.js`), `durin.py film` = boss Durin (model hotový, čeká na první kolo = výuka: trpaslíci vykopou a probudí Balroga, na konci Durin, potom síň v Morii).
+  `platno.py` = dílna pro postavy s vlastní malovanou texturou (pláty, prameny vousů, rytiny, runy; ve hře `textura` v JSON, větev `uHladka>2.5` v `sin.js`), `durin.py film` = boss Durin (boss výuky).
   Spuštění je v hlavičce každého, z kořene `hra2/`.
 
 ## Co uživatel chce

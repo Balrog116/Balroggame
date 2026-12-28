@@ -28,6 +28,7 @@ export function soubojReset() {
     zlato: 0,
     uroven: 0,
     zabito: 0,
+    nesmrtelny: false, // výuka: nejde prohrát
     vysato: 0, // vysáté životy, které se ještě neukázaly jako číslo
     vysatoT: 0,
     konec: null, // null | 'prohra'
@@ -84,7 +85,10 @@ export function zranBalroga(n, kde) {
   vibruj(G.zB > 0 ? 70 : [120, 60, 220]);
   G.bolest = Math.max(G.bolest, Math.min(0.6, n / 250));
   text(kde[0], kde[1] - 40, '−' + Math.round(n), '#ff5a3a');
-  if (G.zB <= 0) G.konec = 'prohra';
+  if (G.zB <= 0 && G.nesmrtelny) {
+    G.zB = G.zBmax * 0.6;
+    text(kde[0], kde[1] - 90, 'Oheň tě znovu zvedl!', '#ffb060');
+  } else if (G.zB <= 0) G.konec = 'prohra';
 }
 export function soubojKrok(dt, naZemi, kde) {
   G.nezr = Math.max(0, G.nezr - dt);

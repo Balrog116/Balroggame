@@ -1,6 +1,6 @@
 /* Start Hry 2: kdo hraje, načtení světa, hlavní menu a systémové Zpět. */
 import './dotyk.js';
-import { doMenu, hraj, pauza, priprav, smyckaXR, svet, vejdi } from './hra.js';
+import { doMenu, hraj, pauza, znovuVyuku, priprav, smyckaXR, svet, vejdi } from './hra.js';
 import { postavOkna, zavriOkno } from './inventar.js';
 import { postavMapu, zavriMapu } from './mapa.js';
 import { otevriNapovedu, otevriNastaveni, postavMenu, ukazMenu, zavriNastaveni } from './menu.js';
@@ -26,7 +26,7 @@ if (!smiHrat(kdo)) {
   nactiPostavu(kdo.nick);
   postavOkna(obal, () => svet().vybaveno());
   postavMapu(obal, vejdi);
-  postavMenu(obal, { nick: kdo.nick, hraj: start, vr: () => prepniVR(svet(), smyckaXR) });
+  postavMenu(obal, { nick: kdo.nick, hraj: start, vyuka: () => (drzZpet(), znovuVyuku()), vr: () => prepniVR(svet(), smyckaXR) });
   priprav(obal, { menu: ukazMenu, nastaveni: otevriNastaveni, napoveda: otevriNapovedu })
     .then(zvukyZapni)
     .then(() =>

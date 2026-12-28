@@ -134,7 +134,7 @@ void main(){
     else { // voda: vlnky ve dvou směrech, odraz oblohy a světel
       float h1=sum(x*1.1+uCas*vec2(.35,.22)),h2=sum(x*2.6-uCas*vec2(.30,.45)),h3=sum(x*6.5+uCas*vec2(-.6,.5)); vec2 g=vec2(sum(x*1.1+vec2(.25,0.)+uCas*vec2(.35,.22))-h1,sum(x*1.1+vec2(0.,.25)+uCas*vec2(.35,.22))-h1)*1.5+vec2(sum(x*2.6+vec2(.3,0.)-uCas*vec2(.30,.45))-h2,sum(x*2.6+vec2(0.,.3)-uCas*vec2(.30,.45))-h2)*.8+(h3-.5)*.10;
       vec3 w=normalize(vec3(-g.x,2.4,-g.y)),r=reflect(-o,w); float fr=.03+.97*pow(1.-max(dot(w,o),0.),4.5);
-      c=uTekut*(.45+.5*n1)*(.6+.4*st)+(uMlhaB*1.5+uOkoli*.7+uZareB*.6*pow(max(dot(r,uZareS),0.),6.))*fr*.95+odlesk(w,o,uSmer,.22,vec3(.03))*uKlic*st*2.2+odlesk(w,o,bn,.35,vec3(.03))*vec3(4.,1.2,.3)*3./(1.+d*d*.06)*uHori+sv.r*uOhen*(.10+pow(max(dot(r,on),0.),24.)*1.6);
+      c=uTekut*(.45+.5*n1)*(.6+.4*st)+(uMlhaB*1.5+uOkoli*.7+uZareB*.6*pow(max(dot(r,uZareS),0.),6.))*fr*.95+min(odlesk(w,o,uSmer,.22,vec3(.03))*2.2,vec3(.28))*uKlic*st+odlesk(w,o,bn,.35,vec3(.03))*vec3(4.,1.2,.3)*3./(1.+d*d*.06)*uHori+sv.r*uOhen*(.10+pow(max(dot(r,on),0.),24.)*1.6);
       if(uOkrehek.a>.01){ // bažina: okřehek, řasy a listí na hladině, hustší u břehu
         vec2 xo=x+vec2(sum(x*.4+uCas*.02),sum(x*.4+7.))*.8; float ok=sum(xo*.55)*.5+sum(xo*1.9)*.3+sum(xo*7.)*.2+smoothstep(.95,.5,sv.b+okraj*.3)*.22; naZem(24,xo*1.6,0.); ok=smoothstep(0.,.10,ok-(.80-.42*uOkrehek.a)+(pV-.5)*.16);
         vec3 no=normalize(vec3(0.,1.,0.)+pN*.55); vec3 co=uOkrehek.rgb*pB*(uKlic*max(dot(no,uSmer),0.)*st+uOkoli*pA+sv.r*m*uOhen*2.6+vec3(1.6,.47,.13)*bal*.8); c=mix(c,co+odlesk(no,o,uSmer,.45,vec3(.04))*uKlic*st,ok*.96); } } }
@@ -170,7 +170,7 @@ void main(){
     vec2 a=normalize(d.xz+vec2(.0001)); vec3 tma=uMlhaB*.42+uNebe*.12;
     if(d.y<-.01){ vec2 q=d.xz/-d.y; float m=sum(q*.05)*.6+sum(q*.17)*.4; c=mix(uMlhaB+uZareB*.22*pow(k,4.),tma*(.7+.7*m),smoothstep(.18,.55,-d.y)); } // pod obzorem stejná barva jako zem v mlze, ať není vidět, kde země končí
     for(int i=0;i<3;i++){ float f=float(i),r=uHory-.045*f+(sum(a*(2.6+f*1.3)+f*7.)-.5)*(.16-.02*f)+(sum(a*(11.+f*5.)+f*3.)-.5)*.035;
-      c=mix(c,mix(uMlhaB,tma,.24+.15*f)*(.92+.16*sum(d.xz*9.+d.y*14.)),smoothstep(r,r-.004,d.y)*smoothstep(r-.30,r-.10,d.y)*smoothstep(-.03,.005,d.y)); }
+      c=mix(c,mix(uMlhaB+uZareB*.22*pow(k,4.),tma,.24+.15*f)*(.92+.16*sum(d.xz*9.+d.y*14.)),smoothstep(r,r-.004,d.y)*smoothstep(r-.30,r-.10,d.y)*smoothstep(-.03,.005,d.y)); }
   }
   ven=vec4(dolad(c),1.);
 }`;

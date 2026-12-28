@@ -2,11 +2,12 @@
    místa v modely/mista (kreslí je misto.js). Povrch (kůže, kov, látka…) dodá povrch.js, stíny stiny.js.
    Levné pro telefon: každý druh nepřítele je jedno volání a klouby ohýbá grafická karta (každý bod ví, ke které části těla patří; pózu počítá nepratele.js);
    dál od kamery má jednodušší tvar (DETAIL, SLITI). */
+import { V_CHAPADLO } from './chapadla.js';
 import { vyskaV, zvedni } from './vyska.js';
 import { bajty, novaMista } from './misto.js';
 import { DOLADENI, MLHA, program } from './model.js';
 import { POVRCH, STINY } from './povrch.js';
-import { POZA } from './nepratele.js';
+import { POZA } from './utoky.js';
 import { serad } from './poradi.js';
 import { BUILD } from './verze.js';
 import { pulka } from './vykon.js';
@@ -91,7 +92,7 @@ void main(){
   }
   p.yz+=aO.zw;
   if(uNaBok>.5){ float u=1.5*pad,s=sin(u),c=cos(u); p.xy=vec2(c*p.x+s*p.y,-s*p.x+c*p.y); n.xy=vec2(c*n.x+s*n.y,-s*n.x+c*n.y); p.y+=.34*pad; }
-  else { ohni(vec3(0.),-1.5*pad); p.y+=.17*pad; } p*=uVel;
+  else { ohni(vec3(0.),-1.5*pad); p.y+=.17*abs(pad); } p*=uVel;
   toc(vec3(0.),aI.w);
   p+=aI.xyz; vP=p; vN=n; vX=ex; vY=ey; vB=vec4(aB.rgb*aB.rgb,aB.a); vL=aJ.xyz; gl_Position=uPV*vec4(p,1.);
 }`;
@@ -148,7 +149,7 @@ void main(){
 }`;
 const V_STIN = `${HLAVA}
 layout(location=0) in vec2 aR; layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; uniform mat4 uPV; uniform float uVel,uSvah,uMene; out vec2 vR; flat out float vA;
-void main(){ vR=aR; vA=clamp(1.+aI.y*1.6,0.,1.); if(uSvah>.5) vA=1.; vA*=uMene; float s=sin(aI.w),c=cos(aI.w); vec2 q=aR*vec2(.62,.62+.4*aJ.w)-vec2(0.,.7*aJ.w); q*=uVel;
+void main(){ vR=aR; vA=clamp(1.+aI.y*1.6,0.,1.); if(uSvah>.5) vA=1.; vA*=uMene; float s=sin(aI.w),c=cos(aI.w); vec2 q=aR*vec2(.62,.62+.4*abs(aJ.w))-vec2(0.,.7*aJ.w); q*=uVel;
   gl_Position=uPV*vec4(aI.x+c*q.x+s*q.y,uSvah>.5?aI.y+.04:.025,aI.z-s*q.x+c*q.y,1.); }`;
 const F_STIN = `${HLAVA}
 in vec2 vR; flat in float vA; out vec4 ven; void main(){ float d=1.-dot(vR,vR); if(d<=0.) discard; ven=vec4(0.,0.,0.,.62*vA*min(1.,d*1.4)); }`;
@@ -200,6 +201,8 @@ in float vS; in float vT; out vec4 ven; uniform float uCas; void main(){ float a
 export function novaSin(gl, lokace, druhy) {
   const mista2 = novaMista(gl),
     skretStin = program(gl, V_SKRET, F_SKRET_STIN),
+    chap = program(gl, V_CHAPADLO, F_SKRET), // ohebná chapadla (chapadla.js)
+    chapStin = program(gl, V_CHAPADLO, F_SKRET_STIN),
     sin = program(gl, V_SIN, F_SIN),
     skret = program(gl, V_SKRET, F_SKRET),
     stin = program(gl, V_STIN, F_STIN),
@@ -414,6 +417,19 @@ export function novaSin(gl, lokace, druhy) {
   gl.vertexAttribDivisor(1, 1);
   const mista = {}; // připraví se až při prvním vstupu
   gl.bindVertexArray(null);
+  let CH = []; // chapadla na tento snímek
+  const kresliChapadla = (u, Z, je) => {
+    for (const c of CH) {
+      if (!je(c)) continue;
+      gl.uniform1f(u.uVel, c.vel);
+      gl.uniform4fv(u['uBod[0]'], c.body);
+      gl.uniform3fv(u['uBok[0]'], c.bok);
+      if (u.uJas) gl.uniform3f(u.uJas, c.hit, c.hori, c.svit);
+      const K = Z[Math.min(Z.length - 1, c.uroven)];
+      gl.bindVertexArray(K.vao);
+      gl.drawElements(gl.TRIANGLES, K.n, gl.UNSIGNED_SHORT, K.od);
+    }
+  };
   let ted = null,
     vyB = 0; // výška země pod Balrogem
   const vys = (x, z) => (ted.D.vysky ? vyskaV(ted.D, x, z) - vyB : 0); // o kolik je tam zem výš
@@ -545,6 +561,7 @@ export function novaSin(gl, lokace, druhy) {
         ol = Math.hypot(ox, oz) || 1,
         vepredu = e => (e.x - cil[0]) * ox + (e.z - cil[2]) * oz > 0;
       for (const kolo of [1, 0]) for (const e of nep) {
+        if (e.skryt || e.T.ohebne) continue; // neviditelný (Sauronův prsten, Khamûl ve tmě)
         if (vepredu(e) !== !!kolo) continue;
         if (kolo && ((e.x - oko[0]) * ox + (e.z - oko[2]) * oz) / ol > 7) continue;
         const Z = D2[e.sit];
@@ -559,7 +576,7 @@ export function novaSin(gl, lokace, druhy) {
         data[o + 1] = e.y + vys(e.x, e.z);
         data[o + 2] = e.z;
         data[o + 3] = e.uhel + e.poza[POZA - 1];
-        data[o + 4] = Math.min(1, e.hit / 0.15) * (K.vel > 1.6 ? 0.35 : 1);
+        data[o + 4] = Math.min(1, e.hit / 0.15) * (e.T.hlidac ? 0.1 : K.vel > 1.6 ? 0.35 : 0.6);
         data[o + 5] = e.hori;
         data[o + 6] = svetloOhnu(ted.D.ohne, e.x, 1 + vyB + vys(e.x, e.z), e.z);
         data[o + 7] = e.pad;
@@ -571,44 +588,66 @@ export function novaSin(gl, lokace, druhy) {
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, K.data, 0, K.pocet * NA_SKRETA);
       }
     },
+    chapadla(L, oko, [bx, bz]) {
+      CH = D2.chapadlo ? L.filter(c => c.vynor > 0) : [];
+      for (const c of CH) {
+        const x = c.body[24], // zhruba prostředek
+          z = c.body[26],
+          d = Math.hypot(x - oko[0], z - oko[2]) * (pulka() ? 1.4 : 1);
+        c.uroven = d > 26 ? 2 : d > 13 ? 1 : 0;
+        c.predni = (x - bx) * (oko[0] - bx) + (z - bz) * (oko[2] - bz) > 0;
+        c.svit = svetloOhnu(ted.D.ohne, x, 1, z);
+      }
+    },
     // nepřátelé: za Balrogem (predni 0) se kreslí před ním, ti mezi ním a kamerou (1) až po jeho kouři, ať je vidět, jak útočí
     nepratele(kam, cil, predni) {
       gl.enable(gl.CULL_FACE);
       gl.disable(gl.BLEND);
       gl.depthMask(true);
-      gl.useProgram(skret.p);
-      gl.uniformMatrix4fv(skret.u.uPV, false, kam.PV);
-      gl.uniform3fv(skret.u.uOko, kam.oko);
-      gl.uniform3fv(skret.u.uBal, cil);
-      gl.uniform1f(skret.u.uPredni, predni);
-      mista2.povrch.uniformy(skret.u);
-      mista2.stiny.uniformy(skret.u, true);
-      gl.uniform1i(skret.u.uKuze, KUZE);
-      gl.uniform1i(skret.u.uBarva, BARVA);
-      gl.uniform1i(skret.u.uVrasky, VRASKY);
       const W = ted.W || MORIA;
-      const [sk, so] = mista2.stiny.sila(W);
-      gl.uniform3f(skret.u.uKlic, W.klic[0] * sk, W.klic[1] * sk, W.klic[2] * sk);
-      gl.uniform3fv(skret.u.uSmer, W.smerN);
-      gl.uniform3f(skret.u.uOkoli, W.okoli[0] * so, W.okoli[1] * so, W.okoli[2] * so);
-      gl.uniform3fv(skret.u.uOhen, W.ohen);
-      gl.uniform3fv(skret.u.uMlhaB, W.mlha);
-      gl.uniform1f(skret.u.uMlhaD, W.dal * (kam.daleko || 1));
-      gl.uniform3fv(skret.u.uZareB, W.zare || TMA);
-      gl.uniform3fv(skret.u.uZareS, W.zareN || W.smerN);
+      const svetla = skret => {
+        gl.useProgram(skret.p);
+        gl.uniformMatrix4fv(skret.u.uPV, false, kam.PV);
+        gl.uniform3fv(skret.u.uOko, kam.oko);
+        gl.uniform3fv(skret.u.uBal, cil);
+        gl.uniform1f(skret.u.uPredni, predni);
+        mista2.povrch.uniformy(skret.u);
+        mista2.stiny.uniformy(skret.u, true);
+        gl.uniform1i(skret.u.uKuze, KUZE);
+        gl.uniform1i(skret.u.uBarva, BARVA);
+        gl.uniform1i(skret.u.uVrasky, VRASKY);
+        const [sk, so] = mista2.stiny.sila(W);
+        gl.uniform3f(skret.u.uKlic, W.klic[0] * sk, W.klic[1] * sk, W.klic[2] * sk);
+        gl.uniform3fv(skret.u.uSmer, W.smerN);
+        gl.uniform3f(skret.u.uOkoli, W.okoli[0] * so, W.okoli[1] * so, W.okoli[2] * so);
+        gl.uniform3fv(skret.u.uOhen, W.ohen);
+        gl.uniform3fv(skret.u.uMlhaB, W.mlha);
+        gl.uniform1f(skret.u.uMlhaD, W.dal * (kam.daleko || 1));
+        gl.uniform3fv(skret.u.uZareB, W.zare || TMA);
+        gl.uniform3fv(skret.u.uZareS, W.zareN || W.smerN);
+      };
+      const textury = K => {
+        K.tex.forEach((t, i) => {
+          gl.activeTexture(gl.TEXTURE0 + BARVA + i);
+          gl.bindTexture(gl.TEXTURE_2D, t);
+        });
+        gl.activeTexture(gl.TEXTURE0);
+      };
+      if (CH.length) {
+        svetla(chap);
+        textury(D2.chapadlo[0]);
+        gl.uniform1f(chap.u.uHladka, 3);
+        gl.uniform1f(chap.u.uDuch, 0);
+        kresliChapadla(chap.u, D2.chapadlo, c => c.predni === !!predni);
+      }
+      svetla(skret);
       for (const K of vsechny) {
         const kusu = predni ? K.predni : K.pocet;
         if (!kusu) continue;
         gl.uniform3fv(skret.u['uKl[0]'], K.klouby);
         gl.uniform1f(skret.u.uVel, K.vel);
         gl.bindVertexArray(K.vao);
-        if (K.tex) {
-          K.tex.forEach((t, i) => {
-            gl.activeTexture(gl.TEXTURE0 + BARVA + i);
-            gl.bindTexture(gl.TEXTURE_2D, t);
-          });
-          gl.activeTexture(gl.TEXTURE0);
-        }
+        if (K.tex) textury(K);
         gl.uniform1f(skret.u.uHladka, K.hladka || 0);
         gl.uniform1f(skret.u.uKridla, K.s.kridla ? 1 : 0);
         gl.uniform1f(skret.u.uNaBok, K.s.naBok ? 1 : 0);
@@ -640,6 +679,11 @@ export function novaSin(gl, lokace, druhy) {
           gl.bindVertexArray(K.vao);
           if (K.hladka) gl.drawElementsInstanced(gl.TRIANGLES, K.stinN, gl.UNSIGNED_SHORT, K.stinOd, K.pocet);
           else gl.drawArraysInstanced(gl.TRIANGLES, 0, K.n, K.pocet);
+        }
+        if (CH.length) {
+          gl.useProgram(chapStin.p);
+          gl.uniformMatrix4fv(chapStin.u.uPV, false, M);
+          kresliChapadla(chapStin.u, [D2.chapadlo[1]], () => true);
         }
       });
     },

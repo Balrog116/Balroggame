@@ -16,7 +16,7 @@ export const SKILLY = [
   { id: 'pritah', vetev: 'Bič', po: 'bic', kl: 'Q', n: 'Přitažení', od: 1, zaklad: 1, h: l => ({ dosah: 8 + l, dobijeni: 5.5 - 0.5 * l }), p: 'Omotá bičem nepřítele před tebou a přitáhne ho k tobě.', c: h => `z ${cis(h.dosah)} m · znovu za ${cis(h.dobijeni)} s` },
   { id: 'priskok', vetev: 'Pohyb', po: 'dash', kl: '1', n: 'Přískok', od: 1, zaklad: 1, h: l => ({ dmg: 80 + 40 * l, dosah: 9.5 + 1.5 * l, dobijeni: 6.6 - 0.6 * l }), p: 'Skočí k označenému nepříteli.', c: h => `až ${cis(h.dosah)} m · zranění ${h.dmg} · znovu za ${cis(h.dobijeni)} s` },
   { id: 'mec', vetev: 'Meč a oheň', kl: '2', n: 'Meč', od: 1, zaklad: 1, h: l => ({ dmg: 210 + 50 * l, dosah: 4.6, dobijeni: 2.6 - 0.2 * l }), p: 'Tři rány po sobě, třetí srazí všechny kolem. Ve vzduchu se s mečem zřítíš na zem.', c: h => `zranění ${h.dmg} · znovu za ${cis(h.dobijeni)} s` },
-  { id: 'ohen', vetev: 'Meč a oheň', po: 'mec', kl: '3', n: 'Oheň', od: 3, zaklad: 0, h: l => ({ ma: l > 0, delka: 5.5 + 0.5 * l, sire: 0.9 + 0.1 * l, dobijeni: 9 - l, dmg: 15 + 3 * l }), p: 'Chrlí oheň před sebe.', c: h => `${cis(h.delka)} m · znovu za ${cis(h.dobijeni)} s` },
+  { id: 'ohen', vetev: 'Meč a oheň', po: 'mec', kl: '3', n: 'Oheň', od: 2, zaklad: 0, h: l => ({ ma: l > 0, delka: 5.5 + 0.5 * l, sire: 0.9 + 0.1 * l, dobijeni: 9 - l, dmg: 15 + 3 * l }), p: 'Chrlí oheň před sebe.', c: h => `${cis(h.delka)} m · znovu za ${cis(h.dobijeni)} s` },
   { id: 'vlna', vetev: 'Meč a oheň', po: 'ohen', kl: '4', n: 'Tlaková vlna', od: 5, zaklad: 0, h: l => ({ ma: l > 0, dmg: 180 + 40 * l, dosah: 7 + 0.5 * l }), p: 'Odhodí a zapálí všechny kolem. Nabíjí se tím, jak trefuješ nepřátele bičem a mečem.', c: h => `zranění ${h.dmg} · do ${cis(h.dosah)} m` }
 ];
 // Pasivky: platí pořád, hodnoty za stupeň jsou z Hry 1 (Inventář → Vlastnosti), Vysávání životů je nové
@@ -48,7 +48,7 @@ export function nactiPostavu(nick, u) {
   P.hotovo = { ...P.hotovo };
   if (u && u.bodyP === undefined) P.bodyP = P.uroven - 1; // postava z doby před pasivkami
   P.veci = P.veci.filter(v => def(v.id));
-  if (P.vyuka === undefined) P.vyuka = P.hotovo.sin ? 99 : 0;
+  if (P.vyuka === undefined || P.hotovo.sin) P.vyuka = 99;
   P.test = nick.toLowerCase() === 'test';
   if (P.test) {
     // účet TEST má všechno na maximu
@@ -59,12 +59,36 @@ export function nactiPostavu(nick, u) {
   }
   prepocitej();
 }
+/* výuka (první kolo): nový hráč ji hraje se svou postavou a co získá, to má; kdo už má rozehráno, dostane na ni cvičnou */
+let schovana = null;
+const nahrad = u => {
+  for (const j in P) delete P[j];
+  Object.assign(P, u);
+};
+export function zacniVyuku() {
+  if (schovana || (!P.test && P.uroven === 1 && !P.veci.length && !P.hotovo.sin)) return;
+  schovana = structuredClone(P);
+  nahrad({ ...nova(), vyuka: 0, test: P.test, cvicna: true });
+  prepocitej();
+}
+export function skonciVyuku(preskocit) {
+  const h = P.hotovo.sachta || (preskocit ? 1 : 0);
+  if (schovana) nahrad(schovana);
+  schovana = null;
+  if (h) {
+    if (!P.hotovo.sachta || !preskocit) P.vyuka = preskocit ? 99 : 0; // v Morii ještě pár rad
+    P.hotovo.sachta = h;
+  }
+  prepocitej();
+  uloz();
+}
 // co se ukládá
 export const kUlozeni = () => {
   const { test, ...u } = P;
   return u;
 };
 const uloz = () => {
+  if (P.cvicna) return;
   pis(klic, kUlozeni());
   serverZmena();
 };

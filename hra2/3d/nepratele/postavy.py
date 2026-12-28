@@ -14,9 +14,9 @@ from realne import _jen
 
 realne.STYL.update({j: st for st, L in {
     'trpaslik': 'trpaslik trpaslik_tezky gimli durin_film', 'elf': 'elf_mec elf_luk legolas glorfindel gandalf_bily', 'gondor': 'gondor gondor_kopi aragorn', 'harad': 'haradsky olifant',
-    'ork': 'skret0 skret1 skret2 vrrk', 'uruk': 'uruk uruk_kopi o vrrk_jezdec troll_zbroj', 'temny': 'nazgul angmar duch j saruman okridlenec', 'sauron': 'sauron usta',
+    'ork': 'skret0 skret1 skret2 vrrk', 'uruk': 'uruk ugluk uruk_kopi o vrrk_jezdec troll_zbroj', 'temny': 'nazgul angmar angmar_led khamul duch j saruman okridlenec', 'sauron': 'sauron usta',
 }.items() for j in L.split()})
-realne.TEXTURA.update({j: 2048 for j in 'gandalf gandalf_bily saruman glorfindel aragorn sauron angmar nazgul usta odula smak okridlenec olifant ent stromovous'.split()})
+realne.TEXTURA.update({j: 2048 for j in 'gandalf gandalf_bily saruman glorfindel aragorn sauron angmar angmar_led khamul ugluk nazgul usta odula smak okridlenec olifant ent stromovous'.split()})
 realne.VYCHOZI.update(vrrk='srst', vrrk_jezdec='srst', pavouk='chitin', odula='chitin', smak='supiny', okridlenec='zla', olifant='slon', ent='kura', stromovous='kura', huorn='kura', troll_zbroj='zla')
 
 
@@ -142,6 +142,82 @@ def trpaslik(jmeno='trpaslik', tezky=False, gimli=False):
     else:
         m.sekera(0.62, 0.72, False, (0.38, 0.38, 0.41))
         p, u, v, nn, c = m.stit(KRUH, (0.095, 0.024, 0.017), Z, 0.07, 0.3, pas_='hranoly', znak_=lambda X, Z_: znak(X * 0.95, Z_ * 0.95), polomer=0.15, zb=(0.50, 0.32, 0.10))
+    return m
+
+
+def krumpac(m, vel=1.0, barva=(0.36, 0.36, 0.39)):
+    """Hornický krumpáč na dlouhém topůrku: na jedné straně hrot, na druhé dláto."""
+    p, sm, ko = m.osa()
+    a0, a1 = -0.34, 0.60
+    m.jako('drevo').tyc([(p + sm * a0, 0.017), (p + sm * 0.0, 0.0165), (p + sm * (a1 - 0.1), 0.019), (p + sm * (a1 + 0.05), 0.024)], DREVO, 8, n=12)
+    m.jako()
+    for i in range(6):
+        u = -0.12 + 0.026 * i
+        m.tyc([(p + sm * u, 0.0185), (p + sm * (u + 0.013), 0.0215), (p + sm * (u + 0.026), 0.0185)], KOZE, 8, n=10, uhel=80)
+    o = p + sm * a1
+    bok = sm.cross(ko).normalized()
+    m.loft([(o + sm * z, w, w * 1.15) for z, w in ((-0.052, 0.020), (-0.047, 0.036), (0.047, 0.036), (0.052, 0.022))], ZELEZO, 8, KOV, 10, sm, uhel=30)
+    for z, dl in ((1, 0.33), (-1, 0.27)):
+        L = []
+        for i in range(8):
+            u = i / 7
+            q = o + ko * z * (0.02 + dl * vel * u) - sm * 0.115 * u * u
+            L.append((q, 0.027 * (1 - 0.80 * u) if z > 0 else 0.026 * (1 - 0.30 * u)))
+        m.tyc(L, barva, 8, OCEL, 8, uhel=35)
+        if z < 0:  # dláto: ploché na konci
+            e = L[-1][0]
+            m.deska([e - bok * 0.034 + ko * 0.05, e + bok * 0.034 + ko * 0.05, e + bok * 0.044 - ko * 0.05, e - bok * 0.044 - ko * 0.05], 0.010, barva, 8, tuple(sm), OCEL)
+
+
+def kuse(m):
+    """Trpasličí kuše v pravé ruce: dřevěná pažba, ocelové lučiště, napjatá tětiva a šipka."""
+    p, sm, _ = m.osa()
+    nh, bk = V((0, 0.10, 1)).normalized(), V((1, 0, 0))
+    m.jako('drevo').tyc([(p - sm * 0.26 - nh * 0.045, 0.030), (p - sm * 0.12 + nh * 0.01, 0.024), (p + sm * 0.10 + nh * 0.035, 0.026), (p + sm * 0.44 + nh * 0.035, 0.024)], DREVO, 8, n=10)
+    o = p + sm * 0.40 + nh * 0.045
+    L = [(o + bk * 0.36 * u - sm * 0.155 * u * u, 0.0165 * (1.15 - 0.7 * abs(u))) for u in (i / 8 for i in range(-8, 9))]
+    m.jako().tyc(L, (0.34, 0.34, 0.37), 8, OCEL, 8)
+    t = p + sm * 0.03 + nh * 0.062
+    m.jako('latka').tyc([(L[0][0], 0.0032), (t, 0.0032), (L[-1][0], 0.0032)], (0.5, 0.47, 0.42), 8, n=5)
+    m.jako('drevo').tyc([(t, 0.0065), (o + sm * 0.10 + nh * 0.018, 0.0065)], (0.20, 0.12, 0.06), 8, n=6)
+    m.jako().trn(o + sm * 0.09 + nh * 0.018, o + sm * 0.17 + nh * 0.018, 0.014, (0.4, 0.4, 0.43), 8, n=6, a_=OCEL)
+    m.tyc([(o + bk * x + sm * y - nh * 0.005, 0.0075) for x, y in ((-0.05, 0.02), (-0.045, 0.10), (0.045, 0.10), (0.05, 0.02))], ZELEZO, 8, KOV, 7)
+    for u in (0.06, 0.27):
+        m.loft([(p + sm * (u + z) + nh * 0.035, w, w) for z, w in ((0, 0.026), (0.003, 0.031), (0.027, 0.031), (0.030, 0.026))], ZLATO, 8, OCEL, 12, sm, uhel=40)
+
+
+def hornik(jmeno='havir', strelec=False):
+    """Horník z Morie: zaprášený trpaslík v kožené zástěře a kápi, s krumpáčem; strelec = s kuší."""
+    m = Realny(jmeno, 1.27, 0.76, 1.30, 1.10, 'mec' if strelec else 'obe')
+    P = (0.38, 0.215, 0.145)
+    VL = (0.090, 0.052, 0.028) if not strelec else (0.036, 0.028, 0.024)
+    m.blato = 0.42
+    m.trup((0.082, 0.066, 0.048) if not strelec else (0.050, 0.030, 0.024), zahyby(8, 0.006, 1.0, 1.3), 0.3, 1.0, 420, 1.1), m.nohy((0.052, 0.040, 0.032), TMKOZE, 0.44, 1.05)
+    m.ruce((0.088, 0.072, 0.054) if not strelec else (0.055, 0.034, 0.026), TMKOZE, a=0.35)
+    m.hlava(P, obo=VL, zornice=(0.07, 0.10, 0.12), stari=0.5, saze=0.85, jizva=None)
+    m.vlasy(VL, 1.42, 1.08), m.vous(VL, 1.14, 1.35, seda_=0.18)
+    if not strelec:
+        cop_vous(m, VL, 0, x0=0, x1=0, z1=1.22)
+    m.roucho((0.070, 0.054, 0.040) if not strelec else (0.060, 0.024, 0.018), 0.46, 1.02, 0.222, 0.165, 7, 0.016, 0.28, 520)
+    m.kyrys((0.070, 0.040, 0.022), 0.32, kuze(1), 1.05), m.pas(KOZE, 0.99, 0.200, ZELEZO if not strelec else ZLATO, 0.075), m.natepnik(KOZE, 0.3, 1.02)
+    m.tasety((0.066, 0.038, 0.022), 0.32, 6, 1.0, 0.24 if not strelec else 0.16, 0.190)
+    if strelec:
+        m.ramena((0.20, 0.20, 0.21), KOV, 0.95, 2), prilba(m, (0.20, 0.20, 0.21), 0.03, 1.10, 1.700, nos=False, lem=ZELEZO, hreben=0.0)
+        kuse(m)
+        a, b = m.q(0.13, 0.17, 0.80), m.q(0.17, 0.15, 1.06)  # toulec se šipkami u boku
+        d = (b - a).normalized()
+        m.jako('koze').loft([(a, 0.026, 0.040), (a + d * 0.01, 0.032, 0.048), (b, 0.036, 0.054), (b - d * 0.03, 0.028, 0.044)], (0.075, 0.042, 0.022), 0, 0.3, 14, d)
+        for i in range(5):
+            o = b + V((0.012 * (i % 2) - 0.006, 0.016 * (i - 2), 0))
+            m.jako('drevo').tyc([(o - d * 0.05, 0.005), (o + d * 0.06, 0.005)], (0.16, 0.10, 0.05), 0, n=5)
+        m.jako()
+    else:
+        m.kapuce((0.052, 0.036, 0.026), okraj=None), m.pelerina((0.052, 0.036, 0.026), 1.24, 1.05)
+        krumpac(m)
+        p = m.q(-0.17, 0.02, 0.90)  # lucerna u pasu
+        m.tyc([(p + V((0, 0, 0.09)), 0.005), (p + V((0, 0, 0.06)), 0.005)], ZELEZO, 0, KOV, 6)
+        m.loft([(p + V((0, 0, z)), w, w) for z, w in ((-0.050, 0.020), (-0.046, 0.034), (-0.034, 0.034), (-0.032, 0.026), (0.032, 0.026), (0.034, 0.034), (0.046, 0.030), (0.060, 0.008))], ZELEZO, 0, KOV, 8, V((0, 0, 1)), uhel=30)
+        m.koule(p, (0.029, 0.029, 0.026), (1.0, 0.45, 0.10), 0, 1.0, 10)
     return m
 
 
@@ -386,8 +462,8 @@ def carodej(jmeno='gandalf'):
 
 
 # ================================================================ skřeti a skurut-haj
-def uruk(jmeno='uruk', kopi=False):
-    m = Realny(jmeno, 1.18, 1.03, 1.25, 1.08, shrb=0.05)
+def uruk(jmeno='uruk', kopi=False, velitel=False):
+    m = Realny(jmeno, *((1.26, 1.06, 1.36, 1.06) if velitel else (1.18, 1.03, 1.25, 1.08)), shrb=0.05)
     K, Z = (0.105, 0.058, 0.042), (0.135, 0.128, 0.120)
     m.blato = 0.30
     m.plet.append(K)
@@ -404,6 +480,19 @@ def uruk(jmeno='uruk', kopi=False):
     m.mat(m.kov(Z)).plat(lambda u, v: h((u - 0.5) * 0.215, -0.116 - 0.026 * cos((u - 0.5) * pi) + 0.012 * v, 1.742 - (0.030 + 0.016 * cos((u - 0.5) * 2 * pi)) * v), 12, 3, 1, 0.2, 0.04, 0.0045, 1.0, 0, ven=tuple(h(0, 0, 1.72)))
     for n in (-1, 1):
         m.trn(h(n * 0.108, -0.030, 1.745), h(n * 0.150, 0.080, 1.800), 0.016, Z, 1, (n * 0.012, 0, 0), 8, KOV)
+    if velitel:
+        # Uglúk: trnové nárameníky, vlčí kožešina přes záda, hřeben z rudých žíní a Bílá ruka na prsou
+        m.ramena((0.090, 0.085, 0.080), r=1.32, vrstev=3, trny=4)
+        m.pelerina((0.050, 0.040, 0.034), 1.26, 1.10, povrch=cuchta(0.030, 1.6, 0.5), troj=1100)
+        for i in range(34):
+            f = 0.75 + 1.75 * i / 33
+            o, d = h(0, 0.004 - cos(f) * 0.108, 1.735 + sin(f) * 0.082), V((0, -cos(f), sin(f)))
+            for w in (-0.010, 0.0, 0.010):
+                m.trn(o + V((w, 0, 0)), o + d * 0.150 + V((w * 2.4, 0.055, -0.012)), 0.0085, (0.20, 0.018, 0.010), 1, (0, 0.03, 0), 5, 0.0)
+        for a, b in ((0.0, 0.075), (0.42, 0.062), (0.84, 0.050), (-0.42, 0.066), (-0.95, 0.045)):
+            o = m.q(0, -0.166, 1.27)
+            m.tyc([(o + V((sin(a) * 0.018, -0.004, cos(a) * 0.018)), 0.0125), (o + V((sin(a) * (0.02 + b), 0.006 * abs(a), cos(a) * (0.02 + b))), 0.0080)], (0.60, 0.58, 0.52), 0, 0.0, 6)
+        m.koule(m.q(0, -0.166, 1.255), (0.034, 0.010, 0.036), (0.60, 0.58, 0.52), 0, 0.0, 10)
     if kopi:
         m.kopi(2.1, Z, hrot=0.34)
     else:
@@ -503,10 +592,10 @@ def rukavice(m, barva, r=1.0):
         m.koule(dl + V((n * 0.018, 0, 0)) * w - os * 0.012, (0.030 * w, 0.046 * w, 0.044 * w), barva, c, KOV, 12)
 
 
-def nazgul(jmeno='nazgul', kral=False):
+def nazgul(jmeno='nazgul', kral=False, led=False, vychod=False):
     m = Realny(jmeno, 1.08, 1.10, 1.0, 1.0)
-    C = CERNA if not kral else (0.0070, 0.0076, 0.0092)
-    Z = (0.060, 0.064, 0.074)
+    C = (0.050, 0.062, 0.080) if led else (0.016, 0.0065, 0.0085) if vychod else CERNA if not kral else (0.0070, 0.0076, 0.0092)
+    Z = (0.20, 0.25, 0.32) if led else (0.23, 0.130, 0.042) if vychod else (0.060, 0.064, 0.074)
     m.blato = 0.05
     m.trup(C, cuchta(0.016), 0.25, 1.0), m.ruce(C, Z, 1.12, cuchta(0.020, 1.3, 0.5), 0.25), rukavice(m, Z)
     m.roucho(C, 0.06, 1.05, 0.29, 0.160, 13, 0.032, 0.25, 1200), sat(m, C, 0.0, 1.05, 0.34, 0.172, 15, 3, 0.16), m.strevice(Z, spic=0.05, r=1.1), m.natepnik(Z, KOV, 1.02, 0.35, 0.95), m.pas(TMKOZE, 1.02, 0.190, Z, 0.045)
@@ -522,6 +611,46 @@ def nazgul(jmeno='nazgul', kral=False):
         o = m.q(x * 0.225, y * 0.150 + 0.01, 1.41 - 0.05 * abs(x))
         ta = V((-y, x * 0.7, 0)).normalized()
         m.mat(M).plat(lambda u, v: o + ta * (u - 0.5) * 2 * w * (1.1 - 0.8 * v ** 2) + V((x, y * 0.8, 0)) * (0.020 + 0.050 * sin(v * 1.7) + 0.012 * sin(v * 6 + fa)) + V((0, 0, -L * v)), 3, 7, c, w * 2, L, 0.003, 1.0, 60 + i, ven=tuple(m.q(0, 0, 1.2)), barva=tuple(q_ * (0.8 + 0.12 * (i % 6)) for q_ in C))
+    if led:
+        # Černokněžný král Angmaru za své moci: mrtvolný král v ledu, železná koruna, bílé vlasy, rampouchy na ramenou, ledový meč
+        h, LED = m.h, (0.42, 0.66, 0.86)
+        m.hlava((0.30, 0.34, 0.40), (0.45, 0.95, 1.0), stari=1.0, sviti=True)
+        for n in (-1, 1):
+            m.koule(h(n * 0.0335, -0.0985, 1.690), (0.0135, 0.0125, 0.0125), (0.30, 0.90, 1.0), 1, 1.0, 10)
+        m.vlasy((0.52, 0.56, 0.62), 1.02, 1.02)
+        m.kyrys(Z, KOV, pruhy((0, 0, 1), 10, 0.009, 1.0), 1.0), m.ramena(Z, r=1.12, vrstev=3)
+        m.jako()
+        m.loft([(h(0, -0.004, z), a, b) for z, a, b in ((1.722, 0.090, 0.102), (1.728, 0.099, 0.111), (1.756, 0.101, 0.113), (1.762, 0.093, 0.105))], (0.10, 0.11, 0.13), 1, OCEL, 28, uhel=40)
+        for i in range(13):
+            f = 2 * pi * i / 13 - pi / 2
+            v = 0.20 if i % 2 == 0 else 0.105
+            a, o = h(cos(f) * 0.095, -0.004 + sin(f) * 0.107, 1.755), V((cos(f), sin(f), 0))
+            m.trn(a, a + o * 0.022 + V((0, 0, v)), 0.014, (0.10, 0.11, 0.13), 1, n=6, a_=OCEL)
+        nah = random.Random(9)
+        for n, c in ((-1, 2), (1, 3)):
+            for i in range(11):
+                o = m.q(n * nah.uniform(0.17, 0.27), nah.uniform(-0.07, 0.10), 1.44)
+                d = V((n * nah.uniform(0.2, 0.8), nah.uniform(-0.3, 0.6), nah.uniform(0.6, 1.2))).normalized()
+                m.trn(o, o + d * nah.uniform(0.14, 0.40), nah.uniform(0.022, 0.042), LED, c, n=5, a_=0.0)
+        m.mec(1.12, 0.036, LED, Z, sviti=(0.30, 0.80, 1.0))
+        return m
+    if vychod:
+        # Khamûl, Stín východu: bronzová zbroj Rhûnu, přilba s půlměsícem, pod ní jen tma a oči, zahnutý meč
+        h, B = m.h, (0.27, 0.155, 0.050)
+        m.kapuce(C, -0.02, 1300, povrch=cuchta(0.009, 1.4, 0.5))
+        m.jako('tma').koule(h(0, -0.052, 1.665), (0.066, 0.062, 0.080), (0, 0, 0), 1, 0.0, 14)
+        m.jako()
+        for n in (-1, 1):
+            m.koule(h(n * 0.030, -0.116, 1.662), (0.015, 0.009, 0.0075), (0.85, 0.20, 0.95), 1, 1.0, 10)
+        prilba(m, B, 0.085, 1.15, 1.69, lic=True, hreben=0.010)
+        for n in (-1, 1):  # půlměsíc
+            for j in range(7):
+                a0, a1 = 0.25 + j * 0.20, 0.25 + (j + 1) * 0.20
+                w = lambda t: h(n * sin(t) * 0.150, -0.075, 1.830 + 0.13 * (1 - cos(t)))
+                m.tyc([(w(a0), 0.0135 * (1 - j / 8.5)), (w(a1), 0.0135 * (1 - (j + 1) / 8.5))], B, 1, OCEL, 8)
+        m.kyrys(B, KOV, pruhy((0, 0, 1), 16, 0.007, 1.2), 1.02), m.ramena(B, r=1.22, vrstev=6), m.tasety((0.085, 0.014, 0.014), 0.42, 12, 1.0, 0.30, 0.185)
+        m.mec(1.05, 0.034, (0.15, 0.13, 0.12), B, sviti=(0.55, 0.15, 0.75))
+        return m
     if not kral:
         m.kapuce(C, 0.045, 1500, spicka=0.045, povrch=cuchta(0.009, 1.4, 0.5))
         m.mec(1.04, 0.026, (0.12, 0.125, 0.14), Z, sviti=(0.25, 0.60, 0.70))
@@ -724,8 +853,9 @@ def sauron():
 
 LIDE = {
     'skret0': lambda: skret(0), 'skret1': lambda: skret(1), 'skret2': lambda: skret(2),
-    'uruk': uruk, 'uruk_kopi': lambda: uruk('uruk_kopi', True), 'trpaslik': trpaslik, 'trpaslik_tezky': lambda: trpaslik('trpaslik_tezky', True), 'gimli': lambda: trpaslik('gimli', gimli=True),
+    'uruk': uruk, 'uruk_kopi': lambda: uruk('uruk_kopi', True), 'trpaslik': trpaslik, 'trpaslik_tezky': lambda: trpaslik('trpaslik_tezky', True), 'gimli': lambda: trpaslik('gimli', gimli=True), 'havir': hornik, 'trpaslik_kuse': lambda: hornik('trpaslik_kuse', True),
     'elf_mec': elf, 'elf_luk': lambda: elf('elf_luk', True), 'legolas': lambda: elf('legolas', legolas=True), 'gondor': gondor, 'gondor_kopi': lambda: gondor('gondor_kopi', True), 'haradsky': haradsky,
+    'ugluk': lambda: uruk('ugluk', velitel=True), 'angmar_led': lambda: nazgul('angmar_led', led=True), 'khamul': lambda: nazgul('khamul', vychod=True),
     'nazgul': nazgul, 'angmar': lambda: nazgul('angmar', True), 'duch': duch, 'usta': usta, 'gandalf': carodej, 'saruman': lambda: carodej('saruman'), 'gandalf_bily': lambda: carodej('gandalf_bily'), 'glorfindel': glorfindel, 'aragorn': aragorn, 'sauron': sauron,
 }
 

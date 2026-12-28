@@ -84,6 +84,19 @@ const stredSceny = () => {
   return [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
 };
 const vec = u => P.veci.find(v => v.u === u);
+// rada výuky (vyuka.js, S.rada): text nahoře v okně a zvýrazněné tlačítko, které má hráč stisknout
+export const obnovOkno = () => S.okno && S.okno !== 'mapa' && kov?.faze !== 'jede' && kresli();
+function rada() {
+  if (!S.rada) return;
+  const b = document.createElement('p');
+  b.className = 'i2-rada';
+  b.innerHTML = `<b>${S.rada.n}</b> ${S.rada.t}`;
+  (okno.querySelector('.i2-kovarna') || okno.querySelector('.i2-panel')).prepend(b);
+  for (const s of S.rada.co) {
+    const q = okno.querySelector(s);
+    if (q && !q.disabled) return q.classList.add('i2-ted');
+  }
+}
 const AKCE = {
   zavri: zavriOkno,
   karta(k) {
@@ -194,6 +207,7 @@ function kresli() {
     <div class="i2-telo i2-${S.okno}">${{ vybava, skilly, obchod }[S.okno]()}</div></section>${kov ? kovarna() : ''}`;
   okno.append(platno);
   if (karta === S.okno) okno.querySelector('.i2-telo').scrollTop = posun;
+  rada();
 }
 function policko(v, trida = '') {
   const d = def(v.id);

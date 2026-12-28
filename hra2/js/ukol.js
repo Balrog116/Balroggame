@@ -3,7 +3,9 @@
 import { P, ulozVyuku } from './postava.js';
 import { MISTA } from './mista.js';
 import { G } from './souboj.js';
+import { SET } from './nastaveni.js';
 import { DOTYK, S } from './stav.js';
+import { vyukaKrok } from './vyuka.js';
 
 // pořadí příběhu: [místo, poslední pokračování, které ho uzavře]
 export const PRIBEH = [
@@ -13,27 +15,15 @@ export const PRIBEH = [
 export const dobyto = () => PRIBEH.filter(p => P.hotovo[p[1]]).length;
 export const dalsiMisto = () => PRIBEH.find(p => !P.hotovo[p[1]]);
 
-const klav = (a, b, pad) => (S.pad ? pad : DOTYK ? b : a);
-// kroky výuky: [nadpis, text, splněno(k, pamet)]
+export const klav = (a, b, pad) => (S.pad ? pad : DOTYK ? b : a);
+// pár rad po příchodu do Morie; hlavní výuka je první kolo (vyuka.js). [nadpis, text, splněno(k, pamet)]
 const VYUKA = [
-  ['Rozejdi se', () => klav('Drž W A S D nebo šipky.', 'Táhni palcem v levém dolním rohu.', 'Levá páčka.'), (k, m) => (m.a = (m.a || 0) + Math.hypot(k.vx, k.vz) / 60) > 5],
-  ['Rozhlédni se', () => klav('Drž tlačítko myši a táhni.', 'Táhni prstem po obrazu.', 'Pravá páčka.'), (k, m) => ((m.b ??= k.kamUhel), Math.abs(k.kamUhel - m.b) > 0.7)],
-  ['Vyskoč a plachti', () => klav('Mezerník. Ve vzduchu znovu a drž směr.', 'Tlačítko se šipkou nahoru, ve vzduchu znovu.', 'A, ve vzduchu znovu.'), k => k.leti],
-  ['Uskoč', () => klav('Shift a směr.', 'Tlačítko se šipkami do strany.', 'B a směr.'), () => G.cd.dash > 0],
-  ['Práskni bičem', () => klav('Drž E.', 'Drž velké tlačítko s bičem.', 'Drž X.'), (k, m) => (m.c = (m.c || 0) + (k.bic >= 0 ? 1 : 0)) > 25],
-  ['Sekni třikrát mečem', () => klav('Klávesa 2 třikrát po sobě.', 'Třikrát tlačítko s mečem.', 'Třikrát Y.'), k => k.mec >= 0 && k.mecTed === 2],
-  ['Podívej se na výbavu', () => klav('I = výbava, K = schopnosti.', 'Ťukni na brašnu nahoře.', 'Tlačítko Back.'), () => !!S.okno],
-  ['Jdi do boje', () => 'Projdi bránou do Hlubších síní. Ukáže ti ji zlatá šipka.', () => false]
+  ['Moria je tvoje', () => klav('Klávesa Z = kamera drží za tebou. Zkus ji.', 'Kameru za zády zapneš v Nastavení. Teď se tu projdi.', 'Klikni levou páčkou = kamera drží za tebou.'), (k, m) => (m.z ??= SET.zaZady) !== SET.zaZady || (m.a = (m.a || 0) + Math.hypot(k.vx, k.vz) / 60) > 24],
+  ['Výheň a tržiště', () => 'Vpravo kováš a vylepšuješ, vlevo za zlato kupuješ. Zajdi se podívat.', (k, m) => !!S.okno || k.z > 58 || (m.b = (m.b || 0) + 1) > 2400, [58, 22]],
+  ['Vyber si cestu', () => 'Brána vede do Hlubších síní. Teleportér otevře mapu Středozemě.', () => false, [0, 69]]
 ];
 let pamet = {};
 export const vyukaBezi = k => k.lokace === 'mesto' && P.vyuka < VYUKA.length;
-export function preskocVyuku() {
-  ulozVyuku(99);
-}
-export function znovuVyuku() {
-  pamet = {};
-  ulozVyuku(0);
-}
 
 // sousední místnosti a kudy se mezi nimi chodí
 const GRAF = new WeakMap();
@@ -95,7 +85,7 @@ function spocitej(k, L) {
     if (vyukaBezi(k)) {
       const i = P.vyuka || 0,
         [n, t] = VYUKA[i];
-      return { n, t: t(), vyuka: `${i + 1} / ${VYUKA.length}`, cil: i === VYUKA.length - 1 ? [0, 69] : null };
+      return { n, t: t(), vyuka: `${i + 1} / ${VYUKA.length}`, cil: VYUKA[i][3] };
     }
     const d = dalsiMisto();
     if (!d) return { n: 'Středozem je tvoje', t: 'Vrať se kamkoli do těžšího kola a sbírej lepší věci.', cil: [0, 39.5] };
@@ -109,7 +99,7 @@ function spocitej(k, L) {
     return { n: m.jdi === 'mesto' ? 'Vítězství' : 'Cesta pokračuje', t: m.jdi === 'mesto' ? 'Portálem zpátky do Morie. Vedle čeká těžší kolo.' : `${L.dvere || 'Portálem dál'}.`, cil: [m.x, m.z] };
   }
   const boss = b.nep.find(e => e.T.boss && e.hp > 0);
-  if (boss) return { n: 'Poraz bosse', t: `${boss.T.n}. Uhýbej z kruhů na zemi.`, cil: [boss.x, boss.z], boss: true };
+  if (boss) return { n: 'Poraz bosse', t: `${boss.T.n}. ${boss.T.hlidac ? (boss.odhalen ? 'Hlava je venku: mlať do ní!' : 'Usekej chapadla, přeskakuj švihy.') : 'Uhýbej z kruhů na zemi.'}`, cil: [boss.x, boss.z], boss: true };
   const s = Math.max(0, b.sin),
     posl = b.siny.length - 1;
   if (s >= posl) {
@@ -130,6 +120,11 @@ function spocitej(k, L) {
 
 let cd = 0;
 export function ukolKrok(k, L, dt) {
+  if (k.lokace === 'sachta') {
+    const h = vyukaKrok(k, dt);
+    smerK(k);
+    return h;
+  }
   if (k.lokace === 'mesto' && vyukaBezi(k)) {
     const i = P.vyuka || 0;
     if (VYUKA[i][2](k, pamet)) {
@@ -142,10 +137,14 @@ export function ukolKrok(k, L, dt) {
   if ((cd -= dt) > 0) return false;
   cd = 0.2;
   const u = spocitej(k, L);
-  if (u && u.cil) {
-    u.dal = Math.round(Math.hypot(u.cil[0] - k.x, u.cil[1] - k.z));
-    u.bod = kudy(k.D, k.x, k.z, u.cil);
-  }
   k.ukol = u;
+  smerK(k);
   return false;
+}
+// jak daleko je cíl a kudy k němu
+function smerK(k) {
+  const u = k.ukol;
+  if (!u || !u.cil) return;
+  u.dal = Math.round(Math.hypot(u.cil[0] - k.x, u.cil[1] - k.z));
+  u.bod = kudy(k.D, k.x, k.z, u.cil);
 }

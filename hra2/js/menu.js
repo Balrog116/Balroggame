@@ -4,7 +4,7 @@ import { SET, ulozNastaveni } from './nastaveni.js';
 import { P } from './postava.js';
 import { IKONY } from './rozhrani.js';
 import { celaObrazovka, DOTYK, prepniObrazovku, S } from './stav.js';
-import { dalsiMisto, dobyto, PRIBEH, znovuVyuku } from './ukol.js';
+import { dalsiMisto, dobyto, PRIBEH } from './ukol.js';
 import { MISTA } from './mista.js';
 import { zvuk } from './zvuky.js';
 import { srovnejPohled, vypniVR, zjistiVR } from './vr.js';
@@ -41,7 +41,7 @@ let karta = 0,
   kapitola = 0;
 
 const VEN = '../index.html#volba'; // výběr mezi Hrou 1 a Hrou 2
-export function postavMenu(obal, { nick, hraj, vr }) {
+export function postavMenu(obal, { nick, hraj, vr, vyuka }) {
   menu = document.createElement('div');
   menu.className = 'm2';
   menu.hidden = true;
@@ -118,9 +118,9 @@ export function postavMenu(obal, { nick, hraj, vr }) {
     if (!b) return;
     zvuk('klik', { sila: 0.6 });
     if ('vyuka' in b.dataset) {
-      znovuVyuku();
-      b.querySelector('span').textContent = 'Začne hned v Morii';
-      b.disabled = true;
+      zavriNastaveni();
+      menu.hidden = true;
+      vyuka();
     } else if (b.dataset.karta) {
       kapitola = +b.dataset.karta;
       kresliNapovedu();
@@ -185,7 +185,7 @@ export function ukazMenu() {
   menu.hidden = false;
   const d = dalsiMisto(),
     n = dobyto();
-  menu.querySelector('[data-m=hrat] span').textContent = n || P.vyuka ? 'Pokračovat' : 'Hrát';
+  menu.querySelector('[data-m=hrat] span').textContent = P.hotovo.sachta ? 'Pokračovat' : 'Hrát';
   menu.querySelector('.m2-postup').innerHTML = `<p><b></b> · úroveň ${P.uroven}</p><div class="m2-dily">${PRIBEH.map(p => `<i${P.hotovo[p[1]] ? ' class="je"' : ''}></i>`).join('')}</div>
     <p>Dobyto ${n} z ${PRIBEH.length} míst. ${d ? 'Další cíl: ' + (d[0] === 'sin' ? 'Hlubší síně Morie' : MISTA[d[0]].n) : 'Středozem je tvoje.'}</p>`;
   menu.querySelector('.m2-postup b').textContent = menu.nick;

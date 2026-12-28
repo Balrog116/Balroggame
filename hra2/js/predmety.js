@@ -47,9 +47,11 @@ const SANCE = 0.0005, // za zabitého nepřítele (věc)
   SANCE_BLESSED = 0.0001; // 0,01 %; účet TEST má šance stejné jako všichni
 // boss má vlastní, mnohem větší šance: svitku = kolik svitků padne vždy, veci = šance na každou věc zvlášť
 const BOSSOVE = {
+  durin_film: { svitku: 2, blessed: 0, veci: { mec: 1 } }, // první kolo: první věc a svitky na vyzkoušení enchantu
   troll: { svitku: 2, blessed: 0.1, veci: { mec: 0.12, bic: 0.12, kridla: 0.12, rohy: 0.12, prsten_ohne: 0.1, prsten_khazad: 0.05 } },
   // nová místa: čím těžší boss, tím víc svitků a větší naděje na legendární věc
   mini: { svitku: 1, blessed: 0.03, veci: { mec: 0.05, bic: 0.05, kridla: 0.05, rohy: 0.05 } },
+  hlidac: { svitku: 3, blessed: 0.12, veci: { bic: 0.2, kridla: 0.12, rohy: 0.12, prsten_khazad: 0.12 } },
   gandalf: { svitku: 3, blessed: 0.12, veci: { mec: 0.15, bic: 0.12, rohy: 0.12, prsten_ohne: 0.2 } },
   angmar: { svitku: 3, blessed: 0.14, veci: { mec: 0.12, kridla: 0.12, prsten_angmar: 0.2 } },
   kral_nazgulu: { svitku: 6, blessed: 0.24, veci: { prsten_angmar: 0.2, kridla: 0.18, kridla_andela: 0.06 } },

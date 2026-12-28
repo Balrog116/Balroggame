@@ -329,6 +329,7 @@ export function novaPoza(M) {
     lok: new Float32Array(16),
     pom: new Float32Array(16),
     svet: Array.from({ length: M.N }, () => new Float32Array(16)),
+    telo: [0, 0, 0, 0], // hra.js teloKrok
     kosti: M.kuze.map(k => new Float32Array(k.kosti.length * 16))
   };
 }
@@ -459,6 +460,16 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
         naklon(P.svet[i], s[3]);
         otoceni(P.svet[i], s[4]);
       }
+    }
+    if (P.telo && P.telo.je) {
+      // váha těla navíc: rána, máchnutí bičem, rozběh a řev [předklon trupu, otočení trupu, předklon hlavy, obě paže od těla]
+      const s = P.telo;
+      if (i === M.trup) {
+        predklon(P.svet[i], s[0]);
+        otoceni(P.svet[i], s[1]);
+      } else if (i === M.hlava) predklon(P.svet[i], s[2]);
+      else if (s[3] && i === M.pazeMec) naklon(P.svet[i], s[3]);
+      else if (s[3] && i === M.pazeBic) naklon(P.svet[i], -s[3]);
     }
     if (P.cuk) {
       // cuknutí bičem dozadu

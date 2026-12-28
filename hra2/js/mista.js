@@ -32,6 +32,25 @@ export const MORIA = vzhled({ venku: false, stmav: -300, klic: [0.74, 0.58, 0.50
 export const SINE = { ...MORIA, klic: [0.56, 0.47, 0.46], okoli: [0.19, 0.155, 0.17], mlha: [0.017, 0.010, 0.010], dal: 58, zare: [0.13, 0.04, 0.012], opar: [0.13, 0.095, 0.085, 0.28] };
 
 export const MISTA = {
+  // první kolo = výuka: trpaslíci vykopou Balroga a na konci čeká Durin (vyuka.js, mapa 3d/mista/cesta.py sachta)
+  sachta: {
+    n: 'Důl pod Morií', vyuka: true, kus: 0,
+    ruch: 'dilny', boss: 'durin_film', bossHp: 0.32, bossRany: 0.55, sila: 0.8, uroven: 1, vitez: 'Moria patří tobě',
+    siny: ['Jáma', 'Zlomený most', 'Mithrilový důl', 'Durinova síň'],
+    nepratele: [{}, {}, {}, {}],
+    hori: k => (k.film && k.film.t < 9.6 ? 0 : 1),
+    druhy2: ['havir', 'trpaslik', 'trpaslik_tezky', 'trpaslik_kuse', 'zaval'],
+    vzhled: { ...MORIA, dal: 62, klic: [0.62, 0.50, 0.46], okoli: [0.20, 0.155, 0.155], mlha: [0.022, 0.012, 0.010] }
+  },
+  // bonus: ven Durinovými dveřmi k jezeru, ve kterém číhá Hlídač (hlidac.js, mapa 3d/mista/cesta.py brana)
+  brana: {
+    n: 'Západní brána', kus: 0,
+    ruch: 'voda', hudba: 'jezero', boss: 'hlidac', bossHp: 1.25, bossRany: 1.3, sila: 1, uroven: 3, vitez: 'Jezero je mrtvé', padlo: 'Hlídač se potopil navždy',
+    siny: ['Durinovy dveře', 'Stará cesta z Cesmínie', 'Černé jezero'],
+    nepratele: [{ vrrk: 3 }, { vrrk: 6, skret: 6 }, {}],
+    druhy2: ['chapadlo'],
+    vzhled: vzhled({ klic: [0.40, 0.52, 0.74], smerN: sm(-0.45, 0.62, 0.62), okoli: [0.105, 0.135, 0.19], mlha: [0.022, 0.032, 0.046], dal: 58, zare: [0.30, 0.40, 0.55], zareN: sm(-0.35, 0.42, 1), nebe: [0.010, 0.016, 0.032], mraky: 0.75, dalkaMlha: 0.4, zem: { typ: 3, a: [0.062, 0.064, 0.066], b: [0.098, 0.098, 0.098], cesta: [0.115, 0.108, 0.098] }, tekut: [0.004, 0.011, 0.013], opar: [0.12, 0.15, 0.19, 0.36], pocasi: { n: 130, vitr: [0.5, -0.3, 0.3], vel: 0.03, barva: [0.4, 0.5, 0.6, 0.35] } })
+  },
   most: {
     n: 'Most Khazad-dûm',
     ruch: 'lava', boss: 'gandalf', bossHp: 1, bossRany: 0.7, sila: 1.1, uroven: 4, vitez: 'Čaroděj spadl do stínu',
@@ -88,7 +107,7 @@ export const MISTA = {
   },
   zelezny_pas: {
     n: 'Železný pas',
-    ruch: 'dilny', boss: 'ugluk', bossHp: 1.1, bossRany: 0.6, sila: 1.45, uroven: 10, vitez: 'Cesta do Orthanku je volná', dalsi: 'orthank', dvere: 'Vejít do Orthanku',
+    ruch: 'dilny', boss: 'ugluk', bossHp: 1.3, bossRany: 0.6, sila: 1.45, uroven: 10, vitez: 'Cesta do Orthanku je volná', dalsi: 'orthank', dvere: 'Vejít do Orthanku',
     siny: ['Brána Železného pasu', 'Vykácené pole', 'Jámy', 'Kovárny', 'Líheň skurut-hai', 'Zbrojnice', 'Pod Orthankem'],
     nepratele: [
       { uruk: 8, vrrk_jezdec: 1 },
@@ -145,7 +164,7 @@ export const MISTA = {
   },
   cirith_ungol: {
     n: 'Cirith Ungol',
-    ruch: 'duchove', boss: 'odula', bossHp: 1.25, bossRany: 0.7, sila: 1.9, uroven: 18, vitez: 'Tma v tunelu utichla',
+    ruch: 'duchove', boss: 'odula', bossHp: 1.5, bossRany: 0.7, sila: 1.9, uroven: 18, vitez: 'Tma v tunelu utichla',
     siny: ['Nekonečné schody', 'Ústí tunelu', 'Pavoučí chodby', 'Líheň', 'Skřetí věž', 'Síň kostí', 'Odulino doupě'],
     nepratele: [
       { skret: 10 },
@@ -166,7 +185,7 @@ export const MISTA = {
   },
   minas_morgul: {
     n: 'Minas Morgul',
-    ruch: 'duchove', boss: 'okridlenec', bossHp: 1, bossRany: 0.93, sila: 2.05, uroven: 21, vitez: 'Věž měsíce se otevřela', dalsi: 'minas_morgul_vez', dvere: 'Vejít do věže',
+    ruch: 'duchove', boss: 'okridlenec', bossHp: 1.2, bossRany: 0.93, sila: 2.05, uroven: 21, vitez: 'Věž měsíce se otevřela', dalsi: 'minas_morgul_vez', dvere: 'Vejít do věže',
     siny: ['Morgulské údolí', 'Louka mrtvých květů', 'Bílý most', 'Brána s tesáky', 'Dolní město', 'Pod Věží měsíce'],
     nepratele: [
       { skret: 14 },
@@ -236,7 +255,15 @@ const PRIDAVKY = {
     siny: ['Volný pád'], nepratele: [{}],
     vzhled: { ...TMA_HOR, pad: 46, klic: [0.62, 0.46, 0.44], okoli: [0.20, 0.14, 0.15], mlha: [0.030, 0.012, 0.010], dal: 60, stmav: -300, pocasi: { n: 420, vitr: [0, 24, 0], vel: 0.05, barva: [1.7, 0.7, 0.2, 0.9] } },
     krok(k) {
-      for (const e of k.boj.nep) if (e.hp > 0) { e.y = 1 + 0.5 * Math.sin(k.cas * 1.7); e.pad = 0.10 + 0.06 * Math.sin(k.cas * 2.3); }
+      const c = Math.cos(k.kamUhel), s = Math.sin(k.kamUhel);
+      for (const e of k.boj.nep)
+        if (e.hp > 0) {
+          e.y = 1 + 0.5 * Math.sin(k.cas * 1.7);
+          e.pad = 0.10 + 0.06 * Math.sin(k.cas * 2.3);
+          // vítr ho odnáší do strany, ať se neschová za Balrogovými křídly
+          const b = (e.x - k.x) * c - (e.z - k.z) * s;
+          if (Math.abs(b) < 3.4) { const o = (b < 0 ? -1 : 1) * 0.07; e.x += c * o; e.z -= s * o; }
+        }
     }
   },
   jezero: {
@@ -323,7 +350,7 @@ const POSILY = { khamul: ['duch', 'nazgul'], gandalf_vrchol: [], kral_nazgulu: [
 for (const id in MISTA) {
   const L = MISTA[id];
   L.dil ||= L.rodic; // pokračování jiného místa
-  L.druhy = [...new Set([...L.nepratele.flatMap(Object.keys), L.boss, ...(POSILY[L.boss] || []), 'vrata'])].filter(j => DRUHY[j].model || DRUHY[j].sTrollem);
+  L.druhy = [...new Set([...L.nepratele.flatMap(Object.keys), L.boss, ...(POSILY[L.boss] || []), ...(L.druhy2 || []), 'vrata'])].filter(j => DRUHY[j].model || DRUHY[j].sTrollem);
   L.start = [0, 0, 0];
   L.mista = [];
   L.lide = [];
@@ -334,19 +361,21 @@ export function poskladej(L, D) {
     [x, z, u] = D.start;
   D.vzhled = L.vzhled;
   // začíná o pár kroků dál od zdi, ať má kamera za zády místo
-  const kus = L.vzhled.pad ? 0 : 7;
+  const kus = L.vzhled.pad ? 0 : (L.kus ?? 7);
   L.start = [x + Math.sin(u) * kus, z + Math.cos(u) * kus, u];
   L.mista = [
-    { x: x - Math.sin(u) * 5, z: z - Math.cos(u) * 5, r: 3.6, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto' },
+    ...(L.vyuka ? [] : [{ x: x - Math.sin(u) * 5, z: z - Math.cos(u) * 5, r: 3.6, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto' }]),
     { x: D.vychod[0], z: D.vychod[1], r: 4.5, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto', po: true },
-    L.dalsi
+    L.vyuka
+      ? null
+      : L.dalsi
       ? { x: D.vychod[2], z: D.vychod[3], r: 4.5, vys: 6.4, n: MISTA[L.dalsi].n, akce: L.dvere, jdi: L.dalsi, stejne: true, podminka: L.podminka2, po: true }
       : { x: D.vychod[2], z: D.vychod[3], r: 4.5, vys: 6.4, n: 'Znovu a těžší', akce: 'Znovu (těžší kolo)', jdi: L.rodic || id, dal: true, po: true }
-  ];
+  ].filter(Boolean);
 }
 
 // vlhko (louže a lesklý kámen, 0–1) a okřehek na bažinách [barva, kolik ho je], viz F a F_ZEM v misto.js
-for (const [id, mokro, okrehek] of [['most', 0.4], ['jezero', 0.85], ['schody', 0.4], ['angmar', 0.12], ['roklinka', 0.3, [0.06, 0.085, 0.03, 0.25]], ['zelezny_pas', 0.55], ['orthank', 0.25], ['fangorn', 0.5, [0.075, 0.105, 0.030, 0.8]],
+for (const [id, mokro, okrehek] of [['most', 0.4], ['jezero', 0.85], ['brana', 0.8], ['schody', 0.4], ['angmar', 0.12], ['roklinka', 0.3, [0.06, 0.085, 0.03, 0.25]], ['zelezny_pas', 0.55], ['orthank', 0.25], ['fangorn', 0.5, [0.075, 0.105, 0.030, 0.8]],
   ['temny_hvozd', 0.6, [0.050, 0.070, 0.028, 0.75]], ['cirith_ungol', 0.6], ['minas_morgul', 0.55, [0.055, 0.105, 0.055, 0.5]], ['minas_morgul_vez', 0.35], ['minas_tirith', 0.42]])
   if (MISTA[id]) Object.assign(MISTA[id].vzhled, { mokro }, okrehek && { okrehek });
 MORIA.mokro = 0.22;
