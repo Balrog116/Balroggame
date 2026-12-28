@@ -208,6 +208,7 @@ export async function nactiModel(url, postup, signal) {
   M.stehna = M.jmena.flatMap((n, i) => (/^stehno/.test(n) ? [i] : []));
   M.krk = M.jmena.indexOf('krk');
   M.letky = M.jmena.map(n => (/^kridlo1/.test(n) ? (/L$/.test(n) ? 1 : -1) : 0));
+  M.konce = M.jmena.map(n => (/^kridlo2/.test(n) ? (/L$/.test(n) ? 1 : -1) : 0));
   M.ohen = Uint8Array.from(M.jmena, n => (/^(plamen|jiskra)/.test(n) ? 1 : 0));
   // hříva: uprostřed a po zádech vysoká, na ramenou jen nízké jazyky (pořadí plamenů je z ohen.py: střední, levé, pravé)
   M.plamen = M.jmena.map(n => /^plamen/.test(n) && [+n.slice(6, 8), +n.slice(9)]);
@@ -378,6 +379,23 @@ function otoceni(m, u) {
     m[i + 2] = c * z - s * x;
   }
 }
+// mávnutí křídla v letu: otočení kolem osy letu. Balrog je při plachtění položený (sklon a), takže křídlo jde opravdu nahoru a dolů, ne dopředu a dozadu
+function mavni(m, u, a) {
+  const s = Math.sin(u),
+    c = Math.cos(u),
+    q = 1 - c,
+    y = Math.sin(a),
+    z = Math.cos(a);
+  for (let i = 0; i < 12; i += 4) {
+    const X = m[i],
+      Y = m[i + 1],
+      Z = m[i + 2],
+      d = (y * Y + z * Z) * q;
+    m[i] = X * c + (y * Z - z * Y) * s;
+    m[i + 1] = Y * c + z * X * s + y * d;
+    m[i + 2] = Z * c - y * X * s + z * d;
+  }
+}
 const MOHUTNY = 1.1; // o kolik je trup s hlavou, rukama a křídly větší než nohy
 export const HRIVA = [0.45, 0.8, 1.5, 1.7, 1.6, 1.45, 1.3, ...Array(2).fill([0.45, 1.3, 1.15, 0.62, 0.5, 0.45, 1.5, 1.4]).flat()]; // délka jednotlivých plamenů
 const SLOZENI = [1.05, 0.6, -0.25]; // složená křídla: otočení dozadu (rad), zúžení, sklopení (rad)
@@ -477,7 +495,10 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
       // plachtění: nohy natažené dozadu, hlava kouká dopředu, křídla naplocho do stran
       if (M.stehna.includes(i)) predklon(P.svet[i], 0.7 * P.let);
       else if (i === M.krk) predklon(P.svet[i], -0.7 * P.let);
-      else if (M.letky[i]) naklon(P.svet[i], LETKY * M.letky[i] * P.let);
+      else if (M.letky[i]) {
+        naklon(P.svet[i], LETKY * M.letky[i] * P.let);
+        mavni(P.svet[i], M.letky[i] * P.mavy[0], P.sklon);
+      } else if (M.konce[i]) mavni(P.svet[i], M.konce[i] * P.mavy[1], P.sklon); // konec křídla se za ramenem opožďuje, blána se prohne
     }
   }
   const m = P.pom;

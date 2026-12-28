@@ -106,7 +106,16 @@ ${STINY}
 void main(){
   vec3 n=normalize(vN),o=normalize(uOko-vP),k=uBal-vP; float d2=dot(k,k),lesk=0.,ao=1.; vec3 zakl=vB.rgb,N=n; float st=stin(vP,N,uSmer);
   if(uDuch>.5&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>.38+.5*pow(1.-max(dot(normalize(vN),o),0.),1.5)) discard;
-  if(uHladka>1.5){ // nové postavy: zrno, kov a žár podle průhlednosti barvy (telo.py)
+  if(uHladka>2.5){ // postavy s vlastní texturou (platno.py): barva, normála v klidové póze, lesk = drsnost, kov, stín (nad 0,88 žhne)
+    vec3 q=texture(uVrasky,vU).xyz*2.-1.,b=texture(uBarva,vU).rgb,L=texture(uKuze,vU).rgb; bool vlas=vB.a<.5; zakl=b*b*vB.rgb*(vlas?1.8:1.); ao=min(1.,L.b/.8); float kov=L.g,dr=clamp(L.r,.2,1.);
+    if(vlas){ vec3 a=dFdx(vP),e=dFdy(vP); vec2 s=dFdx(vU),t=dFdy(vU); float d=s.x*t.y-t.x*s.y; if(abs(d)>1e-12){ vec3 x=normalize((a*t.y-e*s.y)/d),y=normalize((e*s.x-a*t.x)/d); n=normalize(n*max(q.z,.3)+x*q.x+y*q.y); } }
+    else n=normalize(vX*q.x+vY*q.y+cross(vX,vY)*q.z);
+    float zar=vlas?0.:smoothstep(.86,.95,L.b); vec3 f0=mix(vec3(.045),zakl*1.4+.03,kov),syt=zakl;
+    vS=(odlesk(n,o,normalize(k),dr,f0)*vec3(3.4,1.05,.26)*2.6/(1.+d2*.07)+odlesk(n,o,uSmer,dr,f0)*uKlic*st*2.2)*ao;
+    vec3 rr=reflect(-o,n); float od=smoothstep(-.6,.9,rr.y);
+    zakl=mix(zakl,zakl*(.10+uOkoli*(.75*od*od+.06)+uKlic*pow(max(dot(rr,uSmer),0.),6.)*.55*st+uOhen*vL.z*2.*od)+zakl*vec3(3.4,1.05,.26)*pow(max(dot(rr,normalize(k)),0.),6.)*.9/(1.+d2*.07),kov); // kov: tmavý, svítí jen tam, kde se v něm něco odráží
+    zakl*=ao*(1.-zar); vS+=syt*zar*2.4;
+  } else if(uHladka>1.5){ // nové postavy: zrno, kov a žár podle průhlednosti barvy (telo.py)
     float kov=step(.5,vB.a)*step(vB.a,.95); vec3 M=normalize(vM); int m=vMt>0?vMt-1:kov>.5?11:14; if(m!=11&&m!=15) kov=0.;
     povrch(m,0,vR*uVel,M,m==14?.62:.85,1.); vec3 dn=pN-M*dot(pN,M); // sklon povrchu v klidové póze se otočí s tělem
     vec3 vx=normalize(vX),vy=normalize(vY),vz=cross(vx,vy); n=normalize(n+(vx*dn.x+vy*dn.y+vz*dn.z)*(kov>.5?.8:1.05)); zakl*=mix(vec3(1.),pB,kov>.5?.8:.9); ao=pA; float h=pV,dr=clamp(pD,kov>.5?.24:.42,1.);
@@ -130,7 +139,7 @@ void main(){
   vec3 c=zakl*(uKlic*max(dot(n,uSmer),0.)*st*1.15+uOkoli*(.6+.4*n.y)*(.75+.25*st)
     +vL.z*4.*uOhen*(.5+.5*n.y)+vec3(2.9,.92,.25)*max(dot(n,k)/sqrt(d2)*.75+.25,0.)/(1.6+d2*.12));
   c+=vS; c+=obrys*(uOkoli*.05+vec3(.05,.020,.010))*ao;
-  c+=lesk*vec3(.34,.17,.08); if(vB.a>.9&&(uHladka<.5||(uHladka>1.5&&vB.a>.96))) c=vB.rgb*(uHladka<.5?1.1:1.8); if(uDuch>.5) c+=vec3(.05,.13,.16)*(.6+2.*obrys);
+  c+=lesk*vec3(.34,.17,.08); if(vB.a>.9&&(uHladka<.5||(uHladka>1.5&&uHladka<2.5&&vB.a>.96))) c=vB.rgb*(uHladka<.5?1.1:1.8); if(uDuch>.5) c+=vec3(.05,.13,.16)*(.6+2.*obrys);
   c+=vL.y*vec3(.75,.17,.02)*(.35+.65*max(n.y,0.)+obrys);
   c+=vL.x*vec3(.42,.15,.06);
   float f=1.-exp(-pow(length(vP-uOko)/uMlhaD,2.));
@@ -297,9 +306,9 @@ export function novaSin(gl, lokace, druhy) {
       return { vao, n: q.length, od: (od - q.length) * 2 };
     });
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, vse, gl.STATIC_DRAW);
-    return { urovne, E, hladka: velky ? 1 : 2 };
+    return { urovne, E, hladka: s.textura ? 3 : velky ? 1 : 2 };
   };
-  // textury trolla (než se stáhnou, je hladký a šedý)
+  // textury postav (než se stáhnou, jsou hladké a šedé)
   const textura = (jedn, soubor, zatim, uprav) => {
     const t = gl.createTexture(),
       s = f => {
@@ -311,9 +320,9 @@ export function novaSin(gl, lokace, druhy) {
     s(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(zatim)));
     const obr = new Image();
     obr.onload = () => {
-      const w = obr.width,
+      const w = Math.min(obr.width, pulka() ? 1024 : 4096), // na telefonu stačí poloviční
         c = Object.assign(document.createElement('canvas'), { width: w, height: w }).getContext('2d', { willReadFrequently: true });
-      c.drawImage(obr, 0, 0);
+      c.drawImage(obr, 0, 0, w, w);
       const D = c.getImageData(0, 0, w, w).data;
       if (uprav) uprav(D, w);
       s(() => {
@@ -323,11 +332,11 @@ export function novaSin(gl, lokace, druhy) {
       });
     };
     obr.src = 'modely/' + soubor + '.webp?v=' + BUILD;
+    return t;
   };
-  textura(BARVA, 'troll_barva', [110, 112, 112, 255]);
-  textura(VRASKY, 'troll_normala', [128, 200, 200, 255]);
+  const TROLL = [textura(BARVA, 'troll_barva', [110, 112, 112, 255]), textura(VRASKY, 'troll_normala', [128, 200, 200, 255])];
   // R = výška, G a B = sklon do obou stran (0,5 = rovně); ze sklonu je zrno ostré i zblízka
-  textura(KUZE, 'troll_kuze', [150, 128, 128, 255], (D, w) => {
+  TROLL[2] = textura(KUZE, 'troll_kuze', [150, 128, 128, 255], (D, w) => {
     const V = Uint8Array.from({ length: w * w }, (_, i) => D[i * 4]),
       sklon = (a, b) => 127.5 + (((V[a] - V[b]) / 255) * (w / 2) * 255) / 40; // 40 = SKLON v shaderu
     for (let y = 0; y < w; y++)
@@ -344,7 +353,7 @@ export function novaSin(gl, lokace, druhy) {
     const kusu = s.vel > 1 && K.hladka !== 2 ? 10 : MAX_SKRETU,
       urovne = K.urovne || [{ vao: K.vao, n: K.n, od: 0 }],
       hruba = urovne[urovne.length - 1], // do stínu stačí nejhrubší tvar
-      spolecne = { hladka: K.hladka, s, vel: s.vel, kusu, stinN: hruba.n, stinOd: hruba.od, klouby: new Float32Array(s.klouby.flat()) };
+      spolecne = { hladka: K.hladka, tex: s.textura ? [[BARVA, 'barva', [90, 90, 90, 255]], [VRASKY, 'normala', [128, 200, 200, 255]], [KUZE, 'lesk', [160, 0, 200, 255]]].map(([j, x, z]) => textura(j, `nep/${s.textura}_${x}`, z)) : K.hladka === 1 ? TROLL : null, s, vel: s.vel, kusu, stinN: hruba.n, stinOd: hruba.od, klouby: new Float32Array(s.klouby.flat()) };
     const Z = urovne.map(L => {
       const data = new Float32Array(kusu * NA_SKRETA),
         buf = gl.createBuffer(),
@@ -540,6 +549,13 @@ export function novaSin(gl, lokace, druhy) {
         gl.uniform3fv(skret.u['uKl[0]'], K.klouby);
         gl.uniform1f(skret.u.uVel, K.vel);
         gl.bindVertexArray(K.vao);
+        if (K.tex) {
+          K.tex.forEach((t, i) => {
+            gl.activeTexture(gl.TEXTURE0 + BARVA + i);
+            gl.bindTexture(gl.TEXTURE_2D, t);
+          });
+          gl.activeTexture(gl.TEXTURE0);
+        }
         gl.uniform1f(skret.u.uHladka, K.hladka || 0);
         gl.uniform1f(skret.u.uKridla, K.s.kridla ? 1 : 0);
         gl.uniform1f(skret.u.uNaBok, K.s.naBok ? 1 : 0);

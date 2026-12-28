@@ -81,6 +81,8 @@ const SKOK = { odraz: 3 / 30, mav: 5 / 30, let: 23 / 30, dopad: 25 / 30, konec: 
   PAD = 7, // m/s nejrychlejší pád po něm
   NAKLON = 0.95, // rad, jak moc se při plachtění položí dopředu
   HRUD = 2.6, // m, kolem čeho se naklání
+  // mávání při plachtění: klidné kmity a navíc síla po výskoku ve vzduchu (rad, kmitů za s); konec křídla jde o kus později
+  MAVANI = { klid: 0.24, vyskok: 0.42, tempo: 0.62, rychleji: 0.75, zpozdeni: 0.95 },
   PLACHTENI = 2.4, // m/s klesání při plachtění; vodorovně letí o čtvrtinu rychleji, takže výška = dálka
   DASH = 0.2, // s, jak dlouho trvá posun
   CUK = [2.5, -0.9, -0.38], // rad, póza cuknutí: rameno, loket, trup
@@ -242,7 +244,7 @@ function nactiMisto(k, id, kolo) {
   k.hud.nacitani(0.02, '', L.n);
   Promise.all([stahni('mista/' + id), ...chce.map(T => stahni('nep/' + T.model))])
     .then(([D, ...modely]) => {
-      modely.forEach((s, i) => k.svit.sin.pridejDruh(chce[i].model, { ...s, uv: false, vel: chce[i].vel, kridla: chce[i].kridla, naBok: chce[i].naBok, duch: chce[i].duch }));
+      modely.forEach((s, i) => k.svit.sin.pridejDruh(chce[i].model, { ...s, uv: !!s.textura, vel: chce[i].vel, kridla: chce[i].kridla, naBok: chce[i].naBok, duch: chce[i].duch }));
       k.data[id] = D;
       poskladej(L, D);
       k.nacita = false;
@@ -315,6 +317,8 @@ function novaHra(k, id, kolo) {
     vaha: 0, // 0–1 váha skoku
     tKlid: 0,
     tBeh: 0,
+    mavT: 0, // fáze mávání křídly v letu a jak je zrovna silné
+    mavS: 0,
     let: 0, // 0–1 položení do plachtění a náklon do zatáčky
     bok: 0,
     siny: L.siny,
@@ -561,6 +565,8 @@ function skokKrok(k, dt, jede) {
     k.skokZ = k.skok;
     k.skokZv = 1;
     k.skok = SKOK.mav;
+    k.mavS = 1;
+    k.mavT = 1.2; // křídla už jsou nahoře, hned zaberou dolů
     zvuk('kridla');
   } else if (p.skok > 0 && !k.leti && (k.skok < 0 || k.skok >= SKOK.dopad)) {
     p.skok = 0;
@@ -1010,6 +1016,12 @@ function kresli(k, dt) {
   k.poza.cuk = pozaCuku(k.lano);
   k.poza.bezBice = !!k.lano; // natažený bič kreslí sin.js
   k.poza.let = k.let > 0.01 ? k.let : 0;
+  k.mavS = Math.max(0, k.mavS - dt * 0.9);
+  k.mavT = k.poza.let ? k.mavT + dt * 6.283 * (MAVANI.tempo + MAVANI.rychleji * k.mavS) : 0;
+  const rozmach = k.let * (MAVANI.klid + MAVANI.vyskok * k.mavS),
+    faze = k.mavT + 0.35 * Math.cos(k.mavT); // dolů zabere rychleji, než se zvedá
+  k.poza.mavy = [rozmach * Math.sin(faze), rozmach * 0.8 * Math.sin(faze - MAVANI.zpozdeni)];
+  k.poza.sklon = NAKLON * k.let;
   k.slozena = blizko(k.slozena ?? 1, k.leti || k.priskok || k.mava >= 0 || k.vaha > 0.5 ? 0 : 1, dt * 4); // na zemi má křídla složená za zády, ať nezakrývají boj
   k.poza.sloz = k.slozena * k.slozena * (3 - 2 * k.slozena);
   spocitejPozu(
@@ -1021,7 +1033,8 @@ function kresli(k, dt) {
       ['Klid', k.tKlid, (1 - k.vaha) * (1 - k.jde)]
     ],
     [
-      ['Skok', k.mava < 0.6 ? 8 / 30 : 8 / 30 + (k.mava - 0.6) * 1.2, f0, k.poza.M.kridla],
+      ['Skok', k.mava < 0.6 ? 8 / 30 : 8 / 30 + (k.mava - 0.6) * 1.2, f0 * (1 - k.let), k.poza.M.kridla],
+      ['Skok', SKOK.let, k.poza.let, k.poza.M.kridla], // v letu křídla drží rozevřená, pohyb jim dá mávání
       ['Svih_bicem', k.bicZ, k.bicZv > 0 ? k.bicVaha : 0],
       ['Svih_bicem', k.bic >= 0 ? k.bic : k.druh.konec, k.bicVaha * (1 - k.bicZv)],
       ['Klid', k.tKlid, k.vaha * 0.8, k.poza.M.ohen]
@@ -1037,7 +1050,7 @@ function kresli(k, dt) {
     cb = Math.cos(k.bok);
   kde.set([c * cb + s * sa * sb, ca * sb, c * sa * sb - s * cb, 0, s * sa * cb - c * sb, ca * cb, s * sb + c * sa * cb, 0, s * ca, -sa, c * ca, 0, 0, 0, 0, 1]);
   kde[12] = k.x - kde[4] * HRUD;
-  kde[13] = y + HRUD - kde[5] * HRUD;
+  kde[13] = y + HRUD - kde[5] * HRUD - k.poza.mavy[0] * 0.28; // záběr křídel ho nadnese
   kde[14] = k.z - kde[6] * HRUD;
   k.svit.stopa.krok(k.poza, kde, dt, k.mec > SEK[0] - 0.02 && k.mec < SEK[1] + 0.05);
   // kamera jede za Balrogem s malým zpožděním, skok sleduje jen zčásti (je vidět, jak vysoko je)

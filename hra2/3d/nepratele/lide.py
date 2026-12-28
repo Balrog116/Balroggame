@@ -171,7 +171,7 @@ class Clovek(Model):
             t.k(q(0, 0.02 * u, z1 + (z0 + 0.05 - z1) * u), (f * s.sx, f * ry * s.sx, 0.055))
         t.hotovo()
 
-    def plast(s, barva, dolu=0.10, sirka=0.34, a=0.22, cipy=0.03, rub=None, odstup=0.16, ram=1.46):
+    def plast(s, barva, dolu=0.10, sirka=0.34, a=0.22, cipy=0.03, rub=None, odstup=0.16, ram=1.46, zada=0.075):
         """Plášť přes záda."""
         nah = random.Random(len(s.jmeno))
         rozt = [nah.random() for _ in range(40)]
@@ -179,7 +179,7 @@ class Clovek(Model):
         def fn(u, v):
             f = (u - 0.5) * 2
             sir = (0.205 + (sirka - 0.205) * v ** 0.7)
-            y = 0.075 + (odstup - 0.03) * v ** 0.8 - 0.105 * abs(f) ** 2.4 * (1 - 0.3 * v) + 0.028 * v * sin(f * 9 + 0.6) + 0.012 * v * sin(f * 21)
+            y = zada + (odstup - 0.03) * v ** 0.8 - 0.105 * abs(f) ** 2.4 * (1 - 0.3 * v) + 0.028 * v * sin(f * 9 + 0.6) + 0.012 * v * sin(f * 21)
             z = ram + (dolu - ram) * v - 0.05 * abs(f) ** 2 * (1 - v) + cipy * v ** 6 * (rozt[int(u * 14)] - 0.2)
             return s.q(f * sir, y, z)
         s.latka(fn, 22, 16, barva, 0, a, 1.0, 0.007, rub)
