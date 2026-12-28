@@ -25,12 +25,12 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
 - `souboj.js` stav hráče `G` (životy, dobíjení, kombo, konec) · `boj.js` skřeti z děr, boss troll v poslední síni, cesta místnostmi (`mistnosti` a `diry` v `modely/mista/sin.json`), zásahy, kořist, těžší kolo · `nepratele.js` pózy a útoky nepřátel (tři druhy skřetů, každý tři útoky v tabulce `UTOKY`; troll čtyři v `TROLL`, klíčové pózy)
 - **Výuka = první kolo** (`sachta`, Důl pod Morií): `vyuka.js` úvodní film (trpaslíci vykopou Balroga) a 23 kroků `KROKY`, na konci boss Durin (`durin_film`), první úroveň, věc a enchant. Hraje se s dočasnou postavou od úrovně 1
   (`zacniVyuku` / `skonciVyuku` v `postava.js`, vlastní postava se vrátí), nedá se prohrát, jde přeskočit v pauze a zopakovat z nápovědy. Hotovo = `P.hotovo.sachta`.
-- **Dveře v Morii**: místa Morie (`sin`, `most`, `brana`, `sachta`) nejsou na mapě Středozemě, každé má vlastní jiný vchod v hlavní síni (`LOKACE.mesto.mista` v `hra.js`, díly v `cesta.py moria`); zpátky se hráč objeví u stejných dveří (`dvereZ`).
+- **Dveře v Morii**: místa Morie (`sin`, `most`, `brana`, `sachta`, `zily`) nejsou na mapě Středozemě, každé má vlastní jiný vchod v hlavní síni (`LOKACE.mesto.mista` v `hra.js`, díly v `cesta.py moria`); zpátky se hráč objeví u stejných dveří (`dvereZ`).
 - **Bonus** (`brana`, Západní brána Morie): `hlidac.js` pravidla Hlídače ve vodě (useknout chapadla → vynoří se hlava → znovu s chapadlem navíc), `chapadla.js` pohyb a kreslení ohebných chapadel.
 - **Pohyby a boj**: `utoky.js` útoky a pózy všech nepřátel (`SADY` podle zbraně, `KOUZLIT` pózy kouzel) · `kouzla.js` kouzla bossů, **každé patří jen jednomu bossovi** · `povahy.js` zbroj, slabina a zvláštnost každého bosse (text pod jeho jménem) · `jiskry.js` jiskry při zásahu.
   Nový boss = řádek v `druhy.js`, vlastní kouzla, vlastní povaha.
 - **Příběh** (`pribeh.js` scény a přechody): Síně → Most → Propast pod mostem (boj v pádu) → Podzemní jezero (Balrog uhasne) → Nekonečné schodiště a vrchol (Balrog svrhne Gandalfa Šedého)
-  → Angmar → Roklinka → Železný pas → Orthank (Saruman nahoře) → Fangorn → Temný hvozd (Gandalf Bílý, naposledy) → Erebor → Cirith Ungol → Minas Morgul → věž krále nazgúlů → Minas Tirith → Mordor → Hora osudu → Barad-dûr (Sauron).
+  → Angmar → Roklinka → Amon Hen → Železný pas → Orthank (Saruman nahoře) → Fangorn → Temný hvozd (Gandalf Bílý, naposledy) → Erebor → Šedé přístavy → Cirith Ungol → Minas Morgul → věž krále nazgúlů → Minas Tirith → Mordor → Hora osudu → Barad-dûr (Sauron).
   Pokračování mají v `mista.js` `rodic`, předchozí místo `dalsi` / `dvere` / `dal` / `scena`. Pořadí pro ukazatel je `PRIBEH` v `ukol.js`.
 - `ukol.js` kam jít a co udělat + výuka v Morii (`VYUKA`) · `mapka.js` minimapa · `napoveda.js` kapitoly nápovědy · `prelet.js` přílet kamery · `ovladac.js` ovladač (Xbox / PS) · `vr.js` brýle na telefon i WebXR, `obtisk.js` překreslí HTML ukazatele na desku ve VR
 - `hlasky.js` co kdo říká (titulek vždy, hlas když je id v `MA`) · hudba a ruchy míst: `zvuky/hudba/<místo>.mp3`, `zvuky/okoli/<ruch>.mp3` (`ruch` v `mista.js`), stahují se až při vstupu
@@ -43,6 +43,11 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
   velcí nepřátelé mají pruh zlomu; naráz útočí nejvýš `NAJEDNOU`. Nikdy to nesmí být jen držení jedné klávesy.
 - **Truhly** ve slepých uličkách: `3d/mista/truhly.py` je najde a zapíše do mapy (`truhly`), obsah `losujTruhlu` v `predmety.js`.
 - **Kamera** nesmí vyjet ze zdí (`volnoZa` v `hra.js`), kolem map je krajina (`teren` v `misto.js`) a na obzoru hřebeny (`F_NEBE`): nikde nesmí být vidět prázdno. Do věží se chodí dveřmi.
+- **Říše** (správa základny, okno na trůnu nebo R): `rise.js` pravidla (suroviny, stavby, vojsko, výpravy, strach, města, `PRSTENY` moci, runy) · `rise-okno.js` okno · obrázky `obrazky/rise/` dělá `3d/rise/obrazky.py` (rendery modelů ze hry).
+- **Podoba Balroga** `P.modry`: 0 ohnivý, 1 modrý (svržený Gandalf Šedý), 2 bílý (druhý konec); barvu mění `barva-ohne.js`. Schopnosti 5–7 (temná aura, strach, zmenšení) a Srdce ohně (životy navíc `navic`) jsou v `postava.js` / `hra.js`.
+- **Místa podle „bible“ Hry 1** (`pribeh.html`, `docs/STINY_STREDOZEME.md`), mapy `3d/mista/dalsi.py`: `amon_hen` (Boromir, stopky do odplutí lodí), `pristavy` (Círdan; nemá rád stejný útok dvakrát), tajný `stary_hvozd` (Tom Bombadil: zranitelný, jen když shoří lekníny; neumírá, dá pero = rychlost +8 %; otevře ho dobytí přístavů),
+  `zily` (`zily.js`: obrana tří ložisek v deseti vlnách, boss Dáin; pátý vchod v síni Morie).
+- **Konec příběhu**: `frodo.js` hon na neviditelného Froda na Hoře osudu (Jeden prsten = `P.hotovo.frodo`) · `konec.js` volba po Sauronovi: Pán Prstenů, nebo pravé jméno `JMENO` (Nárendur, prozatímní) a bílá podoba; jméno u životů = `P.titul`.
 - `server.js` ukládání na server (hotové, vypnuté `SITE.zapnuto`; zapnout až po nasazení `server/postava.sql` se souhlasem uživatele)
 - `rozhrani.js` ukazatele ve hře, okna pauzy a konce · `dotyk.js` joystick · `zvuky.js` zvuky a hudba (`hudba_moria` klidná do Morie, `hudba` dramatická do síní a menu)
 - `stav.js` drobný sdílený stav `S` · `nastaveni.js` `SET`, rekord, vibrace · `vykon.js` rozlišení podle rychlosti telefonu · `ucet.js`

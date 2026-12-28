@@ -10,6 +10,7 @@ import znama  # noqa: F401 – přidá díly do knihovny
 import veze  # noqa: F401
 import cesta  # noqa: F401
 import realne_dily  # noqa: F401
+import dalsi  # noqa: F401
 from dilna import A, cos, sin
 
 

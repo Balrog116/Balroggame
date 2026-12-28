@@ -3,7 +3,11 @@
    sila násobek životů (a podle něj i síly ran, boj.js) · uroven základ úrovně · vitez hláška po bossovi · vzhled viz misto.js · krok(k, dt) co místo dělá Balrogovi. */
 import { DRUHY } from './druhy.js';
 import { vTekutine } from './boj.js';
+import { frodoKrok, frodoUkol } from './frodo.js';
+import { konecKrok } from './konec.js';
+import { P, ulozPostavu } from './postava.js';
 import { G, text } from './souboj.js';
+import { zilyKrok, zilyOdmena, zilyUkol } from './zily.js';
 
 const sm = (x, y, z) => {
   const l = Math.hypot(x, y, z);
@@ -335,18 +339,97 @@ Object.assign(MISTA, {
     siny: ['Úpatí hory', 'Sauronova cesta', 'Horní serpentiny', 'Sammath Naur'],
     nepratele: [{ uruk: 10, troll_zbroj: 1 }, { uruk: 10, uruk_kopi: 6 }, { uruk_kopi: 10, troll_zbroj: 2 }, { nazgul: 2 }],
     vzhled: { dal: 86, dno: -12, tekut: [1.25, 0.20, 0.016], mlha: [0.075, 0.026, 0.014] },
-    krok: MISTA.mordor.krok
+    druhy2: ['frodo'],
+    krok(k, dt) {
+      MISTA.mordor.krok(k, dt);
+      frodoKrok(k, dt);
+    },
+    ukol: frodoUkol
   }),
   barad_dur: po('mordor', {
     n: 'Barad-dûr',
-    ruch: 'lava', boss: 'sauron', bossHp: 1.5, bossRany: 0.87, sila: 2.6, uroven: 30, vitez: 'Nový Temný pán: ty',
+    ruch: 'lava', boss: 'sauron', bossHp: 1.5, bossRany: 0.87, sila: 2.6, uroven: 30, vitez: 'Nový Temný pán: ty', krok: konecKrok,
     siny: ['Železná síň', 'Schody z ohně', 'Horní bašty', 'Pod Okem'],
     nepratele: [{ uruk: 10, troll_zbroj: 1 }, { uruk: 10, uruk_kopi: 8, haradsky: 6 }, { troll_zbroj: 2, uruk_kopi: 8, nazgul: 1 }, { uruk: 4 }],
     vzhled: { dal: 92, dno: -18, zem: { typ: 0, a: [0.050, 0.042, 0.042], b: [0.082, 0.066, 0.062], cesta: [0.12, 0.10, 0.09] } }
   })
 });
+// místa z „bible“ Hry 1 (mapy 3d/mista/dalsi.py): Amon Hen, Šedé přístavy, tajný Starý hvozd a obrana mithrilu
+const LOV = 210; // s, než Společenstvo odrazí lodě
+Object.assign(MISTA, {
+  amon_hen: {
+    n: 'Amon Hen',
+    ruch: 'les', hudba: 'roklinka', boss: 'boromir', bossHp: 1, bossRany: 0.6, sila: 1.38, uroven: 9, vitez: 'Společenstvo se rozpadlo',
+    siny: ['Břeh Anduiny', 'Parth Galen', 'Lesní svah', 'Staré schody', 'Stolec Vidění'],
+    nepratele: [{ vrrk: 9 }, { vrrk: 8, vrrk_jezdec: 2, skret: 4 }, { uruk: 8, vrrk: 6, vrrk_jezdec: 2 }, { uruk: 10, elf_luk: 4, vrrk_jezdec: 2 }, { gondor: 6, elf_luk: 3 }],
+    vzhled: { ...MISTA.roklinka.vzhled, klic: [0.98, 0.80, 0.62], smerN: sm(-0.6, 0.42, 0.5), okoli: [0.20, 0.19, 0.22], mlha: [0.075, 0.058, 0.048], dal: 62, zare: [0.95, 0.42, 0.14], zareN: sm(-0.6, 0.14, 0.7), nebe: [0.035, 0.032, 0.05], hvezdy: 0.2, mesic: 0, mraky: 0.75, zem: { typ: 2, a: [0.055, 0.066, 0.030], b: [0.105, 0.080, 0.042], cesta: [0.22, 0.20, 0.17] }, opar: [0.40, 0.30, 0.22, 0.18] },
+    krok(k, dt) {
+      if (!k.hodiny) {
+        k.hodiny = {};
+        k.lovT = LOV;
+        napis(k, 'Vrrci mají stopu: dožeň Společenstvo!', '#ffe0a0');
+      }
+      if (k.boj.boss) {
+        if (k.lovT > 0) {
+          G.zlato += 600;
+          P.zlato += 600;
+          ulozPostavu();
+          napis(k, 'Dohnal jsi je včas: +600 zlata', '#ffd23a');
+        }
+        k.lovT = 0;
+      } else if (k.lovT > 0 && (k.lovT -= dt) <= 0) napis(k, 'Lodě odrazily. Boromir ale zůstal.', '#c8d8e8');
+    },
+    lov: k => (k.lovT > 0 ? `Lodě odrazí za ${Math.floor(k.lovT / 60)}:${String(Math.floor(k.lovT % 60)).padStart(2, '0')}. ` : '')
+  },
+  pristavy: {
+    n: 'Šedé přístavy',
+    ruch: 'voda', hudba: 'schody', boss: 'cirdan', bossHp: 1.4, bossRany: 0.72, sila: 1.84, uroven: 17, vitez: 'Žádná loď už neodpluje', padlo: 'Lodníci šeptají o Starém hvozdu…',
+    siny: ['Cesta z Věžových vrchů', 'Mithlond', 'Přístavní čtvrť', 'Loděnice', 'Záliv Lhûn'],
+    nepratele: [{ elf_luk: 5, elf_mec: 5 }, { elf_mec: 12, elf_luk: 5 }, { elf_mec: 14, elf_luk: 8 }, { elf_mec: 14, elf_luk: 7 }, { elf_mec: 8, elf_luk: 6 }],
+    vzhled: { ...MISTA.roklinka.vzhled, klic: [0.70, 0.80, 1.02], smerN: sm(0.35, 0.55, 0.75), okoli: [0.20, 0.225, 0.30], mlha: [0.060, 0.074, 0.100], dal: 72, zare: [0.75, 0.62, 0.55], zareN: sm(0.1, 0.13, 1), nebe: [0.022, 0.030, 0.055], hvezdy: 0.7, mesic: 1.6, mraky: 0.5, zem: { typ: 0, a: [0.105, 0.112, 0.125], b: [0.16, 0.165, 0.175], cesta: [0.30, 0.31, 0.33] }, tekut: [0.020, 0.055, 0.085], hloubka: [0.035, 0.065, 0.095], opar: [0.34, 0.40, 0.50, 0.24], pocasi: { n: 90, vitr: [1.2, -0.5, -0.5], vel: 0.05, barva: [0.7, 0.8, 1, 0.5] }, teren: [4, 40] },
+    krok(k) {
+      if (k.hodiny) return;
+      k.hodiny = {};
+      napis(k, 'Poslední elfové čekají na loď na Západ', '#cfe6ff');
+    }
+  },
+  stary_hvozd: {
+    n: 'Starý hvozd',
+    ruch: 'les', hudba: 'fangorn', boss: 'bombadil', bossHp: 1, bossRany: 0.72, sila: 1.95, uroven: 19, vitez: 'Tom se směje a tančí dál', padlo: 'Dostal jsi pero: běháš o 8 % rychleji', scena: 'tom', podminka: 'pristavy',
+    siny: ['Vysoká mez', 'Paseka ohňů', 'Mohylové vrchy', 'Opletnice', 'Dům Toma Bombadila'],
+    nepratele: [{ huorn: 5, pavouk: 4 }, { huorn: 9, pavouk: 5 }, { duch: 14 }, { huorn: 12, pavouk: 6 }, { huorn: 3 }],
+    druhy2: ['leknin', 'duch'],
+    lekniny: [[30, 190], [66, 188], [40, 212], [60, 178], [36, 178]],
+    vzhled: { ...MISTA.fangorn.vzhled, klic: [1.02, 0.92, 0.62], smerN: sm(0.5, 0.55, 0.5), okoli: [0.23, 0.26, 0.19], mlha: [0.050, 0.056, 0.036], dal: 44, zare: [0.62, 0.50, 0.22], zareN: sm(0.5, 0.3, 0.7), zem: { typ: 2, a: [0.045, 0.066, 0.024], b: [0.100, 0.076, 0.034], cesta: [0.15, 0.115, 0.07] } },
+    krok(k, dt) {
+      if (!k.hodiny) {
+        k.hodiny = {};
+        k.D.lekniny = MISTA.stary_hvozd.lekniny;
+        napis(k, 'Stromy tu poslouchají. A někdo si zpívá…', '#d8f0a0');
+      }
+      // mohyly studí: zahřeje jen oheň
+      if (k.boj.sin === 2 && !k.boj.hotovo && !(k.ohen >= 0) && !uOhne(k, 6)) {
+        ubirej(G.zBmax * 0.012, dt);
+        if (kazdych(k, 'mohyly', 9, dt)) napis(k, 'Chlad mohyl! Drž se u ohně', '#a8d8f0');
+      }
+    }
+  },
+  zily: {
+    n: 'Mithrilové žíly', kus: 0, znovu: true, // po prohře rovnou znovu sem
+    ruch: 'dilny', hudba: 'most', boss: 'dain', bossHp: 1.3, bossRany: 0.6, sila: 1.35, uroven: 9, vitez: 'Mithril zůstal Balrogovi',
+    siny: ['Mithrilové žíly'],
+    nepratele: [{}],
+    druhy2: ['havir', 'trpaslik', 'trpaslik_kuse', 'trpaslik_tezky', 'zila', 'prach'],
+    vzhled: { ...MORIA, dal: 74, klic: [0.52, 0.56, 0.68], okoli: [0.17, 0.18, 0.215], mlha: [0.014, 0.015, 0.021], zare: [0.10, 0.12, 0.17], opar: [0.12, 0.13, 0.16, 0.22] },
+    krok(k, dt) {
+      zilyKrok(k, dt);
+      if (k.boj.hotovo) zilyOdmena(k);
+    },
+    ukol: zilyUkol
+  }
+});
 // koho je potřeba stáhnout: tabulka místa, boss, jeho posily a věci na mapě
-const POSILY = { khamul: ['duch', 'nazgul'], gandalf_vrchol: [], kral_nazgulu: ['duch'], ugluk: ['uruk'], usta_saurona: ['troll_zbroj'], angmar: ['duch'], saruman: ['uruk', 'uruk_kopi'], stromovous: ['huorn'], odula: ['pavouk', 'kokon', 'sit'], aragorn: ['duch', 'vrata'], sauron: ['nazgul', 'vrata'] };
+const POSILY = { boromir: ['gondor'], dain: ['trpaslik_tezky'], khamul: ['duch', 'nazgul'], gandalf_vrchol: [], kral_nazgulu: ['duch'], ugluk: ['uruk'], usta_saurona: ['troll_zbroj'], angmar: ['duch'], saruman: ['uruk', 'uruk_kopi'], stromovous: ['huorn'], odula: ['pavouk', 'kokon', 'sit'], aragorn: ['duch', 'vrata'], sauron: ['nazgul', 'vrata'] };
 for (const id in MISTA) {
   const L = MISTA[id];
   L.dil ||= L.rodic; // pokračování jiného místa
@@ -376,7 +459,7 @@ export function poskladej(L, D) {
 
 // vlhko (louže a lesklý kámen, 0–1) a okřehek na bažinách [barva, kolik ho je], viz F a F_ZEM v misto.js
 for (const [id, mokro, okrehek] of [['most', 0.4], ['jezero', 0.85], ['brana', 0.8], ['schody', 0.4], ['angmar', 0.12], ['roklinka', 0.3, [0.06, 0.085, 0.03, 0.25]], ['zelezny_pas', 0.55], ['orthank', 0.25], ['fangorn', 0.5, [0.075, 0.105, 0.030, 0.8]],
-  ['temny_hvozd', 0.6, [0.050, 0.070, 0.028, 0.75]], ['cirith_ungol', 0.6], ['minas_morgul', 0.55, [0.055, 0.105, 0.055, 0.5]], ['minas_morgul_vez', 0.35], ['minas_tirith', 0.42]])
+  ['temny_hvozd', 0.6, [0.050, 0.070, 0.028, 0.75]], ['cirith_ungol', 0.6], ['minas_morgul', 0.55, [0.055, 0.105, 0.055, 0.5]], ['minas_morgul_vez', 0.35], ['minas_tirith', 0.42], ['amon_hen', 0.3], ['pristavy', 0.6], ['stary_hvozd', 0.45, [0.070, 0.105, 0.032, 0.6]], ['zily', 0.4]])
   if (MISTA[id]) Object.assign(MISTA[id].vzhled, { mokro }, okrehek && { okrehek });
 MORIA.mokro = 0.22;
 SINE.mokro = 0.4;

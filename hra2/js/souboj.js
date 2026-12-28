@@ -6,6 +6,7 @@ import { zvuk } from './zvuky.js';
 
 export const G = {};
 export function soubojReset() {
+  G.prohra = null; // [nadpis, text] vlastní prohry místa (zily.js)
   Object.assign(G, {
     zB: HRDINA.zivoty,
     zBmax: HRDINA.zivoty,

@@ -968,11 +968,13 @@ def mordor():
 
 
 def veci():
+    import dalsi  # noqa: F401 – leknín, žíla, vozík s prachem
     for j, f in knihovna.VECI.items():
         uloz_vec(j, f())
 
 
 if __name__ == '__main__':
     import cesta  # až tady: cesta.py si bere pomocníky odsud
+    import dalsi
     for j in sys.argv[1:]:
-        (globals().get(j) or getattr(cesta, j))()
+        (globals().get(j) or getattr(cesta, j, None) or getattr(dalsi, j))()

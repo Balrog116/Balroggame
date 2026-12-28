@@ -143,6 +143,7 @@ export function prepocitej() {
     else if (v.id === 'prsten_khazad') H.zlato += s;
     else H.poskozeni *= 1 + s;
   }
+  if (P.hotovo.stary_hvozd) H.rychlost *= 1.08; // pero Toma Bombadila
   // prsteny moci a stavby Říše (rise.js)
   if (maPrsten('narya')) (H.ohen.dmg *= 1.15), (H.vlna.dmg *= 1.15);
   H.poskozeni *= (1 + 0.01 * stavba('trun')) * (maPrsten('jeden') ? 1.1 : 1);
@@ -214,10 +215,12 @@ export function ozij() {
   uloz();
   return true;
 }
-// podoba: ohnivý, nebo modrý Balrog (po svržení Gandalfa Šedého)
+// podoba (P.modry): 0 ohnivý, 1 modrý (po svržení Gandalfa Šedého), 2 bílý (druhý konec, konec.js)
 export const smiModry = () => !!P.hotovo.schody;
-export function obarvi(modry) {
-  P.modry = modry && smiModry();
+export const smiBily = () => !!P.hotovo.konec_ohen;
+export const podoba = () => (P.modry === 2 ? (smiBily() ? 2 : 0) : P.modry && smiModry() ? 1 : 0);
+export function obarvi(n) {
+  P.modry = n;
   uloz();
 }
 export function prepniVec(v) {

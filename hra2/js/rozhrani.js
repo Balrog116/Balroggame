@@ -91,7 +91,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
   <div class="b3-tma"></div><div class="b3-slabost"></div><div class="b3-bolest"></div>
   <div class="b3-hra">
     <section class="b3-hrac"><div class="b3-znak">${znak('znak')}<b class="b3-ur" data-uroven></b></div><div class="b3-pruhy">
-      <div class="b3-radek"><span>Balrog<span class="b3-navic" data-navic></span></span><span class="b3-cislo"><b data-zivot></b> / <i data-max></i></span></div>
+      <div class="b3-radek"><span><span data-titul>Balrog</span><span class="b3-navic" data-navic></span></span><span class="b3-cislo"><b data-zivot></b> / <i data-max></i></span></div>
       <div class="b3-zivot b3-mira"><div><i data-duch></i><i data-plny></i><span data-dilky></span></div></div>
       <div class="b3-xp"><i data-xp></i></div><div class="b3-hnev b3-mira"><div><i data-hnev></i></div></div><div class="b3-pripraveno">Tlaková vlna připravena</div></div></section>
     <section class="b3-vlna"><div class="b3-vt" data-vlna></div><div class="b3-pul" data-puly></div>
@@ -258,8 +258,8 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
     hra.classList.toggle('b3-pryc', je);
     if (!je) return;
     const udaj = (n, h) => `<div><span>${n}</span><b>${h}</b></div>`;
-    oknoK.innerHTML = `<div class="b3-zaver"><div class="b3-znak">${znak('znak-padl')}</div><h1>Balrog padl</h1>
-      <p>O nic jsi nepřišel. Věci, zlato i zkušenosti ti zůstávají.</p>
+    oknoK.innerHTML = `<div class="b3-zaver"><div class="b3-znak">${znak('znak-padl')}</div><h1>${G.prohra ? G.prohra[0] : 'Balrog padl'}</h1>
+      <p>${G.prohra ? G.prohra[1] : 'O nic jsi nepřišel. Věci, zlato i zkušenosti ti zůstávají.'}</p>
       <div class="b3-udaje">${udaj('Zkušenosti', '+' + G.xp.toLocaleString('cs'))}${udaj('Zlato', '+' + G.zlato.toLocaleString('cs'))}${udaj('Zabití nepřátelé', G.zabito)}${udaj('Nejvyšší kombo', '×' + G.bicKomboMax)}</div>
       <div class="b3-volby"><button data-znovu class="je">${IKONY.znovu}<span>${G.pravy ? 'Znovu' : 'Vstát'}</span>${DOTYK ? '' : '<kbd>Enter</kbd>'}</button><button data-domu>${IKONY.hrat}<span>Do Morie</span></button><button data-odejit>${IKONY.odejit}<span>Do menu</span>${DOTYK ? '' : '<kbd>Esc</kbd>'}</button></div></div>`;
   }
@@ -316,6 +316,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
       duch = 1;
       kombo = 0;
       zlatoV = P.zlato;
+      r.querySelector('[data-titul]').textContent = P.titul || 'Balrog';
       nadpis = null;
       titul.classList.remove('b3-jede');
       pauza();
@@ -377,7 +378,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
       if (p) {
         const s = Math.max(0, p.sin),
           dil = p.siny.map(q => (q.celkem ? q.zabito / q.celkem : 1).toFixed(3));
-        pis('vlna', (p.kolo > 1 ? `Kolo ${p.kolo} · ` : '') + (s === p.siny.length - 1 ? 'Boss' : `${p.slovo} ${s + 1} / ${p.siny.length}`));
+        pis('vlna', (p.kolo > 1 ? `Kolo ${p.kolo} · ` : '') + (p.text ? p.text : s === p.siny.length - 1 ? 'Boss' : `${p.slovo} ${s + 1} / ${p.siny.length}`));
         pis('zbyva', String(p.zbyva));
         if (zmena('puly', s + '/' + dil)) e.puly.innerHTML = dil.map((d, i) => `<i style="--d:${d}"${i === s ? ' class="je"' : ''}></i>`).join('');
       }

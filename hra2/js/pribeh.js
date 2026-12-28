@@ -1,11 +1,12 @@
 /* Příběh: co se stane po bossovi, když místo přímo pokračuje (L.scena), a jak silně Balrog hoří (jezero ho uhasí).
    most  Gandalf spadne z Durinova mostu a Balrog skočí za ním · pad  dopadnou do podzemního jezera · vrchol  Gandalf Šedý se zřítí ze Zirakzigilu.
+   tom  Tom Bombadil se jen zasměje a odtančí.
    L = záznam místa z mista.js: scena, dal (kam se samo přejde). Hra.js volá pribehKrok po boji a čte k.scena. */
 import { hlas } from './boj.js';
 import { G } from './souboj.js';
 import { zvuk } from './zvuky.js';
 
-const DELKA = { most: 3.7, pad: 2.0, vrchol: 6 };
+const DELKA = { most: 3.7, pad: 2.0, vrchol: 6, tom: 5.2 };
 // ztmavení mezi dvěma místy (vlastní vrstva přes obraz)
 let clona = null,
   clonaV = 0;
@@ -67,6 +68,22 @@ export function pribehKrok(k, L, dt, vejdi) {
       const p = t - 1.5;
       k.y = 5.5 * p - 7 * p * p; // nejdřív vyskočí přes okraj
     }
+  } else if (s.co === 'tom') {
+    // dvakrát poskočí, zatočí se a zmizí v kouři; nikdo ho neporazí doopravdy
+    e.pad = 0;
+    e.beh = 0.6;
+    e.faze += dt * 9;
+    e.uhel += dt * (t < 3 ? 5 : 9);
+    e.y = Math.abs(Math.sin(t * 3.4)) * 1.3;
+    if (b.takt(e, 0.06, 'noty')) b.strel({ x: e.x + Math.sin(t * 9), y: 1 + (t % 1) * 2.4, z: e.z + Math.cos(t * 9), vx: Math.sin(t * 9) * 2, vy: 1.8, vz: Math.cos(t * 9) * 2, r: 0.2, dmg: 0, b: Math.sin(t * 20) > 0 ? [1.6, 1.1, 0.25] : [0.3, 0.7, 1.5], zivot: 1.1 });
+    if (t > 4.4 && !s.a) {
+      s.a = true;
+      e.y = -50;
+      e.skryt = true;
+      for (let i = 0; i < 4; i++) b.oblaky.push({ x: s.x + Math.sin(i * 1.6), z: s.z + Math.cos(i * 1.6), t: -0.05 * i });
+      zvuk('obmotani', { vyska: 1.6 });
+    }
+    if (s.a) e.y = -50;
   } else if (s.co === 'pad') {
     e.pad = Math.min(0.7, t * 0.6);
     e.y = 1 - 5 * t * t;

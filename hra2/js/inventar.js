@@ -2,7 +2,7 @@
    na dotyku tlačítkem s brašnou. Hra zatím stojí a kamera ukazuje Balroga zepředu (hra.js, S.okno). Vzhled css/hra.css (.i2).
    Pravidla věcí jsou v predmety.js, co hráč má v postava.js. */
 import { HRDINA } from './hrdina.js';
-import { chybiPasivka, chybiSkill, enchantuj, jeNasazena, kup, kupNavic, NAVIC, obarvi, smiModry, MAX_SKILL, MAX_UROVEN, nasazena, naucPasivku, naucSkill, P, PASIVKY, prepniVec, SKILLY, xpNa } from './postava.js';
+import { chybiPasivka, chybiSkill, enchantuj, jeNasazena, kup, kupNavic, NAVIC, obarvi, smiModry, MAX_SKILL, MAX_UROVEN, nasazena, podoba, smiBily, naucPasivku, naucSkill, P, PASIVKY, prepniVec, SKILLY, xpNa } from './postava.js';
 import { def, ENCH_MAX, obrazek, PREDMETY, rizikoNa, SVITKY, TYPY, ucinek } from './predmety.js';
 import { enchantJiskri, enchantKonec, enchantVysledek, NAPETI, platno, PRIBLIZ } from './ohnostroj.js';
 import { IKONY } from './rozhrani.js';
@@ -48,7 +48,7 @@ export function postavOkna(obal, poZmene) {
   addEventListener(
     'keydown',
     e => {
-      if (!S.okno || S.okno === 'mapa' || e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.code)) return;
+      if (!S.okno || S.okno === 'mapa' || S.okno === 'konec' || e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.code)) return;
       const c = e.code;
       if (c === 'Tab' || c === 'Enter' || c === 'Space') return; // ovládání tlačítek klávesnicí
       e.preventDefault();
@@ -90,7 +90,7 @@ const stredSceny = () => {
 };
 const vec = u => P.veci.find(v => v.u === u);
 // rada výuky (vyuka.js, S.rada): text nahoře v okně a zvýrazněné tlačítko, které má hráč stisknout
-export const obnovOkno = () => S.okno && S.okno !== 'mapa' && kov?.faze !== 'jede' && kresli();
+export const obnovOkno = () => S.okno && S.okno !== 'mapa' && S.okno !== 'konec' && kov?.faze !== 'jede' && kresli();
 function rada() {
   if (!S.rada) return;
   const b = document.createElement('p');
@@ -105,7 +105,7 @@ function rada() {
 const AKCE = {
   ...RISE_AKCE,
   podoba(m) {
-    obarvi(m === 'modry');
+    obarvi({ modry: 1, bily: 2 }[m] || 0);
     zvuk('nabito');
     zmena();
   },
@@ -243,7 +243,7 @@ function vybava() {
       })
       .join('')}</div>
     <div class="i2-udaje">${udaj('Životy', cislo(H.zivoty))}${udaj('Bič', cislo(H.bic.dmg * H.poskozeni))}${udaj('Meč', cislo(H.mec.dmg * H.poskozeni))}${udaj('Kritický zásah', proc(H.kriticky))}${udaj('Obrana', proc(H.odolnost))}${udaj('Vysávání', proc(H.vysavani))}</div>
-    <h3>Podoba</h3><div class="i2-pod"><button data-a="podoba:ohen"${P.modry && smiModry() ? '' : ' class="je"'}>Ohnivý</button><button data-a="podoba:modry"${smiModry() ? (P.modry ? ' class="je"' : '') : ' disabled'}>${smiModry() ? 'Modrý' : 'Modrý (svrhni Gandalfa Šedého)'}</button></div>
+    <h3>Podoba</h3><div class="i2-pod"><button data-a="podoba:ohen"${podoba() ? '' : ' class="je"'}>Ohnivý</button><button data-a="podoba:modry"${smiModry() ? (podoba() === 1 ? ' class="je"' : '') : ' disabled'}>${smiModry() ? 'Modrý' : 'Modrý (svrhni Gandalfa Šedého)'}</button><button data-a="podoba:bily"${smiBily() ? (podoba() === 2 ? ' class="je"' : '') : ' disabled'}>${smiBily() ? 'Bílý' : 'Bílý (najdi své jméno)'}</button></div>${P.hotovo.stary_hvozd ? '<p class="i2-body">Pero Toma Bombadila: běháš o 8 % rychleji.</p>' : ''}
     <h3>Batoh</h3>
     <div class="i2-batoh">${P.veci.map(v => policko(v)).join('')}${sv.map(s => `<button class="i2-pole${vybrano === s ? ' je' : ''}" data-a="vyber:${s.id}" aria-label="${s.n}">${img(s)}<b>${P.svitky[s.id]}×</b></button>`).join('')}${'<span class="i2-pole"></span>'.repeat(volna)}</div>
     <div class="i2-popis">${popis()}</div>`;

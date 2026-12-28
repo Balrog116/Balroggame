@@ -3192,3 +3192,132 @@ body.vr-telefon::after { content: ''; position: fixed; z-index: 199; top: 0; bot
   width: 28px;
   height: 28px;
 }
+
+/* konec příběhu (konec.js): volba po Sauronovi a text přes ztmavenou hru */
+.k4 {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 16px;
+  background: radial-gradient(ellipse at center, rgba(10, 4, 2, 0.62), rgba(3, 1, 1, 0.94));
+  color: #f0dcc4;
+  font-family: var(--pismo);
+  text-align: center;
+}
+.k4[hidden] {
+  display: none;
+}
+.k4-okno {
+  width: min(760px, 100%);
+}
+.k4-okno .b3-znak {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  margin: 0 auto;
+}
+.k4-okno h1 {
+  margin: 8px 0 12px;
+  font-family: var(--nadpis);
+  font-size: clamp(24px, 5vw, 42px);
+  color: #ffc46b;
+  text-shadow: 0 2px 14px #000, 0 0 30px rgba(255, 90, 20, 0.5);
+}
+.k4-okno p {
+  margin: 0 auto 14px;
+  max-width: 580px;
+  font-size: clamp(16px, 2.4vw, 20px);
+  line-height: 1.5;
+  text-shadow: 0 1px 6px #000;
+}
+.k4-volby {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+.k4-volby button {
+  flex: 1 1 250px;
+  max-width: 350px;
+  min-height: 92px;
+  padding: 16px 18px;
+  border: 1px solid #7a4a22;
+  border-radius: 6px;
+  background: linear-gradient(#2c1a12, #150b08);
+  box-shadow: inset 0 1px 0 rgba(255, 190, 110, 0.18), 0 6px 18px #000;
+  color: #f0dcc4;
+  font: inherit;
+  cursor: pointer;
+}
+.k4-volby b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 19px;
+  color: #ffd08a;
+}
+.k4-volby span {
+  font-size: 15px;
+  opacity: 0.85;
+}
+.k4-volby button:hover:not(:disabled),
+.k4-volby button.vyber,
+.k4-volby button:focus-visible {
+  border-color: #ffb050;
+  box-shadow: 0 0 22px rgba(255, 110, 20, 0.45);
+}
+.k4-volby button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.k4-pribeh p,
+.k4-pribeh .k4-volby {
+  opacity: 0;
+  animation: k4-text 1.4s forwards;
+}
+.k4-ohen h1 {
+  color: #fff0cf;
+  text-shadow: 0 0 34px rgba(255, 230, 170, 0.8);
+}
+@keyframes k4-text {
+  to {
+    opacity: 1;
+  }
+}
+@media (max-height: 480px) {
+  .k4-okno .b3-znak {
+    display: none;
+  }
+  .k4-okno p {
+    margin-bottom: 7px;
+    font-size: 15px;
+  }
+  .k4-volby {
+    margin-top: 10px;
+  }
+  .k4-volby button {
+    min-height: 70px;
+    padding: 10px 14px;
+  }
+}
+
+/* dlouhé jméno po konci příběhu se na úzkém telefonu vejde vedle životů */
+[data-titul] {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .b3-hrac .b3-radek {
+    gap: 6px;
+  }
+  .b3-hrac .b3-radek > span:first-child {
+    letter-spacing: 0;
+    font-size: 14px;
+  }
+  .b3-hrac .b3-cislo {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+}

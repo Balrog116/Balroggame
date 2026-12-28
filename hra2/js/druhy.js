@@ -78,6 +78,16 @@ export const DRUHY = {
   usta_saurona: boss({ n: 'Ústa Sauronova', sada: 'kosi', model: 'usta', vel: 2.2, plast: true, hp: 30000, v: 4.6, dmg: 330, vys: 4.5, hlas: 0.7, kouzla: ['lzi', 'posmech', 'trolli', 'klec_tmy'] }),
   sauron: boss({ n: 'Sauron', sada: 'kyj', model: 'sauron', vel: 3, hp: 48000, v: 4.2, dmg: 420, dosah: 5.6, sek: 1.25, cd: 0.9, tl: 1.1, r: 1.05, vys: 6.6, vaha: 0.03, xp: 1200, zlato: 4000, hlas: 0.4, kouzla: ['rozmach', 'oko', 'prsten', 'ohnive_sloupy', 'nazgulove'] }),
 
+  // místa podle „bible“ Hry 1 (3d/mista/dalsi.py): Amon Hen, Šedé přístavy, Starý hvozd, Mithrilové žíly; Frodo na Hoře osudu (frodo.js)
+  boromir: boss({ n: 'Boromir', model: 'boromir', sada: 'gon', kryje: 'stit', vel: 2.1, hp: 22000, v: 4.9, dmg: 280, sek: 0.95, cd: 0.85, vys: 4.2, hlas: 0.85, kouzla: ['roh_gondoru', 'naraz_stitem', 'hradba_stitu', 'sepot_prstenu'] }),
+  cirdan: boss({ n: 'Círdan Stavitel lodí', model: 'cirdan', sada: 'kopi', postoj: 'kopi', plast: true, vel: 2.15, hp: 27000, v: 4.6, dmg: 310, dosah: 4.8, sek: 1, cd: 0.9, vys: 4.5, hlas: 0.85, kouzla: ['priliv', 'bila_lod', 'harpuna', 'zvony'] }),
+  bombadil: boss({ n: 'Tom Bombadil', model: 'bombadil', sada: 'mag', vel: 2, hp: 24000, v: 4.6, dmg: 260, vys: 3.8, hlas: 1.05, kouzla: ['pisen', 'zlute_boty', 'vrbak', 'mohylove_duchy'] }),
+  dain: boss({ n: 'Dáin Železná noha', model: 'dain', sada: 'trp_obe', postoj: 'obe', vel: 2.2, hp: 21000, v: 4.4, dmg: 290, vys: 3.7, hlas: 0.6, kouzla: ['zelezna_noha', 'katapulty', 'kanci', 'garda'] }),
+  frodo: clovek({ n: 'Frodo', model: 'frodo', sada: 'dyky', bezKoristi: true, hp: 100, v: 4.7, dmg: 0, vys: 1.8, vaha: 0.5, xp: 0, zlato: 0, hlas: 1.5 }),
+  leknin: clovek({ n: 'Leknín', model: 'leknin', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 900, hpVlna: 0, tl: 1.3, r: 0.5, vys: 1.6, vaha: 0, xp: 2, zlato: 0, hlas: 2, ohen: 7 }),
+  zila: clovek({ n: 'Mithril', model: 'zila', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 1, tl: 1.8, r: 2, vys: 4, vaha: 0, xp: 0, zlato: 0 }),
+  prach: clovek({ n: 'Vozík s prachem', model: 'prach', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 330, hpVlna: 0, tl: 1.1, r: 1, vys: 3.4, vaha: 0, xp: 12, zlato: 12, hlas: 0.7, ohen: 5 }),
+
   // věci, které stojí a dají se rozbít
   zaval: clovek({ n: 'Skála', model: 'zaval', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 1, tl: 1.8, r: 1.9, vys: 4.4, vaha: 0, xp: 0, zlato: 0 }),
   vrata: clovek({ n: 'Brána', model: 'vrata', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 1500, hpVlna: 350, tl: 2.2, r: 1.3, vys: 5.5, vaha: 0, xp: 15, zlato: 30, hlas: 0.4, ohen: 1.6 }),

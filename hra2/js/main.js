@@ -2,6 +2,7 @@
 import './dotyk.js';
 import { doMenu, hraj, pauza, znovuVyuku, priprav, smyckaXR, svet, vejdi } from './hra.js';
 import { postavOkna, zavriOkno } from './inventar.js';
+import { zavriKonec } from './konec.js';
 import { postavMapu, zavriMapu } from './mapa.js';
 import { otevriNapovedu, otevriNastaveni, postavMenu, ukazMenu, zavriNastaveni } from './menu.js';
 import { pouzijNastaveni } from './nastaveni.js';
@@ -59,6 +60,7 @@ addEventListener('popstate', () => {
   if (S.nastaveni) zavriNastaveni();
   else if (S.menu) return;
   else if (S.okno === 'mapa') zavriMapu();
+  else if (S.okno === 'konec') zavriKonec();
   else if (S.okno) zavriOkno();
   else if (G.konec) return doMenu();
   else if (!S.pauza) pauza();

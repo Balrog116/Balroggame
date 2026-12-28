@@ -17,8 +17,9 @@ const MISTA = [
   { id: 'erebor', lok: 'erebor', n: 'Erebor', x: 0.6703, y: 0.2083, s: 'u', obr: true },
   { id: 'roklinka', lok: 'roklinka', n: 'Roklinka', x: 0.5092, y: 0.2409, s: 'r', obr: true },
   { id: 'temny_hvozd', lok: 'temny_hvozd', chce: 'schody', n: 'Temný hvozd', x: 0.592, y: 0.292, s: 'r', obr: true },
-  { id: 'mithlond', n: 'Šedé přístavy', x: 0.2562, y: 0.2287, s: 'u', obr: true },
-  { id: 'stary_hvozd', n: 'Starý hvozd', x: 0.4036, y: 0.273, s: 'l' },
+  { id: 'mithlond', lok: 'pristavy', n: 'Šedé přístavy', x: 0.2562, y: 0.2287, s: 'u', obr: true },
+  { id: 'stary_hvozd', lok: 'stary_hvozd', chce: 'pristavy', zamek: 'Lodníci v Šedých přístavech prý vědí, kdo tu bydlí. Zeptej se jich ohněm.', n: 'Starý hvozd', x: 0.4036, y: 0.273, s: 'l', obr: true },
+  { id: 'amon_hen', lok: 'amon_hen', n: 'Amon Hen', x: 0.5985, y: 0.497, s: 'l', obr: true },
   { id: 'fangorn', lok: 'fangorn', n: 'Fangorn', x: 0.5267, y: 0.4415, s: 'r', obr: true },
   { id: 'zelezny_pas', lok: 'zelezny_pas', n: 'Železný pas', x: 0.4879, y: 0.4614, s: 'l', obr: true },
   { id: 'minas_tirith', lok: 'minas_tirith', n: 'Minas Tirith', x: 0.6134, y: 0.6088, s: 'l', obr: true },
@@ -130,5 +131,5 @@ function priblizit(kolik, x = innerWidth / 2, y = innerHeight / 2) {
 function vyber() {
   const m = MISTA.find(q => q.id === vybrano);
   okno.querySelectorAll('.m3-misto').forEach((b, i) => b.classList.toggle('je', MISTA[i] === m));
-  okno.querySelector('.m3-karta').innerHTML = `<span class="m3-ik">${znak('znak-ohen')}</span><div><h3>${m.n}</h3><p>${m.id === TADY ? 'Tady jsi. Do síní, na most, k jezeru i do dolu se chodí dveřmi v síni.' : volno(m) ? (hotove(m) ? 'Dobyto. Můžeš se vrátit do těžšího kola.' : MISTA_L[m.lok] ? `Úroveň nepřátel ${MISTA_L[m.lok].uroven}+ · ${MISTA_L[m.lok].siny.length} částí` : 'Portál je otevřený.') : m.chce ? 'Portál se otevře, až svrhneš Gandalfa Šedého z hory. Začni na mostě Khazad-dûm.' : 'Portál je zatím zavřený. Tohle místo se připravuje.'}</p></div>${volno(m) ? `<button data-a="jdi:${m.id}">Přenést se</button>` : ''}`;
+  okno.querySelector('.m3-karta').innerHTML = `<span class="m3-ik">${znak('znak-ohen')}</span><div><h3>${m.n}</h3><p>${m.id === TADY ? 'Tady jsi. Do síní, na most, k jezeru, do dolu i k mithrilu se chodí dveřmi v síni.' : volno(m) ? (hotove(m) ? 'Dobyto. Můžeš se vrátit do těžšího kola.' : MISTA_L[m.lok] ? `Úroveň nepřátel ${MISTA_L[m.lok].uroven}+ · ${MISTA_L[m.lok].siny.length} částí` : 'Portál je otevřený.') : m.zamek ? m.zamek : m.chce ? 'Portál se otevře, až svrhneš Gandalfa Šedého z hory. Začni na mostě Khazad-dûm.' : 'Portál je zatím zavřený. Tohle místo se připravuje.'}</p></div>${volno(m) ? `<button data-a="jdi:${m.id}">Přenést se</button>` : ''}`;
 }

@@ -2,6 +2,7 @@
    zbroj a slabina = text pod jménem bosse (rozhrani.js) · co = násobek zranění podle útoku (bic mec mec3 zriceni priskok pritah vlna ohen)
    rana(k, e, n, co) změní zranění · krok(k, e, dt, d) běží pořád · neumre(k, e) = true: ještě nepadl · zlom(k, e) po zlomení */
 import { hrozbaNa, strel } from './boss.js';
+import { maPrsten } from './rise.js';
 import { G, text, zranBalroga } from './souboj.js';
 import { zvuk } from './zvuky.js';
 
@@ -232,10 +233,116 @@ export const POVAHY = {
       return n;
     },
     krok(k, e, dt) {
+      if (!e.vita) {
+        e.vita = true;
+        // Prsten už vzal Frodovi Balrog (frodo.js)
+        if (maPrsten('jeden')) (e.bezPrstenu = true), (e.kouzla.prsten = 1e9), rekni(k, e, 'Můj Prsten! Dej ho sem!');
+      }
       if (!(e.neviditelny > 0)) return (e.skryt = false);
       e.neviditelny -= dt;
       e.skryt = e.utok < 0 && !(e.hit > 0);
       if (k.boj.takt(e, 0.28, 'p')) hrozbaNa(k.boj, e.x, e.z, 1.2, 0.5, 60, { b: [1, 0.4, 0.05], ohen: true }); // stopy ohně ho prozradí
+    }
+  },
+  // Poslední boj na Amon Hen: vstává i se šípy v hrudi; když mu Prsten našeptává, přestane se krýt
+  boromir: {
+    zbroj: 'Štít Gondoru, padá až napotřetí', slabina: 'když mu šeptá Prsten, nekryje se', co: { bic: 0.75, mec3: 1.3, zriceni: 1.25 },
+    rana(k, e, n) {
+      if (e.silenstvi > 0) return n * 1.6;
+      return n * 0.9;
+    },
+    krok(k, e, dt) {
+      e.v = e.T.v * (e.silenstvi > 0 ? 1.45 : 1);
+      if (!(e.silenstvi > 0)) return;
+      e.silenstvi -= dt;
+      e.blok = e.odBice = 0;
+      if (k.boj.takt(e, 0.09, 'p')) prsk(k, e, [1.8, 1.1, 0.2]);
+    },
+    neumre(k, e) {
+      if ((e.vstal = (e.vstal || 0) + 1) > 2) return false;
+      e.hp = e.hpMax * (e.vstal === 1 ? 0.2 : 0.12);
+      e.zlom = e.rozbity = e.stun = e.silenstvi = 0;
+      e.utok = -1;
+      rekni(k, e, e.vstal === 1 ? 'Šíp v hrudi, a on vstává!' : 'Druhý šíp. Pořád stojí!');
+      zvuk('skret_rev', { ...e, vyska: 0.6, sila: 2.4 });
+      k.vlna = { x: e.x, z: e.z, r: 0.5, v: 0, dosah: 9 };
+      const d = Math.hypot(k.x - e.x, k.z - e.z) || 1;
+      k.odhozX = ((k.x - e.x) / d) * 16;
+      k.odhozZ = ((k.z - e.z) / d) * 16;
+      return true;
+    }
+  },
+  // Nejstarší z elfů vidí dopředu: ránu, kterou právě dostal, podruhé čeká
+  cirdan: {
+    zbroj: 'Vidí tvé rány dopředu', slabina: 'nikdy ne dvakrát stejný útok po sobě', co: { ohen: 0.9 },
+    popis: e => (e.ceka ? `Teď čeká: ${{ bic: 'bič', mec: 'meč', mec3: 'meč', zriceni: 'meč', priskok: 'přískok', pritah: 'přitažení', vlna: 'vlnu', ohen: 'oheň', aura: 'auru' }[e.ceka] || 'další ránu'}` : ''),
+    rana(k, e, n, co) {
+      const druh = co === 'mec3' || co === 'zriceni' ? 'mec' : co;
+      // jeden švih může trefit víckrát, počítá se jako jedna rána
+      if (druh === e.ceka && k.cas - e.cekaT < 0.25) return (e.cekaT = k.cas), n * e.cekaN;
+      e.cekaN = druh === e.ceka ? 0.3 : 1.35;
+      e.ceka = druh;
+      e.cekaT = k.cas;
+      if (e.cekaN < 1 && k.boj.takt(e, 1.6, 'cekal')) rekni(k, e, 'Tohle čekal!');
+      return n * e.cekaN;
+    }
+  },
+  // Pán lesa, vody a kopce: dokud kvetou lekníny Zlatěnky, nic se ho nedotkne. Nikdy neumře, jen ho to přestane bavit
+  bombadil: {
+    zbroj: 'Nic se ho nedotkne', slabina: 'spal lekníny v tůních (3)', co: {},
+    popis: e => (e.otevrenT > 0 ? `Lekníny shořely: ${Math.ceil(e.otevrenT)} s ho můžeš zranit` : `Lekníny ho chrání: zbývá ${(e.lekniny || []).filter(q => q.hp > 0).length}`),
+    rana(k, e, n) {
+      if (e.otevrenT > 0) return n * 1.5;
+      if (k.boj.takt(e, 1.6, 'smich')) rekni(k, e, 'Ha! To lechtá!');
+      return 0;
+    },
+    krok(k, e, dt) {
+      if (e.otevrenT > 0) {
+        if ((e.otevrenT -= dt) > 0) return;
+        e.lekniny = null;
+        rekni(k, e, 'Zlatěnka zpívá: lekníny znovu kvetou!');
+      }
+      if (!e.lekniny) {
+        e.lekniny = (k.D.lekniny || []).map(([x, z]) => {
+          const q = k.boj.pridej('leknin', x, z);
+          q.zataras = []; // nepočítá se mezi nepřátele
+          return q;
+        });
+        return;
+      }
+      if (e.lekniny.some(q => q.hp > 0)) return;
+      e.otevrenT = 19;
+      e.zlom = Math.min(1, e.zlom + 0.5);
+      rekni(k, e, 'Lekníny shořely! Teď ho můžeš zranit');
+      k.otres = 0.6;
+    }
+  },
+  dain: {
+    zbroj: 'Zvednutý štít nepustí nic', slabina: 'zřícení z výšky, přískok a tlaková vlna', co: { bic: 0.6, zriceni: 1.6, priskok: 1.3 },
+    popis: e => (e.kryje > 0 ? 'Kryje se: doskoč na něj z výšky!' : ''),
+    rana(k, e, n, co) {
+      if (!(e.kryje > 0)) return n;
+      if (co === 'zriceni' || co === 'priskok' || co === 'vlna') {
+        e.kryje = 0;
+        e.kryjeT = 13;
+        e.zlom = Math.min(1, e.zlom + 0.45);
+        rekni(k, e, 'Štít proražen!');
+        zvuk('dopad', { ...e, vyska: 1.5, sila: 1.6 });
+        return n * 1.5;
+      }
+      if (k.boj.takt(e, 1.3, 'stit')) rekni(k, e, 'Štít to nepustil');
+      return n * 0.08;
+    },
+    krok(k, e, dt) {
+      if (e.kryje > 0) {
+        e.kryje -= dt;
+        e.blok = 0.1;
+        if (k.boj.takt(e, 0.09, 'p')) prsk(k, e, [1.6, 1.1, 0.4]);
+      } else if ((e.kryjeT = (e.kryjeT ?? 7) - dt) <= 0 && !(e.rozbity > 0)) {
+        e.kryje = 7;
+        e.kryjeT = 13;
+        rekni(k, e, 'Zvedá štít!');
+      }
     }
   },
   hlidac: {

@@ -341,7 +341,7 @@ def pruchod_tma():
 def moria():
     """Velká trpasličí síň s trůnem, tržiště s mithrilem, Durinova výheň, teleporter a brána do hlubších síní."""
     m = Mapa('moria', KNIH, 501)
-    m.prazdno = [[0, 0, 8], [0, 40, 7], [0, 66, 5], [-48, 22, 8], [48, 22, 9], [0, 20, 5], [-22, 48, 6], [21, 48, 7], [21, -4, 7]]
+    m.prazdno = [[0, 0, 8], [0, 40, 7], [0, 66, 5], [-48, 22, 8], [48, 22, 9], [0, 20, 5], [-22, 48, 6], [21, 48, 7], [21, -4, 7], [-21, -4, 7]]
     h = m.sal(0, 24, 58, 104, 'zed', 0)             # Dvacátá první síň
     m.mistnost(-40, 14, -26, 30, 'zed', 0)
     t = m.sal(-58, 22, 44, 52, 'zed', 0)            # tržiště
@@ -355,7 +355,7 @@ def moria():
         for s in (-1, 1):
             m.dej('sloup_obri', s * 17, z, 0, 1.0, kruh=3.4)
     ohne(m, 'ohniste_moria', [(s * 10, z) for z in (-10, 8, 32, 50, 66) for s in (-1, 1)], sila=1.25, mer=1.3)
-    for z, s in ((-4, -1), (62, -1), (62, 1), (71, -1), (71, 1)):
+    for z, s in ((62, -1), (62, 1), (71, -1), (71, 1)):
             m.dej('trp_socha_moria', s * 26.4, z, -s * pi / 2, 1.35, kruh=2.2)
     m.dej('trun_balrog', 0, -20, 0, 1.0, kruh=5.6), m.ohen(0, -17, 5, 2.0), m.ohen(-4, -14, 2, 1.0), m.ohen(4, -14, 2, 1.0)
     for x, z, v in ((-10, -22, 1.2), (10, -22, 1.3), (-15, -24, 0.9), (15, -23, 1.0)):
@@ -376,6 +376,12 @@ def moria():
     m.dej('koleje', 22.6, -4, pi / 2, 1.0), m.dej('vozik', 22.0, -11.6, 0.5, 1.1, kruh=1.3), m.dej('krystaly_mithril', 24.6, 2.6, 0.6, 1.2, kruh=0.9), m.dej('bedna', 24.4, -10.4, 0.4, 1.2, kruh=0.8)
     for z in (-8.6, 0.6):
         m.dej('pochoden_moria', 24.6, z, z), m.ohen(24.6, z, 2.6, 1.0)
+    # mithrilové žíly (zily.js): protější štola obrostlá krystaly
+    m.dej('stola_vchod', -26.3, -4, pi / 2, 1.0), m.dej('koleje', -22.6, -4, pi / 2, 1.0)
+    for x, z, v in ((-24.6, 2.8, 1.7), (-24.8, -10.6, 1.9), (-22.2, -11.6, 1.0), (-22.4, 4.4, 0.9)):
+        m.dej('krystaly_mithril', x, z, x + z, v, kruh=0.8 * v)
+    for z in (-8.2, 0.4):
+        m.dej('pochoden_moria', -24.6, z, z), m.ohen(-24.6, z, 2.4, 0.9)
     # tržiště
     for i, z in enumerate((4, 13, 31, 40)):
         m.dej('stanek_trp' + str(i % 3), -76, z, pi / 2, 1.15, kruh=3.4)

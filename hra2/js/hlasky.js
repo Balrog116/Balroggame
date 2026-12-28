@@ -27,6 +27,10 @@ const BOSS = {
   aragorn: [['Aragorn', 'aragorn_prichod', 'Dokud stojí Bílé město, neustoupíme! Za Gondor!'], [B, 'b_aragorn', 'Králové hoří stejně jako sedláci.'], ['Aragorn', 'aragorn_smrt', 'Lidé… vytrvají…'], [B, 'b_popel', 'Popel.']],
   usta_saurona: [['Ústa Sauronova', 'usta_prichod', 'Můj pán tě zdraví. A přeje si tvou hlavu.'], [B, 'b_usta', 'Vyřiď svému pánovi, že jdu.'], null, [B, 'b_dalsi', 'Další!']],
   khamul: [['Khamûl', 'khamul_prichod', 'Východ dal Stínu mě. Tebe mu dám já.'], [B, 'b_khamul', 'Tohle je můj oheň, stíne.'], ['Khamûl', 'nazgul_smrt', 'Můj pán tě najde…'], [B, 'b_popel', 'Popel.']],
+  boromir: [['Boromir', '', 'Dál neprojdeš, dokud dýchám! Gondor, ke mně!'], [B, '', 'Cítím z tebe strach. A touhu po něm. Po Prstenu.'], ['Boromir', '', 'Odpusťte… chtěl jsem jen zachránit svůj lid.'], [B, 'b_popel', 'Popel.']],
+  cirdan: [['Círdan', '', 'Tisíc let stavím lodě pro ty, kdo odcházejí. Pro tebe žádnou nemám.'], [B, '', 'Neodcházím. Přišel jsem spálit přístav.'], ['Círdan', '', 'Poslední loď… už odplula.'], [B, 'b_dalsi', 'Další!']],
+  bombadil: [['Tom Bombadil', '', 'Hola hou! Kdopak nám to tu dupe po trávě? Zhasni, ohníčku, ať nepopálíš kytky!'], [B, '', 'Co jsi zač, že se nebojíš?'], ['Tom Bombadil', '', 'Haha, dost už! Zlatěnka čeká s večeří. Tumáš pírko, ať ti nohy tančí!'], [B, '', 'Smál se. Celou dobu se mi smál.']],
+  dain: [['Dáin', '', 'Mithril patří Durinovu rodu! Do zbraně, Železné pahorky!'], [B, '', 'Přišel jsi pro stříbro. Dostaneš oheň.'], ['Dáin', '', 'Ustupte… hora je ztracená.'], [B, 'b_moria', 'Moria je moje. A já mám hlad.']],
   sauron: [['Sauron', 'sauron_prichod', 'Morgoth je pryč. Teď jsem pánem já. Poklekni, Balrogu.'], [B, 'b_sauron', 'Sloužil jsem většímu, než jsi ty. Uhni z trůnu!'], ['Sauron', 'sauron_smrt', 'Mé oko… hasne…'], [B, 'b_nikdo', 'Nikdo mě nezastaví.']]
 };
 // výkřiky obyčejných nepřátel (jednou za čas)

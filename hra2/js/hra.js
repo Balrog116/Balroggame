@@ -15,9 +15,9 @@ import { SET, ulozNastaveni } from './nastaveni.js';
 import { ovladacKrok } from './ovladac.js';
 import { CHRLI, novyPlamen } from './plamen.js';
 import { preletKrok, zacniPrelet } from './prelet.js';
-import { nasazena, ozij, P, SKILLY, skonciVyuku, smiModry, zacniVyuku } from './postava.js';
+import { nasazena, ozij, P, SKILLY, podoba, skonciVyuku, zacniVyuku } from './postava.js';
 import { obarviOhen } from './barva-ohne.js';
-import { otevrena, radaRise, vyuctuj } from './rise.js';
+import { otevrena } from './rise.js';
 import { hlaskyKrok, hlaskyNove, rekniKovar } from './hlasky.js';
 import { ukolKrok } from './ukol.js';
 import { cisla, noveRozhrani, pauzaPolozky, znacky } from './rozhrani.js';
@@ -53,6 +53,7 @@ export const LOKACE = {
       { x: 24, z: 48, r: 4.6, vys: 8, n: 'Most Khazad-dûm', akce: 'Vstoupit na most', jdi: 'most' },
       { x: -23.5, z: 48, r: 4.8, vys: 11, n: 'Západní brána', akce: 'Vyjít k jezeru', jdi: 'brana' },
       { x: 22.5, z: -4, r: 5, vys: 7.8, n: 'Důl pod Morií', akce: 'Zopakovat výuku', jdi: 'sachta' },
+      { x: -22.5, z: -4, r: 5, vys: 7.8, n: 'Mithrilové žíly', akce: 'Bránit mithril', jdi: 'zily' },
       { x: 0, z: -11, r: 5.5, vys: 7, n: 'Trůn', akce: 'Usednout na trůn a vládnout', okno: 'rise' }
     ],
     lide: []
@@ -145,7 +146,7 @@ export function priprav(obal, { menu, nastaveni, napoveda }) {
       // po změně výbavy a schopností: nová barva záře a rychlost
       vybaveno: () => {
         Object.assign(k.svit, barvyVybaveni(), { maRohy: !!nasazena('rohy') });
-        obarviOhen(P.modry && smiModry());
+        obarviOhen(podoba());
         k.rychlost = HRDINA.rychlost;
       },
       svit: { kruhy: [], cas: 0, vitr: [0, 0, 0], pul: false, hori: 1 } // hori = síla ohně na těle (0 = uhašený v jezeře)
@@ -250,7 +251,8 @@ export function vejdi(id, kolo = 1) {
 }
 // po smrti: v pokračování (věž, jezero…) znovu od jeho začátku, jinak v Morii
 function znovu() {
-  vejdi(LOKACE[K.lokace].rodic ? K.lokace : 'mesto', LOKACE[K.lokace].rodic ? K.boj.kolo : 1);
+  const zde = LOKACE[K.lokace].rodic || LOKACE[K.lokace].znovu;
+  vejdi(zde ? K.lokace : 'mesto', zde ? K.boj.kolo : 1);
 }
 function vstup(k) {
   k.hud.ukaz(true);
@@ -394,6 +396,11 @@ function novaHra(k, id, kolo) {
     hodiny: null, // časovače místa (mista.js)
     scena: null, // příběh právě hraje (pribeh.js)
     scenaByla: false,
+    frodo: null, // hon na půlčíka s Prstenem (frodo.js)
+    konecByl: false, // volba konce už se ukázala (konec.js)
+    konecT: 0,
+    zily: null, // vlny trpaslíků (zily.js)
+    zilyMa: false,
     pada: false,
     nad: false, // je nad propastí
     boj,
@@ -434,7 +441,7 @@ function pouzij() {
   const m = K.misto;
   if (!m || S.okno || S.pauza || G.konec) return;
   if (m.truhla) return otevriTruhlu(K, m);
-  if (m.podminka && !P.hotovo[m.podminka]) return text(k_x(), k_y(), 'Nejdřív svrhni Gandalfa Šedého z hory (Most Khazad-dûm)', '#ffe680');
+  if (m.podminka && !P.hotovo[m.podminka]) return text(k_x(), k_y(), m.podminka === 'schody' ? 'Nejdřív svrhni Gandalfa Šedého z hory (Most Khazad-dûm)' : 'Tahle cesta je zatím zavřená', '#ffe680');
   if (m.jdi) zvuk('portal');
   if (m.jdi) vejdi(m.jdi, m.dal ? K.boj.kolo + 1 : m.stejne ? K.boj.kolo : 1);
   else if (m.okno === 'mapa') otevriMapu();
@@ -1082,7 +1089,7 @@ export function krok(k, dt) {
   if (LOKACE[k.lokace].krok && !G.konec) LOKACE[k.lokace].krok(k, dt);
   if (!G.konec) pribehKrok(k, LOKACE[k.lokace], dt, vejdi);
   if (k.lokace !== kde0) return; // příběh ho právě přenesl jinam
-  if (G.konec === 'prohra' && G.konecT < 0.1 && ozij()) {
+  if (G.konec === 'prohra' && G.konecT < 0.1 && !G.prohra && ozij()) {
     // Srdce ohně: rovnou vstane a odhodí všechny kolem
     G.konec = null;
     G.zB = G.zBmax;

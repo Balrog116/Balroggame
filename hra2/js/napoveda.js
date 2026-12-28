@@ -6,8 +6,9 @@ const r = (ik, n, kl, pad, t) => `<div class="n-radek"><span class="n-ik">${IKON
 export const NAPOVEDA = [
   ['lebka', 'O co jde', () =>
     `<p class="n-uvod">Jsi Balrog, démon z hlubin Morie. Dobyj Středozem, místo po místě.</p>` +
-    bod('1. Moria je tvůj domov', 'Kovárna na vylepšování, trpasličí tržiště, teleportér a čtvery dveře do podzemí.') +
-    bod('Dveře v Morii', 'Vzadu Hlubší síně se skřety. Vlevo za žhavou spárou most a Gandalf. Vpravo svítící Západní brána k jezeru, kde něco číhá. U trůnu štola: zopakování výuky.') +
+    bod('1. Moria je tvůj domov', 'Kovárna na vylepšování, trpasličí tržiště, teleportér a patero dveří do podzemí.') +
+    bod('Dveře v Morii', 'Vzadu Hlubší síně se skřety. Vlevo za žhavou spárou most a Gandalf. Vpravo svítící Západní brána k jezeru, kde něco číhá. U trůnu vpravo štola: zopakování výuky. Vlevo mithrilové žíly.') +
+    bod('Mithrilové žíly', 'Deset vln trpaslíků ti kope mithril. Oheň (3) u žíly zapálí ohnivou hradbu, vozíky s prachem rozbij dřív, než dojedou, a na štíty skoč z výšky s mečem.') +
     bod('2. Vyber místo', 'U teleportéru se otevře mapa Středozemě. Zlatý ukazatel vlevo nahoře a na minimapě radí, kam jít teď.') +
     bod('3. Probij se k bossovi', 'Každé místo má několik částí. Na konci čeká boss a po něm portál domů, dál, nebo do těžšího kola.') +
     bod('4. Zesil', 'Zkušenosti dávají úrovně a body do schopností. Věci nasaď a v kovárně vylepši svitky.')],
@@ -37,6 +38,7 @@ export const NAPOVEDA = [
     bod('Kombo a oheň', 'Zásahy bičem a mečem plní ohnivý pruh pod životy. Když svítí, máš tlakovou vlnu.') +
     bod('Vysávání životů', 'Pasivní schopnost: část zranění se ti vrátí jako životy.') +
     bod('Propasti', 'Nikdy tě nezabijí. Balrog se nad nimi vznáší.') +
+    bod('Tajemství', 'V Šedých přístavech se dozvíš, kdo bydlí ve Starém hvozdu. A na Hoře osudu sleduj po boji žhavé stopy: kdo má Prsten, zvolí si jiný konec.') +
     bod('Těžší kolo', 'Po bossovi můžeš místo projít znovu: nepřátelé jsou silnější a odměny lepší.') +
     bod('Když padneš', 'Nic neztratíš. Začneš znovu na začátku místa, nebo v Morii.')],
   ['brasna', 'Věci a enchant', () =>

@@ -1,8 +1,8 @@
 /* Kouzla bossů podle Tolkienova světa. Každé má jen jeden boss (T.kouzla v druhy.js); jak se vedou, je v boss.js.
    cd = s dobíjení · dosah = [od, do] m · poza = klíč KOUZLIT (utoky.js) · hlaska = co se ukáže · rychle = kratší nápřah
    udelej(k, e, zlost) při vypuštění · prubeh(k, e, dt) po dobu poza.trva. Všechno se musí dát vidět předem a uhnout. */
-import { FIALOVA, hrozbaNa, kolem, LED, nah, OHEN, prstenec, preskoc, RUNA, strel, strelNa, SVETLO, tlama, vejir, vMistnosti, VODA, ZELENA, ZLATA, JED, HNEDA } from './boss.js';
-import { G, text } from './souboj.js';
+import { sila, FIALOVA, hrozbaNa, kolem, LED, nah, OHEN, prstenec, preskoc, RUNA, strel, strelNa, SVETLO, tlama, vejir, vMistnosti, VODA, ZELENA, ZLATA, JED, HNEDA } from './boss.js';
+import { G, text, zranBalroga } from './souboj.js';
 import { dejStit } from './povahy.js';
 import { zvuk } from './zvuky.js';
 
@@ -310,5 +310,110 @@ export const KOUZLA = {
   } },
   prsten: { cd: 21, dosah: [0, 60], poza: 'ruka', hlaska: 'Nasadil Prsten! Sleduj stopy ohně', udelej: (k, e) => ((e.neviditelny = 6), k.boj.oblaky.push({ x: e.x, z: e.z, t: 0 })) },
   ohnive_sloupy: { cd: 8, dosah: [0, 40], poza: 'ruka', hlaska: 'Hora osudu se hněvá!', udelej: (k, e, z) => kolem(k, z ? 12 : 8, 12, (x, za, i) => hrozbaNa(k.boj, x, za, 2.7, 1.1, 210, { za: i * 0.17, b: OHEN, blesk: true, ohen: true })) },
-  nazgulove: { cd: 34, dosah: [0, 60], poza: 'obe', hlaska: 'Nazgúlové, ke mně!', udelej: (k, e, z) => k.boj.privolej(k, 'nazgul', z ? 3 : 2, e) }
+  nazgulove: { cd: 34, dosah: [0, 60], poza: 'obe', hlaska: 'Nazgúlové, ke mně!', udelej: (k, e, z) => k.boj.privolej(k, 'nazgul', z ? 3 : 2, e) },
+
+  // ---- Boromir: Velký roh Gondoru, náraz štítem, svírající se hradba štítů, šepot Prstenu (povahy.js: pak se nekryje) ----
+  roh_gondoru: { cd: 25, dosah: [0, 60], poza: 'obe', hlaska: 'Velký roh Gondoru!', udelej(k, e, z) {
+    zvuk('skret_rev', { ...e, vyska: 0.5, sila: 3 });
+    prstenec(k, e, { v: 15, max: 20, dmg: 70, b: ZLATA });
+    k.boj.privolej(k, 'gondor', z ? 5 : 3, e);
+  } },
+  naraz_stitem: { cd: 7, dosah: [4, 17], poza: 'ruka', rychle: true, hlaska: 'Náraz štítem!', udelej: (k, e) => vypad(k, e, 0.45, 190, { konec: (q, f) => hrozbaNa(q.boj, f.x + Math.sin(f.uhel) * 2, f.z + Math.cos(f.uhel) * 2, 3, 0.05, 80, { otres: true, trefi: p => pritahni(p, f, -26) }) }) },
+  hradba_stitu: { cd: 12, dosah: [0, 40], poza: 'obe', hlaska: 'Hradba štítů se svírá! Najdi mezeru', udelej(k, e, z) {
+    const u = naK(k, e);
+    for (const s of [-1, 1]) {
+      const mez = Math.round(nah(-3, 3));
+      for (let i = -6; i < 7; i++) {
+        if (Math.abs(i - mez) < 2) continue;
+        const x = k.x + Math.sin(u) * s * 13 + Math.cos(u) * i * 1.7,
+          y = k.z + Math.cos(u) * s * 13 - Math.sin(u) * i * 1.7;
+        strel(k.boj, { x, y: 1.3, z: y, vx: -Math.sin(u) * s * 8.5, vy: 0, vz: -Math.cos(u) * s * 8.5, r: 0.7, dmg: 130, b: [0.75, 0.68, 0.5], zivot: 2.6, smouha: 0.02, volne: true, za: s > 0 && !z ? 0.9 : 0 });
+      }
+    }
+  } },
+  sepot_prstenu: { cd: 21, dosah: [0, 40], poza: 'rev', hlaska: 'Prsten mu šeptá… Teď se nekryje!', udelej: (k, e) => (e.silenstvi = 6.5) },
+
+  // ---- Círdan: příliv, bílá loď, harpuna, zvony Přístavů ----
+  priliv: { cd: 17, dosah: [0, 60], poza: 'obe', hlaska: 'Příliv! Stoupni si na bílé místo', udelej(k, e, z) {
+    const sucho = [];
+    for (let i = 0; i < (z ? 2 : 3); i++) sucho.push(k.boj.misto(k, 3 + i, 9));
+    for (const [x, q] of sucho) hrozbaNa(k.boj, x, q, 2.6, 3.4, 0, { klam: true, b: [1.1, 1.1, 1] });
+    for (let i = 0; i < 3; i++) hrozbaNa(k.boj, k.x, k.z, 17, 2.4, 0, { za: i * 0.42, b: VODA, trefi: q => {
+      if (sucho.some(([x, y]) => Math.hypot(q.x - x, q.z - y) < 2.9)) return;
+      zranBalroga(170 * sila(q), q.bTelo);
+      q.zpomalen = Math.max(q.zpomalen, 0.8);
+    } });
+  } },
+  bila_lod: { cd: 11, dosah: [0, 60], poza: 'ruka', hlaska: 'Bílá loď! Z cesty, a přeskoč vlnu', udelej(k, e, z) {
+    for (let n = 0; n < (z ? 2 : 1); n++) {
+      const u = naK(k, e) + nah(-0.5, 0.5) + n * 1.4,
+        s = Math.sin(u),
+        c = Math.cos(u),
+        [x, q] = [k.x, k.z];
+      pas(k, u, 2.5, 1.2 + n * 1.3, 230, { b: SVETLO }, 7, 0.05);
+      for (let i = -3; i < 4; i++) strel(k.boj, { x: x - s * 20 + c * i * 0.55, y: 1 + (3 - Math.abs(i)) * 0.9, z: q - c * 20 - s * i * 0.55, vx: s * 19, vy: 0, vz: c * 19, r: 0.75, dmg: 0, b: [1.1, 1.15, 1.25], zivot: 2.2, za: 0.55 + n * 1.3, volne: true, smouha: 0.09 });
+      // brázda se rozběhne na obě strany
+      for (let i = -5; i < 6; i++) for (const b of [-1, 1]) strel(k.boj, { x: x + s * i * 2.2, y: 0.5, z: q + c * i * 2.2, vx: c * b * 8, vy: 0, vz: -s * b * 8, r: 0.5, dmg: 95, b: VODA, zivot: 1.7, za: 1.55 + n * 1.3 + i * 0.05, volne: true });
+    }
+  } },
+  harpuna: { cd: 8, dosah: [6, 26], poza: 'ruka', hlaska: 'Harpuna!', udelej: (k, e) => strelNa(k, e, { v: 25, r: 0.4, dmg: 110, b: [0.8, 0.95, 1.2], zivot: 1.6, smouha: 0.1, trefi: q => (pritahni(q, e, 34), (q.zpomalen = Math.max(q.zpomalen, 1)), slovo(q, 'Harpuna tě táhne k němu!', '#9fdcff')) }) },
+  zvony: { cd: 14, dosah: [0, 30], poza: 'obe', hlaska: 'Zvony Přístavů! Skákej do rytmu', udelej(k, e, z) {
+    for (const r of z ? [1, -7, -10, -17, -20] : [1, -8, -11]) prstenec(k, e, { r, v: 10, max: 22, dmg: 130, b: [0.6, 0.95, 1.1] });
+  } },
+
+  // ---- Tom Bombadil: písnička, žluté boty, Stařík Vrbák, Mohyloví duchové ----
+  pisen: { cd: 6, dosah: [0, 40], poza: 'dech', hlaska: 'Hola hou, hola hej!', prubeh(k, e) {
+    if (!k.boj.takt(e, 0.07, 'pisen')) return;
+    e.nota = (e.nota || 0) + 0.52;
+    for (const s of [0, Math.PI]) strel(k.boj, { x: e.x + Math.sin(e.nota + s), y: 2, z: e.z + Math.cos(e.nota + s), vx: Math.sin(e.nota + s) * 9, vy: 0, vz: Math.cos(e.nota + s) * 9, r: 0.42, dmg: 90, b: Math.sin(e.nota) > 0 ? ZLATA : [0.3, 0.7, 1.4], zivot: 2.6, vlni: e.nota });
+  } },
+  zlute_boty: { cd: 9, dosah: [3, 26], poza: 'ruka', rychle: true, hlaska: 'Tančí ve žlutých botách!', udelej(k, e, z) {
+    let n = z ? 5 : 3;
+    const dal = (q, f) => {
+      hrozbaNa(q.boj, f.x, f.z, 3.2, 0.04, 150, { otres: true, b: ZLATA });
+      if (--n < 1 || q.boj.hotovo) return;
+      hrozbaNa(q.boj, q.x, q.z, 3.2, 0.62, 0, { klam: true, b: ZLATA });
+      vypad(q, f, 0.62, 0, { vys: 3, presne: true, konec: dal });
+    };
+    hrozbaNa(k.boj, k.x, k.z, 3.2, 0.62, 0, { klam: true, b: ZLATA });
+    vypad(k, e, 0.62, 0, { vys: 3, presne: true, konec: dal });
+  } },
+  vrbak: { cd: 12, dosah: [0, 60], poza: 'hul', hlaska: 'Staříku Vrbáku, chyť ho!', udelej(k, e, z) {
+    const u0 = nah(0, 6.283),
+      [x, q] = [k.x, k.z];
+    for (let i = 0; i < (z ? 26 : 18); i++) {
+      const u = u0 + i * 0.62,
+        r = 0.6 + i * 0.42;
+      if (vMistnosti(k, x + Math.sin(u) * r, q + Math.cos(u) * r)) hrozbaNa(k.boj, x + Math.sin(u) * r, q + Math.cos(u) * r, 1.7, 0.8, 120, { za: i * 0.09, b: [0.35, 0.7, 0.15], zpomal: 2 });
+    }
+  } },
+  mohylove_duchy: { cd: 30, dosah: [0, 60], poza: 'hul', hlaska: 'Ven z mohyly, studení duchové!', udelej: (k, e, z) => k.boj.privolej(k, 'duch', z ? 4 : 3, e) },
+
+  // ---- Dáin: dupot, katapulty ze štol, kanci, garda ----
+  zelezna_noha: { cd: 8, dosah: [0, 18], poza: 'obe', hlaska: 'Železná noha!', udelej(k, e, z) {
+    for (let j = 0; j < (z ? 4 : 3); j++) for (let i = -j - 1; i <= j + 1; i++) {
+      const u = naK(k, e) + (i * 0.62) / (1 + j * 0.35),
+        r = 3 + j * 3.4;
+      hrozbaNa(k.boj, e.x + Math.sin(u) * r, e.z + Math.cos(u) * r, 1.9, 0.55, 150, { za: j * 0.42, otres: !i, b: ZLATA });
+    }
+  } },
+  katapulty: { cd: 13, dosah: [0, 60], poza: 'rev', hlaska: 'Katapulty, pal!', udelej: (k, e, z) => kolem(k, z ? 7 : 5, 9, (x, za, i) => {
+    const T = 1.5 + i * 0.22,
+      u = i * 2.1;
+    hrozbaNa(k.boj, x, za, 2.7, T, 180, { otres: true, ohen: true, b: OHEN });
+    strel(k.boj, { x: x + Math.sin(u) * 24, y: 3, z: za + Math.cos(u) * 24, vx: (-Math.sin(u) * 24) / T, vy: (-3 + 7 * T * T) / T, vz: (-Math.cos(u) * 24) / T, tiha: 14, r: 0.8, dmg: 0, b: [1.2, 0.4, 0.06], zivot: T, volne: true, smouha: 0.05 });
+  }) },
+  kanci: { cd: 15, dosah: [0, 60], poza: 'rev', hlaska: 'Váleční kanci! Přeleť je', udelej(k, e, z) {
+    const u = naK(k, e) + (Math.random() < 0.5 ? 1.57 : -1.57),
+      s = Math.sin(u),
+      c = Math.cos(u);
+    for (let r = 0; r < (z ? 3 : 2); r++) {
+      zvuk('skret_rev', { ...e, vyska: 0.55, sila: 1.5 });
+      for (let i = -5; i < 6; i++) {
+        if ((i + r + 9) % 3 === 0) continue; // mezery, kterými se dá proklouznout
+        for (let d = 0; d < 3; d++) strel(k.boj, { x: k.x - s * (17 + d * 0.8) + c * i * 2, y: 1.1 - d * 0.15, z: k.z - c * (17 + d * 0.8) - s * i * 2, vx: s * 13, vy: 0, vz: c * 13, r: 0.62 - d * 0.1, dmg: d ? 0 : 150, b: [0.32, 0.2, 0.11], zivot: 2.7, za: 0.7 + r * 1.2, volne: true, smouha: 0.02 });
+      }
+    }
+  } },
+  garda: { cd: 30, dosah: [0, 60], poza: 'rev', hlaska: 'Železné pahorky, ke mně!', udelej: (k, e, z) => k.boj.privolej(k, 'trpaslik_tezky', z ? 3 : 2, e) }
 };

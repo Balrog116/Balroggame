@@ -14,6 +14,7 @@ const OKNA = [
   ['.m2-okno', () => S.nastaveni],
   ['.m2', () => S.menu],
   ['.b3-pauza', () => S.pauza],
+  ['.k4', () => S.okno === 'konec'],
   ['.m3', () => S.okno === 'mapa'],
   ['.i2-kov', () => S.okno && S.okno !== 'mapa'],
   ['.i2', () => S.okno && S.okno !== 'mapa'],

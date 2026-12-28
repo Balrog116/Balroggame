@@ -9,8 +9,8 @@ import { vyukaKrok } from './vyuka.js';
 
 // pořadí příběhu: [místo, poslední pokračování, které ho uzavře]
 export const PRIBEH = [
-  ['sin', 'sin'], ['most', 'schody'], ['angmar', 'angmar'], ['roklinka', 'roklinka'], ['zelezny_pas', 'orthank'], ['fangorn', 'temny_hvozd'],
-  ['erebor', 'erebor'], ['cirith_ungol', 'cirith_ungol'], ['minas_morgul', 'minas_morgul_vez'], ['minas_tirith', 'minas_tirith'], ['mordor', 'barad_dur']
+  ['sin', 'sin'], ['most', 'schody'], ['angmar', 'angmar'], ['roklinka', 'roklinka'], ['amon_hen', 'amon_hen'], ['zelezny_pas', 'orthank'], ['fangorn', 'temny_hvozd'],
+  ['erebor', 'erebor'], ['pristavy', 'pristavy'], ['cirith_ungol', 'cirith_ungol'], ['minas_morgul', 'minas_morgul_vez'], ['minas_tirith', 'minas_tirith'], ['mordor', 'barad_dur']
 ];
 export const dobyto = () => PRIBEH.filter(p => P.hotovo[p[1]]).length;
 export const dalsiMisto = () => PRIBEH.find(p => !P.hotovo[p[1]]);
@@ -20,7 +20,7 @@ export const klav = (a, b, pad) => (S.pad ? pad : DOTYK ? b : a);
 const VYUKA = [
   ['Moria je tvoje', () => klav('Klávesa Z = kamera drží za tebou. Zkus ji.', 'Kameru za zády zapneš v Nastavení. Teď se tu projdi.', 'Klikni levou páčkou = kamera drží za tebou.'), (k, m) => (m.z ??= SET.zaZady) !== SET.zaZady || (m.a = (m.a || 0) + Math.hypot(k.vx, k.vz) / 60) > 24],
   ['Výheň a tržiště', () => 'Vlevo kováš a vylepšuješ, vpravo za zlato kupuješ. Zajdi se podívat.', (k, m) => !!S.okno || k.z > 58 || (m.b = (m.b || 0) + 1) > 2400, [58, 22]],
-  ['Vyber si cestu', () => 'Ze síně vedou čtvery dveře: do síní, na most, k jezeru a do dolu. Teleportér otevře mapu Středozemě.', () => false, [0, 69]]
+  ['Vyber si cestu', () => 'Ze síně vede patero dveří: do síní, na most, k jezeru, do dolu a k mithrilu. Teleportér otevře mapu Středozemě.', () => false, [0, 69]]
 ];
 let pamet = {};
 export const vyukaBezi = k => k.lokace === 'mesto' && P.vyuka < VYUKA.length;
@@ -78,9 +78,18 @@ function kudy(D, x, z, cil) {
   return cesta.body[0] || cil;
 }
 
+// Bombadil: ukazatel vede k nejbližšímu leknínu, který ještě kvete
+function leknin(k, e) {
+  const L = e.lekniny && !(e.otevrenT > 0) && e.lekniny.filter(q => q.hp > 0);
+  if (!L || !L.length) return null;
+  const q = L.reduce((a, c) => (Math.hypot(c.x - k.x, c.z - k.z) < Math.hypot(a.x - k.x, a.z - k.z) ? c : a));
+  return [q.x, q.z];
+}
 function spocitej(k, L) {
   const { boj: b, D } = k;
   if (k.scena) return null;
+  const vlastni = L.ukol && L.ukol(k); // místo s vlastním cílem (obrana žil, hon na Froda)
+  if (vlastni) return vlastni;
   if (k.lokace === 'mesto') {
     if (vyukaBezi(k)) {
       const i = P.vyuka || 0,
@@ -101,7 +110,7 @@ function spocitej(k, L) {
     return { n: m.jdi === 'mesto' ? 'Vítězství' : 'Cesta pokračuje', t: m.jdi === 'mesto' ? 'Portálem zpátky do Morie. Vedle čeká těžší kolo.' : `${L.dvere || 'Portálem dál'}.`, cil: [m.x, m.z] };
   }
   const boss = b.nep.find(e => e.T.boss && e.hp > 0);
-  if (boss) return { n: 'Poraz bosse', t: `${boss.T.n}. ${boss.T.hlidac ? (boss.odhalen ? 'Hlava je venku: mlať do ní!' : 'Usekej chapadla, přeskakuj švihy.') : 'Uhýbej z kruhů na zemi.'}`, cil: [boss.x, boss.z], boss: true };
+  if (boss) return { n: 'Poraz bosse', t: `${boss.T.n}. ${boss.lekniny && !(boss.otevrenT > 0) ? 'Dokud kvetou lekníny, nic mu neuděláš. Spal je!' : boss.T.hlidac ? (boss.odhalen ? 'Hlava je venku: mlať do ní!' : 'Usekej chapadla, přeskakuj švihy.') : 'Uhýbej z kruhů na zemi.'}`, cil: leknin(k, boss) || [boss.x, boss.z], boss: true };
   const s = Math.max(0, b.sin),
     posl = b.siny.length - 1;
   if (s >= posl) {
@@ -117,7 +126,7 @@ function spocitej(k, L) {
   const
     q = b.siny[s],
     zb = q.celkem - q.zabito;
-  return { n: L.siny[s], t: `Probij se dál: ${L.siny[s + 1]}.${zb > 0 ? ` Tady ještě ${zb} ${zb === 1 ? 'nepřítel' : zb < 5 ? 'nepřátelé' : 'nepřátel'}.` : ''}`, cil: c };
+  return { n: L.siny[s], t: `${L.lov ? L.lov(k) : ''}Probij se dál: ${L.siny[s + 1]}.${zb > 0 ? ` Tady ještě ${zb} ${zb === 1 ? 'nepřítel' : zb < 5 ? 'nepřátelé' : 'nepřátel'}.` : ''}`, cil: c };
 }
 
 let cd = 0;
