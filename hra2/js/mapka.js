@@ -79,6 +79,7 @@ export function novaMapka(cv) {
         }
       };
       for (const q of mista) tecka(q.x, q.z, 4, '#5a2a10', '#ffc46b');
+      for (const q of k.boj.truhly) if (!q.otevrena) tecka(q.x, q.z, 3.2, '#ffd15a', '#5a2a10');
       for (const q of k.boj.dropy) tecka(q.x, q.z, 2.4, '#ffe08a');
       for (const e of k.boj.nep) if (e.hp > 0) e.T.boss ? tecka(e.x, e.z, 5.5, '#ff2a12', '#ffd9a0') : !e.T.stat && tecka(e.x, e.z, 2.3, e.spi ? '#b0553c' : '#ff4a30');
       g.globalCompositeOperation = 'source-over';

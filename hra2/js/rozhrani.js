@@ -63,7 +63,7 @@ const ZAKLAD = [['pritah', 'bQ', 'Q'], ['bic', 'bE', 'E'], ['dash', 'bF', 'Shift
   CISLA = [['priskok', 'b1', '1'], ['mec', 'b2', '2'], ['ohen', 'b3', '3'], ['vlna', 'b4', '4']],
   SCHOPNOSTI = [...ZAKLAD, ...CISLA].map(([id, bt, kl]) => ({ id, bt, kl, jm: SKILLY.find(s => s.id === id).n })),
   VOLNA = 8; // kolik čísel lišta ukazuje
-// hlava Balroga: obrázky dodal uživatel (znak = v kosočtverci, znak-ohen = v plamenech, znak-padl = šedá), nepřekreslovat
+// hlava Balroga: obrázky dodal uživatel (hořící hlava: znak = malá, znak-ohen = velká, znak-padl = šedá), nepřekreslovat
 export const znak = n => `<img src="obrazky/${n}.webp?v=${BUILD}" alt="" draggable="false">`;
 const VNITREK = i => `<i class="b3-kruh"></i><span class="b3-ik">${IKONY[i]}</span><b class="b3-cd"></b><span class="b3-poc"></span>`;
 
@@ -72,6 +72,8 @@ const PAD = { Q: ['LB', 'L1'], E: ['X', '□'], Shift: ['B', '○'], Mezerník: 
   padDo = kl => (PAD[kl] ? ` data-pad="${PAD[kl][0]}" data-ps="${PAD[kl][1]}"` : ''),
   kbd = kl => `<kbd${padDo(kl)}>${kl}</kbd>`;
 
+// zuřivost za střídání útoků (souboj.js uder), každý stupeň +8 % zranění
+const STYLY = ['', '', 'Hněv', 'Zuřivost', 'Běsnění', 'Zkáza Morie'];
 export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno }) {
   const r = document.createElement('div');
   r.className = 'b3' + (DOTYK ? ' b3-dotyk' : '');
@@ -85,9 +87,9 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
       <div class="b3-xp"><i data-xp></i></div><div class="b3-hnev"><i data-hnev></i></div><div class="b3-pripraveno">Tlaková vlna připravena</div></div></section>
     <section class="b3-vlna"><div class="b3-vt" data-vlna></div><div class="b3-pul" data-puly></div>
       <div class="b3-zbyva">${IKONY.lebka}<b data-zbyva></b></div></section>
-    <section class="b3-cil" hidden><div><b data-ciln></b><span data-cilu></span></div><div class="b3-zivot"><i data-cilz></i></div></section>
+    <section class="b3-cil" hidden><div><b data-ciln></b><span data-cilu></span></div><div class="b3-zivot"><i data-cilz></i></div><div class="b3-zlom" hidden><i data-zlom></i></div></section>
     <section class="b3-skore"><button class="b3-brasna" aria-label="Inventář">${IKONY.brasna}<em data-body hidden></em>${DOTYK ? '' : kbd('I')}</button>
-      <span class="b3-zlato">${IKONY.zlato}<b data-zlato></b></span><canvas class="b3-mapka" hidden></canvas><div class="b3-kombo"><b data-kombo></b><span>kombo</span><i data-kombot></i></div></section>
+      <span class="b3-zlato">${IKONY.zlato}<b data-zlato></b></span><canvas class="b3-mapka" hidden></canvas><div class="b3-kombo"><b data-kombo></b><span>kombo</span><i data-kombot></i><em data-styl></em></div></section>
     <button class="b3-pouzij" hidden>${DOTYK ? '' : kbd('F')}<span data-pouzij></span></button>
     ${DOTYK ? '' : `<section class="b3-akce">${SCHOPNOSTI.slice(0, 4).map(slot).join('')}<hr>${SCHOPNOSTI.slice(4).map(slot).join('')}${Array.from({ length: VOLNA - CISLA.length }, (_, i) => `<div class="b3-slot b3-volny"><div class="b3-tl"></div><kbd>${CISLA.length + 1 + i}</kbd></div>`).join('')}</section>`}
     <section class="b3-ukol" hidden><i></i><div><b></b><p></p></div><em></em></section>
@@ -103,7 +105,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
   obal.appendChild(r);
   const q = s => r.querySelector(s),
     d = s => r.querySelector('[data-' + s + ']'),
-    e = Object.fromEntries(['zivot', 'max', 'duch', 'plny', 'dilky', 'hnev', 'vlna', 'puly', 'zbyva', 'zlato', 'kombo', 'kombot', 'uroven', 'xp', 'ciln', 'cilu', 'cilz', 'body', 'pouzij'].map(s => [s, d(s)])),
+    e = Object.fromEntries(['zivot', 'max', 'duch', 'plny', 'dilky', 'hnev', 'vlna', 'puly', 'zbyva', 'zlato', 'kombo', 'kombot', 'uroven', 'xp', 'ciln', 'cilu', 'cilz', 'zlom', 'styl', 'body', 'pouzij'].map(s => [s, d(s)])),
     bolest = q('.b3-bolest'),
     slabost = q('.b3-slabost'),
     hra = q('.b3-hra'),
@@ -366,9 +368,15 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
           pis('ciln', c.T.n);
           pis('cilu', 'úroveň ' + c.uroven);
           cilE.classList.toggle('b3-boss', !!c.T.boss);
+          e.zlom.parentNode.hidden = !(c.T.boss || c.T.mini || c.T.velky) || !!c.T.stat;
         }
       }
-      if (c) sirka('cilz', c.hp / c.hpMax);
+      if (c) {
+        sirka('cilz', c.hp / c.hpMax);
+        const zl = c.rozbity > 0; // zlomený: pruh svítí a ubývá, dokud ho jde popravit
+        sirka('zlom', zl ? c.rozbity / 3.4 : c.zlom);
+        if (zmena('zlomeny', zl && !c.popraven)) e.zlom.parentNode.classList.toggle('je', zl && !c.popraven);
+      }
       const m = k.misto && !G.konec ? k.misto.akce : '';
       if (zmena('misto', m)) {
         pouzijE.hidden = !m;
@@ -386,6 +394,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
         kb.classList.toggle('je', G.bicKombo > 1);
         kombo = G.bicKombo;
       }
+      if (zmena('stylN', G.styl)) e.styl.textContent = STYLY[G.styl];
       if (kombo > 1) sirka('kombot', 1 - G.bicT / 5);
 
       const cd = co => ({ dil: 1 - G.cd[co] / G.cdMax[co], jde: G.cd[co] <= 0, cd: G.cd[co] }),
@@ -501,6 +510,12 @@ export function znacky(ctx, dpr, k, mista) {
     const [x, y] = k.naObraz(m.x, m.vys, m.z);
     if (y < 95) continue; // nahoře jsou ukazatele
     const o = obrazek(m.n, '#ffc46b', k.sirka < 600 ? 17 : 21, dpr);
+    ctx.drawImage(o.c, x - o.w / 2, y - o.h / 2, o.w, o.h);
+  }
+  for (const m of k.boj.truhly) {
+    if (m.otevrena || !vidi(m.x, m.z) || Math.hypot(m.x - k.x, m.z - k.z) > 11) continue;
+    const [x, y] = k.naObraz(m.x, m.vys, m.z),
+      o = obrazek(m.n, '#ffd98a', k.sirka < 600 ? 14 : 17, dpr);
     ctx.drawImage(o.c, x - o.w / 2, y - o.h / 2, o.w, o.h);
   }
   for (const d of k.boj.dropy) {

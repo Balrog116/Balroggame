@@ -28,11 +28,16 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
   Pokračování mají v `mista.js` `rodic`, předchozí místo `dalsi` / `dvere` / `dal` / `scena`. Pořadí pro ukazatel je `PRIBEH` v `ukol.js`.
 - `ukol.js` kam jít a co udělat + výuka v Morii (`VYUKA`) · `mapka.js` minimapa · `napoveda.js` kapitoly nápovědy · `prelet.js` přílet kamery · `ovladac.js` ovladač (Xbox / PS) · `vr.js` brýle na telefon i WebXR, `obtisk.js` překreslí HTML ukazatele na desku ve VR
 - `hlasky.js` co kdo říká (titulek vždy, hlas když je id v `MA`) · hudba a ruchy míst: `zvuky/hudba/<místo>.mp3`, `zvuky/okoli/<ruch>.mp3` (`ruch` v `mista.js`), stahují se až při vstupu
-- `vyska.js` výška podlahy (věže s patry a schody) · `hriva.js` ohnivá hříva Balroga
+- `vyska.js` výška podlahy (věže s patry a schody) · `hriva.js` ohnivá hříva Balroga (šlehající jazyky podle ohně na ikonce od uživatele, nízká a klidná)
 - **Obtížnost**: v `mista.js` `sila` (místo), `bossHp` / `bossRany` (boss); `srovnej` v `boj.js` přidá nepřátelům, když je hráč na místo moc silný. Cíl: boss 45–90 s, hráč bez vyhýbání padne asi jednou.
 - **Deset nových míst** (Most Khazad-dûm, Angmar, Roklinka, Železný pas, Fangorn, Erebor, Cirith Ungol, Minas Morgul, Minas Tirith, Mordor):
   `mista.js` tabulka `MISTA` (části, nepřátelé, boss, `sila` = životy i síla ran, barvy a počasí, zvláštnost místa v `krok`) · `misto.js` kreslení (země, obloha, počasí, listí, střely; kreslí se jen čtverce v záběru, dál než `ZBLIZKA` zjednodušené tvary) ·
   `druhy.js` tabulka nepřátel a bossů · `boss.js` kouzla bossů (`KOUZLA`), varovné kruhy, střely. Mapa = `modely/mista/<id>.json`, nepřítel = `modely/nep/<jméno>.json`; obojí se dělá skriptem, ručně neupravovat
+- **Boj** (`souboj.js` `uder`, `boj.js`): střídání útoků zvyšuje zuřivost `G.styl`, samotný bič slábne; meč má tři rány, ve vzduchu zřícení; úskok těsně před ranou = zpomalení a odveta;
+  velcí nepřátelé mají pruh zlomu; naráz útočí nejvýš `NAJEDNOU`. Nikdy to nesmí být jen držení jedné klávesy.
+- **Truhly** ve slepých uličkách: `3d/mista/truhly.py` je najde a zapíše do mapy (`truhly`), obsah `losujTruhlu` v `predmety.js`.
+- **Kamera** nesmí vyjet ze zdí (`volnoZa` v `hra.js`), kolem map je krajina (`teren` v `misto.js`) a na obzoru hřebeny (`F_NEBE`): nikde nesmí být vidět prázdno. Do věží se chodí dveřmi.
+- `server.js` ukládání na server (hotové, vypnuté `SITE.zapnuto`; zapnout až po nasazení `server/postava.sql` se souhlasem uživatele)
 - `rozhrani.js` ukazatele ve hře, okna pauzy a konce · `dotyk.js` joystick · `zvuky.js` zvuky a hudba (`hudba_moria` klidná do Morie, `hudba` dramatická do síní a menu)
 - `stav.js` drobný sdílený stav `S` · `nastaveni.js` `SET`, rekord, vibrace · `vykon.js` rozlišení podle rychlosti telefonu · `ucet.js`
 - kreslení: `model.js` (GLB + pohyby), `sin.js` (místa, nepřátelé, světlo, kruhy na zemi), `plamen.js`, `mlha.js` (volný kouř a mlha u země), `zavoj.js` (kouřová skořepina na těle), `zare.js`, `stopa.js` (žhavá stopa za čepelí); nasazené rohy kreslí `model.js` přes ty původní (`V_ROHY` / `F_ROHY`)

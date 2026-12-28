@@ -111,6 +111,9 @@ body {
   background: radial-gradient(closest-side, rgba(255, 150, 40, 0.75), transparent);
   opacity: 0;
 }
+.b3-hrac .b3-znak img {
+  transform: scale(1.2);
+}
 .b3-zar .b3-hrac .b3-znak::before {
   opacity: 1;
   animation: b3-tep 0.9s ease-in-out infinite;
@@ -322,6 +325,30 @@ body {
   background: linear-gradient(90deg, #6d0a06, #ff3a1c);
 }
 
+.b3-zlom {
+  position: relative;
+  height: 6px;
+  margin: 4px 14px 0;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.b3-zlom[hidden] {
+  display: none;
+}
+.b3-zlom i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #a88a4a, #ffe9a8);
+  transform-origin: left;
+}
+.b3-zlom.je {
+  box-shadow: 0 0 12px #ffd24a;
+}
+.b3-zlom.je i {
+  background: #fff3c4;
+}
+
 /* použít místo (brána, obchod) */
 .b3-pouzij {
   position: absolute;
@@ -430,6 +457,12 @@ body {
   height: 3px;
   background: linear-gradient(270deg, #ffd15a, var(--zar));
   transform-origin: right;
+}
+.b3-kombo em {
+  display: block;
+  min-height: 18px;
+  color: #ff9a4a;
+  font: 700 15px var(--nadpis);
 }
 .b3-buch b {
   animation: b3-buch 0.22s ease-out;

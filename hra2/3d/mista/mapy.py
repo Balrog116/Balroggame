@@ -370,7 +370,7 @@ def roklinka():
 # ============================================================ Železný pas
 def zelezny_pas():
     m = Mapa('zelezny_pas', knihovna.KNIH, 41)
-    m.prazdno = [[0, -3, 3], [12, 280, 6], [-4, 276, 4], [28, 276, 4]]
+    m.prazdno = [[0, -3, 3], [12, 276, 6], [0, 262, 4], [12, 295, 6]]
     a = m.sal(0, 12, 44, 40, 'skala', 0)            # Brána
     m.mistnost(-6, 28, 6, 46, 'zed', 0)
     p = m.sal(0, 74, 74, 64, 'skala', 1)            # Vykácené pole
@@ -406,7 +406,7 @@ def zelezny_pas():
     m.steny({'skala': styl_skal('pas', prez=['utes_pas', 'skala_pas0'], dal2=5), 'zed': styl_zdi('pas_zed')})
     # známá místa: sloupy s bílou rukou, palantír, jeřáby nad jámami, přehrada
     m.znak('sloup_ruka', -6, 9, 0.2 + pi, 1, kruh=1.1), m.znak('sloup_ruka', 6, 9, -0.2 + pi, 1, kruh=1.1)
-    m.znak('palantir', 2, 292, pi, 1.25, kruh=1.5), m.ohen(2, 290, 3, 1.0)
+    m.znak('palantir', -2, 292, pi, 1.25, kruh=1.5), m.ohen(-2, 290, 3, 1.0)
     m.znak('jerab', 97, 85.5, pi, 1.0, kruh=1.9), m.znak('jerab', 72, 89.5, pi, 1.0, kruh=1.9), m.znak('jerab', 70, 114.5, pi, 1.0, kruh=1.9)
     m.znak('hraz', -69.6, 82, pi / 2, 1.3)
     # brána
@@ -469,7 +469,7 @@ def zelezny_pas():
     m.nasyp(z_, ['bedna', 'sud'], 14, 1.5, (1, 1.3), kruh=0.8, kde='kraj')
     # Orthank
     m.dej('orthank', 12, 306, pi, 1.35, kruh=5.6)
-    ohne(m, 'ohniste_mordor', [(-14, 262), (38, 262), (-18, 284), (42, 284), (-14, 312), (38, 312), (4, 296), (20, 296)], sila=1.2)
+    ohne(m, 'ohniste_mordor', [(-14, 262), (38, 262), (-18, 284), (42, 284), (-14, 312), (38, 312), (5, 299), (19, 299)], sila=1.2)
     for x, z in ((-20, 256), (44, 256), (-20, 316), (44, 316)):
         m.dej('kolo', x, z, x, 1.05, kruh=2.2)
     for x, z in ((-8, 270), (32, 270)):
@@ -477,7 +477,7 @@ def zelezny_pas():
     m.nasyp(o, ['parez', 'suti_pas', 'prapor_pas', 'bedna'], 26, 2, (0.8, 1.2))
     m.opary = [[84, 88, 26], [0, 74, 26], [84, 156, 20], [12, 158, 20], [12, 286, 28]]
     kolem_hor(m, 'hory', 2.0, 60, 1.4, 11)
-    m.uloz([0, -3, 0], [12, 280], [-4, 276, 28, 276])
+    m.uloz([0, -3, 0], [12, 276], [0, 262, 12, 295])
 
 
 # ============================================================ Fangorn
@@ -535,7 +535,8 @@ def fangorn():
         m.dej('prastary2', x, 262, x, 1.2, kruh=2.0)
     m.dej('hrobka', 14, 246, 0.6, 1.1, tint=1.2, kruh=1.7)
     m.opary = [[0, 12, 16], [-6, 70, 22], [-78, 84, 22], [-76, 152, 26], [0, 160, 22], [0, 236, 24], [-120, 158, 14]]
-    m.uloz([0, -3, 0], [0, 236], [-14, 232, 14, 232])
+    m.dej('korenovy_oblouk', 28, 234, pi / 2, 1.3, 1.3)
+    m.uloz([0, -3, 0], [0, 236], [-14, 232, 27, 234])
 
 
 # ============================================================ Erebor
@@ -792,7 +793,7 @@ def minas_morgul():
     m.nasyp(v, ['suti_morgul', 'kosti', 'kvety_morgul'], 30, 3, (0.9, 1.5))
     m.opary = [[x, z, r + 1.5] for x, z, r in m.mlhy] + [[0, 156, 26], [0, 14, 18], [0, 78, 22], [0, 332, 26]]
     kolem_hor(m, 'hory', 2.0, 58, 1.5, 11), hor(m, 'morgul_mesto', [(0, 436, pi, 1.6)], 10)
-    m.uloz([0, -3, 0], [0, 334], [-14, 326, 14, 326])
+    m.uloz([0, -3, 0], [0, 330], [-16, 320, 0, 347])
 
 
 # ============================================================ Minas Tirith
@@ -888,7 +889,7 @@ def minas_tirith():
 # ============================================================ Mordor
 def mordor():
     m = Mapa('mordor', knihovna.KNIH, 101)
-    m.prazdno = [[0, -3, 3], [0, 346, 6], [-16, 336, 4], [16, 336, 4]]
+    m.prazdno = [[0, -3, 3], [0, 346, 6], [-16, 336, 4], [40, 344, 6]]
     a = m.sal(0, 18, 64, 54, 'skala', 0)            # Černá brána
     m.mistnost(-7, 41, 7, 64, 'zed', 0)
     b = m.sal(0, 96, 84, 74, 'skala', 1)            # Gorgoroth
@@ -953,7 +954,7 @@ def mordor():
     for x, z, h in ((-28, 268, 1.7), (24, 262, 1.5), (34, 286, 2.0), (-20, 290, 1.4), (-40, 284, 1.9)):
         m.dej('jehla_mordor', x, z, x, h * 1.7, h * 3.4, -24)
     # úpatí Temné věže
-    for x, z in ((-30, 314), (30, 314), (-42, 346), (42, 346), (-30, 376), (30, 376)):
+    for x, z in ((-30, 314), (30, 314), (-42, 346), (-30, 376), (30, 376)):
         m.dej('mordor_hrot', x, z, x, 1.0, kruh=2.0)
     ohn([(-16, 318), (16, 318), (-26, 340), (26, 340), (-16, 368), (16, 368)], sila=1.5)
     for x, z in ((-22, 312), (22, 312), (-44, 330), (44, 330)):
@@ -961,7 +962,8 @@ def mordor():
     m.nasyp(g, ['suti_mordor', 'kosti', 'klec'], 34, 3, (1, 1.6)), m.nasyp(g, 'lavova_puklina', 8, 7, (1, 1.7))
     m.opary = [[0, 96, 30], [0, 182, 30], [0, 262, 24], [0, 290, 24], [-90, 174, 22], [0, 344, 30]]
     kolem_hor(m, 'hory_mordor', 2.0, 66, 1.6, 11), hor(m, 'hora_osudu', [(150, 260, 0, 1.9, 1.35)], -4), hor(m, 'baraddur', [(0, 414, pi, 1.9)], -2)
-    m.uloz([0, -3, 0], [0, 346], [-16, 336, 16, 336])
+    m.dej('sammath_naur', 47.5, 344, -pi / 2, 0.75), m.ohen(43, 344, 3, 2.0)  # vchod na Horu osudu
+    m.uloz([0, -3, 0], [0, 346], [-16, 336, 39.5, 344])
 
 
 def veci():

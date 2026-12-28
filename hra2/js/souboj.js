@@ -18,6 +18,10 @@ export function soubojReset() {
     bicKombo: 0,
     bicKomboMax: 1,
     bicT: 0, // s od posledního zásahu kombem
+    styl: 0, // 0–5 zuřivost: roste střídáním útoků, každý stupeň +8 % zranění
+    posledni: [], // poslední dva druhy zásahů
+    rada: 0, // kolikrát po sobě stejný útok
+    odveta: 0, // s po dokonalém úskoku, kdy je další rána dvojnásobná
     stit: 0, // s, jak dlouho ještě chrlí
     letNab: HRDINA.skok.mavnuti, // zbývající výskoky ve vzduchu
     xp: 0, // získáno v téhle výpravě
@@ -50,7 +54,22 @@ export function vysaj(zraneni) {
 }
 function komboKonec(zprava, [x, y]) {
   if (G.bicKombo > 1) text(x, y - 60, zprava + ' (' + G.bicKombo + '×)', '#ffd24a');
-  G.bicKombo = 0;
+  G.bicKombo = G.styl = G.rada = 0;
+  G.posledni = [];
+}
+// zásah schopností co: střídání útoků zvyšuje zuřivost, samotný bič pořád dokola slábne. Vrátí násobek zranění.
+export function uder(co) {
+  const L = G.posledni;
+  if (L[0] === co) {
+    if (++G.rada > 4 && G.rada % 4 === 0) G.styl = Math.max(0, G.styl - 1);
+  } else {
+    G.rada = 0;
+    if (L[1] !== co) G.styl = Math.min(5, G.styl + 1);
+    G.posledni = [co, L[0]];
+  }
+  const n = (1 + 0.08 * G.styl) * (co === 'bic' ? Math.max(0.55, 1 - 0.1 * Math.max(0, G.rada - 2)) : 1) * (G.odveta > 0 ? 2 : 1);
+  G.odveta = 0;
+  return n;
 }
 // rána do Balroga; kde = střed těla na obrazovce
 export function zranBalroga(n, kde) {
@@ -70,6 +89,7 @@ export function zranBalroga(n, kde) {
 export function soubojKrok(dt, naZemi, kde) {
   G.nezr = Math.max(0, G.nezr - dt);
   G.stit = Math.max(0, G.stit - dt);
+  G.odveta = Math.max(0, G.odveta - dt);
   for (const c in G.cd) G.cd[c] = Math.max(0, G.cd[c] - dt);
   G.bolest = Math.max(0, G.bolest - dt * 1.5);
   if (naZemi) G.letNab = HRDINA.skok.mavnuti;

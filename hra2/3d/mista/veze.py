@@ -126,6 +126,29 @@ def pilir(t):
     return d
 
 
+BARVY = [(KAMEN['morgul'], 0.42), (s_(CERNA, 1.35), 0.80), (s_(KAMEN['mordor'], 1.15), 0.46), (KAMEN['moria'], 0.42)]
+
+
+@dil('strop_morgul', 'strop_orthank', 'strop_baraddur', 'strop_moria', t=[0, 1, 2, 3])
+def strop(t):
+    """Kus stropu 6 × 14,4 m s trámem; shora je to střecha."""
+    b, a = BARVY[t]
+    d = Dil().kvadr((0, 0, 0), (6.16, 2.2, 14.4), s_(b, 0.8), a, 0.05, tma=0)
+    return d.kvadr((0, -0.45, 0), (0.9, 0.6, 14.2), s_(b, 1.15), a, 0.1, tma=0)
+
+
+@dil('zebro_morgul', 'zebro_orthank', 'zebro_baraddur', 'zebro_moria', t=[0, 1, 2, 3])
+def zebro(t):
+    """Lomený oblouk přes chodbu 12,5 m: přípory u stěn a žebro až pod strop."""
+    b, a = BARVY[t]
+    b = s_(b, 1.2)
+    d = Dil()
+    for s in (-1, 1):
+        d.trubka([((0, -0.3, s * 6.15), 0.62), ((0, 5.2, s * 6.0), 0.50), ((0, 8.0, s * 4.9), 0.46), ((0, 9.8, s * 2.7), 0.44), ((0, 11.0, 0), 0.42)], b, a, 9, tma=0)
+        d.rotace([(1.0, 0), (1.0, 0.5), (0.72, 0.9)], b, a, 10, (0, 0, s * 6.1), tma=0), d.rotace([(0.55, 4.6), (0.85, 5.0), (0.85, 5.4), (0.55, 5.7)], b, a, 10, (0, 0, s * 6.0), tma=0)
+    return d.balvan((0, 10.6, 0), (0.7, 0.8, 0.7), s_(b, 1.1), a, 1, 0.05, tma=0)
+
+
 # ================= vrcholy =================
 @dil('roh_orthank')
 def roh_orthank():
@@ -217,7 +240,7 @@ MOTIV = {
 }
 
 
-def spirala(id, seed, A0=18.0, W=11.0, dH=(8.5, 7.0), plast=0):
+def spirala(id, seed, A0=18.0, W=11.0, dH=(8.5, 7.0)):
     """Postaví celou věž bez výzdoby. Vrátí mapu a výšky. Jde se po směru: jih → západ → sever → východ."""
     mo = MOTIV[id]
     m = Mapa(id, KNIH, seed)
@@ -239,7 +262,7 @@ def spirala(id, seed, A0=18.0, W=11.0, dH=(8.5, 7.0), plast=0):
     m.plocha(-r1b, -r1b, r1b, -r1a, h, 2, (0, r1a, h, -r1a, h + b))
     m.plocha(-r1b, -r1b, -r1a, r1b, h + b, 2, (1, -r1a, h + b, r1a, h + 2 * b))
     m.plocha(-r1b, r1a, r1b, r1b, h + 2 * b, 2, (0, -r1a, h + 2 * b, r1a, h + 3 * b))
-    m.plocha(r1a, -5, r1b, r1b, h + 3 * b, 2, (1, r1a, h + 3 * b, 5, h + 3 * b + 1.6))
+    m.plocha(r1a, -r1a + 1.6, r1b, r1b, h + 3 * b, 2, (1, r1a, h + 3 * b, 5, h + 3 * b + 1.6))
     # část 3: vrchol
     top = h + 3 * b + 1.6
     m.plocha(A0 - 5, -5, r1a + 5, 5, top, 3)
@@ -268,36 +291,64 @@ def spirala(id, seed, A0=18.0, W=11.0, dH=(8.5, 7.0), plast=0):
                 continue
             m.dej('zabradli_' + T, x, z, u, l / n / 6, 1.0)
     H = m.H
-    par = 1.0
-    # vnitřní zdi: sahají od chodby až k zábradlí prstence nad ní
-    for (x0, z0, x1, z1, u, nx, nz) in ((-1, -1, 1, -1, pi, 0, 1), (-1, 1, 1, 1, 0, 0, -1), (-1, -1, -1, 1, -pi / 2, 1, 0), (1, -1, 1, 1, pi / 2, -1, 0)):
-        q = r2a - 0.55
-        stena(x0 * q, z0 * q, x1 * q, z1 * q, u, lambda x, z: H(x - nx * 3, z - nz * 3) if not (x > 0 and nx == -1 and z < -r1a + 1) else h - 14, lambda x, z: H(x + nx * 3, z + nz * 3) + par if not (nx == -1 and z < -r1a + 1) else h - 0.4)
-        q = r1a - 0.55
-        stena(x0 * q, z0 * q, x1 * q, z1 * q, u, lambda x, z: H(x - nx * 3, z - nz * 3) if not (nx == -1 and z < -5) else h + 2, lambda x, z: top + (par if not (nx == -1 and abs(z) < 5) else -0.4))
-    # zábradlí na venkovních okrajích
-    q = r2b - 0.1
-    plot(-q, -q, q, -q, 0, lambda x, z: abs(x) < 15), plot(-q, q, q, q, pi), plot(-q, -q, -q, q, pi / 2), plot(q, -r1b, q, q, -pi / 2), plot(q, -q, q, -r2a, -pi / 2)
-    q = r1b - 0.1
-    plot(-q, -q, q, -q, 0), plot(-q, q, q, q, pi), plot(-q, -q, -q, q, pi / 2), plot(q, -4, q, q, -pi / 2)
-    # venkovní plášť pod spodním prstencem (vidět při příletu)
-    q = r2b + 0.2
-    for x0, z0, x1, z1, u in ((-q, q, q, q, 0), (-q, -q, -q, q, -pi / 2), (q, -q, q, q, pi / 2)):
-        if plast:  # schodiště uvnitř hory: zeď stojí i nad schody, čelem dovnitř
-            q2 = 1 + 0.5 / q
-            stena(x0 * q2, z0 * q2, x1 * q2, z1 * q2, u + pi, lambda x, z: H(x * 0.93, z * 0.93), lambda x, z: H(x * 0.93, z * 0.93) + plast)
-            continue
-        stena(x0, z0, x1, z1, u, lambda x, z: -13, lambda x, z: H(x * 0.93, z * 0.93) - 0.2)
+    VYS = 11.0  # výška chodby
+    # stěny chodeb: (osa, poloha stěny, od, do, směr čela, posun do chodby)
+    def zdi(q, od, do, osa, u, do_chodby, strecha=True):
+        """Zeď podél chodby; nad posledním ochozem končí v úrovni střechy, kde nezbývá výška, je zábradlí."""
+        n = max(1, round(abs(do - od) / 6))
+        for i in range(n):
+            t = od + (do - od) * (i + 0.5) / n
+            x, z = (t, q) if osa == 0 else (q, t)
+            h0 = H(*((t, q + do_chodby) if osa == 0 else (q + do_chodby, t)))
+            h1 = h0 + VYS + 0.2 if strecha else min(h0 + VYS, top + 1.0)
+            w = abs(do - od) / n / 6
+            if h1 - h0 < 3.5:
+                m.dej('zabradli_' + T, x, z, u, w, 1.0, y=h0 - 0.1, zem=False)
+            else:
+                m.dej('stena_' + T, x, z, u, w, (h1 - h0 + 0.7) / 14, h0 - 0.7, zem=False)
+
+    def strop(q, od, do, osa):
+        """Strop z kamenných desek (shora je to střecha) a pod ním žebra."""
+        n = max(1, round(abs(do - od) / 6))
+        for i in range(n):
+            t = od + (do - od) * (i + 0.5) / n
+            x, z = (t, q) if osa == 0 else (q, t)
+            m.dej('strop_' + T, x, z, 0 if osa == 0 else pi / 2, max(1.0, abs(do - od) / n / 6), 1.0, y=H(x, z) + VYS - 0.4, zem=False)
+            if i % 2 and i < n - 1:
+                m.dej('zebro_' + T, x, z, 0 if osa == 0 else pi / 2, W / 11, 1.0, y=H(x, z) - 0.3, zem=False)
+    ven, dov = r2b + 0.5, r2a - 0.55
+    zdi(-ven, -ven, -7, 0, 0, 3), zdi(-ven, 7, ven, 0, 0, 3), zdi(-ven, -ven, ven, 1, pi / 2, 3), zdi(ven, -ven, ven, 0, pi, -3), zdi(ven, -r1b - 0.5, ven, 1, -pi / 2, -3), zdi(ven, -ven, -r2a, 1, -pi / 2, -3)
+    zdi(-dov, -dov, ven, 0, pi, -3), zdi(-dov, -dov, dov, 1, -pi / 2, -3), zdi(dov, -dov, dov, 0, 0, 3), zdi(dov, -r1a + 0.4, dov, 1, pi / 2, 3)
+    zdi(-r1b - 0.4, r1b, ven, 0, 0, 3)  # konec horní chodby nad slepým koutem
+    st = (r2a + r2b) / 2
+    strop(-st, -ven, ven, 0), strop(-st, -r2a, r2a, 1), strop(st, -ven, ven, 0), strop(st, -r1b - 1, r2a, 1)
+    ven, dov = r1b + 0.45, r1a - 0.55
+    zdi(-ven, -ven, ven, 0, 0, 3), zdi(-ven, -ven, ven, 1, pi / 2, 3, False), zdi(ven, -ven, ven, 0, pi, -3, False), zdi(ven, -r1a + 0.6, ven, 1, -pi / 2, -3, False)
+    zdi(-dov, -dov, ven, 0, pi, -3), zdi(-dov, -dov, dov, 1, -pi / 2, -3, False), zdi(dov, -dov, dov, 0, 0, 3, False)
+    st = (r1a + r1b) / 2
+    strop(-st, -ven, ven + 1.5, 0)
+    for x, z in ((r1b + 0.6, -r1a + 0.7), (r1b + 0.6, -r1b - 0.8)):
+        m.dej('pilir_' + T, x, z, 0, 1.0, y=h - H(x, z))
+    # zábradlí kolem vrcholu a na konci horního ochozu
+    q = A0 + 0.5
+    plot(-q, -q, q, -q, 0), plot(-q, q, q, q, pi), plot(-q, -q, -q, q, pi / 2), plot(q, -q, q, -5.4, -pi / 2), plot(q, 5.4, q, q, -pi / 2)
+    plot(r1a - 0.5, -r1a + 1.0, r1b + 0.3, -r1a + 1.0, 0)
     # rohy
     for r, R in ((r2b, 1), (r1b, 2)):
         for sx, sz in ((-1, -1), (-1, 1), (1, 1), (1, -1)):
             m.dej('pilir_' + T, sx * (r - 0.4), sz * (r - 0.4), sx * sz * pi / 4, 1.0, kruh=1.6)
-    # vstupní síň
+    # vstupní síň se stropem
     z0 = -r2b - 38
     for s in (-1, 1):
         stena(s * 15.3, z0, s * 15.3, -r2b, -s * pi / 2, lambda x, z: 0, lambda x, z: 13)
-        stena(s * 7, -r2b + 0.2, s * 15, -r2b + 0.2, pi, lambda x, z: 0, lambda x, z: 13)
+        stena(s * 7, -r2b - 0.6, s * 15, -r2b - 0.6, pi, lambda x, z: 0, lambda x, z: 13)
+    stena(-7, -r2b - 0.6, 7, -r2b - 0.6, pi, lambda x, z: 10.4, lambda x, z: 13)
     stena(-15, z0 - 0.3, 15, z0 - 0.3, 0, lambda x, z: 0, lambda x, z: 13)
+    for j in range(3):
+        for i in range(5):
+            m.dej('strop_' + T, -12.2 + i * 6.1, z0 + 6.2 + j * 13, 0, 1.02, 1.0, y=12.6, zem=False)
+    for z in (z0 + 6, z0 + 18, z0 + 30):
+        m.dej('zebro_' + T, 0, z, pi / 2, 2.42, 1.16, y=-0.2, zem=False)
     m.info = dict(r1a=r1a, r1b=r1b, r2a=r2a, r2b=r2b, a=a, b=b, h=h, top=top, z0=z0, A0=A0)
     m.prazdno = [[0, z0 + 6, 4]]
     return m

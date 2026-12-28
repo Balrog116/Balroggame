@@ -28,7 +28,7 @@ def dil(*jmena, **par):
 
 
 # ================= skály, kameny, zem =================
-def list_skaly(d, w, h, b, seed, hl=2.6, vrst=0.5, nu=13, nv=11, tma=0.55, ven=0.0, rovny=False):
+def list_skaly(d, w, h, b, seed, hl=2.6, vrst=0.5, nu=17, nv=14, tma=0.55, ven=0.0, rovny=False):
     def fn(u, v):
         x, y = (u - 0.5) * w * 1.28, v * h
         z = -abs(2 * u - 1) ** 3 * hl + ven
@@ -37,7 +37,7 @@ def list_skaly(d, w, h, b, seed, hl=2.6, vrst=0.5, nu=13, nv=11, tma=0.55, ven=0
         s = sum3(A([[x * 0.18, y * 1.1 + n, seed * 3.0]]), 1.0)[0]
         z += n * 1.7 + vrst * s - (v ** 3) * 1.5 - max(0, v - 0.86) * 14
         return (x + 0.6 * sum3(p, 0.6, 5)[0], y + (0.9 * n if v > 0.7 and not rovny else 0) - (0.6 if v == 0 else 0), z)
-    return d.plocha(fn, nu, nv, b, 0.46, 46, spina=lambda P: tma * np.clip(-fbm(P, 0.55, 2, seed) * 1.6, 0, 1), sumek=0.3)
+    return d.plocha(fn, nu, nv, b, 0.46, 80, spina=lambda P: tma * np.clip(-fbm(P, 0.55, 2, seed) * 1.6, 0, 1), sumek=0.3)
 
 
 for _m in SKALA:
@@ -78,7 +78,7 @@ def jehla(b, h=6.5):
     P.append((0.1 * h * sin(h * 0.6), h + 0.1, 0))
     j = (len(prof) - 1) * n
     T += [(len(P) - 1, j + i, j + (i + 1) % n) for i in range(n)]
-    d.pridej(P, T, b, 0.46, 44, uzavrene=False)
+    d.pridej(P, T, b, 0.46, 80, uzavrene=False)
     for i in range(3):
         f = i * 2.1
         d.balvan((sin(f) * 1.35, 0.25, cos(f) * 1.35), (0.55, 0.6, 0.5), b, 0.46, 1, 0.4, 1, i)
@@ -960,12 +960,23 @@ def vodopad(b, a):
     faze = [r.uniform(0, 6) for _ in range(20)]
 
     def fn(u, v):
-        z = 0.8 * (1 - v) ** 0.6 + 0.16 * sin(u * 34 + 3 * sin(v * 5)) + 0.10 * sin(u * 71 + v * 9)
-        return ((u - 0.5) * 4.2 * (1.25 - 0.3 * v), v * 13 - 0.1, z)
-    d = Dil().plocha(fn, 26, 12, (lambda p: tuple(min(1, x * (0.75 + 0.6 * abs(sin(p[0] * 8 + 1.5 * sin(p[1] * 1.4))))) for x in b)), a, 80, sumek=0.35, tma=0)
+        k = abs(u - 0.5) * 2
+        z = 0.9 * (1 - v) ** 0.6 + 0.22 * sin(u * 34 + 3 * sin(v * 5)) + 0.12 * sin(u * 71 + v * 9) - 1.5 * k ** 5 - 2.6 * max(0, v - 0.86) ** 1.2 * 7  # okraje a hrana se stáčejí dozadu do skály
+        sire = 1.35 - 0.62 * v ** 0.7 + 0.10 * sin(v * 9 + (2 if u > 0.5 else 0)) + 0.06 * sin(v * 23 + u * 3)
+        return ((u - 0.5) * 4.2 * sire + 0.25 * sin(v * 3.2), v * 13 - 0.1 - 0.5 * k ** 3 * v, z)
+    d = Dil().plocha(fn, 28, 18, (lambda p: tuple(min(1, x * (0.75 + 0.6 * abs(sin(p[0] * 8 + 1.5 * sin(p[1] * 1.4))))) for x in b)), a, 80, sumek=0.35, tma=0)
     if a < 1:
         for i in range(9):
-            d.balvan((-2.2 + i * 0.55, 0.1, 1.1 + 0.3 * sin(i * 2)), (0.55, 0.42, 0.5), (0.55, 0.65, 0.74), 0.2, 1, 0.5, 2, i, tma=0)
+            d.balvan((-2.6 + i * 0.65, 0.1, 1.2 + 0.3 * sin(i * 2)), (0.6, 0.42, 0.5), (0.55, 0.65, 0.74), 0.2, 1, 0.5, 2, i, tma=0)
+    # skála, přes kterou padá: balvany po stranách, u hrany a jeden, o který se voda tříští
+    kam = (0.17, 0.17, 0.16) if a < 1 else (0.11, 0.08, 0.07)
+    for i in range(7):
+        y = 0.4 + i * 2.05
+        for s in (-1, 1):
+            d.balvan((s * (3.3 - 0.13 * y + 0.35 * sin(i * 2.3 + s)), y, -0.7 + 0.3 * sin(i * 3 + s)), (1.25 + 0.3 * sin(i * 1.7 + s), 1.5, 1.2), kam, 0.46, 2, 0.45, 1.3, i * 2 + s + 1)
+    for x in (-1.5, 0.2, 1.7):
+        d.balvan((x, 12.6 + 0.3 * sin(x * 3), -2.1), (1.4, 0.9, 1.3), kam, 0.46, 2, 0.4, 1.3, 40 + int(x * 10))
+    d.balvan((0.9, 5.2, 0.5), (0.6, 0.7, 0.6), kam, 0.46, 1, 0.4, 1.3, 77)
     return d
 
 
@@ -1048,6 +1059,17 @@ def kokon_uruk():
     return d
 
 
+def dvere(d, z, y, w, h, b, a, svetlo):
+    """Vchod do věže: hluboký portál s lomeným obloukem, uvnitř tma a světlo z chodby. Čelo k +z."""
+    n = 14
+    obl = lambda k: [(sin(-pi / 2 + pi * i / n) * w * k, h * 0.62 * k + cos(-pi / 2 + pi * i / n) ** 0.8 * h * 0.38 * k if 0 < i < n else h * 0.62 * k) for i in range(n + 1)]
+    d.deska([(w, 0)] + obl(1)[::-1] + [(-w, 0)], 0.10, (0.012, 0.009, 0.009), 0.3, (0, y, z - 0.35), tma=0)
+    d.deska([(w * 0.55, 0)] + obl(0.55)[::-1] + [(-w * 0.55, 0)], 0.05, svetlo, 1.0, (0, y, z - 0.22), tma=0)
+    for k, q, o in ((1.08, 0.30, 0.15), (1.32, 0.38, -0.25)):
+        P = [((w * k, -0.3, 0), q)] + [((x, yy, 0), q * 0.9) for x, yy in obl(k)[::-1]] + [((-w * k, -0.3, 0), q)]
+        d.trubka([((p[0], p[1] + y, z + o), r_) for p, r_ in P], b, a, 9, tma=0)
+
+
 def orthank_(m=1.0):
     b = (0.040, 0.040, 0.046)
     d = Dil()
@@ -1062,8 +1084,10 @@ def orthank_(m=1.0):
         y = 3.5 + i * 3.6
         for f in range(4):
             d.kvadr((sin(f * pi / 2) * 2.35 * (1 - i * 0.02), y, cos(f * pi / 2) * 2.35 * (1 - i * 0.02)), (0.24, 1.3, 0.3), (0.95, 0.75, 0.40), 1.0, 0.03, (0, f * pi / 2, 0))
-    for i in range(6):
-        d.kvadr((0, i * 0.4, 4.6 - i * 0.55), (5.5 - i * 0.4, 0.42, 1.2), s_(b, 1.8), 0.6, 0.05)
+    for i in range(5):
+        d.kvadr((0, i * 0.22, 5.6 - i * 0.45), (5.2 - i * 0.3, 0.24, 1.6), s_(b, 1.8), 0.6, 0.05)
+    d.kvadr((0, 0, 2.6), (4.4, 6.0, 2.2), s_(b, 1.2), 0.8, 0.2)
+    dvere(d, 4.1, 1.1, 1.35, 3.9, s_(b, 2.0), 0.8, (0.95, 0.62, 0.28))
     return d
 
 
@@ -1551,10 +1575,10 @@ def hory(b, sn):
     def fn(u, v):
         x = (u - 0.5) * 96
         p = A([[x * 0.055, 0, 1.7]])
-        h = 15 + 17 * abs(fbm(p, 1.0, 3, 3)[0]) * 1.7 + 6 * fbm(p, 3.0, 2, 1)[0]
+        h = 17 + 24 * abs(fbm(p, 1.0, 3, 3)[0]) + 3.5 * fbm(p, 2.4, 2, 1)[0]
         q = A([[x * 0.12, v * 3, 2.0]])
         return (x, h * v * sin(pi * min(1, max(0, u))) ** 0.5 - 2, -14 * v + 4.5 * fbm(q, 1.0, 3, 6)[0] - 6 * abs(2 * u - 1) ** 3)
-    return Dil().plocha(fn, 56, 10, (lambda p: SNIH if sn and p[1] > 14 + 4 * sum3(A([p]), 0.2)[0] else b), 0.4, 40, sumek=0.3, tma=0)
+    return Dil().plocha(fn, 72, 16, (lambda p: SNIH if sn and p[1] > 14 + 4 * sum3(A([p]), 0.2)[0] else b), 0.4, 85, sumek=0.3, tma=0)
 
 
 @dil('tirith_dalka')
@@ -1618,7 +1642,25 @@ def kokon():
         f = i * 1.05
         d.trubka([((sin(f) * 1.25, 0, cos(f) * 1.25), 0.04), ((sin(f) * 0.6, 0.6, cos(f) * 0.6), 0.03), ((0, 1.25, 0), 0.03)], (0.5, 0.5, 0.52), 0.25, 4)
     return d
-VECI = dict(vrata=vrata, sit=sit, kokon=kokon)
+def truhla_poklad():
+    """Truhla, která se dá otevřít: víko je samostatná část s pantem vzadu (dilna.uloz_vec), uvnitř zlato."""
+    ZEL = (0.20, 0.17, 0.15)
+    d = Dil().kvadr((0, 0.08, 0), (1.9, 0.80, 1.15), (0.27, 0.14, 0.07), 0.46, 0.10)
+    d.kvadr((0, 0.0, 0), (2.0, 0.16, 1.24), ZEL, 0.78, 0.05)
+    for x in (-0.72, 0.72):
+        d.kvadr((x, 0.03, 0), (0.18, 0.86, 1.22), ZLATO, 0.78, 0.04)
+    d.plocha(lambda u, v: ((u - 0.5) * 1.66, 0.86 + 0.24 * sin(pi * u) * sin(pi * v), (0.5 - v) * 0.92), 10, 8, (1.0, 0.70, 0.20), 0.78, 80, sumek=0.8, tma=0)
+    n = len(d.P)
+    # půlkulaté víko
+    d.rotace([(0.03, -0.95), (0.50, -0.95), (0.585, -0.90), (0.585, 0.90), (0.50, 0.95), (0.03, 0.95)], (0.32, 0.17, 0.08), 0.46, 20, (0, 0.90, 0), lambda f: 1, 0, 40, (0, 0, pi / 2), spina=None)
+    for x in (-0.72, 0.72):
+        d.rotace([(0.55, -0.09), (0.64, -0.07), (0.64, 0.07), (0.55, 0.09)], ZLATO, 0.78, 20, (x, 0.90, 0), lambda f: 1, 0, 40, (0, 0, pi / 2), spina=None)
+    d.kvadr((0, 0.72, 0.58), (0.34, 0.40, 0.14), ZLATO, 0.78, 0.05)
+    d.viko = (n, (0, 0.90, -0.56))
+    return d
+
+
+VECI = dict(vrata=vrata, sit=sit, kokon=kokon, truhla=truhla_poklad)
 
 
 # ================= doplňky map =================

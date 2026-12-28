@@ -21,7 +21,7 @@ const VYUKA = [
   ['Vyskoč a plachti', () => klav('Mezerník. Ve vzduchu znovu a drž směr.', 'Tlačítko se šipkou nahoru, ve vzduchu znovu.', 'A, ve vzduchu znovu.'), k => k.leti],
   ['Uskoč', () => klav('Shift a směr.', 'Tlačítko se šipkami do strany.', 'B a směr.'), () => G.cd.dash > 0],
   ['Práskni bičem', () => klav('Drž E.', 'Drž velké tlačítko s bičem.', 'Drž X.'), (k, m) => (m.c = (m.c || 0) + (k.bic >= 0 ? 1 : 0)) > 25],
-  ['Sekni mečem', () => klav('Klávesa 2.', 'Tlačítko s mečem.', 'Y.'), () => G.cd.mec > 0],
+  ['Sekni třikrát mečem', () => klav('Klávesa 2 třikrát po sobě.', 'Třikrát tlačítko s mečem.', 'Třikrát Y.'), k => k.mec >= 0 && k.mecTed === 2],
   ['Podívej se na výbavu', () => klav('I = výbava, K = schopnosti.', 'Ťukni na brašnu nahoře.', 'Tlačítko Back.'), () => !!S.okno],
   ['Jdi do boje', () => 'Projdi bránou do Hlubších síní. Ukáže ti ji zlatá šipka.', () => false]
 ];

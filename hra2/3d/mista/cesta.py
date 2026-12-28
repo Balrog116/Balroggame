@@ -207,7 +207,7 @@ def pad():
 def jezero():
     """Podzemní jezero pod kořeny hor: tma, voda a bezejmenní tvorové."""
     m = Mapa('jezero', KNIH, 302)
-    m.prazdno = [[0, 0, 6], [66, 116, 7], [58, 130, 4], [76, 130, 4]]
+    m.prazdno = [[0, 0, 6], [66, 116, 7], [58, 130, 4], [68, 132, 5]]
     a = m.sal(0, 4, 76, 70, 'skala', 0)
     m.mistnost(-8, 36, 8, 58, 'skala', 0)
     b = m.sal(0, 82, 58, 54, 'skala', 1)
@@ -227,12 +227,12 @@ def jezero():
         m.dej('trp_sloup_moria' if z != 116 else 'trp_sloup_zlomeny_moria', 52, z, 0, 1.0, kruh=1.8), m.dej('trp_sloup_moria', 82, z, 0, 1.0, kruh=1.8)
     m.dej('trp_brana_moria', 68, 137.2, pi, 1.4), m.dej('trp_socha_moria', 56, 135, pi - 0.3, 1.2, kruh=2), m.dej('trp_socha_moria', 80, 135, pi + 0.3, 1.2, kruh=2)
     m.opary = [[0, 0, 26], [0, 44, 14], [0, 82, 24], [-40, 88, 14], [68, 114, 22]]
-    m.uloz([0, 0, 0], [66, 116], [58, 130, 76, 130])
+    m.uloz([0, 0, 0], [66, 116], [55, 128, 68, 133])
 
 
 def schody():
     """Nekonečné schodiště od nejhlubšího sklepení po Durinovu věž na Zirakzigilu; nahoře sníh, vítr a blesky."""
-    m = veze.spirala('schody', 303, A0=19.0, W=11.0, dH=(10.0, 9.0), plast=16)
+    m = veze.spirala('schody', 303, A0=19.0, W=11.0, dH=(10.0, 9.0))
     I = m.info
     z0, r2b, A0, top = I['z0'], I['r2b'], I['A0'], I['top']
     veze.svetla(m, 'ohniste_moria', 0.9)

@@ -5,8 +5,8 @@
    ve skupinách, které spí, dokud Balrog nepřijde. Druhy nepřátel a obtížnost jsou v druhy.js, kouzla bossů v boss.js. */
 import { HRDINA } from './hrdina.js';
 import { P, dokonceno, odmena, ziskej } from './postava.js';
-import { def, losujDrop } from './predmety.js';
-import { G, noveZivoty, text, vysaj, zranBalroga } from './souboj.js';
+import { def, losujDrop, losujTruhlu } from './predmety.js';
+import { G, noveZivoty, text, uder, vysaj, zranBalroga } from './souboj.js';
 import { bossKrok, hrozbyKrok, novaKouzla, strelNa, strelyKrok } from './boss.js';
 import { DRUHY } from './druhy.js';
 import { TYPY, nahodnyTyp, vyberUtok } from './nepratele.js';
@@ -18,6 +18,9 @@ import { zvuk } from './zvuky.js';
 
 const NARAZ = () => (nizka() || DOTYK ? 22 : MAX_SKRETU - 6), // nejvíc živých najednou
   DIRA = { dosah: 20, za: 0.4, leze: 0.6 }, // kdy z díry začnou lézt, s mezi skřety, s než jeden vyleze
+  NAJEDNOU = 3, // kolik obyčejných nepřátel útočí zároveň; ostatní krouží kolem a čekají
+  BOSS_HP = 1.7, // střídání útoků, odveta a poprava zraňují víc než dřív samotný bič, bossové proto vydrží víc
+  ZLOM = 3.4, // s, jak dlouho je velký nepřítel zlomený (ukazatel pod životy naplní meč, přískok, vlna a odveta)
   DUP = { priprava: 1.5, cd: 9, dosah: 9, dmg: 420 }; // dupnutí trolla: kruh na zemi, jde vyskočit nebo utéct
 
 // jak silný má být hráč úrovně u: zranění a výdrž proti úrovni 1 (změřeno s rozumně rozdanými body a běžnými věcmi)
@@ -80,6 +83,13 @@ export const novyBoj = (D0, klid, kolo = 1, L = {}) => {
     }
   };
   if (L.nepratele) osadnici(b, L);
+  // truhly s pokladem ve slepých uličkách (3d/mista/truhly.py)
+  b.truhly = (D.truhly || []).map(([x, z, uhel]) => {
+    const e = prijde(b, 'truhla', x, z, 0);
+    b.nep.pop(); // kreslí se s nepřáteli, ale nebojuje
+    D.kruhy.push([x, z, 1, 0]);
+    return Object.assign(e, { uhel, leze: 0, y: 0, truhla: true, akce: 'Otevřít truhlu', n: 'Truhla', vys: 2.7, otevrena: false, viko: 0 });
+  });
   return b;
 };
 let k_cas = 0; // s, čas boje
@@ -235,7 +245,7 @@ function prijde(b, druh, x, z, sin) {
   const T = DRUHY[druh],
     typ = T.model || T.boss ? TYP[T.postoj] || 0 : nahodnyTyp(),
     N = T.model || T.boss ? STEJNE : TYPY[typ],
-    hp = (T.hp + T.hpVlna * (sin + 1)) * (1 + 0.35 * (b.kolo - 1)) * b.sila * (T.boss ? b.bossHp : 1);
+    hp = (T.hp + T.hpVlna * (sin + 1)) * (1 + 0.35 * (b.kolo - 1)) * b.sila * (T.boss ? b.bossHp * BOSS_HP : 1);
   if (druh === b.boss1) G.rany *= b.bossRany;
   const e = {
     N,
@@ -271,6 +281,12 @@ function prijde(b, druh, x, z, sin) {
     dupCd: 6,
     zavolal: false, // troll už přivolal skřety
     stun: 0,
+    zlom: 0, // 0–1 u velkých: plný = zlomený, dá se popravit mečem
+    rozbity: 0, // s, jak dlouho ještě je zlomený
+    popraven: false,
+    tezky: false, // právě chystá těžkou ránu (žlutý kruh)
+    zeton: false, // smí útočit, jinak krouží
+    vzlet: -1, // 0–1 let vzduchem po vyhození
     ox: 0, // odhození (m/s)
     oz: 0,
     pritah: 0,
@@ -443,7 +459,7 @@ export function zranE(k, e, n, tise = false, ohen = false) {
   if (e.hp <= 0 || G.konec) return 0;
   if (ohen) n *= e.T.ohen || 1;
   vzbud(k, e);
-  n *= HRDINA.poskozeni;
+  n *= HRDINA.poskozeni * (e.rozbity > 0 ? 1.6 : 1);
   if (Math.random() < HRDINA.kriticky) {
     n *= 5;
     napis(k, e, 'KRITICKÝ ZÁSAH!', '#ff3a1a', 34);
@@ -500,6 +516,23 @@ function padl(k, e) {
   });
   if (L.length) zvuk('drop_padl');
 }
+// truhla se otevře tlačítkem, nebo když ji Balrog trefí
+export function otevriTruhlu(k, e) {
+  if (e.otevrena) return;
+  e.otevrena = true;
+  const b = k.boj,
+    { zlato, veci } = losujTruhlu(b.uroven + (b.kolo - 1) * 3, [...P.veci, ...b.dropy].map(v => v.id)),
+    z = Math.round(zlato * HRDINA.zlato);
+  odmena(0, zlato);
+  G.zlato += z;
+  napis(k, e, `+ ${z} zlata`, '#ffd24a', 30);
+  veci.forEach((id, i) => b.dropy.push({ id, x: e.x + Math.sin(e.uhel) * 2 + i * 0.9, z: e.z + Math.cos(e.uhel) * 2, t: -0.4 }));
+  zvuk('dopad', { ...e, vyska: 1.5, sila: 0.7 });
+  zvuk('drop_padl');
+}
+const truhlyRana = (k, dosah) => {
+  for (const e of k.boj.truhly) if (!e.otevrena && daleko(k, e) < dosah) otevriTruhlu(k, e);
+};
 // kořist se sebere přejitím; vse = při odchodu z lokace, ať nic nepropadne
 export function seber(k, vse) {
   const b = k.boj;
@@ -519,7 +552,10 @@ const odhod = (k, e, sila, prerus = true) => {
   sila *= e.T.vaha;
   e.ox = (dx / d) * sila;
   e.oz = (dz / d) * sila;
-  if (prerus && e.T.vaha > 0.3) e.utok = -1;
+  if (prerus && e.T.vaha > 0.3) {
+    e.utok = -1;
+    e.tezky = false;
+  }
 };
 const omrac = (e, s) => (e.stun = Math.max(e.stun, e.T.boss || e.T.mini || e.T.stat ? 0 : e.T.velky ? s * 0.4 : s));
 const zivi = k => k.boj.nep.filter(e => e.hp > 0);
@@ -571,11 +607,17 @@ function kombo() {
 // bič (E): kruh kolem těla
 export function bojBic(k) {
   if (k.y > 3.2) return;
-  let trefa = 0;
+  truhlyRana(k, HRDINA.bic.dosah);
+  let trefa = 0,
+    n = 1;
   for (const e of zivi(k)) {
     if (daleko(k, e) > HRDINA.bic.dosah) continue;
-    if (!trefa++) kombo();
-    zranE(k, e, HRDINA.bic.dmg);
+    if (!trefa++) {
+      kombo();
+      n = sUderem(k, 'bic');
+    }
+    zranE(k, e, HRDINA.bic.dmg * n);
+    zlom(k, e, 0.012 * n);
     odhod(k, e, 2.5, false);
     G.zar = Math.min(100, G.zar + 3);
   }
@@ -583,28 +625,105 @@ export function bojBic(k) {
   zvuk('zasah', { sila: Math.min(1.25, 0.9 + trefa * 0.07) }); // jeden zvuk za švih, i když trefí víc skřetů
   k.otres = Math.max(k.otres, 0.25);
 }
-// meč (2): těžká rána před sebe
-export function bojMec(k) {
-  if (k.y > 4) return;
-  let trefa = false;
-  for (const e of zivi(k)) {
-    if (daleko(k, e) > HRDINA.mec.dosah || (vpredu(k, e) < 0.45 && daleko(k, e) > 1)) continue;
-    if (!trefa) kombo();
-    trefa = true;
-    zranE(k, e, HRDINA.mec.dmg);
-    odhod(k, e, 11);
-    omrac(e, 0.7);
-    G.zar = Math.min(100, G.zar + 6);
+// násobek zranění za střídání a odvetu, odvetu ohlásí
+function sUderem(k, co) {
+  const odveta = G.odveta > 0,
+    n = uder(co);
+  if (odveta) {
+    text(k.bTelo[0], k.bTelo[1] - 90, 'Odveta!', '#ffd24a');
+    k.stop = 0.09;
   }
-  if (trefa) zvuk('mec_zasah');
+  return n;
+}
+// velcí nepřátelé: rány plní ukazatel zlomení; plný = klesnou, berou víc a meč je popraví
+const veliky = e => !e.T.stat && (e.T.boss || e.T.mini || e.T.velky);
+function zlom(k, e, n) {
+  if (!veliky(e) || e.hp <= 0 || e.rozbity > 0) return;
+  e.zlom = Math.min(1, e.zlom + n * (e.T.boss ? 1 : 1.8));
+}
+function rozbij(k, e) {
+  e.rozbity = e.stun = ZLOM;
+  e.popraven = false;
+  e.utok = e.dup = -1;
+  e.kouzli = null;
+  e.y = 0;
+  k.stop = 0.14;
+  k.otres = 1;
+  napis(k, e, 'ZLOMEN! Dobij ho mečem', '#ffe08a', 30);
+  zvuk('dopad', { ...e, vyska: 0.6, sila: 2 });
+  zvuk('skret_rev', { ...e, vyska: e.T.hlas * 0.8, sila: 2 });
+}
+function poprava(k, e) {
+  if (!(e.rozbity > 0) || e.popraven || e.hp <= 0) return;
+  e.popraven = true;
+  napis(k, e, 'POPRAVA', '#ff3a1a', 60);
+  k.stop = 0.2;
+  k.otres = 1;
+  zvuk('kriticky', e);
+  zranE(k, e, (e.hpMax * (e.T.boss ? 0.06 : 0.45)) / HRDINA.poskozeni / 1.6);
+  k.vlna = { x: e.x, z: e.z, r: 0.5, v: 0, dosah: 5 };
+}
+// meč (2): tři rány po sobě; třetí je nejtěžší, seká kolem dokola a malé nepřátele vyhodí do vzduchu
+const RANY = [0.5, 0.56, 1.2];
+export function bojMec(k, rana = 0) {
+  if (k.y > 4) return;
+  truhlyRana(k, HRDINA.mec.dosah);
+  let trefa = false,
+    n = RANY[rana];
+  const posledni = rana === 2;
+  for (const e of zivi(k)) {
+    if (daleko(k, e) > HRDINA.mec.dosah + (posledni ? 0.6 : 0) || (vpredu(k, e) < (posledni ? -0.3 : 0.45) && daleko(k, e) > 1)) continue;
+    if (!trefa) {
+      kombo();
+      if (rana !== 1) n *= sUderem(k, posledni ? 'mec3' : 'mec');
+    }
+    trefa = true;
+    zranE(k, e, HRDINA.mec.dmg * n);
+    odhod(k, e, posledni ? 13 : 5);
+    omrac(e, posledni ? 1.1 : 0.7);
+    if (posledni) vyhod(e);
+    zlom(k, e, (posledni ? 0.15 : 0.06) * Math.min(2, n / RANY[rana]));
+    poprava(k, e);
+    G.zar = Math.min(100, G.zar + (posledni ? 6 : 3));
+  }
+  if (trefa) k.stop = Math.max(k.stop, posledni ? 0.1 : 0.045);
+  if (trefa) zvuk('mec_zasah', posledni ? { vyska: 0.8, sila: 1.2 } : {});
   zvuk('dopad', { sila: trefa ? 0.45 : 0.7, vyska: 0.8 });
   k.otres = Math.max(k.otres, trefa ? 0.5 : 0.25);
+}
+const vyhod = e => !veliky(e) && !e.T.stat && e.vzlet < 0 && e.T.vaha > 0.3 && (e.vzlet = 0);
+// meč ve vzduchu: Balrog se zřítí i s čepelí do země
+export function bojZreceni(k, vyska) {
+  const R = 4.6 + Math.min(1.6, vyska * 0.3);
+  let trefa = false,
+    n = 0.8 + Math.min(0.7, vyska * 0.12);
+  for (const e of zivi(k)) {
+    if (daleko(k, e) > R) continue;
+    if (!trefa) {
+      kombo();
+      n *= sUderem(k, 'zriceni');
+    }
+    trefa = true;
+    zranE(k, e, HRDINA.mec.dmg * n);
+    odhod(k, e, 9);
+    omrac(e, 1);
+    vyhod(e);
+    zlom(k, e, 0.2);
+    poprava(k, e);
+    G.zar = Math.min(100, G.zar + 5);
+  }
+  k.vlna = { x: k.x, z: k.z, r: 0.5, v: 0, dosah: R };
+  k.otres = Math.max(k.otres, 0.85);
+  if (trefa) k.stop = Math.max(k.stop, 0.1);
+  zvuk('dopad', { sila: 1.5, vyska: 0.65 });
+  if (trefa) zvuk('mec_zasah', { vyska: 0.75, sila: 1.2 });
 }
 // dopad přískoku (1)
 export function bojPriskok(k, e) {
   if (e.hp <= 0) return;
   zvuk('zasah', e);
-  zranE(k, e, HRDINA.priskok.dmg);
+  zranE(k, e, HRDINA.priskok.dmg * sUderem(k, 'priskok'));
+  zlom(k, e, 0.12);
   omrac(e, 1);
   k.otres = Math.max(k.otres, 0.4);
 }
@@ -630,13 +749,17 @@ export function bojCukni(k, e) {
 export function bojPust(k, e) {
   e.pritah = 0;
   zvuk('zasah', { ...e, vyska: 0.9 });
-  zranE(k, e, 60);
+  zranE(k, e, 60 * sUderem(k, 'pritah'));
+  zlom(k, e, 0.05);
 }
 // tlaková vlna z plného ohnivého ukazatele
 export function bojVlna(k) {
+  const n = sUderem(k, 'vlna');
   for (const e of zivi(k)) {
     if (daleko(k, e) > HRDINA.vlna.dosah) continue;
-    zranE(k, e, HRDINA.vlna.dmg, false, true);
+    zranE(k, e, HRDINA.vlna.dmg * n, false, true);
+    zlom(k, e, 0.25);
+    vyhod(e);
     odhod(k, e, 15);
     omrac(e, 1.2);
     e.hori = 1;
@@ -682,6 +805,8 @@ export function bojOhen(k, dt) {
     e.hori = 1;
     if ((e.pal += dt) < 0.12) continue;
     e.pal = 0;
+    if (G.posledni[0] !== 'ohen') uder('ohen');
+    zlom(k, e, 0.004);
     e.palS += zranE(k, e, HRDINA.ohen.dmg, true, true);
     if (e.palS > 70 || e.hp <= 0) {
       napis(k, e, '−' + Math.round(e.palS), '#ff9a40');
@@ -697,6 +822,7 @@ export function bojKrok(k, dt) {
   k_cas += dt;
   if (D.vysky) b.vys = vyskaV(D, k.x, k.z);
   for (const d of b.dropy) d.t += dt;
+  for (const e of b.truhly) if (e.otevrena && e.viko > -1.75) e.viko = Math.max(-1.75, e.viko - dt * 4.5);
   if (!G.konec) {
     seber(k);
     postup(k, dt);
@@ -714,6 +840,8 @@ export function bojKrok(k, dt) {
         for (const e of zivi(k)) if (Math.hypot(e.x - o.x, e.z - o.z) < 3.4 + e.T.tl) (zranE(k, e, 45, false, true), (e.hori = 1));
       }
   }
+  let utoci = 0;
+  for (const e of nep) if (e.zeton && e.hp > 0) utoci++;
   const kde = D.saly ? b.kde : Math.max(0, mistnost(D, k.x, k.z, 0));
   for (let i = nep.length - 1; i >= 0; i--) {
     const e = nep[i],
@@ -726,6 +854,14 @@ export function bojKrok(k, dt) {
     const brzda = Math.exp(-dt * 6);
     e.ox *= brzda;
     e.oz *= brzda;
+    if (e.vzlet >= 0) {
+      e.vzlet += dt / 0.72;
+      e.y = e.vzlet < 1 ? 7.6 * e.vzlet * (1 - e.vzlet) : 0;
+      if (e.vzlet >= 1) e.vzlet = -1;
+    }
+    if (e.rozbity > 0 && (e.rozbity -= dt) <= 0) e.zlom = 0;
+    else if (e.zlom >= 1 && !(e.rozbity > 0) && !e.vzduch && !e.let && !e.scena && e.hp > 0) rozbij(k, e);
+    else if (!(e.rozbity > 0)) e.zlom = Math.max(0, e.zlom - dt * 0.012);
     if (e.scena) continue; // řídí ho příběh (pribeh.js)
     if (e.hp <= 0) {
       // spadne na záda, chvíli leží a propadne se do země
@@ -763,6 +899,7 @@ export function bojKrok(k, dt) {
       d = Math.hypot(dx, dz) || 0.01;
     const velky = T.velky;
     let jde = 0,
+      krouzi = 0,
       cx = dx, // kam jde: k Balrogovi, nebo k průchodu do další místnosti
       cz = dz;
     if (D.mistnosti) {
@@ -782,7 +919,7 @@ export function bojKrok(k, dt) {
       e.x += (dx / d) * kus;
       e.z += (dz / d) * kus;
     }
-    if (T.dupe) boss(k, e, d, dt);
+    if (T.dupe && !(e.rozbity > 0)) boss(k, e, d, dt);
     const videt = !D.saly || (d < 40 && vidi(D, k, e)),
       sam = T.kouzla && bossKrok(k, e, d, dt, videt); // letí, skáče: hýbe se kouzlem
     if (sam) e.utok = e.kouzli ? e.utok : -1;
@@ -795,7 +932,7 @@ export function bojKrok(k, dt) {
         const U = e.druhUtoku,
           rana = U.rany[e.ran],
           dmg = T.dmg * zlost * U.dmg * e.N.dmg;
-        e.utok += dt / (U.cas || T.sek * U.sek * e.N.sek);
+        e.utok += dt / ((U.cas || T.sek * U.sek * e.N.sek) * (e.tezky && !e.ran ? 1.5 : 1));
         // rozběh nebo skok na Balroga
         const u = velky ? 2.15 + T.tl : 2.1 + T.tl * 0.5; // kde se zastaví
         if (U.skok && e.utok > U.skok[0] && e.utok < U.skok[1] && d > u) {
@@ -821,16 +958,26 @@ export function bojKrok(k, dt) {
             // zraní až střela
           } else if (d < (U.zblizka ? 3.4 : T.dosah) + 0.4 && k.y - (T.vzduchem ? 1.5 : 0) < (velky ? 2.2 : 1.2) && (!velky || Math.cos(Math.atan2(dx, dz) - e.uhel) > 0.4)) {
             const bylo = G.zB;
-            zranBalroga(dmg, k.bTelo);
-            if (G.zB < bylo) k.otres = Math.max(k.otres, 0.35);
+            zranBalroga(e.tezky ? dmg * 1.7 : dmg, k.bTelo);
+            if (G.zB < bylo) {
+              k.otres = Math.max(k.otres, e.tezky ? 0.7 : 0.35);
+              if (e.tezky) {
+                k.odhozX = (dx / d) * 13;
+                k.odhozZ = (dz / d) * 13;
+              }
+            }
           } else if (e.ran === 1 && G.nezr > 0 && k.dash > -0.2 && d < T.dosah * 1.7) {
-            G.zar = 100;
+            G.zar = Math.min(100, G.zar + (e.tezky ? 60 : 35));
+            G.odveta = 3; // další rána je dvojnásobná
+            k.pomalu = 0.8; // nepřátelé se na chvíli zpomalí
+            zlom(k, e, e.tezky ? 0.3 : 0.15);
             zvuk('uskok');
             text(k.bTelo[0], k.bTelo[1] - 60, 'Dokonalý úskok!', '#ffd24a');
           }
         }
         if (e.utok >= 1) {
           e.utok = -1;
+          e.zeton = e.tezky = false;
           e.cd = T.cd * (0.8 + Math.random() * 0.8);
           if (Math.random() < 0.35) e.hrozi = e.cd * 0.8;
         }
@@ -838,15 +985,36 @@ export function bojKrok(k, dt) {
       else if (d > (D.saly ? 60 : 45)) jde = 0; // moc daleko: čeká
       else {
         const rozbeh = d > T.dosah - 0.25 || !videt;
-        if (rozbeh) jde = 1;
+        // obyčejní nepřátelé se střídají: kdo nemá povolení útočit, krouží mimo dosah biče
+        if (e.zeton && (d > 13 || !videt)) e.zeton = false;
+        const drobny = !velky && !T.boss && !T.mini && !T.strela && !T.odstup;
+        if (drobny && !e.zeton && videt && d < 8.5) {
+          if (utoci < NAJEDNOU + Math.min(2, b.kolo - 1) && e.cd <= 0) {
+            e.zeton = true;
+            utoci++;
+          } else krouzi = 1;
+        }
+        if (krouzi) {
+          const R = 5.2 + T.tl + (e.kruh ??= Math.random() * 1.7),
+            ven = Math.max(-1, Math.min(1, (d - R) * 0.8)),
+            v = e.v * 0.62 * dt;
+          if (Math.random() < dt * 0.22) e.strana *= -1;
+          e.x += ((dx / d) * ven + (dz / d) * e.strana * 0.7) * v;
+          e.z += ((dz / d) * ven - (dx / d) * e.strana * 0.7) * v;
+        } else if (rozbeh) jde = 1;
         else if (T.odstup && d < T.odstup && d > T.dosah * 0.7) jde = -0.5; // čaroděj couvá
         // z dálky jen občas a jen ve stejné místnosti
-        if (e.cd <= 0 && (!rozbeh || (d < (velky ? 12 + T.tl * 3 : T.model ? 8 : 5) && (!velky || d > 6) && videt && (D.saly || e.m === kde) && Math.random() < dt * (velky ? 0.7 : 1.2)))) {
+        if (!krouzi && e.cd <= 0 && (!rozbeh || (d < (velky ? 12 + T.tl * 3 : T.model ? 8 : 5) && (!velky || d > 6) && videt && (D.saly || e.m === kde) && Math.random() < dt * (velky ? 0.7 : 1.2)))) {
           const U = vyberUtok(e, d, rozbeh);
           if (U) {
             e.druhUtoku = U;
             e.utok = e.ran = e.svihu = 0;
             jde = 0;
+            e.tezky = !U.strela && !T.stat && Math.random() < (velky || T.boss || T.mini ? 0.38 : 0.2);
+            if (e.tezky) {
+              napis(k, e, '!', '#ffd24a', 24);
+              zvuk('skret_rev', { ...e, vyska: T.hlas * 0.75, sila: 1.6 });
+            }
             if (Math.random() < 0.45) zvuk('skret_rev', { ...e, vyska: T.hlas, sila: T.boss ? 2 : 1 });
           }
         }
@@ -858,7 +1026,7 @@ export function bojKrok(k, dt) {
       }
     }
     e.sek = e.dup >= 0 ? Math.min(0.62, (e.dup / DUP.priprava) * 0.62) : 0;
-    e.beh += (jde - e.beh) * Math.min(1, dt * 9);
+    e.beh += ((jde || krouzi * 0.6) - e.beh) * Math.min(1, dt * 9);
     e.faze = (e.faze + dt * (e.v * 2.6) / (T.model ? Math.max(1, T.vel * 0.8) : T.boss ? 2.6 : 1)) % (Math.PI * 200);
     // rozestupy, ať nestojí v sobě ani v Balrogovi
     for (let j = 0; j < i; j++) {
@@ -918,6 +1086,11 @@ function boss(k, e, d, dt) {
   k.otres = 1;
   zvuk('vlna_ohne', { ...e, vyska: 0.7, sila: 1.5 });
   if (d < DUP.dosah && k.y < 0.8) zranBalroga(DUP.dmg * (1 + 0.2 * (b.kolo - 1)), k.bTelo);
+}
+// těžká rána se ohlásí žlutým kruhem pod nepřítelem, který se plní až do seku
+export function tezkeRany(b, kam) {
+  for (const e of b.nep)
+    if (e.tezky && e.hp > 0 && e.utok >= 0 && !e.ran && kam.length < 24) kam.push([e.x, e.z, 1.1 + e.T.tl * 1.1, Math.min(1, e.utok / e.druhUtoku.rany[0]), [1, 0.72, 0.12]]);
 }
 // kruh dupnutí na zemi pro kreslení: [x, z, poloměr, 0–1]
 export const hrozba = b => {

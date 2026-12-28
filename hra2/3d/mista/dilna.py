@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+import truhly
+
 KOREN = Path(__file__).resolve().parent.parent.parent
 pi, sin, cos = math.pi, math.sin, math.cos
 A = np.array
@@ -99,7 +101,7 @@ class Dil:
     def kvadr(self, s, r, barva, a=0.3, zk=0.04, toc=(0, 0, 0), uzsi=1.0, **k):
         """Kvádr se zkosenými hranami: s střed spodku, r (šířka, výška, hloubka), uzsi = zúžení nahoře."""
         w, h, d = r[0] / 2, r[1], r[2] / 2
-        z = min(zk, w * 0.6, h * 0.4, d * 0.6)
+        z = min(max(zk * 1.4, min(0.30, 0.10 * min(w * 2, h, d * 2))), w * 0.6, h * 0.4, d * 0.6)  # oblé hrany: zkosení a přes něj hladké stínování
         rez = lambda y, o, m: [(x * m, y, q * m) for x, q in ((w - o - z, d - o), (w - o, d - o - z), (w - o, -d + o + z), (w - o - z, -d + o), (-w + o + z, -d + o), (-w + o, -d + o + z), (-w + o, d - o - z), (-w + o + z, d - o))]
         P = rez(0, z, 1) + rez(z, 0, 1) + rez(h - z, 0, uzsi) + rez(h, z, uzsi) + [(0, 0, 0), (0, h, 0)]
         T = []
@@ -109,7 +111,7 @@ class Dil:
                 T += [(x, y, y + 8), (x, y + 8, x + 8)]
         for i in range(8):
             T += [(32, (i + 1) % 8, i), (33, 24 + i, 24 + (i + 1) % 8)]
-        return self.pridej(self._toc(P, toc) + A(s, float), T, barva, a, k.pop('uhel', 30), **k)
+        return self.pridej(self._toc(P, toc) + A(s, float), T, barva, a, max(62, k.pop('uhel', 0)), **k)
 
     @staticmethod
     def _toc(P, t):
@@ -122,6 +124,9 @@ class Dil:
 
     def rotace(self, profil, barva, a=0.3, n=12, s=(0, 0, 0), tvar=None, toc=0.0, uhel=40, sklon=(0, 0, 0), **k):
         """Soustružené těleso: profil [(poloměr, výška), …], tvar(u) = násobek poloměru po obvodu (4 hrany, žlábky)."""
+        if tvar is None and not (n == 6 and uhel <= 25):  # krystaly a led zůstanou broušené, ostatní je kulaté
+            n = max(n, 10)
+        uhel = uhel if n == 6 else max(uhel, 58)
         P, T = [], []
         for r, y in profil:
             for i in range(n):
@@ -140,6 +145,8 @@ class Dil:
 
     def trubka(self, body, barva, a=0.3, n=7, uhel=60, hrb=0.0, plochy=1.0, **k):
         """Ohnutá trubka [((x, y, z), r), …]: větve, kořeny, rohy, žebra, řetězy. hrb = nerovnosti."""
+        if max(r for _, r in body) > 0.13:
+            n, uhel = max(n, 9), max(uhel, 62)
         if n >= 7 and 3 <= len(body) <= 6:  # ohyby se zaoblí
             Q = [A((*b, r), float) for b, r in body]
             Q = [Q[0] * 2 - Q[1]] + Q + [Q[-1] * 2 - Q[-2]]
@@ -185,9 +192,9 @@ class Dil:
             g = rr.normal(size=3)
             g /= np.linalg.norm(g)
             x = (P * m[:, None]) @ g
-            m = np.where(x > 0.78, m * (1 - hranaty * (x - 0.78) / np.maximum(x, 0.1)), m)
+            m = np.where(x > 0.78, m * (1 - 0.4 * hranaty * (x - 0.78) / np.maximum(x, 0.1)), m)
         Q = P * m[:, None] * A(r, float) + A(s, float)
-        return self.pridej(Q, T, barva, a, k.pop('uhel', 48), **k)
+        return self.pridej(Q, T, barva, a, max(78, k.pop('uhel', 0)), **k)
 
     def plocha(self, fn, nu, nv, barva, a=0.3, uhel=60, obe=False, **k):
         """Síť fn(u, v) → bod; přední strana je tam, kam ukazuje (du × dv). obe = vidět z obou stran."""
@@ -205,14 +212,25 @@ class Dil:
     def deska(self, obrys, tl, barva, a=0.3, s=(0, 0, 0), toc=(0, 0, 0), **k):
         """Rovinný tvar v rovině xy (proti směru hodin) vytažený do hloubky ±tl."""
         n = len(obrys)
-        P = [(x, y, tl) for x, y in obrys] + [(x, y, -tl) for x, y in obrys]
+        # zkosená hrana: přední a zadní obrys je o z menší než prostředek
+        Q = A(obrys, float)
+        smer = 1 if sum(Q[i][0] * Q[(i + 1) % n][1] - Q[(i + 1) % n][0] * Q[i][1] for i in range(n)) > 0 else -1
+        e = np.roll(Q, -1, 0) - Q
+        delky = np.linalg.norm(e, axis=1)
+        z = min(0.45 * tl, 0.14, 0.22 * float(delky.min()))
+        nn = A([e[:, 1], -e[:, 0]]).T / np.maximum(delky, 1e-9)[:, None] * smer
+        o = nn + np.roll(nn, 1, 0)
+        o = o / np.maximum((o ** 2).sum(1) / 2, 0.7)[:, None]
+        V = Q - o * z
+        P = [(x, y, tl) for x, y in V] + [(x, y, tl - z) for x, y in Q] + [(x, y, z - tl) for x, y in Q] + [(x, y, -tl) for x, y in V]
         T = []
         for i in range(n):
             j = (i + 1) % n
-            T += [(i, i + n, j + n), (i, j + n, j)]
+            for m in (0, n, 2 * n):
+                T += [(m + i, m + i + n, m + j + n), (m + i, m + j + n, m + j)]
         for t in ear(obrys):
-            T += [t, (t[2] + n, t[1] + n, t[0] + n)]
-        return self.pridej(self._toc(P, toc) + A(s, float), T, barva, a, k.pop('uhel', 30), **k)
+            T += [t, (t[2] + 3 * n, t[1] + 3 * n, t[0] + 3 * n)]
+        return self.pridej(self._toc(P, toc) + A(s, float), T, barva, a, max(52, k.pop('uhel', 0)), **k)
 
     def vloz(self, d, s=(0, 0, 0), m=1.0, u=0.0, mb=1.0, sklon=(0, 0, 0)):
         for P, N, B, T in zip(d.P, d.N, d.B, d.T):
@@ -556,6 +574,7 @@ class Mapa:
         if getattr(self, 'diry', None):  # první dungeon: skřeti lezou z děr a síně jdou za sebou (boj.js)
             D['diry'] = self.diry
             del D['saly'], D['boss'], D['vychod']
+        D['truhly'] = truhly.najdi(D, self.id)
         cil = KOREN / 'modely' / 'mista'
         cil.mkdir(exist_ok=True)
         s = cil / (self.id + '.json')
@@ -605,9 +624,12 @@ def uloz_vec(jmeno, d):
     k = 0.5  # polovina velikosti, vel v druhy.js je dvojnásobná
     q = np.zeros(len(P), dtype=[('p', '<i2', 3), ('d', 'u1'), ('w', 'u1'), ('n', 'i1', 3), ('_', 'u1'), ('b', 'u1', 4)])
     assert np.abs(P * k).max() < 3.27
+    if len(d.P) > 1 and getattr(d, 'viko', None):  # část, která se otáčí kolem kloubu 1 (víko truhly)
+        od = sum(len(p) for p in d.P[:d.viko[0]])
+        q['d'][od:], q['w'][od:] = 1, 255
     q['p'], q['n'] = np.round(P * k * 10000), np.round(np.nan_to_num(N) * 127)
     q['b'] = np.column_stack([np.round(np.sqrt(np.clip(B[:, :3], 0, 1)) * 255), np.round(B[:, 3] * 255)])
     b = lambda x: base64.b64encode(x.tobytes()).decode()
     s = KOREN / 'modely' / 'nep' / (jmeno + '.json')
-    s.write_text(json.dumps({'n': len(P), 'body': b(q), 'troj': b(T.astype('<u2').ravel()), 'klouby': [[0, 0, 0]] * 10}, separators=(',', ':')), encoding='utf-8')
+    s.write_text(json.dumps({'n': len(P), 'body': b(q), 'troj': b(T.astype('<u2').ravel()), 'klouby': [[0, 0, 0], [v * k for v in d.viko[1]] if getattr(d, 'viko', None) else [0, 0, 0]] + [[0, 0, 0]] * 8}, separators=(',', ':')), encoding='utf-8')
     print(f'{jmeno}: {len(T)} troj., {s.stat().st_size // 1024} kB', flush=True)

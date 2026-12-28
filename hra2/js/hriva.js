@@ -1,40 +1,51 @@
-/* Hořící hříva Balroga: měkké plameny, které vyrůstají z temene, šíje a páteře (místa a délky určuje kostra ohně v balrog.glb,
-   model.js, HRIVA). U kořene jsou žluté, výš rudnou, trhají se a mění v černý kouř.
+/* Hořící hříva Balroga: šlehající jazyky ohně, které vyrůstají z temene, šíje a páteře (místa a délky určuje kostra ohně v balrog.glb,
+   model.js, HRIVA). U kořene jsou žluté, výš rudnou, dělí se do cípů a mizí v kouři.
    Levné kreslení jako zavoj.js: jedno volání za snímek, pohyb počítá grafická karta. */
 import { program } from './model.js';
 
-const NA_PLAMEN = 7; // kolik obláčků má jeden plamen; slabší telefon má polovinu o něco větších
+const VYSKA = 0.62; // jak dlouhé plameny jsou proti kostře ohně v modelu
+const NA_PLAMEN = 4, // kolik jazyků má jeden plamen; slabší telefon má polovinu
+  DILKU = 7; // na kolik kusů je jazyk rozdělený, ať se umí stáčet
 
+// Jazyk = pás od kořene ke špičce, natočený ke kameře. Tvar (tenké šlehající cípy, světlá vlákna uvnitř, rudé špičky)
+// podle ohně na ikonce hlavy, kterou dodal uživatel.
 const V = (n, h) => `#version 300 es
 precision highp float;
 layout(location=0) in vec2 aR; layout(location=1) in vec4 aB;
-uniform mat4 uPV; uniform vec3 uPrava,uNahoru,uOko,uVitr; uniform vec4 uKoren[${n}],uSpice[${n}]; uniform float uCas,uVel;
-out vec2 vR,vT; out float vV,vN;
+uniform mat4 uPV; uniform vec3 uPrava,uOko,uVitr; uniform vec4 uKoren[${n}],uSpice[${n}]; uniform float uCas,uVel;
+out vec2 vR; out vec3 vS; out float vH;
 void main(){
-  int i=int(aB.x); float n=uCas*(.85+.5*aB.z)+aB.y, v=fract(n), k=fract(sin((floor(n)+aB.y*7.)*12.9898+aB.z*78.2)*437.58);
-  vec3 a=uKoren[i].xyz, s=uSpice[i].xyz; float d=uKoren[i].w; // délka plamene
-  float o=(k*2.-1.)*3.14159;
-  vec3 p=mix(a,s,v*1.12)+vec3(cos(o),0.,sin(o))*d*.13*(1.-v*.4)+uVitr*v*v*.6;
-  p.x+=sin(uCas*5.+v*7.+aB.y*20.)*.05*v*d; p.z+=cos(uCas*4.3+v*6.+aB.z*20.)*.05*v*d;
-  float r=uVel*d*(.17+.17*sin(min(1.,v*1.9+.35)*2.2)); // u kořene se rozšíří, ke špičce ztenčí
-  vec3 sm=normalize(s-a); vec2 osa=vec2(dot(sm,uPrava),dot(sm,uNahoru)); osa=normalize(osa+vec2(0.,.001)); // jazyk se táhne ve směru plamene
-  vec2 q=vec2(aR.x*.80,aR.y*1.55)*r; q=vec2(q.x*osa.y+q.y*osa.x,-q.x*osa.x+q.y*osa.y);
-  vR=aR; vV=i>=${h}?mix(.22,1.,v):v; vN=k; vT=vec2(aR.x*.17,aR.y*.20-uCas*.42)+vec2(aB.y*5.,aB.z*9.+k);
-  p+=uPrava*q.x+uNahoru*q.y; gl_Position=uPV*vec4(p,1.);
-  vec4 b=uPV*vec4(p+normalize(uOko-p)*(i>=${h}?.55:d<.75?.0:.10),1.); gl_Position.z=b.z/b.w*gl_Position.w; // plamen nezmizí v těle
+  int i=int(aB.x); vec3 a=uKoren[i].xyz, s=uSpice[i].xyz; float d=uKoren[i].w, y=aR.y; bool hr=i<${h};
+  float o=aB.y*6.283, dych=.86+.14*sin(uCas*(1.1+aB.z*.9)+aB.y*40.); // každý jazyk se zvolna natahuje a krčí
+  vec3 osa=normalize(s-a), k=normalize(uOko-a), bok=normalize(cross(osa,k)+uPrava*.03);
+  float l=d*(hr?mix(.62,1.22,aB.z):1.)*dych;
+  vec3 p=a-osa*l*.10+(vec3(cos(o),0.,sin(o)))*d*(hr?.17:.04)+osa*l*1.18*y+uVitr*y*y*.5*d;
+  float t=uCas*(.9+.4*aB.z)+aB.y*30.;
+  p+=bok*l*y*(.13*sin(t-y*3.4)+.07*sin(t*1.7-y*6.));        // šlehá do stran, špička nejvíc
+  p+=bok*aR.x*uVel*l*(hr?.40:.28);
+  vR=aR; vS=vec3(aB.y*7.3,aB.z*5.1,l); vH=hr?1.:0.;
+  gl_Position=uPV*vec4(p,1.);
+  vec4 b=uPV*vec4(p+normalize(uOko-p)*(!hr?.55:d<.75?.02:.12),1.); gl_Position.z=b.z/b.w*gl_Position.w; // plamen nezmizí v těle
 }`;
 const F = `#version 300 es
 precision highp float;
-in vec2 vR,vT; in float vV,vN; out vec4 ven; uniform sampler2D uSum; uniform float uKryti;
+in vec2 vR; in vec3 vS; in float vH; out vec4 ven; uniform sampler2D uSum; uniform float uKryti,uCas;
+float sum(vec2 p){ return texture(uSum,p).r; }
 void main(){
-  float d=dot(vR,vR); if(d>=1.) discard;
-  float s=texture(uSum,vT).r*.60+texture(uSum,vT*2.4+vec2(.3,.1)).r*.40;
-  float tvar=smoothstep(.30,.66,s+.36-d*.52-vV*.16);                       // potrhané okraje
-  float zar=clamp(tvar*(1.12-d*.55)-vV*.95+.18,0.,1.);                      // jak moc to tady žhne
-  vec3 c=mix(vec3(.16,.012,.003),vec3(.92,.13,.012),smoothstep(.0,.38,zar)); c=mix(c,vec3(1.,.44,.06),smoothstep(.30,.72,zar)); c=mix(c,vec3(1.,.78,.32),smoothstep(.74,1.,zar));
-  float kour=smoothstep(.55,.92,vV); c=mix(c,vec3(.020,.010,.009),kour);
-  float a=tvar*smoothstep(0.,.10,vV)*(1.-smoothstep(.72,1.,vV))*uKryti;
-  ven=vec4(c*a,a*mix(.62,.80,kour)); // žhavé jádro trochu přisvětluje, kouř zakrývá
+  float y=vR.y, t=uCas*.115;
+  float w1=sum(vec2(vR.x*.10+vS.x,y*.20*vS.z-t)+vS.y)-.5, w2=sum(vec2(vR.x*.23+vS.y,y*.42*vS.z-t*2.1)+vS.x)-.5;
+  float x=vR.x+(w1*1.9+w2*.9)*(.25+y);                                       // cípy se vlní a stáčejí
+  float sire=mix(.72,.10,pow(y,.85))*smoothstep(-.05,.16,y);                  // dole široký, nahoře cíp
+  float e=1.-abs(x)/max(.02,sire);                                            // 1 uvnitř, 0 na okraji
+  float tr=sum(vec2(x*.34+vS.x*2.,y*.30*vS.z-t*1.7)+.37);
+  e+=(tr-.5)*(1.6+2.2*y)-y*.42;                                               // trhliny, výš se plamen dělí
+  float tvar=smoothstep(.0,.20,e); if(tvar<=.004) discard;
+  float vl=sum(vec2(x*.62+w1*.7+vS.y*3.,y*.17*vS.z-t*1.35)); vl=1.-smoothstep(.0,.085,abs(vl-.5)); // světlá vlákna
+  float zar=clamp(e*.60+vl*.44-y*.72+.32,0.,1.);
+  vec3 c=mix(vec3(.30,.018,.004),vec3(.86,.12,.012),smoothstep(.0,.26,zar)); c=mix(c,vec3(1.,.36,.035),smoothstep(.22,.52,zar)); c=mix(c,vec3(1.,.70,.17),smoothstep(.50,.78,zar)); c=mix(c,vec3(1.,.93,.62),smoothstep(.80,1.,zar));
+  float kour=smoothstep(.72,1.,y+(tr-.5)*.5)*vH; c=mix(c,vec3(.05,.022,.018),kour*.8);
+  float a=tvar*smoothstep(0.,.10,y)*(1.-smoothstep(.80,1.,y))*mix(.62,1.,smoothstep(.12,.6,zar))*uKryti;
+  ven=vec4(c*a,a*mix(.60,.72,kour)); // žhavé jádro přisvětluje, řídká místa prosvítají
 }`;
 
 export function novaHriva(gl, M) {
@@ -59,7 +70,7 @@ export function novaHriva(gl, M) {
     for (let k = 0; k < n; k++, i++) d.set([k, (i * 0.7548777) % 1, (i * 0.5698403) % 1, 0], i * 4); // i první polovina má všechny plameny
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(Array.from({ length: DILKU + 1 }, (_, i) => [-1, i / DILKU, 1, i / DILKU]).flat()), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -78,7 +89,7 @@ export function novaHriva(gl, M) {
       for (let c = 0; c < 3; c++) {
         A[k * 4 + c] = kde[c] * a[12] + kde[4 + c] * a[13] + kde[8 + c] * a[14] + kde[12 + c];
         const s = kde[c] * b[12] + kde[4 + c] * b[13] + kde[8 + c] * b[14] + kde[12 + c],
-          r = (s - A[k * 4 + c]) * sila;
+          r = (s - A[k * 4 + c]) * sila * VYSKA;
         B[k * 4 + c] = A[k * 4 + c] + r;
         l += r * r;
       }
@@ -88,7 +99,7 @@ export function novaHriva(gl, M) {
       const a = svet[i],
         b = svet[j],
         k = hriva + q,
-        plane = Math.max(0, Math.sin(svit.cas * (0.7 + (q % 5) * 0.13) + q * 2.4) + 0.25) * 0.8 * sila, // 0 = zrovna nehoří
+        plane = Math.max(0, Math.sin(svit.cas * (0.42 + (q % 5) * 0.08) + q * 2.4) + 0.25) * 0.8 * sila, // 0 = zrovna nehoří
         l = delka * plane;
       for (let c = 0; c < 3; c++) {
         const w = 12 + c,
@@ -108,15 +119,14 @@ export function novaHriva(gl, M) {
     gl.uniform1i(u.uSum, 0);
     gl.uniformMatrix4fv(u.uPV, false, kam.PV);
     gl.uniform3fv(u.uPrava, kam.prava);
-    gl.uniform3fv(u.uNahoru, kam.nahoru);
     gl.uniform3fv(u.uOko, kam.oko);
     gl.uniform3fv(u.uVitr, svit.vitr);
     gl.uniform4fv(u['uKoren[0]'], A);
     gl.uniform4fv(u['uSpice[0]'], B);
     gl.uniform1f(u.uCas, svit.cas % 1000);
-    gl.uniform1f(u.uVel, svit.pul ? 1.25 : 1);
-    gl.uniform1f(u.uKryti, svit.pul ? 1 : 0.85);
+    gl.uniform1f(u.uVel, svit.pul ? 1.2 : 1);
+    gl.uniform1f(u.uKryti, svit.pul ? 1 : 0.92);
     gl.bindVertexArray(vao);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * (svit.pul ? 4 : NA_PLAMEN));
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, DILKU * 2 + 2, n * (svit.pul ? 2 : NA_PLAMEN));
   };
 }

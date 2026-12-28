@@ -5,7 +5,7 @@
    Na dotyku tlačítka #btns a joystick (dotyk.js). S.menu = za hlavním menu se Balrog jen ukazuje. Ladění pohybu: LADENI. */
 import { DRUHY } from './druhy.js';
 import { MORIA, MISTA, SINE, poskladej } from './mista.js';
-import { bojBic, bojCukni, bojDopad, bojKrok, bojMec, bojOhen, bojPriskok, bojPritah, bojPust, bojVlna, daleko, hlas, hrozba, mimoPrekazky, nadPropasti, nejblizsi, novyBoj, oznac, seber } from './boj.js';
+import { bojBic, bojCukni, bojDopad, bojKrok, bojMec, bojOhen, bojPriskok, bojPritah, bojPust, bojVlna, daleko, hlas, hrozba, mimoPrekazky, nadPropasti, nejblizsi, novyBoj, oznac, seber, bojZreceni, otevriTruhlu, tezkeRany } from './boj.js';
 import { HRDINA } from './hrdina.js';
 import { otevriOkno } from './inventar.js';
 import { novaMlha } from './mlha.js';
@@ -52,7 +52,7 @@ export const LOKACE = {
   sin: {
     n: 'Síně Morie',
     bossRany: 0.5,
-    start: [0, 1, 0],
+    start: [0, 7, 0],
     vzhled: SINE,
     siny: ['Vstupní síň', 'Velká síň Trpasluje', 'Síň obřích sloupů', 'Trollí doupě'],
     mista: [
@@ -153,7 +153,7 @@ export function priprav(obal, { menu, nastaveni, napoveda }) {
     k.hud.nacitani(0, 'Obraz se ztratil. Načti stránku znovu.');
   });
   const data = j => nactiSin(`modely/${j}.json?v=${BUILD}`);
-  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), data('mista/moria'), data('mista/sin'), data('troll'), data('skreti')]).then(([M, mesto, sin, troll, skreti]) => {
+  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), data('mista/moria'), data('mista/sin'), data('troll'), data('skreti'), data('nep/truhla')]).then(([M, mesto, sin, troll, skreti, truhla]) => {
     mesto.vzhled = LOKACE.mesto.vzhled;
     sin.vzhled = LOKACE.sin.vzhled;
     k.data = { mesto, sin };
@@ -161,6 +161,7 @@ export function priprav(obal, { menu, nastaveni, napoveda }) {
     k.svit.plamen = novyPlamen(gl, M);
     k.svit.stopa = novaStopa(gl, M);
     k.svit.sin = novaSin(gl, k.data, { ...Object.fromEntries(skreti.druhy.map((s, i) => ['skret' + i, { ...s, klouby: skreti.klouby, vel: 1 }])), troll: { ...troll, vel: 3.4 } });
+    k.svit.sin.pridejDruh('truhla', { ...truhla, uv: false, vel: DRUHY.truhla.vel });
     k.svit.mlha = novaMlha(gl);
     k.poza.usta = 0; // 0–1 otevřená tlama
     k.kresli = novyKreslic(gl, M);
@@ -284,6 +285,12 @@ function novaHra(k, id, kolo) {
     priskok: null, // přískok k nepříteli { e, t, T, x, z, y }
     mec: -1, // s od začátku rány mečem, -1 = nic
     mecBil: false,
+    mecTed: 0,
+    mecRada: 0, // kolikátá rána z trojice
+    mecOkno: 0, // s, dokdy jde trojice navázat
+    zriti: false, // padá i s mečem k zemi
+    stop: 0, // s zastavení obrazu při silném zásahu
+    pomalu: 0, // s zpomalených nepřátel po dokonalém úskoku
     mecStrana: -1, // 1 = seká zleva nahoře doprava dolů, -1 = zprava nahoře doleva dolů; každá rána z druhé strany
     oznac: null, // označený nepřítel
     misto: null, // co jde právě použít (LOKACE.mista)
@@ -353,6 +360,7 @@ function volba(i) {
 function pouzij() {
   const m = K.misto;
   if (!m || S.okno || S.pauza || G.konec) return;
+  if (m.truhla) return otevriTruhlu(K, m);
   if (m.podminka && !P.hotovo[m.podminka]) return text(k_x(), k_y(), 'Nejdřív svrhni Gandalfa Šedého z hory (Most Khazad-dûm)', '#ffe680');
   if (m.jdi) zvuk('portal');
   if (m.jdi) vejdi(m.jdi, m.dal ? K.boj.kolo + 1 : m.stejne ? K.boj.kolo : 1);
@@ -565,14 +573,16 @@ function skokKrok(k, dt, jede) {
     k.vy = ODRAZ;
     k.vrchol = 0;
   }
+  if (k.nad || k.priskok) k.zriti = false;
   if (k.leti) {
+    if (k.zriti) k.vy -= 75 * dt;
     k.y += k.vy * dt - 0.5 * TIHA * dt * dt;
     k.vy -= TIHA * dt;
     k.vrchol = Math.max(k.vrchol, k.y);
     // se směrem letu se hned položí a plachtí sám, bez směru jen když hráč drží skok; těsně nad zemí se narovná na dopad
-    k.plachti = (jede && (k.vy > 0 || k.y > 0.7 || k.nad)) || (k.vy < 0 && !!(k.kl.Space || k.drzi));
+    k.plachti = !k.zriti && ((jede && (k.vy > 0 || k.y > 0.7 || k.nad)) || (k.vy < 0 && !!(k.kl.Space || k.drzi)));
     if (k.plachti) k.vy = Math.max(k.vy, -PLACHTENI);
-    else if (k.mavl) k.vy = Math.max(k.vy, -PAD);
+    else if (k.mavl && !k.zriti) k.vy = Math.max(k.vy, -PAD);
     k.skok = Math.min(k.skok, SKOK.let); // křídla drží rozevřená, dokud nedopadne
     if (k.nad) k.y = Math.max(k.y, 0.05);
     if (k.y <= 0) {
@@ -580,7 +590,12 @@ function skokKrok(k, dt, jede) {
       k.leti = false;
       k.skok = SKOK.dopad;
       zvuk('dopad', { sila: Math.min(1, 0.45 + k.vrchol * 0.18) });
-      bojDopad(k, k.vrchol);
+      if (k.zriti) {
+        k.zriti = false;
+        k.mec = 0.2;
+        k.mecBil = true;
+        bojZreceni(k, k.vrchol);
+      } else bojDopad(k, k.vrchol);
     }
   } else if (k.skok >= SKOK.konec) k.skok = -1;
 }
@@ -654,9 +669,31 @@ function priskokKrok(k, dt) {
 // 2: rána mečem před sebe; ve stoje se otočí k nepříteli
 function mecKrok(k, dt) {
   const p = k.pamet;
-  if (p.mec > 0 && G.cd.mec <= 0 && k.mec < 0) {
+  if (k.zriti) {
+    k.mec = Math.min(k.mec + dt, 0.19); // čepel drží nad hlavou, dokud nedopadne
+    return;
+  }
+  // trojice ran: nenavázaná se nabíjí kratší dobu
+  if (k.mecOkno > 0 && (k.mecOkno -= dt) <= 0 && k.mecRada) {
+    nabij('mec', HRDINA.mec.dobijeni * 0.4 * k.mecRada);
+    k.mecRada = 0;
+  }
+  if (p.mec > 0 && G.cd.mec <= 0 && k.leti && !k.nad && !k.priskok && k.y > 1) {
     p.mec = 0;
     nabij('mec', HRDINA.mec.dobijeni);
+    k.zriti = true;
+    k.mec = 0;
+    k.mecRada = k.mecOkno = 0;
+    k.vy = 3;
+    zvuk('bic', { vyska: 0.45, sila: 1.2 });
+    return;
+  }
+  if (p.mec > 0 && G.cd.mec <= 0 && (k.mec < 0 || k.mec > MEC.zasah + 0.13)) {
+    p.mec = 0;
+    k.mecTed = k.mecRada;
+    k.mecRada = (k.mecRada + 1) % 3;
+    k.mecOkno = k.mecRada ? 1.15 : 0;
+    nabij('mec', k.mecRada ? 0.36 : HRDINA.mec.dobijeni);
     k.mec = 0;
     k.mecBil = false;
     k.mecStrana = -k.mecStrana;
@@ -668,7 +705,7 @@ function mecKrok(k, dt) {
   k.mec += dt;
   if (k.mec >= MEC.zasah && !k.mecBil) {
     k.mecBil = true;
-    bojMec(k);
+    bojMec(k, k.mecTed);
   }
   if (k.mec >= MEC.konec) k.mec = -1;
 }
@@ -850,10 +887,11 @@ export function krok(k, dt) {
   if (k.mava >= 0 && (k.mava += dt) > 1) k.mava = -1;
   k.otres = Math.max(0, k.otres - dt * 2.6);
   if (k.boj.hotovo && k.mista !== LOKACE[k.lokace].mista) k.mista = LOKACE[k.lokace].mista;
-  k.misto = k.mista.find(m => Math.hypot(m.x - k.x, m.z - k.z) < m.r) || null;
+  k.misto = k.mista.find(m => Math.hypot(m.x - k.x, m.z - k.z) < m.r) || k.boj.truhly.find(t => !t.otevrena && Math.hypot(t.x - k.x, t.z - k.z) < 3.4) || null;
   soubojKrok(dt, k.skok < 0 && !k.leti, k.bTelo);
   const byl = G.konec;
-  bojKrok(k, dt);
+  k.pomalu = Math.max(0, k.pomalu - dt);
+  bojKrok(k, k.pomalu > 0 ? dt * 0.35 : dt);
   if (LOKACE[k.lokace].krok && !G.konec) LOKACE[k.lokace].krok(k, dt);
   if (!G.konec) pribehKrok(k, LOKACE[k.lokace], dt, vejdi);
   if (k.lokace !== kde0) return; // příběh ho právě přenesl jinam
@@ -918,7 +956,10 @@ function snimek(cas) {
       if (k.prelet && !S.pauza && !preletKrok(k.prelet, dt)) konecPreletu();
       if (!S.pauza && (!k.prelet || k.lokace === 'mesto')) hlaskyKrok(k, G, dt);
       if (S.okno || k.prelet) k.tKlid = (k.tKlid + dt) % k.pohyby.Klid.delka;
-      else if (!S.pauza && dt > 0) krok(k, dt);
+      else if (!S.pauza && dt > 0) {
+        k.stop = Math.max(0, k.stop - dt);
+        krok(k, k.stop > 0 ? dt * 0.08 : dt);
+      }
       if (!S.pauza && !k.prelet && ukolKrok(k, LOKACE[k.lokace], dt)) k.hud.splneno();
     }
     kresli(k, S.pauza ? 0 : dt);
@@ -941,7 +982,7 @@ function ukazatele(k, dt) {
     dpr = S.vr ? 1 : Math.min(2, devicePixelRatio || 1),
     novy = rozmer(k.hc, Math.round(w * dpr), Math.round(h * dpr)),
     { mista } = k,
-    neco = (G.texty.length > 0 || k.boj.dropy.length > 0 || mista.length > 0) && !k.prelet && !S.menu && !S.pauza && !S.okno && !(G.konec && G.konecT > 0.9);
+    neco = (G.texty.length > 0 || k.boj.dropy.length > 0 || k.boj.truhly.length > 0 || mista.length > 0) && !k.prelet && !S.menu && !S.pauza && !S.okno && !(G.konec && G.konecT > 0.9);
   if (!neco && !k.neco && !novy) return;
   k.neco = neco;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -966,6 +1007,8 @@ function kresli(k, dt) {
   k.poza.cuk = pozaCuku(k.lano);
   k.poza.bezBice = !!k.lano; // natažený bič kreslí sin.js
   k.poza.let = k.let > 0.01 ? k.let : 0;
+  k.slozena = blizko(k.slozena ?? 1, k.leti || k.priskok || k.mava >= 0 || k.vaha > 0.5 ? 0 : 1, dt * 4); // na zemi má křídla složená za zády, ať nezakrývají boj
+  k.poza.sloz = k.slozena * k.slozena * (3 - 2 * k.slozena);
   spocitejPozu(
     k.poza,
     [
@@ -1018,7 +1061,10 @@ function kresli(k, dt) {
     kamVyska = S.vr ? VR_VYSKA : k.kamVyska + 0.16 * (k.bossK || 0) * (1 - q) + (0.12 - k.kamVyska) * q,
     bl = (k.bossK = blizko(k.bossK || 0, !S.vr && !S.menu && k.boj.nep.some(e => e.T.boss && e.hp > 0 && Math.hypot(e.x - k.x, e.z - k.z) < 26) ? 1 : 0, dt * 0.8)), // u bosse kamera couvne a zvedne se, ať ho Balrog nezakryje
     dal = S.vr ? 12.5 : (k.dal + ((pomer < 1 ? 13 : 10.5) - k.dal) * q) * (pomer < 1 ? 1.35 : 1) + 3.5 * bl * (1 - q), // na výšku se jinak křídla nevejdou
-    v = Math.cos(kamVyska) * dal,
+    v0 = Math.cos(kamVyska) * dal,
+    v = S.vr || k.prelet ? v0 : volnoZa(k, kamUhel, v0, dt),
+    vzhuru = Math.min((v0 - v) * 0.34, Math.max(0, (k.D.vysky ? 9.5 : 15) - Math.sin(kamVyska) * dal)), // u zdi se kamera místo couvání zvedne
+    vpred = (v0 - v) * 0.42 * (1 - q), // a dívá se víc před něj
     tr = S.vr ? 0 : k.otres * k.otres * 0.35,
     [bok, vys] = pomer < 1 ? [k.stranou[0], k.stranou[1] - 4.6 * q] : [k.stranou[0] + 3.3 * q, k.stranou[1] + 0.4 * q],
     cil = [
@@ -1026,9 +1072,11 @@ function kresli(k, dt) {
       k.cil[1] + tr * Math.sin(k.cas * 93) + vys,
       k.cil[2] + tr * Math.sin(k.cas * 83) + bok * Math.sin(kamUhel)
     ],
-    oko = [cil[0] - Math.sin(kamUhel) * v, cil[1] + Math.sin(kamVyska) * dal, cil[2] - Math.cos(kamUhel) * v],
+    oko = [cil[0] - Math.sin(kamUhel) * v, cil[1] + Math.sin(kamVyska) * dal + vzhuru, cil[2] - Math.cos(kamUhel) * v],
     FOV = 0.87,
     pl = k.prelet;
+  cil[0] += Math.sin(kamUhel) * vpred;
+  cil[2] += Math.cos(kamUhel) * vpred;
   if (pl) {
     for (let i = 0; i < 3; i++) {
       oko[i] = pl.oko[i];
@@ -1050,13 +1098,14 @@ function kresli(k, dt) {
   sv.mlha.bezZeme = !!(k.D.vzhled && k.D.vzhled.pad);
   sv.plamen.krok(k, dt, kde, sv.pul);
   sv.mlha.krok(k, dt, sv.pul);
-  const nep = k.lide.length ? k.lide : k.boj.nep;
+  const nep = k.lide.length ? k.lide : k.boj.truhly.length ? [...k.boj.nep, ...k.boj.truhly] : k.boj.nep;
   pozy(nep, k.cas);
   sv.sin.nastav(nep.some(e => e.sit2) ? [...nep, ...nep.filter(e => e.sit2).map(e => ({ ...e, sit: e.sit2 }))] : nep, pl ? [oko[0], oko[2]] : [k.x, k.z], oko, cil, vyskaV(k.D, k.x, k.z));
   sv.kruhy.length = 0;
   if (k.oznac && k.oznac.hp > 0) sv.kruhy.push([k.oznac.x, k.oznac.z, 0.95 + k.oznac.T.tl, -1]);
   const hr = hrozba(k.boj);
   if (hr) sv.kruhy.push(hr);
+  tezkeRany(k.boj, sv.kruhy);
   const { hrozby, prstence, strely, oblaky, pozary } = k.boj;
   for (const h of hrozby) if (h.t > 0 && sv.kruhy.length < 26) sv.kruhy.push([h.x, h.z, h.r, h.t / h.T, h.b]);
   for (const p of prstence) if (p.r > 0.5) sv.kruhy.push([p.x, p.z, p.r, 0.02, p.b]);
@@ -1091,6 +1140,29 @@ function kresli(k, dt) {
     sv
   );
 }
+// jak daleko může kamera za Balroga, aby nevyjela ze zdí ven (zvenku by bylo vidět prázdno)
+function volnoZa(k, uhel, chci, dt) {
+  const s = Math.sin(uhel),
+    c = Math.cos(uhel),
+    M = k.D.mistnosti;
+  let a = 0;
+  if (k.D.vzhled && k.D.vzhled.pad) a = chci;
+  else
+    for (; a < chci; a += 0.5) {
+      const x = k.x - s * (a + 0.8),
+        z = k.z - c * (a + 0.8);
+      let uvnitr = false;
+      for (let i = 0; i < M.length && !uvnitr; i++) uvnitr = x > M[i][0] && x < M[i][2] && z > M[i][1] && z < M[i][3];
+      if (!uvnitr) break;
+    }
+  a = Math.max(1.4, Math.min(chci, a));
+  const skok = k.volnoX === undefined || Math.hypot(k.x - k.volnoX, k.z - k.volnoZ) > 5; // příchod do místa: hned
+  k.volnoX = k.x;
+  k.volnoZ = k.z;
+  k.volno = skok ? a : k.volno + (a - k.volno) * (1 - Math.exp(-(a < k.volno ? 12 : 3) * dt));
+  return Math.min(chci, k.volno);
+}
+
 // VR: totéž dvakrát, pro každé oko, a před tím tabule s ukazateli
 function vObouOcich(k, w, h, oko, cil, uhel, y) {
   const { gl, sirka, vyska } = k;

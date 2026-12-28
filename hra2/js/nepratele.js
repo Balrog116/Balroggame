@@ -492,6 +492,9 @@ const POSTOJE = {
     dej(0, 0.03 * dych);
     if (e.hrozi > 0) dej(3, -0.45 * Math.min(1, e.hrozi * 4) * st);
   },
+  truhla(e) {
+    dej(3, e.viko || 0); // víko se otevírá dozadu
+  },
   strom(e, cas, f, b, st, dych) {
     dej(10, -0.3 * Math.sin(f) * b);
     dej(11, 0.3 * Math.sin(f) * b);

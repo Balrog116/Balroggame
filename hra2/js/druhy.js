@@ -72,6 +72,7 @@ export const DRUHY = {
 
   // věci, které stojí a dají se rozbít
   vrata: clovek({ n: 'Brána', model: 'vrata', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 1500, hpVlna: 350, tl: 2.2, r: 1.3, vys: 5.5, vaha: 0, xp: 15, zlato: 30, hlas: 0.4, ohen: 1.6 }),
+  truhla: clovek({ n: 'Truhla', model: 'truhla', vel: 2, stat: true, sada: 'nic', postoj: 'truhla', hp: 1, tl: 0.5, r: 1, vys: 2, vaha: 0, xp: 0, zlato: 0 }),
   sit: clovek({ n: 'Pavučina', model: 'sit', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 320, hpVlna: 0, tl: 1.6, r: 1.3, vys: 4, vaha: 0, xp: 2, zlato: 0, hlas: 1.6, ohen: 9 }),
   kokon: clovek({ n: 'Vajíčka', model: 'kokon', vel: 2, stat: true, sada: 'nic', postoj: 'nic', hp: 240, hpVlna: 0, tl: 0.5, r: 0.8, vys: 1.8, vaha: 0, xp: 5, zlato: 4, hlas: 1.6, ohen: 5, vypusti: ['pavouk', 2] })
 };

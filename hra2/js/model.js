@@ -380,6 +380,7 @@ function otoceni(m, u) {
 }
 const MOHUTNY = 1.1; // o kolik je trup s hlavou, rukama a křídly větší než nohy
 const HRIVA = [0.45, 0.8, 1.5, 1.7, 1.6, 1.45, 1.3, ...Array(2).fill([0.45, 1.3, 1.15, 0.62, 0.5, 0.45, 1.5, 1.4]).flat()]; // délka jednotlivých plamenů
+const SLOZENI = [1.05, 0.6, -0.25]; // složená křídla: otočení dozadu (rad), zúžení, sklopení (rad)
 const LETKY = -0.85; // o kolik se křídla při plachtění sklopí (rad)
 // slozky: [[jméno, čas, váha], …] celé tělo; vrstvy: totéž, ale jen přes část kostí –
 // výchozí M.horni (švih bičem za běhu, jen otočení), nebo čtvrtá položka M.ohen (oheň hoří dál i ve vzduchu)
@@ -451,9 +452,16 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
     if (i === M.hrudnik) for (let c = 0; c < 12; c++) c % 4 < 3 && (P.svet[i][c] *= MOHUTNY);
     if (M.letky[i]) {
       // křídla: větší a zvednutá do stran jako stín za rameny
-      const v = 1 + 0.24 * (1 - (P.let || 0) * 0.6);
+      const q = P.sloz || 0, // 0–1 složená za zády
+        v = 1 + 0.24 * (1 - (P.let || 0) * 0.6) - 0.34 * q;
       for (let c = 0; c < 12; c++) c % 4 < 3 && (P.svet[i][c] *= v);
-      naklon(P.svet[i], M.letky[i] * 0.34 * (1 - (P.let || 0)));
+      naklon(P.svet[i], M.letky[i] * 0.34 * (1 - (P.let || 0)) * (1 - q));
+      if (q) {
+        const [uh, uz, dolu] = SLOZENI;
+        otoceni(P.svet[i], M.letky[i] * uh * q);
+        predklon(P.svet[i], dolu * q);
+        for (let c = 0; c < 12; c += 4) P.svet[i][c] *= 1 + (uz - 1) * q; // užší, blány se překryjí
+      }
     }
     if (M.plamen[i]) {
       const [cislo, k] = M.plamen[i];
@@ -851,7 +859,7 @@ export function novyKreslic(gl, M) {
     }
     svit.sin.nepratele(kam, kam.cil, 1);
     svit.sin.efekty(kam, svit.cas, svit.vlna, svit.lano, svit.kruhy, svit.pozary, svit.strely, svit.pul);
-    svit.plamen.kresli(kam);
+    svit.plamen.kresli(kam, svit.mlha.textura);
     svit.stopa.kresli(kam, svit.mec);
     gl.depthMask(true);
     gl.bindVertexArray(null);

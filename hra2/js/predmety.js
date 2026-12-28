@@ -67,6 +67,18 @@ const BOSSOVE = {
   aragorn: { svitku: 5, blessed: 0.22, veci: { mec: 0.25, rohy: 0.15, bic_masostip: 0.05, kridla_andela: 0.05 } },
   sauron: { svitku: 8, blessed: 0.35, veci: { mec: 0.25, bic_masostip: 0.1, kridla_andela: 0.1, prsten_ohne: 0.25, prsten_angmar: 0.2, prsten_khazad: 0.2 } }
 };
+// truhla ve slepé uličce: zlato vždy (podle úrovně místa), s malou šancí i svitek nebo věc
+export function losujTruhlu(uroven, ma) {
+  const n = Math.random,
+    veci = [];
+  if (n() < 0.15) veci.push('svitek');
+  if (n() < 0.01) veci.push('blessed');
+  if (n() < 0.03) {
+    const m = PREDMETY.filter(p => !p.boss && p.sila < 0.3 && !ma.includes(p.id));
+    if (m.length) veci.push(m[Math.floor(n() * m.length)].id);
+  }
+  return { zlato: Math.round((60 + 14 * uroven) * (0.75 + n() * 0.5)), veci };
+}
 // co z nepřítele vypadne; boss = jeho druh, nebo nic; ma = id věcí, které už hráč má nebo leží na zemi (ty podruhé nepadají)
 export function losujDrop({ boss, stat, ma }) {
   if (stat) return []; // brána, pavučina

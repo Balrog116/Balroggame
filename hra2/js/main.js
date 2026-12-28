@@ -5,7 +5,8 @@ import { postavOkna, zavriOkno } from './inventar.js';
 import { postavMapu, zavriMapu } from './mapa.js';
 import { otevriNapovedu, otevriNastaveni, postavMenu, ukazMenu, zavriNastaveni } from './menu.js';
 import { pouzijNastaveni } from './nastaveni.js';
-import { nactiPostavu } from './postava.js';
+import { kUlozeni, nactiPostavu } from './postava.js';
+import { serverStart } from './server.js';
 import { G } from './souboj.js';
 import { S, varuj } from './stav.js';
 import { hrac, smiHrat } from './ucet.js';
@@ -28,6 +29,13 @@ if (!smiHrat(kdo)) {
   postavMenu(obal, { nick: kdo.nick, hraj: start, vr: () => prepniVR(svet(), smyckaXR) });
   priprav(obal, { menu: ukazMenu, nastaveni: otevriNastaveni, napoveda: otevriNapovedu })
     .then(zvukyZapni)
+    .then(() =>
+      serverStart(kdo.nick, kUlozeni, data => {
+        nactiPostavu(kdo.nick, data);
+        svet().vybaveno();
+        if (S.menu) ukazMenu();
+      })
+    )
     .catch(e => {
       varuj('main', e);
       svet().hud.nacitani(0, /WebGL/.test(e.message) ? e.message : 'Hru se nepodařilo načíst. Zkus to znovu.');

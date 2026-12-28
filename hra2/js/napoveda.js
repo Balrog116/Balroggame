@@ -15,15 +15,20 @@ export const NAPOVEDA = [
     r('hrat', 'Pohyb', 'W A S D', 'L páčka', 'Kamera: táhni myší, kolečko přibližuje.') +
     r('skok', 'Skok a plachtění', 'Mezerník', 'A / ✕', 'Ve vzduchu znovu. Se směrem sám plachtí, i přes propasti.') +
     r('dash', 'Posun', 'Shift', 'B / ○', 'Rychle z cesty.') +
-    r('bic', 'Bič', 'E', 'X / □', 'Můžeš držet.') +
+    r('bic', 'Bič', 'E', 'X / □', 'Všechny kolem. Pořád dokola ale slábne, střídej ho.') +
     r('pritah', 'Přitažení', 'Q', 'LB / L1', 'Bič omotá nepřítele a přitáhne ho.') +
     r('priskok', 'Přískok', '1', 'RB / R1', 'K označenému nepříteli. Označit: Tab nebo klik.') +
-    r('mec', 'Meč', '2', 'Y / △', 'Těžká rána před sebe.') +
+    r('mec', 'Meč', '2', 'Y / △', 'Tři rány po sobě, třetí je nejtěžší. Ve vzduchu se s ním zřítíš na zem.') +
     r('ohen', 'Oheň', '3', 'RT / R2', 'Chrlí oheň.') +
     r('vlna', 'Tlaková vlna', '4', 'LT / L2', 'Nabíjí ji ohnivý pruh ze zásahů.') +
     r('brasna', 'Výbava, schopnosti', 'I, K', 'Back', 'Batoh, vylepšování, body.') +
     r('nastaveni', 'Použít · kamera · pauza', 'F, Z, Esc', '▲ · Start', 'Z drží kameru za zády.')],
   ['kriticky', 'Boj', () =>
+    bod('Střídej útoky', 'Každý jiný útok zvyšuje zuřivost a s ní zranění. Jen bič pořád dokola ji shodí.') +
+    bod('Dokonalý úskok', 'Uskoč (Posun) těsně před ranou: všichni se zpomalí a tvoje další rána je dvojnásobná.') +
+    bod('Vykřičník a žlutý kruh', 'Nepřítel chystá těžkou ránu. Uhni, nebo ho dřív sraz mečem.') +
+    bod('Zlom velké nepřátele', 'Světlý pruh pod životy bosse plní meč, přískok, vlna a dobré úskoky. Když se naplní, klesne: dobij ho mečem.') +
+    bod('Truhly', 'Stojí ve slepých uličkách a na minimapě svítí zlatě. Je v nich zlato, občas svitek nebo věc.') +
     bod('Kruhy na zemi', 'Ohlašují kouzlo bosse. Než se zaplní, uskoč nebo odleť.') +
     bod('Kombo a oheň', 'Zásahy bičem a mečem plní ohnivý pruh pod životy. Když svítí, máš tlakovou vlnu.') +
     bod('Vysávání životů', 'Pasivní schopnost: část zranění se ti vrátí jako životy.') +

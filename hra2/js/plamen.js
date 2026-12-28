@@ -25,12 +25,16 @@ void main(){
 }`;
 const F = `#version 300 es
 precision highp float;
-in vec2 vR; in float vV,vN; out vec4 ven;
+in vec2 vR; in float vV,vN; out vec4 ven; uniform sampler2D uSum;
 void main(){
-  float a=1.-dot(vR,vR)-.28*(1.+sin(vR.x*4.6+vN)*sin(vR.y*5.2+vN*1.7+vV*5.));
-  if(a<=0.) discard;
+  // potrhané cípy a světlá vlákna stejně jako hříva (hriva.js)
+  float s=sin(vN),q=cos(vN); vec2 p=vec2(q*vR.x-s*vR.y,s*vR.x+q*vR.y);
+  float w=texture(uSum,p*.13+vN*1.7+vec2(0.,vV*.16)).r-.5, tr=texture(uSum,p*vec2(.34,.15)+w*.35+vN).r;
+  float a=(1.-dot(vR,vR))*1.15+(tr-.5)*2.6+w*1.2-.22-vV*.30;
+  if(a<=0.||dot(vR,vR)>1.) discard;
+  a=min(a,(1.-dot(vR,vR))*3.); float vl=1.-smoothstep(0.,.10,abs(tr-.53));
   vec3 c=mix(mix(vec3(1.,.50,.10),vec3(1.,.25,.025),min(1.,vV*2.2)),vec3(.42,.045,.01),smoothstep(.45,1.,vV));
-  ven=vec4(c*min(1.,a*1.6)*.58*smoothstep(0.,.025,vV)*(1.-vV*vV),0.);
+  c=mix(c,vec3(1.,.72,.26),vl*.55*(1.-vV)); ven=vec4(c*min(1.,a*2.2)*.44*smoothstep(0.,.025,vV)*(1.-vV*vV),0.);
 }`;
 
 export function novyPlamen(gl, M) {
@@ -116,7 +120,7 @@ export function novyPlamen(gl, M) {
       else gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
     },
     // po těle a záři (sčítání světla, bez zápisu hloubky)
-    kresli(kam) {
+    kresli(kam, sum) {
       if (dohori <= 0) return;
       gl.useProgram(p);
       gl.disable(gl.CULL_FACE);
@@ -126,6 +130,9 @@ export function novyPlamen(gl, M) {
       gl.uniformMatrix4fv(u.uPV, false, kam.PV);
       gl.uniform3fv(u.uPrava, kam.prava);
       gl.uniform3fv(u.uNahoru, kam.nahoru);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, sum);
+      gl.uniform1i(u.uSum, 0);
       gl.uniform1f(u.uCas, cas);
       gl.uniform1f(u.uSire, sire);
       gl.bindVertexArray(vao);

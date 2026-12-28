@@ -187,7 +187,7 @@ export const MISTA = {
   },
   minas_tirith: {
     n: 'Minas Tirith',
-    ruch: 'valka', boss: 'aragorn', bossHp: 1.15, bossRany: 0.76, sila: 2.25, uroven: 24, vitez: 'Bílé město padlo',
+    ruch: 'valka', boss: 'aragorn', bossHp: 1.4, bossRany: 0.76, sila: 2.25, uroven: 24, vitez: 'Bílé město padlo',
     siny: ['Pelennor', 'První patro', 'Druhé patro', 'Třetí patro', 'Domy uzdravování', 'Citadela', 'Nádvoří Bílého stromu'],
     nepratele: [
       { gondor: 10, gondor_kopi: 6 },
@@ -333,7 +333,9 @@ export function poskladej(L, D) {
   const id = Object.keys(MISTA).find(j => MISTA[j] === L),
     [x, z, u] = D.start;
   D.vzhled = L.vzhled;
-  L.start = D.start;
+  // začíná o pár kroků dál od zdi, ať má kamera za zády místo
+  const kus = L.vzhled.pad ? 0 : 7;
+  L.start = [x + Math.sin(u) * kus, z + Math.cos(u) * kus, u];
   L.mista = [
     { x: x - Math.sin(u) * 5, z: z - Math.cos(u) * 5, r: 3.6, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto' },
     { x: D.vychod[0], z: D.vychod[1], r: 4.5, vys: 6.4, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto', po: true },
