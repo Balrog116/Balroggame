@@ -553,6 +553,9 @@ class Mapa:
         D = dict(dily=self.dily, kusy=self.kusy, mistnosti=z(self.M), saly=self.saly, vzduch=[z([q[:4]])[0] for q in self.vz], kruhy=self.kruhy, ohne=self.ohne, tvary=self.tvary, stromy=z(self.stromy), opary=z(self.opary), mlhy=z(self.mlhy), veci=z(self.veci), start=[round(v, 3) for v in start], boss=boss, vychod=vychod)
         if self.vysky:
             D['vysky'] = z(self.vysky)
+        if getattr(self, 'diry', None):  # první dungeon: skřeti lezou z děr a síně jdou za sebou (boj.js)
+            D['diry'] = self.diry
+            del D['saly'], D['boss'], D['vychod']
         cil = KOREN / 'modely' / 'mista'
         cil.mkdir(exist_ok=True)
         s = cil / (self.id + '.json')

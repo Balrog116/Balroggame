@@ -4,7 +4,7 @@
    Ovladač řeší ovladac.js (NA_OVLADACI = co z něj hra umí).
    Na dotyku tlačítka #btns a joystick (dotyk.js). S.menu = za hlavním menu se Balrog jen ukazuje. Ladění pohybu: LADENI. */
 import { DRUHY } from './druhy.js';
-import { MORIA, MISTA, poskladej } from './mista.js';
+import { MORIA, MISTA, SINE, poskladej } from './mista.js';
 import { bojBic, bojCukni, bojDopad, bojKrok, bojMec, bojOhen, bojPriskok, bojPritah, bojPust, bojVlna, daleko, hlas, hrozba, mimoPrekazky, nadPropasti, nejblizsi, novyBoj, oznac, seber } from './boj.js';
 import { HRDINA } from './hrdina.js';
 import { otevriOkno } from './inventar.js';
@@ -53,7 +53,8 @@ export const LOKACE = {
     n: 'Síně Morie',
     bossRany: 0.5,
     start: [0, 1, 0],
-    siny: ['Vstupní síň', 'Velká síň', 'Síň sloupů', 'Trollí doupě'],
+    vzhled: SINE,
+    siny: ['Vstupní síň', 'Velká síň Trpasluje', 'Síň obřích sloupů', 'Trollí doupě'],
     mista: [
       { x: 0, z: -5, r: 3.4, vys: 6.8, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto' },
       { x: 39.5, z: 122, r: 4.5, vys: 6.8, n: 'Moria', akce: 'Zpátky do Morie', jdi: 'mesto', po: true },
@@ -152,8 +153,9 @@ export function priprav(obal, { menu, nastaveni, napoveda }) {
     k.hud.nacitani(0, 'Obraz se ztratil. Načti stránku znovu.');
   });
   const data = j => nactiSin(`modely/${j}.json?v=${BUILD}`);
-  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), data('mista/moria'), data('sin'), data('troll'), data('skreti')]).then(([M, mesto, sin, troll, skreti]) => {
+  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), data('mista/moria'), data('mista/sin'), data('troll'), data('skreti')]).then(([M, mesto, sin, troll, skreti]) => {
     mesto.vzhled = LOKACE.mesto.vzhled;
+    sin.vzhled = LOKACE.sin.vzhled;
     k.data = { mesto, sin };
     k.poza = novaPoza(M);
     k.svit.plamen = novyPlamen(gl, M);

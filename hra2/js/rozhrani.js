@@ -223,6 +223,9 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
       y = (dole + nahore) / 2 - Math.cos(a) * ry;
       sipkaE.firstChild.style.transform = `rotate(${Math.round((a * 180) / Math.PI)}deg)`;
     }
+    // na telefonu nesmí zakrýt okénko s úkolem
+    if (DOTYK && h < 480 && y < 205) x = Math.max(x, 340);
+    else if (DOTYK && h >= 480 && x < 230) y = Math.max(y, 272);
     if (zmena('sipkaM', mimo)) sipkaE.classList.toggle('b3-mimo', mimo);
     sipkaE.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
     if (zmena('sipkaD', Math.round(d))) sipkaE.lastChild.textContent = Math.round(d) + ' m';

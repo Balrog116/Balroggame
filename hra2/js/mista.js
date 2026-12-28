@@ -28,6 +28,9 @@ const uOhne = (k, r) => k.D.ohne.some(o => Math.hypot(o[0] - k.x, o[1] - k.z) < 
 // Balrogova základna: velké trpasličí síně (mapa 3d/mista/cesta.py, moria)
 export const MORIA = vzhled({ venku: false, stmav: -300, klic: [0.74, 0.58, 0.50], smerN: sm(-0.35, 0.8, 0.45), okoli: [0.22, 0.17, 0.17], mlha: [0.026, 0.013, 0.010], dal: 78, zare: [0.40, 0.13, 0.03], zareN: sm(0, -0.2, 1), nebe: [0.006, 0.004, 0.004], zem: { typ: 0, a: [0.070, 0.062, 0.064], b: [0.105, 0.088, 0.082], cesta: [0.19, 0.12, 0.065] }, tekut: [1.1, 0.18, 0.016], lava: true, opar: [0.16, 0.10, 0.08, 0.24], pocasi: { n: 110, vitr: [0.1, 0.6, 0.1], vel: 0.035, barva: [1.7, 0.7, 0.18, 0.8] } });
 
+// Síně Morie, první dungeon: temnější a chladnější než základna, světlo jen od ohnišť (mapa 3d/mista/cesta.py, sin_)
+export const SINE = { ...MORIA, klic: [0.56, 0.47, 0.46], okoli: [0.19, 0.155, 0.17], mlha: [0.017, 0.010, 0.010], dal: 58, zare: [0.13, 0.04, 0.012], opar: [0.13, 0.095, 0.085, 0.28] };
+
 export const MISTA = {
   most: {
     n: 'Most Khazad-dûm',

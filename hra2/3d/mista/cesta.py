@@ -1,5 +1,6 @@
 """Hra 2 – místa podle knihy a filmů, která navazují příběhem: cesta s Gandalfem Šedým (pád, podzemní jezero, Nekonečné schodiště a vrchol
 Zirakzigilu), nitro Hory osudu, Temný hvozd s Gandalfem Bílým a Moria = Balrogova základna. Spouští se přes mapy.py."""
+import random
 import math
 
 import knihovna
@@ -182,6 +183,7 @@ def hora_osudu():
     m.nasyp(0, ['suti_mordor', 'kosti', 'kamen_mordor0'], 16, 1.5, (0.8, 1.5)), m.nasyp(0, 'lavova_puklina', 5, 4, (0.9, 1.4)), m.nasyp(len(m.M) - 1, ['suti_mordor', 'kosti'], 14, 2, (0.9, 1.4))
     m.nasyp(len(m.M) - 1, 'jehla_mordor', 7, 3, (0.8, 1.4), kruh=1.4, kde='kraj')
     m.opary = [[-14, -10, 16], [0, 40, 20], [-12, zk + 42, 26]]
+    m.dej('sopka', -8, zk + 212, 0.6, 5.0, 7.2, y=top - 60, tint=1.25, dalka=True)  # žhnoucí kužel nad komorami ohně
     kolem_hor(m, 'hory_mordor', 2.0, 66, 1.3, 10, -20), hor(m, 'baraddur', [(150, -40, -pi / 2, 1.6)], -14)
     m.uloz([-26, -22, 0], [-10, zk + 52], [-20, zk + 64, 2, zk + 64])
 
@@ -356,3 +358,98 @@ def moria():
     m.cesta([(0, -8), (0, 36)], 3.2), m.cesta([(0, 50), (0, 72)], 3.0), m.cesta([(-46, 22), (0, 22), (46, 22)], 2.4)
     m.opary = [[0, 24, 24], [0, 60, 14]]
     m.uloz([0, -5, 0], [0, 24], [0, 40, 0, 68])
+
+
+@dil('sopka')
+def sopka():
+    """Vrchol Hory osudu zblízka: jemnější než dálková hora, prameny lávy stékají od jícnu."""
+    from dilna import fbm, sum3
+    from knihovna import SKALA
+    def fn(u, v):
+        f = u * 2 * pi
+        p = [[sin(f) * 3, v * 4, cos(f) * 3]]
+        zl = abs(sum3([[sin(f) * 5, v * 0.8, cos(f) * 5]], 1.0, 4)[0])  # rýhy po svahu
+        r = (30 * (1 - v) ** 1.35 + 2.6) * (1 + 0.13 * fbm(p, 1.1, 4, 2)[0] - 0.10 * max(0, 0.35 - zl))
+        return (sin(f) * r, 27 * v + 0.9 * fbm(p, 1.7, 3, 5)[0], cos(f) * r)
+    def b(p):
+        f, h = math.atan2(p[0], p[2]), p[1] / 27
+        q = abs(sum3([[sin(f) * 4 + 0.25 * sin(p[1] * 0.9), p[1] * 0.05, cos(f) * 4]], 1.25, 1)[0])
+        s = 0.012 + 0.085 * max(0, h - 0.12) ** 1.3
+        if h > 0.985 or q < s:
+            return (1.0, 0.40, 0.05) if q < s * 0.45 else (1.0, 0.20, 0.015)
+        return s_(SKALA['mordor'], 0.75 + 0.35 * min(1, q * 3))
+    return Dil().plocha(fn, 170, 56, b, lambda p: 1.0 if b(p)[0] == 1.0 else 0.4, 60, sumek=0.3)
+
+
+# ================= Síně Morie: první dungeon =================
+@dil('dira_moria')
+def dira_moria():
+    """Díra v podlaze, ze které lezou skřeti: tma, vylámané dlaždice a suť kolem."""
+    b, r = KAMEN['moria'], random.Random(9)
+    d = Dil().rotace([(1.5, 0.05), (0.9, 0.045), (0.02, 0.04)], (0.002, 0.0015, 0.002), 0.3, 16, tma=0)
+    for i in range(11):
+        f = i * 2 * pi / 11 + r.uniform(-0.15, 0.15)
+        q = r.uniform(1.35, 1.6)
+        d.kvadr((sin(f) * q, -0.05, cos(f) * q), (r.uniform(0.6, 0.95), r.uniform(0.16, 0.3), r.uniform(0.5, 0.8)), s_(b, r.uniform(0.9, 1.4)), 0.42, 0.06, (r.uniform(-0.3, 0.05), f, r.uniform(-0.2, 0.2)))
+    for i in range(9):
+        f, q = r.uniform(0, 6.28), r.uniform(1.8, 2.5)
+        d.balvan((sin(f) * q, 0.08, cos(f) * q), (r.uniform(0.1, 0.26),) * 3, b, 0.46, 1, 0.4, 1, i)
+    return d
+
+
+def sin_():
+    """Vstupní síň se studnou, Velká síň Trpasluje, síň obřích sloupů a trollí doupě. Díry = [x, z, kolik skřetů]."""
+    m = Mapa('sin', KNIH, 77)
+    diry = [(-7, 6, 3), (7, 7, 3), (-11, 42.5, 5), (11, 42.5, 4), (-1, 52, 4), (-18.8, 51.5, 5), (11.2, 51.5, 4), (-11, 61, 5), (3.5, 67, 5), (-11, 68, 5), (46.5, 53.5, 5), (56, 52, 5), (66, 53.5, 5), (72.3, 65, 5), (57, 66, 5), (46.5, 71, 5), (66, 78.5, 6), (46.5, 78.5, 5), (43, 117, 0), (69, 117, 0)]
+    a = m.mistnost(-12, -6, 12, 18, 'zed', 0)
+    m.mistnost(-4, 14, 4, 34, 'zed', 0)
+    v = m.mistnost(-22, 30, 22, 78, 'zed', 1)
+    m.mistnost(18, 60, 40, 68, 'zed', 1)
+    s = m.mistnost(36, 44, 76, 88, 'zed', 2)
+    m.mistnost(52, 84, 60, 104, 'skala', 2)
+    t = m.mistnost(38, 100, 74, 134, 'skala', 3)
+    m.prazdno = [[0, 1, 4], [0, -5, 4], [39.5, 122, 4.5], [56, 132, 4.5], [56, 126, 6]] + [[x, z, 2.6] for x, z, _ in diry]
+    st = styl_zdi('trp_zed_moria', 'trp_uzka_moria')
+    m.steny({'zed': st, 'skala': styl_skal('moria')})
+    for x, z, k in diry:
+        m.dej('dira_moria', x, z, x + z, 1.0), m.kruhy.append([x, z, 1.35, 1])
+    m.cesta([(0, -5), (0, 34), (0, 60)], 1.6), m.cesta([(0, 62), (22, 64), (40, 64), (56, 70), (56, 100), (56, 131)], 1.6)
+    # brány
+    for x, z, u, q in ((0, -5.6, 0, 0.8), (0, 17.2, 0, 1.0), (0, 31, 0, 1.0), (21, 64, pi / 2, 1.0), (37.2, 64, pi / 2, 1.0), (56, 87, 0, 1.0), (56, 101.5, 0, 1.0), (56, 133.6, pi, 0.85), (38.5, 122, pi / 2, 0.85)):
+        m.dej('trp_brana_moria', x, z, u, q)
+    # vstupní síň: čtyři sloupy, studna, do které spadlo vědro, a zapomenuté zbraně
+    for x, z in pary(8, (-1, 13)):
+        m.dej('trp_sloup_moria', x, z, 0, 0.95, kruh=1.7)
+    m.dej('studna', -9.6, 6.2 + 4.6, 0.5, 0.95, kruh=1.4), m.dej('kosti', -8.0, 9.6, 1.0, 1.4)
+    # Velká síň: les sloupů a králové podél stěn
+    for z in (38, 47, 56, 73):
+        for x in (-15, -7.5, 7.5, 15):
+            if (x, z) == (-7.5, 56) or (x, z) == (15, 47):
+                m.dej('trp_sloup_zlomeny_moria', x, z, 0.5 + x, 1.0, kruh=1.8)
+            else:
+                m.dej('trp_sloup_moria', x, z, 0, 1.12, kruh=1.8)
+    for x, z in ((-20, 40.6), (20, 40.6), (-20, 57), (20, 50.6), (-20, 68.6)):
+        m.dej('trp_socha_moria', x, z, -pi / 2 if x > 0 else pi / 2, 0.95, kruh=1.9)
+    m.dej('schodiste_moria', 0, 79.6, 0, 1.0, y=-0.5)
+    m.dej('trp_socha_moria', -6.4, 76, pi, 1.0, kruh=1.9), m.dej('trp_socha_moria', 6.4, 76, pi, 1.0, kruh=1.9)
+    # síň obřích sloupů
+    for x, z in ((51, 59.5), (62.5, 60), (52, 76), (61.5, 73.5)):
+        m.dej('sloup_obri', x, z, 0, 1.0, kruh=3.4)
+    for x, z, u in ((74, 52, -pi / 2), (74, 79.5, -pi / 2), (38.2, 52, pi / 2), (38.2, 78.5, pi / 2)):
+        m.dej('trp_socha_moria', x, z, u, 1.05, kruh=2.0)
+    # trollí doupě: zlámané sloupy, řetězy, bubny z hlubin a co troll nedojedl
+    for x, z in ((44, 107), (68, 107), (44, 127), (68, 127)):
+        m.dej('trp_sloup_zlomeny_moria' if x + z in (171, 175) else 'trp_sloup_moria', x, z, x, 1.0, kruh=1.8)
+    m.dej('buben', 71, 121, 0.6, 1.3, kruh=1.5), m.dej('buben', 41.2, 112.4, 2.0, 1.2, kruh=1.4)
+    m.dej('kostra_velka', 64.5, 113.5, 0.9, 1.4, kruh=1.8), m.dej('kostra_velka', 47.5, 119, 2.6, 1.0, kruh=1.4)
+    m.nasyp(t, 'krapnik_moria', 9, 1.5, (0.9, 1.6), kde='kraj'), m.nasyp(t, 'retez', 7, 4, (1.2, 1.6)), m.nasyp(t, 'kosti', 16, 3, (0.9, 1.5), kde='vse')
+    # ohně
+    for x, z in ((-10, 16), (10, 16), (-5.5, -3.8), (5.5, -3.8), (-3, 24), (3, 24), (-20, 36), (20, 36), (-20, 46), (20, 45.6), (20, 57), (-20, 62.6), (20, 72), (-20, 75), (-7.5, 51.5), (7.5, 51.5), (-3.5, 42.5), (28.5, 61), (28.5, 67), (38.4, 58), (38.4, 70), (38, 46), (38, 86), (56, 46), (74, 46), (74, 59), (74, 72), (74, 86), (48.5, 65.5), (56, 58), (56, 78), (66, 66), (50, 86), (62, 86), (53, 95), (59, 95), (40, 102), (72, 102), (72, 112), (40, 132), (72, 132), (51, 132), (61, 132)):
+        m.dej('ohniste_moria', x, z, x, 1, kruh=0.75), m.ohen(x, z, 1.45, 1.0)
+    for i, q in ((a, 8), (v, 22), (s, 18)):
+        m.nasyp(i, ['suti_moria', 'kosti', 'suti_moria'], q, 1.5, (0.8, 1.3), kde='kraj'), m.nasyp(i, 'kosti', q // 2, 3, (0.9, 1.3), kde='vse')
+    m.nasyp(v, ['bedna', 'sud', 'zbran_stojan', 'vozik'], 8, 2, (0.9, 1.2), kruh=0.9), m.nasyp(s, ['bedna', 'zbran_stojan', 'krystaly_mithril'], 7, 2, (0.9, 1.3), kruh=0.9)
+    m.opary = [[0, 54, 20], [56, 66, 20], [56, 118, 16]]
+    saly, m.saly = m.saly, []
+    m.diry = diry
+    m.uloz([0, 1, 0], [56, 126], [41.5, 122, 56, 130.5])

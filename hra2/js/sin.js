@@ -1,4 +1,4 @@
-/* Lokace (Moria, velké síně) a nepřátelé (skřet, troll): kreslení. Tvary jsou v modely/*.json (staví 3d/sin/sin.py, skreti.py, troll.py a mesto.py), bez textur; jen troll má hladkou síť a kůži z textur (troll_*.webp).
+/* Lokace (Moria, velké síně) a nepřátelé (skřet, troll): kreslení. Tvary jsou v modely/*.json (skreti.py, troll.py) a modely/mista (3d/mista), bez textur; jen troll má hladkou síť a kůži z textur (troll_*.webp).
    Levné pro telefon: celá lokace je jedno volání kreslení a světlo ohnišť má spočítané předem; každý druh skřeta je
    jedno volání a klouby ohýbá grafická karta (každý bod ví, ke které části těla patří; pózu počítá nepratele.js). Místo stínů tmavá kola. */
 import { vyskaV, zvedni } from './vyska.js';
