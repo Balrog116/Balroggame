@@ -165,7 +165,7 @@ const KROKY = [
     },
     konec: k => k.pomalu > 0 && hlas(k.boj, 'Dokonalý úskok', 'Čas se zpomalí a rána je dvojnásobná')
   }],
-  ['Seber je bičem', () => klav('Drž E', 'Drž velké tlačítko s bičem', 'Drž X'), {
+  ['Seber je bičem', () => klav('Drž E: šlehá před tebe, třetí šleh je nejsilnější', 'Drž velké tlačítko s bičem: šlehá před tebe, třetí šleh je nejsilnější', 'Drž X: šlehá před tebe, třetí šleh je nejsilnější'), {
     tl: 'bic',
     zac: (k, m) => ((m.n = G.zabito), prijdou(k, 'havir', [[-6, 100], [6, 100], [-10, 92], [10, 92], [0, 104]])),
     hotovo: (k, m) => G.zabito - m.n >= 4 || !zive(k, 'havir').length

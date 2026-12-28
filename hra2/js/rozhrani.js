@@ -61,15 +61,15 @@ export const IKONY = {
   nastaveni: svg('<path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M6 13h16M34 13h8M6 35h8M26 35h16"/><circle cx="28" cy="13" r="6"/><circle cx="20" cy="35" r="6"/>'),
   odejit: svg('<path fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" d="M20 7H8v34h12M19 24h22M32 14l10 10-10 10"/>'),
   // nové schopnosti a Říše: obrázky dodané uživatelem a vykreslené z modelů hry, nekreslit vlastní
-  aura: obrazekIkony('znak-ohen', 'hue-rotate(255deg) saturate(1.3)'),
-  strach: obrazekIkony('znak'),
-  mala: obrazekIkony('znak', 'hue-rotate(200deg)', 0.6),
+  vir: obrazekIkony('schopnosti/vir'),
+  trhlina: obrazekIkony('schopnosti/trhlina'),
+  udun: obrazekIkony('schopnosti/udun'),
   koruna: obrazekIkony('rise/trun'),
   znovu: svg('<path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M38 16a17 17 0 1 0 3 11"/><path d="M42 5v15H27z"/>')
 };
 // tlačítka schopností: id jako v postava.js, bt = dotykové tlačítko; čísla mají na liště volná místa pro další
 const ZAKLAD = [['pritah', 'bQ', 'Q'], ['bic', 'bE', 'E'], ['dash', 'bF', 'Shift'], ['skok', 'bD', 'Mezerník']],
-  CISLA = [['priskok', 'b1', '1'], ['mec', 'b2', '2'], ['ohen', 'b3', '3'], ['vlna', 'b4', '4'], ['aura', 'b5', '5'], ['strach', 'b6', '6'], ['mala', 'b7', '7']],
+  CISLA = [['priskok', 'b1', '1'], ['mec', 'b2', '2'], ['ohen', 'b3', '3'], ['vlna', 'b4', '4'], ['vir', 'b5', '5'], ['trhlina', 'b6', '6'], ['udun', 'b7', '7']],
   SCHOPNOSTI = [...ZAKLAD, ...CISLA].map(([id, bt, kl]) => ({ id, bt, kl, jm: SKILLY.find(s => s.id === id).n })),
   VOLNA = 7; // kolik čísel lišta ukazuje
 // hlava Balroga: obrázky dodal uživatel (hořící hlava: znak = malá, znak-ohen = velká, znak-padl = šedá), nepřekreslovat

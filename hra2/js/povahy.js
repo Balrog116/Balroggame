@@ -1,5 +1,5 @@
 /* Povaha bosse: zbroj, slabina a zvláštnost podle Tolkienova světa. Každý ji má jinou; kouzla jsou v kouzla.js.
-   zbroj a slabina = text pod jménem bosse (rozhrani.js) · co = násobek zranění podle útoku (bic mec mec3 zriceni priskok pritah vlna ohen)
+   zbroj a slabina = text pod jménem bosse (rozhrani.js) · co = násobek zranění podle útoku (bic mec mec3 zriceni priskok pritah vlna ohen vir trhlina udun)
    rana(k, e, n, co) změní zranění · krok(k, e, dt, d) běží pořád · neumre(k, e) = true: ještě nepadl · zlom(k, e) po zlomení */
 import { hrozbaNa, strel } from './boss.js';
 import { maPrsten } from './rise.js';
@@ -158,7 +158,7 @@ export const POVAHY = {
     zbroj: 'Mnohobarevný plášť', slabina: 'střídej útoky podle barvy', co: { vlna: 1.3 },
     popis: e => `Plášť teď odolá: ${['biči', 'meči', 'ohni'][e.barva || 0]}`,
     rana(k, e, n, co) {
-      const druh = { bic: 0, pritah: 0, mec: 1, mec3: 1, zriceni: 1, priskok: 1, ohen: 2 }[co];
+      const druh = { bic: 0, pritah: 0, mec: 1, mec3: 1, zriceni: 1, priskok: 1, ohen: 2, vir: 0, trhlina: 2, udun: 2 }[co];
       return druh === (e.barva || 0) ? n * 0.2 : n * 1.15;
     },
     krok(k, e, dt) {
@@ -275,7 +275,7 @@ export const POVAHY = {
   // Nejstarší z elfů vidí dopředu: ránu, kterou právě dostal, podruhé čeká
   cirdan: {
     zbroj: 'Vidí tvé rány dopředu', slabina: 'nikdy ne dvakrát stejný útok po sobě', co: { ohen: 0.9 },
-    popis: e => (e.ceka ? `Teď čeká: ${{ bic: 'bič', mec: 'meč', mec3: 'meč', zriceni: 'meč', priskok: 'přískok', pritah: 'přitažení', vlna: 'vlnu', ohen: 'oheň', aura: 'auru' }[e.ceka] || 'další ránu'}` : ''),
+    popis: e => (e.ceka ? `Teď čeká: ${{ bic: 'bič', mec: 'meč', mec3: 'meč', zriceni: 'meč', priskok: 'přískok', pritah: 'přitažení', vlna: 'vlnu', ohen: 'oheň', vir: 'vír', trhlina: 'trhlinu', udun: 'kameny' }[e.ceka] || 'další ránu'}` : ''),
     rana(k, e, n, co) {
       const druh = co === 'mec3' || co === 'zriceni' ? 'mec' : co;
       // jeden švih může trefit víckrát, počítá se jako jedna rána

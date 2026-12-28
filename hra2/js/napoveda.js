@@ -17,12 +17,15 @@ export const NAPOVEDA = [
     r('hrat', 'Pohyb', 'W A S D', 'L páčka', 'Kamera: táhni myší, kolečko přibližuje.') +
     r('skok', 'Skok a plachtění', 'Mezerník', 'A / ✕', 'Ve vzduchu znovu. Se směrem sám plachtí, i přes propasti.') +
     r('dash', 'Posun', 'Shift', 'B / ○', 'Rychle z cesty.') +
-    r('bic', 'Bič', 'E', 'X / □', 'Všechny kolem. Pořád dokola ale slábne, střídej ho.') +
+    r('bic', 'Bič', 'E', 'X / □', 'Tři šlehy před sebe, třetí práskne nejsilněji a nejdál. Pořád dokola slábne, střídej ho.') +
     r('pritah', 'Přitažení', 'Q', 'LB / L1', 'Bič omotá nepřítele a přitáhne ho.') +
     r('priskok', 'Přískok', '1', 'RB / R1', 'K označenému nepříteli. Označit: Tab nebo klik.') +
     r('mec', 'Meč', '2', 'Y / △', 'Tři rány po sobě, třetí je nejtěžší. Ve vzduchu se s ním zřítíš na zem.') +
     r('ohen', 'Oheň', '3', 'RT / R2', 'Chrlí oheň.') +
     r('vlna', 'Tlaková vlna', '4', 'LT / L2', 'Nabíjí ji ohnivý pruh ze zásahů.') +
+    r('vir', 'Ohnivý vír', '5', 'D-pad ▶', 'Bič krouží kolem tebe, vtahuje nepřátele a nakonec je rozmetá. Od úrovně 8.') +
+    r('trhlina', 'Trhlina', '6', 'D-pad ◀', 'Rána do země: láva vyhodí všechny v řadě před tebou. Od úrovně 11.') +
+    r('udun', 'Zkáza z nebes', '7', 'L3', 'Hořící kameny z nebe a výbuch při dopadu. Od úrovně 14.') +
     r('brasna', 'Výbava, schopnosti', 'I, K', 'Back', 'Batoh, vylepšování, body.') +
     r('nastaveni', 'Použít · kamera · pauza', 'F, Z, Esc', '▲ · Start', 'Z drží kameru za zády.')],
   ['kriticky', 'Boj', () =>

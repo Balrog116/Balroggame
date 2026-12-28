@@ -274,6 +274,24 @@ if nacti("slehnuti1") is not None:
     Z["koupe"] = pasmo(vyska(nahr("koupe"), 0.62), 200, 7000)
     Z["leze"] = konec(pasmo(nahr("leze", 0.05), 90, 5000), 0.75)
 
+# ---------- nový bič (prask1–3, prask_tezky) a schopnosti 5–7: švih začne hned, prásknutí padne přesně do zásahu ----------
+if nacti("slehnuti_nove1") is not None:
+    ohen_ = norm(Z["ohen"][: int(1.2 * SR)])
+    for i, (a, v) in enumerate(((1, 0.84), (2, 0.92), (1, 1.0)), 1):
+        p = norm(pasmo(orez(vyska(nacti("slehnuti_nove%d" % a), v), 0.12), 260, 9500))
+        syk = ohen_[: int(0.4 * SR)] * obalka(int(0.4 * SR), 0.03, 0.10)
+        Z["prask%d" % i] = konec(drive(norm(vrstvy((svist(0.27, 200, 3000, 0.62), 0, 0.40), (p, 0.20, 1.0), (rana(210 * v, 70, 0.22, 0.03), 0.20, 0.55), (norm(syk), 0.19, 0.22))), 1.5), 0.62)
+    p = norm(pasmo(orez(vyska(nacti("slehnuti_nove2"), 0.7), 0.12), 160, 8500))
+    t_ = norm(pasmo(orez(vyska(nacti("bic_tezky"), 0.8), 0.2), 50, 7000))
+    Z["prask_tezky"] = konec(drive(norm(vrstvy((svist(0.4, 120, 2600, 0.7), 0, 0.5), (p, 0.30, 1.0), (t_, 0.30, 0.55), (rana(150, 34, 0.7, 0.05), 0.30, 0.95), (norm(ohen_ * obalka(len(ohen_), 0.03, 0.22)), 0.30, 0.35), (zrnka(0.6, 16, 700, 6000, 0.012), 0.36, 0.14))), 1.7), 1.15)
+    ot = vrstvy(*[(svist(0.42, 130, 1700 + 160 * i, 0.5), i * 0.27, 0.55 + 0.06 * i) for i in range(9)])
+    of = norm(vyska(Z["ohen"], 0.8))[: len(ot)]
+    Z["vir"] = drive(norm(vrstvy((norm(ot), 0, 1), (of * np.linspace(0.5, 1, len(of)), 0, 0.6), (norm(pasmo(ot, 40, 220)), 0, 0.5))), 1.4)
+    dun = pasmo(sum_(2.0), 28, 190) * obalka(int(2.0 * SR), 0.06, 0.55)
+    kam = vrstvy(*[(norm(pasmo(sum_(0.16), 300 + 90 * i, 3600) * obalka(int(0.16 * SR), 0.001, 0.03)), 0.05 + i * 0.075, 0.8 - 0.06 * i) for i in range(8)])
+    Z["trhlina"] = drive(norm(vrstvy((rana(120, 26, 1.0, 0.06), 0, 1), (norm(dun), 0, 0.8), (kam, 0, 0.55), (norm(vyska(Z["vlna_ohne"], 0.72)), 0.12, 0.65), (zrnka(1.7, 60, 500, 5000, 0.02), 0.15, 0.3))), 1.7)
+    Z["meteor"] = naraz(nacti("meteor"), 0.5)
+
 # ---------- uložit ----------
 SMYCKA = {"okoli"}
 VERZE = {"1": 1.0, "2": 0.88, "3": 1.13}  # výška tří verzí jedné nahrávky
@@ -311,7 +329,7 @@ def srovnej(x, vzor):
     return norm(drive(x, k)) if k > 1 else x
 
 
-HOTOVE = {"kriticky", "obmotani", "cuknuti", "mec_zasah", "portal", "koupe", "leze", *["zasah%d" % i for i in range(1, 6)]}  # už složené z nahrávek
+HOTOVE = {"kriticky", "obmotani", "cuknuti", "mec_zasah", "portal", "koupe", "leze", "prask1", "prask2", "prask3", "prask_tezky", "vir", "trhlina", "meteor", *["zasah%d" % i for i in range(1, 6)]}  # už složené z nahrávek
 SILA = {"okoli": 0.6, "klik": 0.6, "skret_sek": 0.7}
 os.makedirs(VEN, exist_ok=True)
 JEN = sys.argv[sys.argv.index("--jen") + 1].split(",") if "--jen" in sys.argv else sorted(Z)

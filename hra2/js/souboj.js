@@ -13,11 +13,9 @@ export function soubojReset() {
     zar: 0, // ohnivý měřič 0–100, plný = jde tlaková vlna (4)
     nezr: 0, // s nezranitelnosti
     bolest: 0, // rudý záblesk
-    cd: { dash: 0, pritah: 0, priskok: 0, mec: 0, ohen: 0, aura: 0, strach: 0, mala: 0 }, // s do dalšího použití
-    cdMax: { dash: 1, pritah: 1, priskok: 1, mec: 1, ohen: 1, aura: 1, strach: 1, mala: 1 },
-    aura: 0, // s, jak dlouho ještě trvá temná aura (5), strach velkých (6) a zmenšení (7)
-    strach: 0,
-    mala: 0,
+    cd: { dash: 0, pritah: 0, priskok: 0, mec: 0, ohen: 0, vir: 0, trhlina: 0, udun: 0 }, // s do dalšího použití
+    cdMax: { dash: 1, pritah: 1, priskok: 1, mec: 1, ohen: 1, vir: 1, trhlina: 1, udun: 1 },
+    vir: false, // točí ohnivým vírem (5): rány berou o třetinu míň
     klid: 0, // s bez zranění, pak se životy samy doplňují
     bicKombo: 0,
     bicKomboMax: 1,
@@ -82,8 +80,7 @@ export function zranBalroga(n, kde) {
   G.nezr = 0.7;
   G.klid = 0;
   if (Math.random() < HRDINA.vykryti) return text(kde[0], kde[1] - 40, 'Vykryto!', '#6cf');
-  if (G.mala > 0 && Math.random() < 0.5) return text(kde[0], kde[1] - 40, 'Vedle!', '#cdb4ff');
-  n *= (1 - HRDINA.odolnost) * (G.rany || 1) * (G.aura > 0 ? 0.8 : 1) * (G.strach > 0 ? 0.67 : 1);
+  n *= (1 - HRDINA.odolnost) * (G.rany || 1) * (G.vir ? 0.67 : 1);
   komboKonec('Kombo přerušeno', kde);
   G.zB = Math.max(0, G.zB - n);
   zvuk('zraneni');
@@ -99,7 +96,6 @@ export function soubojKrok(dt, naZemi, kde) {
   G.nezr = Math.max(0, G.nezr - dt);
   G.stit = Math.max(0, G.stit - dt);
   G.odveta = Math.max(0, G.odveta - dt);
-  for (const c of ['aura', 'strach', 'mala']) G[c] = Math.max(0, G[c] - dt);
   for (const c in G.cd) G.cd[c] = Math.max(0, G.cd[c] - dt);
   G.bolest = Math.max(0, G.bolest - dt * 1.5);
   if (naZemi) G.letNab = HRDINA.skok.mavnuti;

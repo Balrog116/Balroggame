@@ -478,6 +478,16 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
       else if (i === M.loketBic) predklon(P.svet[i], P.cuk[1]);
       else if (i === M.trup) predklon(P.svet[i], P.cuk[2]);
     }
+    if (P.slehni) {
+      // šleh bičem a vír [rameno, loket, otočení trupu, paže do strany, otočení paže] (hra.js pozaSlehu)
+      const s = P.slehni;
+      if (i === M.trup) otoceni(P.svet[i], s[2]);
+      else if (i === M.pazeBic) {
+        predklon(P.svet[i], s[0]);
+        naklon(P.svet[i], s[3]);
+        otoceni(P.svet[i], s[4]);
+      } else if (i === M.loketBic) predklon(P.svet[i], s[1]);
+    }
     if (P.bezBice && i === M.bic) for (let c = 0; c < 12; c++) P.svet[i][c] *= 0.001; // bič je zrovna natažený
     if (i === M.hrudnik) for (let c = 0; c < 12; c++) c % 4 < 3 && (P.svet[i][c] *= MOHUTNY);
     if (M.letky[i]) {
@@ -797,15 +807,16 @@ export function novyKreslic(gl, M) {
       gl.activeTexture(gl.TEXTURE0);
     });
     svit.sin.kresli(kam, kam.cil, svit.cas);
+    const stinV = vyska < -5 ? 7.8 : Math.min(7.8, Math.max(0, vyska)); // stín pod tělem: vysoko nad zemí (nebo schovaný pod ní) žádný, nikdy nesmí zesvětlovat
     const nove = svit.sin.nove; // nová místa mají vlastní zem a oblohu (misto.js)
-    if (nove) svit.sin.zem(kam, stred, vyska, svit.plamen.svetlo, svit.cas);
+    if (nove) svit.sin.zem(kam, stred, stinV, svit.plamen.svetlo, svit.cas);
     gl.bindVertexArray(plocha);
     if (!nove) {
     gl.useProgram(zem.p);
     gl.uniformMatrix4fv(zem.u.uPV, false, kam.PV);
     gl.uniform3fv(zem.u.uStred, stred);
     gl.uniform3fv(zem.u.uOko, kam.oko);
-    gl.uniform1f(zem.u.uVyska, vyska);
+    gl.uniform1f(zem.u.uVyska, stinV);
     const sp = svit.plamen.svetlo;
     gl.uniform4f(zem.u.uPlamen, sp[0], sp[1], sp[2], sp[3]);
     gl.uniform1f(zem.u.uSvit, sp[4]);
@@ -913,6 +924,8 @@ export function novyKreslic(gl, M) {
     }
     svit.sin.nepratele(kam, kam.cil, 1);
     svit.sin.efekty(kam, svit.cas, svit.vlna, svit.lano, svit.kruhy, svit.pozary, svit.strely, svit.pul);
+    svit.zivly.kresli(kam, svit.mlha.textura, svit.trhlina, svit.sin.vys);
+    if (svit.slehy) svit.slehBic.kresli(kam, svit.slehy, svit.mlha.textura, svit.cas);
     svit.plamen.kresli(kam, svit.mlha.textura);
     svit.stopa.kresli(kam, svit.mec);
     gl.depthMask(true);

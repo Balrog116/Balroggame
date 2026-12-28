@@ -490,6 +490,7 @@ export function novaSin(gl, lokace, druhy) {
     return { D, S, vOhen, N, podlaha, casti, mapa: [x0, z0, 1 / (sir * BOD), 1 / (hl * BOD)] };
   }
   return {
+    vys: (x, z) => (ted ? vys(x, z) : 0),
     get podlaha() {
       return ted.podlaha;
     },

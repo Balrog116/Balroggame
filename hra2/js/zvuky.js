@@ -8,6 +8,11 @@ import { BUILD } from './verze.js';
 // jméno: [počet verzí souboru, hlasitost, rozptyl výšky, nejmenší rozestup v s]
 const SEZNAM = {
   bic: [1, 0.75, 0.09, 0.05],
+  prask: [3, 0.8, 0.05, 0.1], // šleh bičem (E): švih a za 0,2 s prásknutí
+  prask_tezky: [1, 0.95, 0.03, 0.2],
+  vir: [1, 0.85, 0.02, 0.5],
+  trhlina: [1, 1, 0.03, 0.4],
+  meteor: [1, 0.6, 0.1, 0.09],
   obmotani: [1, 0.8, 0.05, 0.05],
   cuknuti: [1, 0.85, 0.05, 0.05],
   zasah: [5, 0.62, 0.07, 0.07], // nejčastější zvuk ve hře

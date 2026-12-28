@@ -3,6 +3,7 @@
    Lokace buď je kruh (D.polomer), nebo řada místností za sebou (D.mistnosti, sudé = síně); z děr (D.diry) lezou skřeti, když se Balrog
    přiblíží, a v poslední síni čeká boss. Nová místa (mista.js) mají místnosti větvené, části D.saly = seznamy jejich místností a nepřátele
    ve skupinách, které spí, dokud Balrog nepřijde. Druhy nepřátel a obtížnost jsou v druhy.js, kouzla bossů v boss.js. */
+import { NAVIC, PUL, SLEHY, uhelSlehu } from './bic.js';
 import { chapadlaKrok, hlidacKrok, hlidacUmira, useknuto } from './hlidac.js';
 import { HRDINA } from './hrdina.js';
 import { P, dokonceno, odmena, xpNa, ziskej } from './postava.js';
@@ -495,7 +496,7 @@ const napis = (k, e, s, barva, vys = 0) => {
   text(x, y - vys, s, barva);
 };
 // sila = jak moc ránu tělo ucítí, bokem = z které strany šla čepel (−1 až 1)
-let ted = ''; // čím Balrog právě bije (bic, mec, mec3, zriceni, priskok, pritah, vlna, ohen): zbroj a slabiny bossů v povahy.js
+let ted = ''; // čím Balrog právě bije (bic, mec, mec3, zriceni, priskok, pritah, vlna, ohen, vir, trhlina, udun): zbroj a slabiny bossů v povahy.js
 export function zranE(k, e, n, tise = false, ohen = false, sila = 0.6, bokem = 0) {
   if (e.hp <= 0 || G.konec) return 0;
   if (ohen) n *= e.T.ohen || 1;
@@ -695,26 +696,48 @@ function kombo() {
   G.bicKomboMax = Math.max(G.bicKomboMax, G.bicKombo);
   G.bicT = 0;
 }
-// bič (E): kruh kolem těla
-export function bojBic(k) {
+// bič (E): tři šlehy. První dva jdou výsečí 90° před Balrogem a zraní každého, až když přes něj bič přejde (dráha uhelSlehu v bic.js),
+// třetí práskne rovně dopředu, dosáhne dál, omráčí a zapálí. s = k.sleh { t, druh, uhel, strana, cislo, trefa, n }
+const SILA_SLEHU = [1.25, 1.25, 2.3];
+export function bojSleh(k, s) {
   ted = 'bic';
-  if (k.y > 3.2) return;
-  truhlyRana(k, HRDINA.bic.dosah);
-  let trefa = 0,
-    n = 1;
+  const tezky_ = s.druh === 2,
+    R = HRDINA.bic.dosah + (tezky_ ? NAVIC : 0),
+    kde = tezky_ ? 9 : uhelSlehu(s.t);
+  if (k.y > 3.2 || (tezky_ && s.t < SLEHY[2].zasah)) return;
+  if (!s.truhly && s.t > SLEHY[s.druh].zasah - 0.05) {
+    s.truhly = true;
+    for (const e of k.boj.truhly) if (!e.otevrena && daleko(k, e) < R && Math.abs(kUhlu(s.uhel, Math.atan2(e.x - k.x, e.z - k.z))) < PUL) otevriTruhlu(k, e);
+  }
   for (const e of zivi(k)) {
-    if (daleko(k, e) > HRDINA.bic.dosah) continue;
-    if (!trefa++) {
+    if (e.sleh === s.cislo) continue;
+    const d = daleko(k, e);
+    if (d > R) continue;
+    const dx = e.x - k.x,
+      dz = e.z - k.z,
+      l = Math.hypot(dx, dz) || 0.1,
+      u = kUhlu(s.uhel, Math.atan2(dx, dz));
+    if (tezky_) {
+      if (Math.cos(u) * l < -0.4 || Math.abs(Math.sin(u) * l) > 1.25 + e.T.tl) continue;
+    } else if (Math.abs(u) > PUL + Math.asin(Math.min(1, (e.T.tl + 0.35) / l)) && !(d < 0.8 && Math.abs(u) < 1.9)) continue;
+    else if (u * s.strana > kde) continue; // bič u něj ještě není
+    e.sleh = s.cislo;
+    if (!s.trefa++) {
       kombo();
-      n = sUderem(k, 'bic');
+      s.n = sUderem(k, 'bic');
+      zvuk('zasah', { sila: tezky_ ? 1.25 : 0.95, vyska: tezky_ ? 0.8 : 1 }); // jeden zvuk za švih, i když trefí víc skřetů
+      k.otres = Math.max(k.otres, tezky_ ? 0.55 : 0.25);
+      kopni(k, s.uhel + (tezky_ ? 0 : s.strana * 0.9), tezky_ ? 0.4 : 0.16);
+      if (tezky_) k.stop = Math.max(k.stop, 0.07);
     }
     const kr = kryt(k, e, 'bic');
-    zranE(k, e, HRDINA.bic.dmg * n * kr, false, false, kr < 1 ? 0.15 : 0.55, k.bicStrana * 0.8);
+    zranE(k, e, HRDINA.bic.dmg * SILA_SLEHU[s.druh] * s.n * kr, false, false, kr < 1 ? 0.15 : tezky_ ? 1.3 : 0.55, tezky_ ? 0 : s.strana * 0.9);
     if (kr === 1) {
-      zlom(k, e, 0.012 * n);
-      odhod(k, e, 2.5, false);
-      G.zar = Math.min(100, G.zar + 3);
-      jiskry(k, e.x, e.y + e.T.vys * 0.6, e.z, 3, [1.6, 0.5, 0.12]);
+      zlom(k, e, (tezky_ ? 0.04 : 0.014) * s.n);
+      odhod(k, e, tezky_ ? 6 : 2.5, tezky_);
+      if (tezky_) omrac(e, 0.6), (e.hori = 1);
+      G.zar = Math.min(100, G.zar + (tezky_ ? 5 : 3));
+      jiskry(k, e.x, e.y + e.T.vys * 0.6, e.z, tezky_ ? 10 : 5, [1.9, 0.6, 0.14], tezky_ ? 0 : s.strana * 1.2);
     }
     e.odBiceT = 2.5;
     if (e.T.kryje && ++e.odBice >= 2 && e.utok < 0 && !(e.stun > 0) && !(e.blok > 0) && Math.random() < 0.6) {
@@ -722,9 +745,6 @@ export function bojBic(k) {
       e.odBice = 0;
     }
   }
-  if (!trefa) return;
-  zvuk('zasah', { sila: Math.min(1.25, 0.9 + trefa * 0.07) }); // jeden zvuk za švih, i když trefí víc skřetů
-  k.otres = Math.max(k.otres, 0.25);
 }
 // násobek zranění za střídání a odvetu, odvetu ohlásí
 function sUderem(k, co) {
@@ -891,34 +911,99 @@ export function bojVlna(k) {
   k.vlna = { x: k.x, z: k.z, r: 0.5, v: 0, dosah: HRDINA.vlna.dosah };
   k.otres = 0.9;
 }
-// 5: temná aura pálí všechny kolem (dvakrát za sekundu, volá hra.js)
-export function bojAura(k) {
-  ted = 'aura';
+// živí nepřátelé v dosahu, na které vidí (terče hořících kamenů)
+export const terce = (k, dosah) => zivi(k).filter(e => !e.T.ohebne && daleko(k, e) < dosah && vidi(k.D, k, e)).sort((a, b) => daleko(k, a) - daleko(k, b));
+// 5: ohnivý vír vtahuje a pálí všechny kolem (schopnosti.js), konec = poslední rána je rozmetá
+export function bojVir(k, konec) {
+  ted = 'vir';
+  const { dosah, dmg } = HRDINA.vir;
   let n = 0;
+  truhlyRana(k, dosah);
   for (const e of zivi(k)) {
-    if (daleko(k, e) > HRDINA.aura.dosah) continue;
-    zranE(k, e, HRDINA.aura.dmg, n++ > 5, true);
-    zlom(k, e, 0.012);
-  }
-}
-// 6: zastrašení: malí utečou, velcí chvíli bijí slaběji
-export function bojStrach(k) {
-  let velci = false;
-  for (const e of zivi(k)) {
-    if (daleko(k, e) > HRDINA.strach.dosah || e.T.stat || e.T.ohebne) continue;
-    if (veliky(e)) {
-      velci = true;
-      zlom(k, e, 0.08);
-      napis(k, e, 'Zaváhal', '#cdb4ff', 40);
+    const d = daleko(k, e);
+    if (d > dosah + (konec ? 1 : 0)) continue;
+    if (!n++) {
+      if (G.posledni[0] !== 'vir') uder('vir');
+      kombo();
+      zvuk('zasah', { vyska: konec ? 0.75 : 0.95, sila: konec ? 1.2 : 0.8 });
+    }
+    zranE(k, e, dmg * (konec ? 2.5 : 1), false, true, konec ? 2.2 : 0.4, konec ? 0 : 1.2);
+    jiskry(k, e.x, e.y + e.T.vys * 0.55, e.z, konec ? 8 : 3, [1.9, 0.6, 0.14], 1.4);
+    e.hori = 1;
+    zlom(k, e, konec ? 0.12 : 0.02);
+    if (konec) {
+      odhod(k, e, 15);
+      omrac(e, 1.1);
+      vyhod(e);
     } else {
-      e.strach = Math.max(e.strach, HRDINA.strach.trva);
-      e.utok = -1;
-      e.zeton = false;
+      odhod(k, e, d > 1.6 ? -7 : 0, e.T.vaha > 0.5); // táhne je k Balrogovi
+      omrac(e, 0.32);
     }
   }
-  if (velci) G.strach = HRDINA.strach.trva;
-  k.vlna = { x: k.x, z: k.z, r: 0.5, v: 0, dosah: HRDINA.strach.dosah };
-  k.otres = Math.max(k.otres, 0.7);
+  if (konec) (k.stop = Math.max(k.stop, n ? 0.09 : 0)), (k.otres = Math.max(k.otres, 0.8));
+}
+// 6: trhlina t = { x, z, uhel } mezi od a po metry od Balroga; puka = právě praská (velká rána), jinak jen pálí
+export function bojTrhlina(k, t, od, po, puka) {
+  ted = 'trhlina';
+  const s = Math.sin(t.uhel),
+    c = Math.cos(t.uhel);
+  for (const e of zivi(k)) {
+    const dx = e.x - t.x,
+      dz = e.z - t.z,
+      a = dx * s + dz * c;
+    if (a < (od ? od : -0.5) - e.T.tl || a > po + 1 + e.T.tl || Math.abs(dx * c - dz * s) > 1.7 + e.T.tl) continue;
+    if (!puka) {
+      if (e.vzlet < 0) zranE(k, e, HRDINA.trhlina.dmg * 0.07, false, true, 0.2);
+      e.hori = 1;
+      continue;
+    }
+    if (e.trhlina === t) continue;
+    e.trhlina = t;
+    if (!t.trefa) {
+      t.trefa = true;
+      t.n = sUderem(k, 'trhlina');
+      kombo();
+      k.stop = Math.max(k.stop, 0.08);
+    }
+    kryt(k, e, 'trhlina');
+    zranE(k, e, HRDINA.trhlina.dmg * t.n, false, true, 2);
+    zlom(k, e, 0.2);
+    omrac(e, 1.3);
+    vyhod(e);
+    e.hori = 1;
+    zvuk('zasah', { ...e, vyska: 0.8 });
+  }
+}
+// 7: dopad hořícího kamene m = { x, z } a závěrečný výbuch
+export function bojMeteor(k, m) {
+  ted = 'udun';
+  for (const e of zivi(k)) {
+    const d = Math.hypot(e.x - m.x, e.z - m.z) - e.T.tl;
+    if (d > HRDINA.udun.kamen || Math.abs(vyskaV(k.D, e.x, e.z) - k.boj.vys) > 5) continue;
+    if (G.posledni[0] !== 'udun') uder('udun');
+    zranE(k, e, HRDINA.udun.dmg, false, true, 1.4);
+    zlom(k, e, 0.03);
+    omrac(e, 0.8);
+    vyhod(e);
+    e.hori = 1;
+  }
+  k.otres = Math.max(k.otres, 0.35);
+}
+export function bojZkaza(k) {
+  ted = 'udun';
+  truhlyRana(k, HRDINA.udun.dosah);
+  for (const e of zivi(k)) {
+    if (daleko(k, e) > HRDINA.udun.dosah) continue;
+    kryt(k, e, 'udun');
+    zranE(k, e, HRDINA.udun.dopad, false, true, 2.4);
+    zlom(k, e, 0.2);
+    omrac(e, 1.4);
+    vyhod(e);
+    odhod(k, e, 14);
+    e.hori = 1;
+  }
+  kombo();
+  k.vlna = { x: k.x, z: k.z, r: 0.5, v: 0, dosah: HRDINA.udun.dosah };
 }
 // dopad z výšky (m)
 export function bojDopad(k, vyska) {

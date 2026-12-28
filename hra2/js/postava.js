@@ -13,15 +13,15 @@ export const xpNa = u => Math.round(120 * Math.pow(u, 1.5)); // kolik zkušenost
 export const SKILLY = [
   { id: 'skok', vetev: 'Pohyb', kl: 'Mezerník', n: 'Skok', od: 1, zaklad: 1, h: l => ({ mavnuti: l }), p: 'Ve vzduchu můžeš vyskočit znovu. Drž směr a sám plachtíš: čím výš jsi, tím dál doletíš.', c: h => `${h.mavnuti}× ve vzduchu` },
   { id: 'dash', vetev: 'Pohyb', po: 'skok', kl: 'Shift', n: 'Posun', od: 1, zaklad: 1, h: l => ({ delka: 4.5 + 0.5 * l, dobijeni: 2.4 - 0.2 * l }), p: 'Rychle tě posune směrem, kterým běžíš.', c: h => `${cis(h.delka)} m · znovu za ${cis(h.dobijeni)} s` },
-  { id: 'bic', vetev: 'Bič', kl: 'E', n: 'Bič', od: 1, zaklad: 1, h: l => ({ dmg: 50 + 10 * l, dosah: 3.6 + 0.1 * l }), p: 'Švihne všechny kolem. Pořád dokola slábne, střídej ho s jinými útoky.', c: h => `zranění ${h.dmg}` },
+  { id: 'bic', vetev: 'Bič', kl: 'E', n: 'Bič', od: 1, zaklad: 1, h: l => ({ dmg: 50 + 10 * l, dosah: 5.4 + 0.2 * l }), p: 'Tři šlehy před sebe: zprava, zleva a nakonec těžké prásknutí rovně dopředu, které dosáhne dál. Pořád dokola slábne, střídej ho s jinými útoky.', c: h => `zranění ${h.dmg} · výseč 90° · ${cis(h.dosah)} m` },
   { id: 'pritah', vetev: 'Bič', po: 'bic', kl: 'Q', n: 'Přitažení', od: 1, zaklad: 1, h: l => ({ dosah: 8 + l, dobijeni: 5.5 - 0.5 * l }), p: 'Omotá bičem nepřítele před tebou a přitáhne ho k tobě.', c: h => `z ${cis(h.dosah)} m · znovu za ${cis(h.dobijeni)} s` },
   { id: 'priskok', vetev: 'Pohyb', po: 'dash', kl: '1', n: 'Přískok', od: 1, zaklad: 1, h: l => ({ dmg: 80 + 40 * l, dosah: 9.5 + 1.5 * l, dobijeni: 6.6 - 0.6 * l }), p: 'Skočí k označenému nepříteli.', c: h => `až ${cis(h.dosah)} m · zranění ${h.dmg} · znovu za ${cis(h.dobijeni)} s` },
   { id: 'mec', vetev: 'Meč a oheň', kl: '2', n: 'Meč', od: 1, zaklad: 1, h: l => ({ dmg: 210 + 50 * l, dosah: 4.6, dobijeni: 2.6 - 0.2 * l }), p: 'Tři rány po sobě, třetí srazí všechny kolem. Ve vzduchu se s mečem zřítíš na zem.', c: h => `zranění ${h.dmg} · znovu za ${cis(h.dobijeni)} s` },
   { id: 'ohen', vetev: 'Meč a oheň', po: 'mec', kl: '3', n: 'Oheň', od: 2, zaklad: 0, h: l => ({ ma: l > 0, delka: 5.5 + 0.5 * l, sire: 0.9 + 0.1 * l, dobijeni: 9 - l, dmg: 15 + 3 * l }), p: 'Chrlí oheň před sebe.', c: h => `${cis(h.delka)} m · znovu za ${cis(h.dobijeni)} s` },
   { id: 'vlna', vetev: 'Meč a oheň', po: 'ohen', kl: '4', n: 'Tlaková vlna', od: 5, zaklad: 0, h: l => ({ ma: l > 0, dmg: 180 + 40 * l, dosah: 7 + 0.5 * l }), p: 'Odhodí a zapálí všechny kolem. Nabíjí se tím, jak trefuješ nepřátele bičem a mečem.', c: h => `zranění ${h.dmg} · do ${cis(h.dosah)} m` },
-  { id: 'aura', vetev: 'Temnota', kl: '5', n: 'Temná aura', od: 8, zaklad: 0, h: l => ({ ma: l > 0, dmg: 32 + 10 * l, dosah: 5 + 0.3 * l, trva: 6, dobijeni: 26 - 2 * l }), p: 'Na chvíli kolem tebe zhoustne tma: všechny blízko pálí a jejich rány jsou o pětinu slabší.', c: h => `zranění ${2 * h.dmg} za sekundu · ${cis(h.dosah)} m · znovu za ${cis(h.dobijeni)} s` },
-  { id: 'strach', vetev: 'Temnota', po: 'aura', kl: '6', n: 'Zastrašení', od: 11, zaklad: 0, h: l => ({ ma: l > 0, dosah: 10 + l, trva: 2.5 + 0.5 * l, dobijeni: 24 - 2 * l }), p: 'Zařve tak, že se menší nepřátelé dají na útěk. Velcí a bossové chvíli bijí o třetinu slaběji.', c: h => `${cis(h.trva)} s · ${cis(h.dosah)} m · znovu za ${cis(h.dobijeni)} s` },
-  { id: 'mala', vetev: 'Temnota', po: 'strach', kl: '7', n: 'Zmenšení', od: 14, zaklad: 0, h: l => ({ ma: l > 0, trva: 5 + l, dobijeni: 30 - 2 * l }), p: 'Smrskne se na polovinu: běhá o třetinu rychleji a každá druhá rána ho mine.', c: h => `${cis(h.trva)} s · znovu za ${cis(h.dobijeni)} s` }
+  { id: 'vir', vetev: 'Plamen Udûnu', kl: '5', n: 'Ohnivý vír', od: 8, zaklad: 0, h: l => ({ ma: l > 0, dmg: 55 + 15 * l, dosah: 5.5 + 0.3 * l, dobijeni: 22 - 1.5 * l }), p: 'Roztočí bič kolem sebe. Vír nepřátele vtahuje, pálí a nakonec je rozmetá do stran. Můžeš při něm běhat.', c: h => `zranění ${8 * h.dmg} a výbuch ${2.5 * h.dmg} · ${cis(h.dosah)} m · znovu za ${cis(h.dobijeni)} s` },
+  { id: 'trhlina', vetev: 'Plamen Udûnu', po: 'vir', kl: '6', n: 'Trhlina', od: 11, zaklad: 0, h: l => ({ ma: l > 0, dmg: 300 + 80 * l, delka: 14 + 1.2 * l, dobijeni: 17 - l }), p: 'Udeří mečem do země. Ta před ním praskne, láva vyhodí nepřátele do vzduchu a chvíli je pak ještě pálí.', c: h => `zranění ${h.dmg} · ${cis(h.delka)} m dopředu · znovu za ${cis(h.dobijeni)} s` },
+  { id: 'udun', vetev: 'Plamen Udûnu', po: 'trhlina', kl: '7', n: 'Zkáza z nebes', od: 14, zaklad: 0, h: l => ({ ma: l > 0, dmg: 180 + 40 * l, kamenu: 10 + l, kamen: 2.6, dopad: 400 + 100 * l, dosah: 7 + 0.4 * l, dobijeni: 40 - 3 * l }), p: 'Vznese se na křídlech a na nepřátele prší hořící kameny. Pak se zřítí a všechno kolem vybuchne. Ve vzduchu ho nic nezraní.', c: h => `${h.kamenu} kamenů po ${h.dmg} · dopad ${h.dopad} · znovu za ${cis(h.dobijeni)} s` }
 ];
 // Pasivky: platí pořád, hodnoty za stupeň jsou z Hry 1 (Inventář → Vlastnosti), Vysávání životů je nové
 export const PASIVKY = [
@@ -48,6 +48,12 @@ export function nactiPostavu(nick, u) {
   for (const j in P) delete P[j];
   Object.assign(P, n, u);
   P.skilly = { ...n.skilly, ...P.skilly };
+  // staré schopnosti 5–7 (aura, zastrašení, zmenšení): naučené stupně platí pro nové
+  for (const [stara, nova_] of [['aura', 'vir'], ['strach', 'trhlina'], ['mala', 'udun']])
+    if (stara in P.skilly) {
+      P.skilly[nova_] = Math.max(P.skilly[nova_], P.skilly[stara]);
+      delete P.skilly[stara];
+    }
   P.pasivky = { ...n.pasivky, ...P.pasivky };
   P.hotovo = { ...P.hotovo };
   if (u && u.bodyP === undefined) P.bodyP = P.uroven - 1; // postava z doby před pasivkami
@@ -148,7 +154,7 @@ export function prepocitej() {
   if (maPrsten('narya')) (H.ohen.dmg *= 1.15), (H.vlna.dmg *= 1.15);
   H.poskozeni *= (1 + 0.01 * stavba('trun')) * (maPrsten('jeden') ? 1.1 : 1);
   H.zivoty = Math.round(H.zivoty * (1 + 0.01 * stavba('draci')) * (maPrsten('jeden') ? 1.1 : 1));
-  for (const co of ['dash', 'pritah', 'priskok', 'mec', 'ohen', 'aura', 'strach', 'mala']) H[co].dobijeni *= 1 - 0.05 * q.dobijeni;
+  for (const co of ['dash', 'pritah', 'priskok', 'mec', 'ohen', 'vir', 'trhlina', 'udun']) H[co].dobijeni *= 1 - 0.05 * q.dobijeni;
 }
 
 // poražený boss: kde a nejvyšší kolo (úkoly, otevřené portály)
