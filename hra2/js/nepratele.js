@@ -1,5 +1,5 @@
 /* Pohyby nepřátel: póza těla (běh, postoj, útoky, zásah, omráčení, pád) spočítaná tady a poslaná do sin.js.
-   Tři druhy skřetů (tvary v 3d/sin/skreti.py): 0 sekáč s mečem a štítem, 1 sekerník, 2 hrdlořez s dýkami. Útok = klíčové pózy
+   Tři druhy skřetů (tvary v 3d/nepratele/lide.py skret): 0 sekáč s mečem a štítem, 1 sekerník, 2 hrdlořez s dýkami. Útok = klíčové pózy
    [čas 0–1, hodnoty]; vynechané hodnoty jsou nula. Nový útok = řádek v UTOKY. */
 
 // pořadí hodnot v póze; ruka P = pravá (se zbraní). Otočení dopředu a dolů je u rukou +, zvednutí −; do strany + je doleva

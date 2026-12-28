@@ -28,6 +28,21 @@ KOV, OCEL, ZAR = 0.70, 0.86, 1.0
 
 
 # ---- povrchy: posun v metrech a tma ve spáře ----
+# z čeho to je (čísla textur z js/povrch.js); 0 = pozná se z průhlednosti: kov, nebo kůže
+HLADKY, SNIH, DREVO, KURA_, LATKA, KUZE_ = 3, 7, 9, 10, 12, 14
+JEMNOST = 1.6  # kolikrát víc trojúhelníků mají těla
+
+
+def z_ceho(cislo):
+    def obal(f):
+        def fn(*x, **k):
+            g = f(*x, **k)
+            g.z = cislo
+            return g
+        return fn
+    return obal
+
+
 def hladky(p, n):
     return 0, 0
 
@@ -41,6 +56,7 @@ def kuze(sila=1.0, f=1.0):
     return fn
 
 
+@z_ceho(LATKA)
 def zahyby(k=11, sila=0.010, z0=0.0, z1=1.0, stred=(0, 0)):
     """Svislé záhyby látky, dolů (z0) hlubší než nahoře (z1)."""
     def fn(p, n):
@@ -51,6 +67,7 @@ def zahyby(k=11, sila=0.010, z0=0.0, z1=1.0, stred=(0, 0)):
     return fn
 
 
+@z_ceho(LATKA)
 def cuchta(sila=0.016, f=1.0, spad=0.28):
     """Těžká stará látka: ostré nepravidelné hřbety záhybů, mezi nimi hluboké stíny."""
     def fn(p, n):
@@ -61,6 +78,7 @@ def cuchta(sila=0.016, f=1.0, spad=0.28):
     return fn
 
 
+@z_ceho(LATKA)
 def srst(sila=0.012, f=1.0, sm=(1, 1, 0.18)):
     def fn(p, n):
         a = noise.noise(V((p.x * 60 * f * sm[0], p.y * 60 * f * sm[1], p.z * 60 * f * sm[2])))
@@ -69,6 +87,7 @@ def srst(sila=0.012, f=1.0, sm=(1, 1, 0.18)):
     return fn
 
 
+@z_ceho(KURA_)
 def kura(sila=0.022, f=1.0):
     def fn(p, n):
         q = V((p.x * 13 * f, p.y * 13 * f, p.z * 3.2 * f)) + V((sum3(p, 5 * f), sum3(p, 5 * f, o=4), 0)) * 1.1
@@ -103,6 +122,7 @@ class Model:
         self.P, self.N, self.B, self.A, self.D, self.W, self.T, self.S = [], [], [], [], [], [], [], []
         self.t0 = time.time()
         self.volne = set()
+        self.Z, self._z = [], 0  # povrch každého bodu
         self.otluk, self.blato = 0.8, 0.0  # jak moc je kov otlučený a jak vysoko sahá bláto na látce (m)
 
     # ---- hmota z koulí ----
@@ -125,6 +145,7 @@ class Model:
                 b = mix(b, (0.045, 0.034, 0.022), 0.75 * hl(self.blato, self.blato * 0.1, p.z + 0.12 * sum3(p, 9)))
             self.P.append(V(p)), self.N.append(V(n)), self.B.append([min(1, max(0, x * f)) for x in b] if a != ZAR else list(b))
             self.A.append(a(p) if callable(a) else a), self.D.append(cast(p) if callable(cast) else cast), self.W.append(vaha(p) if callable(vaha) else vaha)
+            self.Z.append((self._z or KUZE_) if (a(p) if callable(a) else a) < 0.5 or self._z in (HLADKY, DREVO, KURA_) else 11)
         self.T += [tuple(od + i for i in t) for t in T]
 
     def sit(self, P, T, cast, barva, a=0.3, vaha=1.0, uhel=50):
@@ -191,7 +212,9 @@ class Model:
             for i in range(n):
                 x, y = j * n + i, j * n + (i + 1) % n
                 T.append((len(P) - 1, y, x) if ob else (len(P) - 1, x, y))
+        z, self._z = self._z, self._z or (HLADKY if min(barva) > 0.2 and max(barva) - min(barva) < 0.22 else 0)  # kly, rohy a kosti jsou hladké
         self.sit(P, T, cast, barva, a, vaha, uhel)
+        self._z = z
 
     def trn(self, a, b, r, barva, cast, ohyb=(0, 0, 0), n=7, a_=0.3, vaha=1.0):
         a, b, o = V(a), V(b), V(ohyb)
@@ -219,6 +242,7 @@ class Model:
                 nn.append(t if g.dot(chci) > 0 else (t[0], t[2], t[1]))
             self.sit(body, nn, cast, barva, a, vaha, 28)
             return
+        stare, self._z = self._z, self._z or DREVO
         for z, v in ((1, vypuk), (-1, -vypuk * 0.6)):  # štít: vypouklá miska
             R = [(0.0, 1.0), (0.4, 0.86), (0.75, 0.48), (1.0, 0.0)]
             body, T = [c + s * (v + z * tl)], []
@@ -241,6 +265,7 @@ class Model:
             g = (body[q + 1] - body[q]).cross(body[q + 2] - body[q])
             T += [(q, q + 1, q + 2), (q, q + 2, q + 3)] if g.dot(ven) > 0 else [(q, q + 2, q + 1), (q, q + 3, q + 2)]
         self.sit(body, T, cast, barva, a, vaha, 30)
+        self._z = stare
 
     def latka(self, fn, nu, nv, barva, cast, a=0.25, vaha=1.0, tl=0.008, rub=None):
         """Plášť, blána, vlasy: fn(u, v) v 0–1 → bod; vidět z obou stran."""
@@ -257,8 +282,10 @@ class Model:
                 x = j * (nu + 1) + i
                 T += [(x, x + 1, x + nu + 2), (x, x + nu + 2, x + nu + 1)]
         spina = [max(0, -sum3(p, 9, 9, 2)) * 0.8 for p in P]
+        self._z = self._z or LATKA
         self.pridej([p + n * tl for p, n in zip(P, N)], N, T, cast, barva, a, vaha, spina)
         self.pridej([p - n * tl for p, n in zip(P, N)], [-n for n in N], [(t[0], t[2], t[1]) for t in T], cast, rub or barva, a, vaha, spina)
+        self._z = 0
 
     def chomace(self, od, n, barva, dl=0.07, r=0.010, smer=(0, 1, -0.35), zved=0.35, seed=1, kde=None, a=0.3, rozptyl=0.35):
         """Srst z povrchu (trojúhelníky od indexu od): špičaté chomáče přitisknuté po směru srsti."""
@@ -295,7 +322,7 @@ class Model:
             i0 = len(P_)
             for x, nn in zip(B, (w + q, q - w, q, q, d + q)):
                 self.volne.add(len(P_))
-                P_.append(x), self.N.append(nn.normalized()), self.B.append(list(b)), self.A.append(a), D_.append(D_[t[0]]), W_.append(W_[t[0]])
+                P_.append(x), self.N.append(nn.normalized()), self.B.append(list(b)), self.A.append(a), self.Z.append(LATKA), D_.append(D_[t[0]]), W_.append(W_[t[0]])
             self.T += [(i0, i0 + 4, i0 + 2), (i0 + 2, i0 + 4, i0 + 1), (i0, i0 + 1, i0 + 4)]
             hot += 1
 
@@ -320,7 +347,7 @@ class Model:
             if jen and not jen(p, m.D[i]):
                 continue
             kam[i] = len(self.P)
-            self.P.append(R @ p * mer + V(posun)), self.N.append(R @ n), self.B.append(m.B[i]), self.A.append(m.A[i]), self.D.append(cast), self.W.append(vaha)
+            self.P.append(R @ p * mer + V(posun)), self.N.append(R @ n), self.B.append(m.B[i]), self.A.append(m.A[i]), self.Z.append(m.Z[i]), self.D.append(cast), self.W.append(vaha)
         self.T += [tuple(kam[i] for i in t) for t in m.T if all(i in kam for i in t)]
 
     # ---- uložení ----
@@ -357,6 +384,7 @@ class Model:
         bod = np.zeros(n, dtype=[('p', '<i2', 3), ('d', 'u1'), ('w', 'u1'), ('n', 'i1', 3), ('_', 'u1'), ('b', 'u1', 4)])
         bod['p'], bod['d'], bod['w'] = np.round(hra * 10000), self.D, np.round(np.clip(np.array(self.W, float), 0, 1) * 255)
         bod['n'] = np.round(nor * 127)
+        bod['_'] = np.array(self.Z) + 1  # js/sin.js: horní půlka čísla části těla
         bod['b'] = np.column_stack([np.round(np.sqrt(np.clip(np.array(B, float), 0, 1)) * 255), np.round(np.clip(np.array(self.A, float), 0, 1) * 255)])
         b64 = lambda x: base64.b64encode(x.tobytes()).decode()
         cil = KOREN / 'modely' / 'nep'
@@ -418,7 +446,7 @@ class Hmota:
                 for k, v in kw.items():
                     setattr(q, k, v)
                 bpy.ops.object.modifier_apply(modifier='q')
-        uprav(o, ('REMESH', {'mode': 'VOXEL', 'voxel_size': self.voxel}), ('SMOOTH', {'factor': 0.5, 'iterations': self.hladit}))
+        uprav(o, ('REMESH', {'mode': 'VOXEL', 'voxel_size': self.voxel * 0.85}), ('SMOOTH', {'factor': 0.5, 'iterations': self.hladit}))
         me = o.data
         if self.dulky:
             X = np.empty(len(me.vertices) * 3)
@@ -446,7 +474,7 @@ class Hmota:
         ploch = [tuple(f.vertices) for f in me.polygons]
         nor = [v.normal.copy() for v in me.vertices]
         kolik = sum(len(f) - 2 for f in ploch)
-        uprav(o, ('DECIMATE', {'ratio': min(1, self.troj / kolik)}), ('TRIANGULATE', {}))
+        uprav(o, ('DECIMATE', {'ratio': min(1, self.troj * JEMNOST / kolik)}), ('TRIANGULATE', {}))
         me = o.data
         P, N, S = [], [], []
         for v in me.vertices:
@@ -456,7 +484,9 @@ class Hmota:
             for x in ploch[i]:
                 q += nor[x]
             P.append(v.co.copy()), N.append((q.normalized() + v.normal * 0.5).normalized()), S.append(spina[j])
+        self.m._z = getattr(self.povrch, 'z', 0)
         self.m.pridej(P, N, [tuple(f.vertices) for f in me.polygons], self.cast, self.barva, self.a, self.vaha, S)
+        self.m._z = 0
         bpy.data.objects.remove(o)
         return self.m
 

@@ -1,7 +1,11 @@
 /* Kreslení nových míst Středozemě (modely/mista/<id>.json, staví 3d/mista/*.py): stavby a příroda složené z dílů, země, propast, obloha, počasí a opar.
-   Vzhled místa (světlo, mlha, obloha, země, počasí) je v mista.js, položka vzhled. Moria a síně mají původní kreslení v sin.js a model.js.
+   Vzhled místa (světlo, mlha, obloha, země, počasí) je v mista.js, položka vzhled. Povrchy (textury) a stíny jsou v povrch.js a stiny.js.
    Levné pro telefon: díly se při vstupu jednou rozkopírují do sítě po místnostech a světlo ohňů se spočítá předem; kreslí se jen místnosti poblízku. */
 import { DOLADENI, program } from './model.js';
+import { novyPovrch, POVRCH, STINY } from './povrch.js';
+import { serad } from './poradi.js';
+import { noveStiny } from './stiny.js';
+import { novaTrava } from './trava.js';
 import { pulka } from './vykon.js';
 
 export const bajty = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -14,80 +18,105 @@ float sum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h
 const SVETLO = `uniform vec3 uKlic,uSmer,uOkoli,uOhen,uMlhaB,uZareB,uZareS; uniform float uMlhaD;
 vec3 zamlz(vec3 c,vec3 d){ float l=length(d); return mix(c,uMlhaB+uZareB*.22*pow(max(dot(d/l,uZareS),0.),4.),1.-exp(-pow(l/uMlhaD,1.7))); }`;
 const V = `${HLAVA}
-layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aB;
-uniform mat4 uPV; out vec3 vP,vN; out vec4 vB; out float vS;
-void main(){ vP=aP; vN=aN.xyz; vS=aN.w; vB=vec4(aB.rgb*aB.rgb,aB.a); gl_Position=uPV*vec4(aP,1.); }`;
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aB; layout(location=3) in uvec4 aM;
+uniform mat4 uPV; out vec3 vP,vN,vQ; out vec4 vB; out float vS; flat out ivec2 vM; flat out vec2 vO;
+void main(){ vP=aP; vN=aN.xyz; vS=aN.w; vB=vec4(aB.rgb*aB.rgb,aB.a); vM=ivec2(aM.x,aM.z); float u=float(aM.y)*.0245437; vO=vec2(cos(u),sin(u)); vQ=vec3(vO.x*aP.x-vO.y*aP.z,aP.y,vO.y*aP.x+vO.x*aP.z); gl_Position=uPV*vec4(aP,1.); }`;
 // co stojí mezi kamerou a Balrogem, se rozpustí
 const F = `${HLAVA}
-in vec3 vP,vN; in vec4 vB; in float vS; out vec4 ven;
-uniform vec3 uOko,uCil; uniform float uCas,uStmav,uDalka; uniform vec4 uPokryv; uniform sampler2D uKuze;
+in vec3 vP,vN,vQ; in vec4 vB; in float vS; flat in ivec2 vM; flat in vec2 vO; out vec4 ven;
+uniform vec3 uOko,uCil; uniform float uCas,uStmav,uDalka; uniform vec4 uPokryv; uniform ivec2 uTeren;
 ${DOLADENI}
 ${SUM}
 ${SVETLO}
+${POVRCH}
+${STINY}
 void main(){
   vec3 d=uCil-uOko; float t=dot(vP-uOko,d)/dot(d,d);
   bool listi=vB.a>.06&&vB.a<.14;
-  if(t<.86&&uDalka<.01){ float r=length(vP-uOko-d*t); float R=.35+3.1*t+14.*smoothstep(.56,.34,t); if(listi) R=max(R,9.*(1.-t*2.)); if(r<R&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<smoothstep(R,R*.72,r)) discard; }
-  vec3 n=normalize(vN),o=normalize(uOko-vP); float a=vB.a, m=1.+.07*sin(uCas*9.+vP.x*.6)+.05*sin(uCas*15.7+vP.z*.6);
-  if(a>.95){ ven=vec4(dolad(zamlz(vB.rgb*(.75+.35*m)*(.45+.75*abs(dot(n,o)))*(.6+.8*texture(uKuze,vP.xy*.4+vP.zz*.3).r),(vP-uOko)*(uDalka>.01?uDalka:1.))),1.); return; }
-  vec3 q=abs(n), T=q.y>.6?vec3(1.,0.,0.):q.x>q.z?vec3(0.,0.,1.):vec3(1.,0.,0.), S=q.y>.6?vec3(0.,0.,1.):vec3(0.,1.,0.);
-  vec3 g=texture(uKuze,vec2(dot(vP,T),dot(vP,S))*.30).rgb; float sila=a<.5?a*2.:.25;
-  n=normalize(n-(T*(g.g-.5)+S*(g.b-.5))*sila*1.9);
-  float vlh=.55+.9*g.r; vec3 z=vB.rgb*mix(1.,vlh,sila);
-  if(listi){ vec2 p=vec2(dot(vP,T),dot(vP,S))*5.2; float je=0.,tn=.30; // dvě vrstvy natočených lístků, mezery tmavé a na okraji koruny průhledné
-    for(int i=0;i<2;i++){ vec2 w=p+float(i)*vec2(.53,.41),c=floor(w),f=fract(w)-.5; float k=h(c+float(i)*17.),s=sin(k*6.3),e=cos(k*6.3); f=mat2(e,s,-s,e)*f; if(je<.5&&length(f*vec2(1.75,2.9))<1.){ je=1.; tn=.62+.85*h(c+5.); n=normalize(n+vec3(k-.5,.25,h(c+9.)-.5)*.9); } }
-    if(a<.128&&uDalka<.01){ float e=(.12-a)/.055; if(je<.5||h(floor(p)+3.)<e*e*1.1) discard; } z=vB.rgb*tn; }
-  if(a>.412&&a<.428&&abs(n.y)<.6&&uDalka<.01){ // zdivo: oblé kameny různé šířky a barvy
-    vec2 q=vec2(dot(vP,T)/1.7,dot(vP,S)/.78); float l=max(fwidth(q.x),fwidth(q.y)),y=floor(q.y); q.x=(q.x+.5*mod(y,2.)+.35*h(vec2(y,3.)))*(.8+.45*h(vec2(y,7.)));
-    vec2 c=floor(q),f=fract(q)-.5,w=max(abs(f)*vec2(1.7,.78)-vec2(.69,.23),0.)/.16; float s=smoothstep(.35,1.,length(w))*clamp(1.4-l*7.,0.,1.);
-    z*=(1.-.45*s)*(.84+.32*h(c+9.)); n=normalize(n+(T*w.x*sign(f.x)+S*w.y*sign(f.y))*s*.55); }
-  float pok=smoothstep(uPokryv.a,uPokryv.a+.22,normalize(vN).y+(g.r-.5)*.35)*step(a,.94); z=mix(z,uPokryv.rgb*(.75+.5*g.r),pok);
-  float kl=max(dot(n,uSmer),0.); vec3 b=uCil-vP; float d2=dot(b,b);
-  vec3 sv=uKlic*kl+uOkoli*(.62+.38*n.y)+vS*5.5*m*uOhen+vec3(2.6,.80,.20)*max(dot(n,b)/sqrt(d2)*.7+.3,0.)/(1.+d2*.16);
-  vec3 c=z*sv;
-  if(a>.5&&pok<.5){ vec3 r=reflect(-o,n); float k=pow(max(dot(r,uSmer),0.),14.); // kov: falešný odraz oblohy a ohňů
-    c=z*(sv*.55+uKlic*k*2.6+(uOkoli*2.+uOhen*vS*7.)*(.35+.65*smoothstep(-.5,.9,r.y))); }
+  if(t<.90&&uDalka<.01){ float r=length(vP-uOko-d*t); float R=.35+4.1*t+14.*smoothstep(.56,.34,t); if(listi) R=max(R,9.*(1.-t*2.)); if(r<R&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<smoothstep(R,R*.72,r)) discard; }
+  vec3 N=normalize(vN),o=normalize(uOko-vP); float a=vB.a, m=1.+.07*sin(uCas*9.+vP.x*.6)+.05*sin(uCas*15.7+vP.z*.6);
+  if(a>.95){ ven=vec4(dolad(zamlz(vB.rgb*(.75+.35*m)*(.45+.75*abs(dot(N,o)))*(.72+.5*sum(vP.xy*2.3+vP.zz*1.9)),(vP-uOko)*(uDalka>.01?uDalka:1.))),1.); return; }
+  // povrch v osách dílu, ať zdivo i léta dřeva sedí na natočených stěnách
+  vec3 Q=vec3(vO.x*N.x-vO.y*N.z,N.y,vO.y*N.x+vO.x*N.z); int mt=vM.x; bool kov=a>.5; vec3 z=vB.rgb; float dr,ao,pok=0.; vec3 n;
+  if(mt==20){ // krajina: na rovině země, na svahu skála
+    povrch(0,0,vQ,Q,.45,1.15); vec3 b1=pB,n1=pN; float v1=pV,d1=pD,a1=pA; povrch(uTeren.x,0,vQ,Q,.62,1.);
+    float k=smoothstep(-.10,.10,N.y-.80+(sum(vP.xz*.35)-.5)*.22+(pV-v1)*.14); z*=mix(b1,pB,k); n=normalize(mix(n1,pN,k)); dr=mix(d1,pD,k); ao=mix(a1,pA,k); }
+  else { povrch(mt,vM.y,vQ,Q,mt==0?.62:1.,listi?.9:1.15); n=pN; dr=pD; ao=pA; z*=listi?mix(vec3(1.),pB,.9):mix(vec3(1.),pB,kov?.75:.92); }
+  if(listi){ float e=clamp((.128-a)/.058,0.,1.); if(uDalka<.01&&pV<.05+e*.88) discard; ao=.35+.65*pV; }
+  if(uPokryv.a<2.&&a<.94&&!listi){ // sníh nebo mech leží na vodorovných plochách a v prohlubních
+    pok=smoothstep(uPokryv.a,uPokryv.a+.16,N.y+(n.y-Q.y)*.5+(sum(vP.xz*1.7+vP.y)-.5)*.30+(.5-pV)*.22);
+    if(pok>.01){ povrch(uTeren.y,0,vQ,Q,1.,1.); z=mix(z,uPokryv.rgb*pB,pok); n=normalize(mix(n,pN,pok)); dr=mix(dr,pD,pok); ao=mix(ao,pA,pok); kov=kov&&pok<.5; } }
+  n=vec3(vO.x*n.x+vO.y*n.z,n.y,vO.x*n.z-vO.y*n.x);
+  z*=.80+.40*sum(vP.xz*.21+vP.y*.17); // velké skvrny, ať se povrch viditelně neopakuje
+  float kl=max(dot(n,uSmer),0.),st=uDalka>.01?1.:stin(vP,N,uSmer); if(listi) kl=kl*.7+.28*max(dot(-n,uSmer),0.)+.12;
+  vec3 b=uCil-vP; float d2=dot(b,b); vec3 bn=b/sqrt(d2);
+  vec3 sv=uKlic*kl*st*1.12+(uOkoli*(.62+.38*n.y)+uKlic*.05)*ao+vS*5.5*m*uOhen*(.35+.65*ao)*(.62+.55*dot(n,N)*max(dot(n,o)*.5+.5,0.))+vec3(2.6,.80,.20)*max(dot(n,bn)*.7+.3,0.)/(1.+d2*.16);
+  vec3 c=z*sv, od=kov?z*1.5+.02:vec3(.035);
+  vec3 r=reflect(-o,n); float fr=pow(1.-max(dot(n,o),0.),4.);
+  if(kov) c=z*sv*.42+(z*1.1+.05*fr)*(uOkoli*2.1+uOhen*vS*7.*m)*(.30+.70*smoothstep(-.5,.9,r.y))*mix(1.25,.35,dr)*ao; // kov: odraz okolí
+  else c+=(uOkoli*1.2+uMlhaB*1.6)*fr*(1.-dr)*.55*ao;
+  c+=(odlesk(n,o,uSmer,dr,od)*uKlic*st*2.4+odlesk(n,o,bn,dr,od)*vec3(3.4,1.05,.26)*3./(1.+d2*.10))*ao;
   if(uStmav>0.) c*=smoothstep(uStmav,1.,vP.y);
   ven=vec4(dolad(zamlz(c,(vP-uOko)*(uDalka>.01?uDalka:1.))),1.);
 }`;
+// totéž jen do stínové mapy: listí má díry, co je nad uStrop, nestíní
+const F_STINU = `${HLAVA}
+in vec3 vP,vN,vQ; in vec4 vB; in float vS; flat in ivec2 vM; flat in vec2 vO; uniform float uStrop; uniform mediump sampler2DArray uBarvy;
+void main(){ if(vP.y>uStrop||vB.a>.95) discard; if(vB.a>.06&&vB.a<.14){ vec3 q=abs(vN); vec2 u=(q.y>.6?vQ.xz:q.x>q.z?vQ.zy:vQ.xy)*.8333; if(textureLod(uBarvy,vec3(u,13.),1.).a<.05+clamp((.128-vB.a)/.058,0.,1.)*.8) discard; } }`;
 const V_ZEM = `${HLAVA}
 layout(location=0) in vec4 aP; uniform mat4 uPV; uniform vec3 uStred; uniform float uY,uSit; out vec3 vP; out float vCelo;
 void main(){ vP=uSit>.5?aP.xyz:vec3(aP.x*220.+uStred.x,uY,aP.y*220.+uStred.z); vCelo=uSit>.5?aP.w:0.; gl_Position=uPV*vec4(vP,1.); }`;
-// uTyp: 0 dlaždice, 1 sníh, 2 tráva a listí, 3 skála a popel, 4 zlato. Mapa: R světlo ohňů, G tma, B tekutina, A cesta; druhá mapa R = propast
+// uTyp: 0 dlaždice, 1 sníh, 2 tráva a listí, 3 skála a popel, 4 zlato; uVrstvy = povrch země, druhý povrch ve skvrnách, cesta.
+// Mapa: R světlo ohňů, G tma, B tekutina, A cesta; druhá mapa R = propast
 const F_ZEM = `${HLAVA}
 in vec3 vP; in float vCelo; out vec4 ven;
-uniform float uSit,uHori,uPatro; uniform vec3 uStred,uOko,uZemA,uZemB,uCesta,uTekut,uHloubka; uniform float uVyska,uSvit,uCas,uSviti,uY,uDrs; uniform vec4 uPlamen,uMapa; uniform int uTyp; uniform sampler2D uPodlaha,uPropast,uKuze;
+uniform float uSit,uHori,uPatro; uniform vec3 uStred,uOko,uZemA,uZemB,uCesta,uTekut,uHloubka; uniform float uVyska,uSvit,uCas,uSviti,uY; uniform vec4 uPlamen,uMapa; uniform int uTyp; uniform ivec3 uVrstvy; uniform sampler2D uPodlaha,uPropast;
 ${DOLADENI}
 ${SUM}
 ${SVETLO}
-vec3 lava(vec2 p,out float z){ float a=sum(p*.55+vec2(uCas*.10,uCas*.05))*.6+sum(p*1.7-uCas*.13)*.4; z=smoothstep(.52,.10,abs(a-.5)*3.4+(sum(p*5.)-.5)*.22); return mix(uTekut*vec3(.05,.10,.2),uTekut*1.25,z*z)+uTekut.r*vec3(.55,.20,.02)*pow(z,7.); }
+${POVRCH}
+${STINY}
+vec3 lava(vec2 p,out float z){ // žhavé praskliny mezi krami ztuhlé kůry
+  vec2 w=p+vec2(sum(p*.9+uCas*.03),sum(p*.9+9.-uCas*.03))*.9; float a=sum(w*.55+vec2(uCas*.05,uCas*.025))*.6+sum(w*1.7-uCas*.06)*.4; z=smoothstep(.50,.06,abs(a-.5)*3.6+(sum(w*6.)-.5)*.20);
+  vec4 k=texture(uBarvy,vec3(p*.33+uCas*.004,8.)),t=texture(uTvary,vec3(p*.33+uCas*.004,8.)); z=max(z,smoothstep(.75,.35,t.w)*.55*smoothstep(.75,.35,abs(a-.5)*3.)); return mix(uTekut*vec3(.05,.10,.2)*(k.rgb*1.6)*(.5+t.x),uTekut*1.35,z*z)+uTekut.r*vec3(.60,.24,.03)*pow(z,6.); }
+// povrch položený na zem dvakrát, pokaždé jinak natočený, aby nebylo poznat, že se opakuje
+void naZem(int m,vec2 x,float jinak){
+  float k=DL[m]; vec2 u=x*k,a=dFdx(u),b=dFdy(u); const mat2 R=mat2(.8,.6,-.6,.8); float l=float(m);
+  vec4 c=textureGrad(uBarvy,vec3(u,l),a,b),t=textureGrad(uTvary,vec3(u,l),a,b); t.xy=t.xy*2.-1.;
+  if(jinak>.001&&uJednou<.5){ vec2 u2=R*u*.83+.37,a2=R*a*.83,b2=R*b*.83; vec4 c2=textureGrad(uBarvy,vec3(u2,l),a2,b2),t2=textureGrad(uTvary,vec3(u2,l),a2,b2); t2.xy=(t2.xy*2.-1.)*R; float q=smoothstep(-.12,.12,jinak-.5+(c2.a-c.a)*.5); c=mix(c,c2,q); t=mix(t,t2,q); }
+  pB=c.rgb*c.rgb*2.; pV=c.a; pN=vec3(t.x,0.,t.y); pD=t.z; pA=t.w; }
 void main(){
   vec2 x=vP.xz,uv=(x-uMapa.xy)*uMapa.zw;
   if(uSit>.5&&vP.y>uPatro+6.5&&length(x-uStred.xz)<17.) discard; // patro nad Balrogem nesmí zakrýt výhled
   if(uY<-1.&&vP.y<uY+.01){ float z; vec3 c=uHloubka*(.35+.9*sum(x*.06+uCas*.05)*sum(x*.17-uCas*.03)); if(uSviti>.5) c+=lava(x*.35,z)*.5; ven=vec4(dolad(zamlz(c,(vP-uOko)*.8)),1.); return; }
-  float okraj=(sum(x*1.1)-.5)*.30+(sum(x*4.)-.5)*.12;
+  float n1=sum(x*.23),n2=sum(x*1.3),n4=sum(x*.07+4.),okraj=(sum(x*1.1)-.5)*.30+(sum(x*4.)-.5)*.12;
   if(texture(uPropast,uv).r+okraj>.5) discard;
-  vec4 sv=texture(uPodlaha,uv); vec3 g=texture(uKuze,x*.22).rgb,n=normalize(vec3((g.g-.5)*uDrs,1.,(g.b-.5)*uDrs)); float m=1.+.07*sin(uCas*9.+x.x*.6)+.05*sin(uCas*15.7+x.y*.6);
-  float n1=sum(x*.23),n2=sum(x*1.3),n3=sum(x*6.),lesk=0.; vec3 z;
-  vec2 q=(x+vec2(n2-.5,sum(x*1.1+31.)-.5)*.42)/2.1; float sirka=max(fwidth(q.x),fwidth(q.y)); float ry=floor(q.y); q.x=(q.x+h(vec2(ry,5.)))*(.62+.6*h(vec2(ry,2.))); vec2 f=max(abs(fract(q)-.5)-.36,0.)/.14;
-  float spara=smoothstep(.80-sirka*3.,1.02+sirka*2.,length(f))*clamp(1.3-sirka*3.,0.,1.), dl=(.62+.38*h(floor(q))+.35*(n2-.5)+.2*(n3-.5))*(1.-.75*spara);
-  if(uTyp==0) z=mix(uZemA,uZemB,smoothstep(.45,.75,n1*.7+n2*.3))*dl*1.25;
-  else if(uTyp==1){ z=mix(uZemA,uZemB,smoothstep(.35,.7,n1*.6+n2*.4))*(.85+.3*g.r); n=normalize(n+vec3(n2-.5,0.,sum(x*1.3+9.)-.5)*.8); lesk=step(.985,h(floor(x*22.)))*.6; }
-  else if(uTyp==2){ float l=h(floor(x*5.+n2*3.)); z=mix(uZemA,uZemB,smoothstep(.35,.65,n1*.55+n2*.45))*(.45+.75*l*n3+.45*g.r); }
-  else if(uTyp==3){ float p=abs(sum(x*.55+n2*.6)-.5); z=mix(uZemA,uZemB,n1)*(.45+.8*g.r)*(.55+.45*smoothstep(.0,.07,p)); }
-  else { vec2 w=x*7.; vec2 i=floor(w); float j=h(i),r=length(fract(w)-.5-vec2(h(i+3.)-.5,h(i+7.)-.5)*.35); z=mix(uZemA,uZemB,j)*(.35+.9*smoothstep(.46,.36,r)); n=normalize(n+vec3(j-.5,0.,h(i+5.)-.5)*1.5); lesk=.9; }
-  float ce=smoothstep(.40,.60,sv.a+okraj*.6); z=mix(z,uCesta*dl*1.3,ce); if(uTyp==4) lesk*=1.-ce;
+  vec4 sv=texture(uPodlaha,uv); float m=1.+.07*sin(uCas*9.+x.x*.6)+.05*sin(uCas*15.7+x.y*.6);
+  vec2 kx=vCelo>.5?vec2(x.x+x.y,vP.y):x; bool dl=uTyp==0||uTyp==4;
+  naZem(uVrstvy.x,kx,dl?0.:smoothstep(.35,.65,n4*.5+n1*.5)); vec3 z=mix(uZemA,uZemB,smoothstep(.35,.70,n1*.6+n2*.4))*pB*(dl?1.15:1.05),nn=pN; float vy=pV,dr=pD,ao=pA;
+  if(uVrstvy.y>=0){ float k=smoothstep(.44,.60,n1*.55+n4*.45+(vy-.5)*-.10); if(k>.01){ naZem(uVrstvy.y,kx,0.); k=smoothstep(.35,.65,k+(pV-vy)*.55); z=mix(z,mix(uZemA,uZemB,.8)*pB*.95,k); nn=mix(nn,pN,k); vy=mix(vy,pV,k); dr=mix(dr,pD,k); ao=mix(ao,pA,k); } }
+  float ce=sv.a+okraj*.6; if(ce>.30){ naZem(uVrstvy.z,kx,0.); ce=smoothstep(.40,.60,ce+(pV-vy)*.22); z=mix(z,uCesta*pB*1.12,ce); nn=mix(nn,pN,ce); dr=mix(dr,pD,ce); ao=mix(ao,pA,ce); }
+  z*=.74+.52*n4;
+  vec3 N=vCelo>.5?normalize(vec3(uOko.x-vP.x,0.,uOko.z-vP.z)*vec3(abs(dFdx(vP.x))<1e-4&&abs(dFdy(vP.x))<1e-4?1.:0.,0.,abs(dFdx(vP.z))<1e-4&&abs(dFdy(vP.z))<1e-4?1.:0.)+vec3(0.,.001,0.)):vec3(0.,1.,0.);
+  vec3 n=normalize(N+(vCelo>.5?vec3(0.,nn.z,0.):nn)*(uTyp==1?1.5:1.2));
   float te=smoothstep(.44,.56,sv.b+okraj*.5); vec3 o=normalize(uOko-vP),c;
-  float d=length(x-uStred.xz),bal=exp(-d*d/30.)*uHori;
+  float d=length(x-uStred.xz),bal=exp(-d*d/30.)*uHori,st=stin(vP,vec3(0.,1.,0.),uSmer); vec3 bn=normalize(vec3(uStred.x-x.x,2.6,uStred.z-x.y));
+  // odkud svítí ohně: kam v mapě světla přibývá
+  vec2 e=vec2(.9,0.); vec3 on=normalize(vec3(texture(uPodlaha,uv+e.xy*uMapa.zw).r-texture(uPodlaha,uv-e.xy*uMapa.zw).r,.16+sv.r*.35,texture(uPodlaha,uv+e.yx*uMapa.zw).r-texture(uPodlaha,uv-e.yx*uMapa.zw).r));
   if(te>.5){ float zz; if(uSviti>.5){ c=lava(x,zz); }
-    else { vec3 w=normalize(vec3(sum(x*1.6+uCas*.5)-.5,2.2,sum(x*1.6+5.-uCas*.4)-.5)); float fr=pow(1.-max(dot(w,o),0.),3.); c=uTekut*(.5+.5*n1)+uMlhaB*fr*.9+uKlic*pow(max(dot(reflect(-o,w),uSmer),0.),90.)*.22+vec3(.5,.14,.03)*bal*.35+sv.r*uOhen*.10; } }
-  else { vec3 s=uKlic*max(dot(n,uSmer),0.)+uOkoli+sv.r*m*uOhen*4.2+vec3(1.5,.44,.12)*bal;
-    c=z*s+z*lesk*(uKlic*pow(max(dot(reflect(-o,n),uSmer),0.),20.)*3.+vec3(1.,.5,.2)*bal*2.+uOhen*sv.r*2.);
+    else { // voda: vlnky ve dvou směrech, odraz oblohy a světel
+      float h1=sum(x*1.1+uCas*vec2(.35,.22)),h2=sum(x*2.6-uCas*vec2(.30,.45)),h3=sum(x*6.5+uCas*vec2(-.6,.5)); vec2 g=vec2(sum(x*1.1+vec2(.25,0.)+uCas*vec2(.35,.22))-h1,sum(x*1.1+vec2(0.,.25)+uCas*vec2(.35,.22))-h1)*1.5+vec2(sum(x*2.6+vec2(.3,0.)-uCas*vec2(.30,.45))-h2,sum(x*2.6+vec2(0.,.3)-uCas*vec2(.30,.45))-h2)*.8+(h3-.5)*.10;
+      vec3 w=normalize(vec3(-g.x,2.4,-g.y)),r=reflect(-o,w); float fr=.03+.97*pow(1.-max(dot(w,o),0.),4.5);
+      c=uTekut*(.45+.5*n1)*(.6+.4*st)+(uMlhaB*1.5+uOkoli*.7+uZareB*.6*pow(max(dot(r,uZareS),0.),6.))*fr*.95+odlesk(w,o,uSmer,.22,vec3(.03))*uKlic*st*2.2+odlesk(w,o,bn,.35,vec3(.03))*vec3(4.,1.2,.3)*3./(1.+d*d*.06)*uHori+sv.r*uOhen*(.10+pow(max(dot(r,on),0.),24.)*1.6); } }
+  else { dr=mix(dr,.30,smoothstep(.12,.44,sv.b+okraj*.3)*(uSviti>.5?0.:1.)); // břeh je mokrý
+    vec3 s=uKlic*max(dot(n,uSmer),0.)*st*1.1+(uOkoli*(.7+.3*n.y)+uKlic*.05)*ao+sv.r*m*uOhen*3.5*(.25+.95*max(dot(n,on),0.))*(.4+.6*ao)+vec3(1.6,.47,.13)*bal*(.25+.95*max(dot(n,bn),0.))*ao;
+    vec3 od=uTyp==4?z*1.2+.03:vec3(.04); if(uTyp==4) s*=.75;
+    c=z*s+(odlesk(n,o,uSmer,dr,od)*uKlic*st*2.6+odlesk(n,o,bn,dr,od)*vec3(3.4,1.05,.26)*bal*4.+odlesk(n,o,on,dr,od)*uOhen*sv.r*m*7.+uOkoli*pow(1.-max(dot(n,o),0.),4.)*(1.-dr)*.6)*ao;
     c*=1.-.55*smoothstep(.25,.44,sv.b+okraj*.5);
-    if(uSviti>.5) c+=uTekut*.35*smoothstep(.05,.44,sv.b); }
-  if(te<.5||uSviti<.5) c*=1.-(.78-.10*uVyska)*exp(-d*d/(1.5+uVyska*.9));
-  if(uSvit>.01){ vec2 a=x-uPlamen.xy,b=uPlamen.zw-uPlamen.xy; a-=b*clamp(dot(a,b)/dot(b,b),0.,1.); c+=(z*3.+.03)*vec3(1.,.36,.08)*uSvit*exp(-dot(a,a)/7.); }
-  c*=sv.g*(1.-.62*vCelo);
+    if(uSviti>.5) c+=uTekut*.35*smoothstep(.05,.44,sv.b)*(.5+vy); }
+  if(te<.5||uSviti<.5) c*=1.-(uStinP.y>.01?.45:.78-.10*uVyska)*exp(-d*d/(1.5+uVyska*.9));
+  if(uSvit>.01){ vec2 a=x-uPlamen.xy,b=uPlamen.zw-uPlamen.xy; a-=b*clamp(dot(a,b)/dot(b,b),0.,1.); c+=(z*3.+.02)*vec3(1.,.36,.08)*uSvit*exp(-dot(a,a)/7.); }
+  c*=sv.g*(1.-.50*vCelo);
   ven=vec4(dolad(zamlz(c*smoothstep(0.,.15,sv.g),vP-uOko)),1.);
 }`;
 const V_NEBE = `${HLAVA}
@@ -144,13 +173,15 @@ const DALEKO = 62,
   CTVEREC = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
 
 const BUNKA = 24,
-  DROBNE = 0.17, // m, menší podrobnosti se v dálce slijí
-  ZBLIZKA = 30; // dál od Balroga se kreslí zjednodušené tvary
+  DROBNE = 0.21, // m, menší podrobnosti se v dálce slijí
+  DALKA = 32, // odsud dál jen hrubé tvary
+  ZBLIZKA = 13; // dál od Balroga se kreslí zjednodušené tvary
 // zjednodušený tvar: body blízko sebe (DROBNE a podobný směr) splynou, trojúhelníky bez plochy zmizí; listí zůstává
-function zjednodus(P, N, B, T) {
+function zjednodus(P, N, B, T, DROBNE, dalky) {
   const kam = new Uint16Array(P.length / 3),
     mam = new Map(),
     L = [];
+  let list = 0;
   for (let i = 0; i < kam.length; i++) {
     const a = B[i * 14 + 13];
     if (a > 14 && a < 33) {
@@ -169,9 +200,12 @@ function zjednodus(P, N, B, T) {
     const a = kam[T[i]],
       b = kam[T[i + 1]],
       c = kam[T[i + 2]];
-    if (!stejny(a, b) && !stejny(b, c) && !stejny(a, c)) L.push(a, b, c);
+    if (!stejny(a, b) && !stejny(b, c) && !stejny(a, c)) {
+      if (dalky && B[a * 14 + 13] > 14 && B[a * 14 + 13] < 33 && ++list % 2) continue; // v dálce stačí půlka listí
+      L.push(a, b, c);
+    }
   }
-  return new Uint16Array(L);
+  return serad(new Uint16Array(L), kam.length);
 }
 // je kvádr [x0, y0, z0, x1, y1, z1] aspoň zčásti v záběru kamery? (levá, pravá, dolní, horní a blízká rovina)
 function vZaberu(M, k) {
@@ -186,8 +220,17 @@ function vZaberu(M, k) {
   return true;
 }
 
-export function novaMista(gl, KUZE) {
-  const pr = program(gl, V, F),
+// čím je pokrytá země (js/povrch.js): základ, skvrny (-1 = nejsou), cesta
+const ZEME = [[4, -1, 4], [7, -1, 5], [6, 5, 5], [8, 5, 5], [15, -1, 4]];
+
+export function novaMista(gl) {
+  const povrch = novyPovrch(gl),
+    stiny = noveStiny(gl),
+    trava = novaTrava(gl),
+    prS = program(gl, V, F_STINU),
+    pr = program(gl, V, F),
+    nastaveno = new Set(),
+    prCele = program(gl, V, F.replace(/^.*\bdiscard;.*$/m, '').replace(/ if\(uDalka<\.01&&pV<\.05\+e\*\.88\) discard;/, '')), // bez děr v obraze: karta pak zakryté body vůbec nepočítá
     zem = program(gl, V_ZEM, F_ZEM),
     nebe = program(gl, V_NEBE, F_NEBE),
     poc = program(gl, V_POC, F_POC),
@@ -246,8 +289,8 @@ export function novaMista(gl, KUZE) {
       }
       r = Math.max(r, Math.hypot(P[i * 3], P[i * 3 + 2]));
     }
-    const tr = new Uint16Array(T.buffer);
-    return { n: s.n, P, N, B, T: tr, L: zjednodus(P, N, B, tr), r };
+    const tr = serad(new Uint16Array(T.buffer), s.n);
+    return { n: s.n, P, N, B, T: tr, listi: B.some((b, i) => i % 14 === 13 && b > 14 && b < 33), L: zjednodus(P, N, B, tr, DROBNE), D: zjednodus(P, N, B, tr, Math.max(DROBNE, Math.min(0.9, s.m * 0.085)), true), r };
   };
   const mapaTex = (sir, hl, d) => {
     const t = gl.createTexture();
@@ -321,7 +364,7 @@ export function novaMista(gl, KUZE) {
       B = W.zem.b;
     for (let cj = 0; cj < nz; cj++)
       for (let ci = 0; ci < nx; ci++) {
-        const V = new ArrayBuffer((N + 1) * (N + 1) * 20),
+        const V = new ArrayBuffer((N + 1) * (N + 1) * 24),
           f = new Float32Array(V),
           i8 = new Int8Array(V),
           u8 = new Uint8Array(V);
@@ -340,25 +383,26 @@ export function novaMista(gl, KUZE) {
             if (d >= 2) blizko = Math.min(blizko, d);
             y0 = Math.min(y0, y);
             y1 = Math.max(y1, y);
-            f.set([x, y, z], v * 5);
+            f.set([x, y, z], v * 6);
             const nxx = vyr(gi - 1, gj) - vyr(gi + 1, gj),
               nzz = vyr(gi, gj - 1) - vyr(gi, gj + 1),
               l = Math.hypot(nxx, 2 * K, nzz),
               ny = (2 * K) / l;
-            i8[v * 20 + 12] = (nxx / l) * 127;
-            i8[v * 20 + 13] = ny * 127;
-            i8[v * 20 + 14] = (nzz / l) * 127;
+            i8[v * 24 + 12] = (nxx / l) * 127;
+            i8[v * 24 + 13] = ny * 127;
+            i8[v * 24 + 14] = (nzz / l) * 127;
             let sv = 0;
             if (d < 14)
               for (const o of D.ohne) {
                 const d2 = (o[0] - x) ** 2 + (o[1] - z) ** 2 + ((o[2] ?? 1.9) - y) ** 2;
                 if (d2 < 330) sv += 0.7 / (1 + d2 / 7);
               }
-            i8[v * 20 + 15] = Math.min(127, sv * 64);
+            i8[v * 24 + 15] = Math.min(127, sv * 64);
             const t = 0.5 + 0.5 * sumf(x * 1.7 + 40, z * 1.7),
               skala = Math.min(1, Math.max(0, (0.86 - ny) * 4));
-            for (let c = 0; c < 3; c++) u8[v * 20 + 16 + c] = 255 * Math.sqrt(Math.min(1, (A[c] + (B[c] - A[c]) * t) * (1 - 0.35 * skala)));
-            u8[v * 20 + 19] = 0.46 * 255;
+            for (let c = 0; c < 3; c++) u8[v * 24 + 16 + c] = 255 * Math.sqrt(Math.min(1, (A[c] + (B[c] - A[c]) * t) * (1 - 0.35 * skala)));
+            u8[v * 24 + 19] = 0.46 * 255;
+            u8[v * 24 + 20] = 20;
           }
         if (blizko > kraj) continue;
         const I = [],
@@ -379,14 +423,16 @@ export function novaMista(gl, KUZE) {
         const va = vao(() => {
           b1 = buf(V);
           gl.enableVertexAttribArray(0);
-          gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+          gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
           gl.enableVertexAttribArray(1);
-          gl.vertexAttribPointer(1, 4, gl.BYTE, true, 20, 12);
+          gl.vertexAttribPointer(1, 4, gl.BYTE, true, 24, 12);
           gl.enableVertexAttribArray(2);
-          gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16);
+          gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16);
+          gl.enableVertexAttribArray(3);
+          gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, 24, 20);
           b2 = buf(new Uint32Array(I), gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER);
         });
-        casti.push({ va, b1, b2, n, nl: vse - n, m: [x0 + ci * N * K, y0, z0 + cj * N * K, x0 + (ci + 1) * N * K, y1, z0 + (cj + 1) * N * K], dalka: false, d: 0 });
+        casti.push({ va, b1, b2, n, nl: vse - n, nd: 0, m: [x0 + ci * N * K, y0, z0 + cj * N * K, x0 + (ci + 1) * N * K, y1, z0 + (cj + 1) * N * K], dalka: false, d: 0 });
       }
   }
 
@@ -400,23 +446,25 @@ export function novaMista(gl, KUZE) {
       const q = D.kusy.slice(i, i + 9),
         kl = q[8] ? 'dalka' : Math.floor(q[1] / 100 / BUNKA) + ',' + Math.floor(q[2] / 100 / BUNKA),
         d = dily[q[0]];
-      if (!kos.has(kl)) kos.set(kl, { kusy: [], n: 0, t: 0, l: 0 });
+      if (!kos.has(kl)) kos.set(kl, { kusy: [], n: 0, t: 0, l: 0, d: 0 });
       const k = kos.get(kl);
       k.kusy.push(q);
       k.n += d.n;
-      k.t += d.T.length + d.L.length;
+      k.t += d.T.length + d.L.length + d.D.length;
       k.l += d.T.length;
+      k.d += d.D.length;
     }
     const casti = [];
     kos.forEach((k, ki) => {
-      const V = new ArrayBuffer(k.n * 20),
+      const V = new ArrayBuffer(k.n * 24),
         f = new Float32Array(V),
         i8 = new Int8Array(V),
         u8 = new Uint8Array(V),
         I = new Uint32Array(k.t);
       let v = 0,
         t = 0,
-        l = k.l, // za plnými trojúhelníky leží zjednodušené
+        l = k.l, // za plnými trojúhelníky leží zjednodušené a za nimi tvary do dálky
+        dl = k.t - k.d,
         x0 = 1e9,
         z0 = 1e9,
         x1 = -1e9,
@@ -433,6 +481,7 @@ export function novaMista(gl, KUZE) {
           py = Y / 100,
           pz = Z / 100,
           R = d.r * sx,
+          natoceni = Math.round(U / 1000 / 0.0245437) & 255,
           jas = Math.sqrt(tint / 100),
           ohne = ki !== 'dalka' ? D.ohne.filter(o => Math.hypot(o[0] - px, o[1] - pz) < 16 + R) : [];
         x0 = Math.min(x0, px - R);
@@ -441,6 +490,7 @@ export function novaMista(gl, KUZE) {
         z1 = Math.max(z1, pz + R);
         for (let i = 0; i < d.T.length; i++) I[t++] = v + d.T[i];
         for (let i = 0; i < d.L.length; i++) I[l++] = v + d.L[i];
+        for (let i = 0; i < d.D.length; i++) I[dl++] = v + d.D[i];
         for (let i = 0; i < d.n; i++, v++) {
           const ax = d.P[i * 3] * sx,
             az = d.P[i * 3 + 2] * sx,
@@ -454,12 +504,12 @@ export function novaMista(gl, KUZE) {
           [nx, ny, nz] = [(c * nx + s * nz) / l, ny / l, (c * nz - s * nx) / l];
           y0 = Math.min(y0, y);
           y1 = Math.max(y1, y);
-          f[v * 5] = x;
-          f[v * 5 + 1] = y;
-          f[v * 5 + 2] = z;
-          i8[v * 20 + 12] = nx * 127;
-          i8[v * 20 + 13] = ny * 127;
-          i8[v * 20 + 14] = nz * 127;
+          f[v * 6] = x;
+          f[v * 6 + 1] = y;
+          f[v * 6 + 2] = z;
+          i8[v * 24 + 12] = nx * 127;
+          i8[v * 24 + 13] = ny * 127;
+          i8[v * 24 + 14] = nz * 127;
           let sv = 0;
           for (const o of ohne) {
             const dx = o[0] - x,
@@ -468,25 +518,30 @@ export function novaMista(gl, KUZE) {
               d2 = dx * dx + dy * dy + dz * dz;
             if (d2 < 330) sv += Math.max(0.12, 0.2 + (0.8 * (nx * dx + ny * dy + nz * dz)) / Math.sqrt(d2 + 0.01)) / (1 + d2 / 7);
           }
-          i8[v * 20 + 15] = Math.min(127, sv * 64);
+          i8[v * 24 + 15] = Math.min(127, sv * 64);
           const o = i * 14 + 10,
             a = d.B[o + 3];
-          for (let q = 0; q < 3; q++) u8[v * 20 + 16 + q] = Math.min(255, d.B[o + q] * (a > 243 ? 1 : jas));
-          u8[v * 20 + 19] = a;
+          for (let q = 0; q < 3; q++) u8[v * 24 + 16 + q] = Math.min(255, d.B[o + q] * (a > 243 ? 1 : jas));
+          u8[v * 24 + 19] = a;
+          u8[v * 24 + 20] = d.B[i * 14 + 9] & 31;
+          u8[v * 24 + 21] = natoceni;
+          u8[v * 24 + 22] = d.B[i * 14 + 9] >> 5;
         }
       }
       let b1, b2;
       const va = vao(() => {
         b1 = buf(V);
         gl.enableVertexAttribArray(0);
-        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
         gl.enableVertexAttribArray(1);
-        gl.vertexAttribPointer(1, 4, gl.BYTE, true, 20, 12);
+        gl.vertexAttribPointer(1, 4, gl.BYTE, true, 24, 12);
         gl.enableVertexAttribArray(2);
-        gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16);
+        gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16);
+        gl.enableVertexAttribArray(3);
+        gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, 24, 20);
         b2 = buf(I, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER);
       });
-      casti.push({ va, b1, b2, n: k.l, nl: k.t - k.l, m: [x0, y0, z0, x1, y1, z1], dalka: ki === 'dalka', d: 0 });
+      casti.push({ va, b1, b2, n: k.l, nl: k.t - k.l - k.d, nd: k.d, listi: k.kusy.some(q => dily[q[0]].listi), m: [x0, y0, z0, x1, y1, z1], dalka: ki === 'dalka', d: 0 });
     });
     if (!W.pad) teren(D, W, vsude, casti);
     // mapa země
@@ -591,7 +646,7 @@ export function novaMista(gl, KUZE) {
         gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
       });
     }
-    return { D, W, casti, vSit, bSit, nSit, vOpar, bOpar, nOpar: chuch.length, podlaha: mapaTex(sir, hl, A), propast: mapaTex(sir, hl, B), jePropast: pr_.some(x => x > 127), mapa: [x0, z0, 1 / (sir * BOD), 1 / (hl * BOD)] };
+    return { D, W, casti, vrstvy: ZEME[W.zem.typ].map((v, i) => (i === 2 && v === 5 && W.zem.cesta && W.zem.cesta[0] > 0.2 && W.zem.typ > 1 ? 4 : v)), vSit, bSit, nSit, vOpar, bOpar, nOpar: chuch.length, podlaha: mapaTex(sir, hl, A), propast: mapaTex(sir, hl, B), jePropast: pr_.some(x => x > 127), mapa: [x0, z0, 1 / (sir * BOD), 1 / (hl * BOD)] };
   }
   const zahod = m => {
     for (const c of m.casti) {
@@ -610,9 +665,10 @@ export function novaMista(gl, KUZE) {
   };
   // světlo a mlha místa do programu
   const svetlo = (u, W, kam) => {
-    gl.uniform3fv(u.uKlic, W.klic);
+    const [sk, so] = stiny.sila(W); // když se kreslí stíny, svítí slunce víc a okolí míň, ať jsou vidět
+    gl.uniform3f(u.uKlic, W.klic[0] * sk, W.klic[1] * sk, W.klic[2] * sk);
     gl.uniform3fv(u.uSmer, W.smerN);
-    gl.uniform3fv(u.uOkoli, W.okoli);
+    gl.uniform3f(u.uOkoli, W.okoli[0] * so, W.okoli[1] * so, W.okoli[2] * so);
     gl.uniform3fv(u.uOhen, W.ohen);
     gl.uniform3fv(u.uMlhaB, W.mlha);
     gl.uniform1f(u.uMlhaD, W.dal * kam.daleko);
@@ -622,6 +678,22 @@ export function novaMista(gl, KUZE) {
   return {
     postav,
     zahod,
+    povrch,
+    stiny,
+    // stavby a krajina kolem [x, y, z] do stínové mapy
+    stin(m, M, dosah, strop, x, z) {
+      gl.useProgram(prS.p);
+      gl.uniformMatrix4fv(prS.u.uPV, false, M);
+      gl.uniform1f(prS.u.uStrop, strop);
+      povrch.uniformy(prS.u);
+      const zjed = pulka();
+      for (const c of m.casti) {
+        const [a, , b, d, , e] = c.m;
+        if (c.dalka || Math.hypot(Math.max(a - x, 0, x - d), Math.max(b - z, 0, z - e)) > dosah * 1.45) continue;
+        gl.bindVertexArray(c.va);
+        gl.drawElements(gl.TRIANGLES, zjed ? c.nl : c.n, gl.UNSIGNED_INT, zjed ? c.n * 4 : 0);
+      }
+    },
     kresli(m, kam, cil, cas) {
       const { W } = m,
         dohled = Math.min(DALEKO, W.dal * 1.7) * kam.daleko;
@@ -635,20 +707,37 @@ export function novaMista(gl, KUZE) {
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.enable(gl.CULL_FACE);
-      gl.useProgram(pr.p);
-      gl.uniformMatrix4fv(pr.u.uPV, false, kam.PV);
-      gl.uniform3fv(pr.u.uOko, kam.oko);
-      gl.uniform3fv(pr.u.uCil, cil);
-      gl.uniform1f(pr.u.uCas, cas);
-      gl.uniform1f(pr.u.uStmav, W.stmav || 0);
-      gl.uniform4fv(pr.u.uPokryv, W.pokryv || [0, 0, 0, 9]);
-      gl.uniform1i(pr.u.uKuze, KUZE);
-      svetlo(pr.u, W, kam);
+      const nastav = ({ p, u }) => {
+        gl.useProgram(p);
+        gl.uniformMatrix4fv(u.uPV, false, kam.PV);
+        gl.uniform3fv(u.uOko, kam.oko);
+        gl.uniform3fv(u.uCil, cil);
+        gl.uniform1f(u.uCas, cas);
+        gl.uniform1f(u.uStmav, W.stmav || 0);
+        gl.uniform4fv(u.uPokryv, W.pokryv || [0, 0, 0, 9]);
+        gl.uniform2i(u.uTeren, m.vrstvy[0], W.zem.typ === 1 ? 7 : 6);
+        povrch.uniformy(u);
+        stiny.uniformy(u, false);
+        svetlo(u, W, kam);
+      };
+      let ted = null;
+      nastaveno.clear();
+      const dira = Math.hypot(kam.oko[0] - cil[0], kam.oko[2] - cil[2]) + 6,
+        blizko = pulka() ? 10 : ZBLIZKA,
+        daleko = pulka() ? 22 : DALKA;
       for (const c of m.casti) {
         if (!c.dalka && (c.d > dohled || !vZaberu(kam.PV, c.m))) continue;
-        gl.uniform1f(pr.u.uDalka, c.dalka ? W.dalkaMlha || 0.3 : 0);
+        // průhled na Balroga a listí mají v obraze díry, ostatní ne
+        const q = c.dalka || (c.d > dira && !c.listi) ? prCele : pr;
+        if (q !== ted) {
+          ted = q;
+          if (!nastaveno.has(q)) nastaveno.add(q), nastav(q);
+          else gl.useProgram(q.p);
+        }
+        gl.uniform1f(q.u.uDalka, c.dalka ? W.dalkaMlha || 0.3 : 0);
         gl.bindVertexArray(c.va);
-        if (c.d > (pulka() ? 16 : ZBLIZKA)) gl.drawElements(gl.TRIANGLES, c.nl, gl.UNSIGNED_INT, c.n * 4);
+        if (c.d > daleko && c.nd && !c.dalka && kam.daleko === 1) gl.drawElements(gl.TRIANGLES, c.nd, gl.UNSIGNED_INT, (c.n + c.nl) * 4);
+        else if (c.d > blizko) gl.drawElements(gl.TRIANGLES, c.nl, gl.UNSIGNED_INT, c.n * 4);
         else gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0);
       }
       gl.disable(gl.CULL_FACE);
@@ -671,7 +760,9 @@ export function novaMista(gl, KUZE) {
       gl.uniform1f(u.uCas, cas);
       gl.uniform4fv(u.uMapa, m.mapa);
       gl.uniform1i(u.uTyp, W.zem.typ);
-      gl.uniform1f(u.uDrs, W.zem.typ ? 1.5 : 0.7);
+      gl.uniform3i(u.uVrstvy, ...m.vrstvy);
+      povrch.uniformy(u);
+      stiny.uniformy(u, false);
       gl.uniform3fv(u.uZemA, W.zem.a);
       gl.uniform3fv(u.uZemB, W.zem.b);
       gl.uniform3fv(u.uCesta, W.zem.cesta || [0.1, 0.09, 0.08]);
@@ -681,7 +772,6 @@ export function novaMista(gl, KUZE) {
       svetlo(u, W, kam);
       gl.uniform1i(u.uPodlaha, 0);
       gl.uniform1i(u.uPropast, 1);
-      gl.uniform1i(u.uKuze, KUZE);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, m.propast);
       gl.activeTexture(gl.TEXTURE0);
@@ -694,6 +784,9 @@ export function novaMista(gl, KUZE) {
         gl.bindVertexArray(plocha);
         gl.uniform1f(u.uSit, 0);
       } else if (!W.pad) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      trava(m, kam, stred, cas, this.hori ?? 1, u => svetlo(u, W, kam), stiny);
+      gl.useProgram(zem.p);
+      gl.bindVertexArray(plocha);
       if (m.jePropast || W.dno) {
         gl.uniform1f(u.uY, W.dno || -26);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

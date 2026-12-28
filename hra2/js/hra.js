@@ -19,6 +19,7 @@ import { nasazena, P, SKILLY } from './postava.js';
 import { hlaskyKrok, hlaskyNove, rekniKovar } from './hlasky.js';
 import { ukolKrok } from './ukol.js';
 import { cisla, noveRozhrani, pauzaPolozky, znacky } from './rozhrani.js';
+import { novyObraz } from './obraz.js';
 import { nactiSin, novaSin } from './sin.js';
 import { G, nabij, soubojKrok, soubojReset, text } from './souboj.js';
 import { DOTYK, nastavPauzu, prepniObrazovku, S, varuj } from './stav.js';
@@ -153,18 +154,20 @@ export function priprav(obal, { menu, nastaveni, napoveda }) {
     k.hud.nacitani(0, 'Obraz se ztratil. Načti stránku znovu.');
   });
   const data = j => nactiSin(`modely/${j}.json?v=${BUILD}`);
-  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), data('mista/moria'), data('mista/sin'), data('troll'), data('skreti'), data('nep/truhla')]).then(([M, mesto, sin, troll, skreti, truhla]) => {
+  return Promise.all([nactiModel('modely/balrog.glb?v=' + BUILD, p => k.hud.nacitani(p)), data('mista/moria'), data('mista/sin'), data('troll'), Promise.all([0, 1, 2].map(i => data('nep/skret' + i))), data('nep/truhla')]).then(([M, mesto, sin, troll, skreti, truhla]) => {
     mesto.vzhled = LOKACE.mesto.vzhled;
     sin.vzhled = LOKACE.sin.vzhled;
     k.data = { mesto, sin };
     k.poza = novaPoza(M);
     k.svit.plamen = novyPlamen(gl, M);
     k.svit.stopa = novaStopa(gl, M);
-    k.svit.sin = novaSin(gl, k.data, { ...Object.fromEntries(skreti.druhy.map((s, i) => ['skret' + i, { ...s, klouby: skreti.klouby, vel: 1 }])), troll: { ...troll, vel: 3.4 } });
+    k.svit.sin = novaSin(gl, k.data, { ...Object.fromEntries(skreti.map((s, i) => ['skret' + i, { ...s, uv: false, vel: 1.08 }])), troll: { ...troll, vel: 3.4 } });
     k.svit.sin.pridejDruh('truhla', { ...truhla, uv: false, vel: DRUHY.truhla.vel });
     k.svit.mlha = novaMlha(gl);
     k.poza.usta = 0; // 0–1 otevřená tlama
     k.kresli = novyKreslic(gl, M);
+    k.obraz = novyObraz(gl);
+    k.svit.okno = [0, 0, 1, 1];
     k.pohyby = M.pohyby;
     k.ruka = M.jmena.findIndex(n => /^ruka.*R$/.test(n));
     ovladani(k);
@@ -1130,15 +1133,21 @@ function kresli(k, dt) {
       napeti: k.lano.cukl ? 1 : 0
     };
   }
+  sv.stiny = S.vr !== 'xr' || !pulka();
   if (S.vr) return vObouOcich(k, w, h, oko, cil, kamUhel, y);
+  sv.okno[2] = w;
+  sv.okno[3] = h;
+  const pul = [(Math.tan(FOV / 2) * k.sirka) / k.vyska, Math.tan(FOV / 2)];
+  k.obraz.zacni(w, h, true);
   k.kresli(
     k.poza,
-    { PV, oko, cil, daleko: pl ? 2.6 : 1, obzor: (oko[1] - cil[1]) / Math.max(0.1, Math.hypot(cil[0] - oko[0], cil[2] - oko[2])) / Math.tan(FOV / 2), prava: [po[0], po[4], po[8]], nahoru: [po[1], po[5], po[9]], pul: [(Math.tan(FOV / 2) * k.sirka) / k.vyska, Math.tan(FOV / 2)] },
+    { PV, oko, cil, daleko: pl ? (pl.daleko ?? 2.6) : 1, obzor: (oko[1] - cil[1]) / Math.max(0.1, Math.hypot(cil[0] - oko[0], cil[2] - oko[2])) / Math.tan(FOV / 2), prava: [po[0], po[4], po[8]], nahoru: [po[1], po[5], po[9]], pul },
     kde,
     [k.x, 0, k.z],
     y,
     sv
   );
+  k.obraz.konec(pul, k.cas);
 }
 // jak daleko může kamera za Balroga, aby nevyjela ze zdí ven (zvenku by bylo vidět prázdno)
 function volnoZa(k, uhel, chci, dt) {
@@ -1172,6 +1181,7 @@ function vObouOcich(k, w, h, oko, cil, uhel, y) {
   for (const o of oci(oko, uhel, w, h)) {
     gl.viewport(o.x, o.y, o.w, o.h);
     gl.scissor(o.x, o.y, o.w, o.h);
+    k.svit.okno = [o.x, o.y, o.w, o.h];
     const sklon = -o.vpred[1] / Math.max(0.05, Math.hypot(o.vpred[0], o.vpred[2]));
     k.kresli(k.poza, { ...o, cil, daleko: 0.85, obzor: sklon / o.pul[1] }, kde, [k.x, 0, k.z], y, k.svit);
     kresliTabuli(o, k.tabule);

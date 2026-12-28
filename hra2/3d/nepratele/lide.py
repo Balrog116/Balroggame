@@ -379,6 +379,79 @@ def uruk(jmeno='uruk', kopi=False):
     return m
 
 
+def skret(typ):
+    """Skřeti z hor: shrbení, vyzáblí, nesourodá zrezivělá zbroj. 0 sekáč se štítem, 1 sekerník s rohatou přilbou, 2 hrdlořez s dýkami a v kápi."""
+    m = Clovek(f'skret{typ}', (0.98, 1.16, 0.90)[typ], (0.86, 0.90, 0.83)[typ], (1.02, 1.22, 0.92)[typ], 1.16, 'obe' if typ == 1 else 'mec', shrb=(0.13, 0.12, 0.16)[typ])
+    K = ((0.140, 0.128, 0.078), (0.110, 0.088, 0.070), (0.088, 0.105, 0.064))[typ]
+    PL, TM, HA, KO = (0.095, 0.080, 0.068), (0.050, 0.040, 0.034), (0.060, 0.042, 0.028), (0.40, 0.34, 0.23)
+    KR = (0.13, 0.012, 0.009)
+    q, h = m.q, m.h
+    m.otluk = 1.25
+    m.trup(K if typ == 1 else HA, kuze(0.9, 1.3) if typ == 1 else cuchta(0.010, 1.3), 0.34, troj=1200, bricho=1.05 if typ == 1 else 0.9)
+    m.nohy(HA if typ != 1 else K, tuple(x * 0.7 for x in K) if typ == 1 else TMKOZE, 0.30, 0.98, bosy=typ == 1, povrch=cuchta(0.008, 1.6) if typ != 1 else kuze(0.8, 1.3))
+    m.ruce(K, tuple(x * 0.8 for x in K), 1.0, kuze(1.0, 1.3), 0.40)
+    m.hlava(K, (0.95, 0.52, 0.06), (0.03, 0.01, 0.0), 'ork', 0.35, troj=1500)
+    for s in (-1, 1):  # velké roztřepené uši a kly
+        m.latka(lambda u, v: h(s * (0.070 + 0.105 * u + 0.012 * sin(v * 9)), 0.004 + 0.055 * u + 0.012 * sin(u * 5), 1.650 + 0.040 * u + (v - 0.5) * 0.078 * (1 - u) ** 0.7 + 0.006 * sin(u * 26)), 8, 5, tuple(x * 0.85 for x in K), 1, 0.4, 1.0, 0.004)
+        m._z = 0
+        m.trn(h(s * 0.026, -0.098, 1.594), h(s * 0.032, -0.122, 1.640 + 0.008 * typ), 0.0068 * m.hh, (0.42, 0.34, 0.18), 1, (0, -0.008, 0), 8)
+    # hadry kolem boků, opasek s přezkou
+    nah = random.Random(typ + 5)
+    for i in range(11):
+        f = 2 * pi * (i + 0.3) / 11
+        d = nah.uniform(0.20, 0.42)
+        B = tuple(x * nah.uniform(0.7, 1.25) for x in ((0.070, 0.050, 0.035), (0.085, 0.030, 0.020), (0.045, 0.043, 0.035))[i % 3])
+        m.latka(lambda u, v: q(cos(f + (u - 0.5) * 0.72 * (1 - 0.35 * v)) * (0.172 + 0.05 * v), sin(f + (u - 0.5) * 0.72 * (1 - 0.35 * v)) * (0.150 + 0.045 * v) + 0.010 * sin(v * 9 + i), 0.99 - d * v * (1 - 0.18 * abs(sin(u * 11 + i)) * v)), 5, 7, B, (lambda p: 0 if abs(p.x) < 0.04 else (4 if p.x < 0 else 5)), 0.25, 0.45, 0.005)
+    m.pas(KOZE, 0.985, 0.176, PL, 0.06, 0.88)
+    if typ == 0:
+        m.kyrys(PL, KOV, pruhy((0, 0, 1), 8, 0.010, 1.8), 0.98)
+        m.ramena(PL, vrstev=2, r=1.05, trny=2, tb=KO), m.natepnik(PL), m.holene(PL)
+        prilba(m, PL, KOV, 0.012, 1.10, 1.690)
+        m.deska([h(-0.012, -0.112, 1.735), h(0.012, -0.112, 1.735), h(0.009, -0.142, 1.640), h(-0.009, -0.142, 1.640)], 0.004, PL, 1, (0, -1, 0))
+        for i in range(4):
+            m.trn(h(0, -0.075 + 0.055 * i, 1.800 - 0.012 * abs(i - 1)), h(0, -0.055 + 0.080 * i, 1.875 - 0.016 * abs(i - 1)), 0.016, PL, 1, n=8, a_=KOV)
+        S = [(0.0, 0.36), (0.10, 0.22), (0.25, 0.27), (0.23, 0.04), (0.27, -0.16), (0.12, -0.18), (0.0, -0.40), (-0.11, -0.17), (-0.25, -0.12), (-0.21, 0.06), (-0.25, 0.27), (-0.09, 0.20)]
+        p, u, v, nn, c = m.stit(S, TM, PL, 0.05)
+        m.trn(p + nn * 0.03, p + nn * 0.15, 0.045, PL, c, n=10, a_=KOV)
+        for a, b in ((0.14, 0.12), (-0.14, 0.13), (0.12, -0.08), (-0.12, -0.05)):  # rudé čáry
+            m.tyc([(p + u * a + v * b + nn * (0.050 - 0.3 * (a * a + b * b)), 0.010), (p + u * a * 0.35 + v * b * 0.3 + nn * 0.055, 0.004)], KR, c, 0.2, 7)
+    elif typ == 1:
+        m.natepnik(HA, 0.3), m.ramena(PL, vrstev=3, r=1.18, trny=3, tb=KO)
+        t = m.hmota(0, (0.040, 0.030, 0.022), srst(0.022, 0.9), 0.25, 1400, 0.012, 3)  # kožešina kolem krku
+        for i in range(14):
+            f = 2 * pi * i / 14
+            t.k(q(cos(f) * 0.150, sin(f) * 0.115 + 0.01, 1.435 + 0.018 * sin(f * 3)), (0.062, 0.058, 0.052))
+        t.hotovo()
+        m.tyc([(q(-0.17, -0.105, 1.40), 0.018), (q(-0.02, -0.168, 1.25), 0.020), (q(0.13, -0.140, 1.05), 0.018)], KOZE, 0, 0.3, 9)
+        prilba(m, PL, KOV, 0.012, 1.10, 1.695)
+        for s in (-1, 1):
+            m.tyc([(h(s * 0.080, 0.0, 1.765), 0.030), (h(s * 0.150, 0.0, 1.790), 0.028), (h(s * 0.205, -0.015, 1.850), 0.020), (h(s * 0.215, -0.050, 1.925), 0.010), (h(s * 0.205, -0.080, 1.970), 0.002)], KO, 1, 0.35, 11)
+            m.deska([h(s * 0.020, -0.128, 1.625), h(s * 0.066, -0.098, 1.645), h(s * 0.062, -0.094, 1.622), h(s * 0.030, -0.120, 1.604)], 0.002, KR, 1, (s * 0.5, -1, 0), 0.2)
+            m.koule(q(s * 0.10, -0.175, 0.93), (0.034, 0.032, 0.042), KO, 0, 0.35, 12)  # lebky u pasu
+    else:
+        m.kyrys((0.060, 0.043, 0.030), 0.3, supiny(0.006, 0.8), 0.97), m.natepnik((0.10, 0.085, 0.065), 0.25)
+        m.pelerina((0.075, 0.018, 0.014), 1.24, 0.98, povrch=cuchta(0.012, 1.4)), m.plast((0.050, 0.040, 0.034), 0.46, 0.25, cipy=0.16, ram=1.45)
+        m.kapuce((0.060, 0.046, 0.038), -0.045, spicka=0.05, povrch=cuchta(0.009, 1.4))
+        for i in range(9):  # náhrdelník ze zubů
+            f = -pi / 2 + (i - 4) * 0.24
+            a = q(cos(f) * 0.150, sin(f) * 0.150, 1.375 - 0.020 * cos((i - 4) * 0.4))
+            m.trn(a, a + V((0, -0.012, -0.050)), 0.0085, KO, 0, n=7, a_=0.35)
+    if typ == 1:
+        p, sm, ko = m.osa()
+        m.sekera(vel=1.25, barva=PL)
+    for n in ((-1, 1) if typ == 2 else (-1,) if typ == 0 else ()):
+        p, sm, ko = m.osa(n)
+        c = 8 if n < 0 else 9
+        m.tyc([(p - sm * 0.10, 0.017), (p + sm * 0.07, 0.015)], KOZE, c)
+        if typ == 0:  # zubatá šavle
+            O = [(0.07, 0.028), (0.28, 0.040), (0.33, 0.082), (0.37, 0.046), (0.50, 0.054), (0.56, 0.100), (0.62, 0.058), (0.74, 0.060), (0.80, 0.094), (0.92, 0.0), (0.70, -0.040), (0.35, -0.032), (0.07, -0.028)]
+            m.tyc([(p + sm * 0.075 - ko * 0.10, 0.007), (p + sm * 0.085, 0.015), (p + sm * 0.065 + ko * 0.09, 0.006)], PL, c, KOV, 8)
+        else:
+            O = [(0.07, 0.024), (0.22, 0.040), (0.26, 0.070), (0.31, 0.034), (0.50, -0.030), (0.28, -0.042), (0.07, -0.022)]
+        m.deska([p + sm * a + ko * b for a, b in O], 0.007, (0.20, 0.19, 0.18), c, (1, 0, 0), OCEL)
+    return m
+
+
 def trpaslik(jmeno='trpaslik', tezky=False, gimli=False):
     m = Clovek(jmeno, 1.30, 0.74, 1.35, 1.12, 'obe' if (tezky or gimli) else 'mec')
     P = (0.33, 0.17, 0.11)
@@ -720,6 +793,7 @@ def sauron():
 
 
 VSE = {
+    'skret0': lambda: skret(0), 'skret1': lambda: skret(1), 'skret2': lambda: skret(2),
     'uruk': uruk, 'uruk_kopi': lambda: uruk('uruk_kopi', True), 'trpaslik': trpaslik, 'trpaslik_tezky': lambda: trpaslik('trpaslik_tezky', True), 'gimli': lambda: trpaslik('gimli', gimli=True),
     'elf_mec': elf, 'elf_luk': lambda: elf('elf_luk', True), 'legolas': lambda: elf('legolas', legolas=True), 'gondor': gondor, 'gondor_kopi': lambda: gondor('gondor_kopi', True), 'haradsky': haradsky,
     'nazgul': nazgul, 'angmar': lambda: nazgul('angmar', True), 'duch': duch, 'usta': usta, 'gandalf': carodej, 'saruman': lambda: carodej('saruman'), 'gandalf_bily': lambda: carodej('gandalf_bily'), 'glorfindel': glorfindel, 'aragorn': aragorn, 'sauron': sauron,

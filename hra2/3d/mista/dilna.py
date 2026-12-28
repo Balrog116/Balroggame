@@ -51,6 +51,7 @@ class Dil:
 
     def __init__(self):
         self.P, self.N, self.B, self.T, self.n = [], [], [], [], 0
+        self.S, self._s = [], 'volny'  # z čeho je které těleso (podle tvaru), viz povrch()
 
     def pridej(self, P, T, barva, a=0.3, uhel=40, uzavrene=True, sumek=0.22, spina=None, tma=0.35):
         P, T = np.asarray(P, float), np.asarray(T, int)
@@ -93,7 +94,7 @@ class Dil:
         f = f * (1 - tma * np.exp(-np.maximum(VP[:, 1], 0) / 0.5)) * (0.86 + 0.14 * VN[:, 1])
         svit = aa > 0.95
         b = np.where(svit[:, None], b, b * f[:, None])
-        self.P.append(VP), self.N.append(VN), self.B.append(np.column_stack([b, aa])), self.T.append(A(ven) + self.n)
+        self.P.append(VP), self.N.append(VN), self.B.append(np.column_stack([b, aa])), self.T.append(A(ven) + self.n), self.S.append(self._s)
         self.n += len(VP)
         return self
 
@@ -186,7 +187,7 @@ class Dil:
         """Kámen: koule zvlněná šumem a trochu seříznutá do ploch."""
         P, T = ico(sit)
         o = seed * 3.7 + self.n % 11
-        m = 1 + hrb * fbm(P, f, 3, o)
+        m = 1 + hrb * fbm(P, f, 3 if sit < 3 else 4, o) + (0.10 * (0.4 - np.abs(sum3(P, f * 2.3, o + 5)) * 2) if sit > 2 else 0)
         rr = np.random.default_rng(int(seed * 100) + 3)
         for _ in range(7):
             g = rr.normal(size=3)
@@ -233,7 +234,8 @@ class Dil:
         return self.pridej(self._toc(P, toc) + A(s, float), T, barva, a, max(52, k.pop('uhel', 0)), **k)
 
     def vloz(self, d, s=(0, 0, 0), m=1.0, u=0.0, mb=1.0, sklon=(0, 0, 0)):
-        for P, N, B, T in zip(d.P, d.N, d.B, d.T):
+        for P, N, B, T, S in zip(d.P, d.N, d.B, d.T, d.S):
+            self.S.append(S)
             zac = min(int(t.min()) for t in [T])
             M = A(m if isinstance(m, tuple) else (m, m, m), float)
             q, n = self._toc(self._toc(P * M, sklon), (0, u, 0)) + A(s, float), self._toc(self._toc(N / M, sklon), (0, u, 0))
@@ -244,7 +246,7 @@ class Dil:
             self.n += len(P)
         return self
 
-    def data(self):
+    def data(self, jmeno=''):
         P, N, B, T = np.concatenate(self.P), np.concatenate(self.N), np.concatenate(self.B), np.concatenate(self.T)
         assert len(P) < 65536, len(P)
         m = float(np.abs(P).max())
@@ -252,8 +254,68 @@ class Dil:
         q['p'] = np.round(P / m * 32767)
         q['n'] = np.round(np.nan_to_num(N) * 127)
         q['b'] = np.column_stack([np.round(np.sqrt(np.clip(B[:, :3], 0, 1)) * 255), np.round(B[:, 3] * 255)])
+        q['_'] = np.concatenate([povrch(jmeno, *x) for x in zip(self.S, self.P, self.B)])
         b = lambda x: base64.b64encode(x.tobytes()).decode()
         return {'n': len(P), 'm': round(m, 5), 'body': b(q), 'troj': b(T.astype('<u2').ravel())}, len(T)
+
+
+for _f in ('kvadr', 'rotace', 'trubka', 'balvan', 'plocha', 'deska'):
+    def _obal(f=getattr(Dil, _f), j=_f):
+        def fn(self, *x, **k):
+            self._s = j
+            r = f(self, *x, **k)
+            self._s = 'volny'
+            return r
+        fn.__doc__ = f.__doc__
+        return fn
+    setattr(Dil, _f, _obal())
+
+# čísla povrchů jako v js/povrch.js
+SKALA_, KVADRY, KVADRY_H, HLADKY, SNIH_, DREVO_, KURA, KOV, LATKA, LISTI_ = 0, 1, 2, 3, 7, 9, 10, 11, 12, 13
+STROMY = ('strom_', 'prastary', 'borovice', 'stena_lesa', 'korenovy', 'entmut', 'kmen_', 'mrtvy', 'zub_vez', 'parez')
+SKALNI = ('skala_', 'hrana_', 'kamen_', 'suti_', 'jehla_', 'utes_', 'krapnik_', 'menhir', 'pahyl', 'hory', 'hora_', 'sopka', 'schod_skala', 'lavova_')
+
+
+def povrch(jmeno, tvar, P, B):
+    """Povrch každého bodu tělesa: číslo + 32 × směr vlákna dřeva (0 svisle, 1 podél x, 2 podél z)."""
+    a, r = float(np.median(B[:, 3])), np.ptp(P, 0)
+    b = B[:, :3].mean(0)
+    hneda = b[0] / max(b[2], 1e-3)
+    velke = sorted(r)[1] > 1.3
+    if a > 0.95:
+        p = HLADKY
+    elif a < 0.06 or 0.14 <= a < 0.18:
+        p = SNIH_ if a > 0.1 else HLADKY
+    elif a < 0.24:
+        p = LATKA
+    elif a < 0.27 or 0.33 <= a < 0.348:
+        p = LATKA if tvar in ('plocha', 'volny') else HLADKY
+    elif jmeno.startswith(SKALNI):
+        p = SKALA_
+    elif jmeno.startswith(STROMY) and a < 0.58:
+        p = KURA if tvar != 'kvadr' else DREVO_
+    elif jmeno.startswith('kokon'):
+        p = LATKA
+    elif 0.348 <= a < 0.355:
+        p = HLADKY  # kost
+    elif 0.36 < a < 0.58 and 1.95 < hneda < 5:
+        p = DREVO_
+    elif 0.58 <= a < 0.69 or a >= 0.735:
+        p = HLADKY if 0.795 < a < 0.825 else KOV
+    elif 0.69 <= a:
+        p = HLADKY  # led
+    elif tvar == 'balvan' and 0.4 < a < 0.5 or tvar in ('plocha', 'volny') and 0.445 < a < 0.5:
+        p = SKALA_
+    elif a < 0.40 and velke:
+        p = KVADRY_H
+    elif 0.40 < a < 0.58 and velke and tvar != 'trubka':
+        p = KVADRY
+    else:
+        p = HLADKY
+    osa = [1, 0, 2][int(np.argmax(r))]
+    v = np.full(len(P), p + 32 * (osa if p == DREVO_ or p == KURA and r.max() > 2.5 * r[1] else 0), np.uint8)
+    v[(B[:, 3] > 0.06) & (B[:, 3] < 0.14)] = LISTI_
+    return v
 
 
 _ico = {}
@@ -323,7 +385,7 @@ class Mapa:
     def dej(self, j, x, z, u=0.0, m=1.0, my=None, y=0.0, tint=None, kruh=None, dalka=False, volne=0, zem=True):
         """Postaví díl; kruh = poloměr překážky."""
         if j not in self.jm:
-            d, t = self.knih[j]().data()
+            d, t = self.knih[j]().data(j)
             self.jm[j] = (len(self.dily), t)
             self.dily.append(d)
         i, t = self.jm[j]

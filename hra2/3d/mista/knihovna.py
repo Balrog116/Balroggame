@@ -28,14 +28,17 @@ def dil(*jmena, **par):
 
 
 # ================= skály, kameny, zem =================
-def list_skaly(d, w, h, b, seed, hl=2.6, vrst=0.5, nu=17, nv=14, tma=0.55, ven=0.0, rovny=False):
+def list_skaly(d, w, h, b, seed, hl=2.6, vrst=0.5, nu=26, nv=21, tma=0.55, ven=0.0, rovny=False):
     def fn(u, v):
         x, y = (u - 0.5) * w * 1.28, v * h
         z = -abs(2 * u - 1) ** 3 * hl + ven
         p = A([[x, y, seed * 9.7]])
         n = fbm(p * A([1, 0.75, 1]), 0.30, 3, seed)[0]
         s = sum3(A([[x * 0.18, y * 1.1 + n, seed * 3.0]]), 1.0)[0]
-        z += n * 1.7 + vrst * s - (v ** 3) * 1.5 - max(0, v - 0.86) * 14
+        g = 1 - 2 * abs(sum3(p * A([1, 0.45, 1]), 0.42, 7)[0]) - 0.35 * abs(sum3(p, 1.15, 9)[0])  # pilíře a rozsedliny
+        s = s * 0.6 + 0.8 * max(-0.4, min(0.4, s * 3))  # římsy
+        z += n * 1.5 + 0.75 * g + 0.22 * fbm(p, 1.7, 2, 4)[0] + vrst * s * 0.8 - (v ** 3) * 1.5 - max(0, v - 0.86) * 14
+        z = z if z < ven + 0.6 else ven + 0.6 + (z - ven - 0.6) * 0.35  # ať skála nepřečnívá do cesty
         return (x + 0.6 * sum3(p, 0.6, 5)[0], y + (0.9 * n if v > 0.7 and not rovny else 0) - (0.6 if v == 0 else 0), z)
     return d.plocha(fn, nu, nv, b, 0.46, 80, spina=lambda P: tma * np.clip(-fbm(P, 0.55, 2, seed) * 1.6, 0, 1), sumek=0.3)
 
@@ -44,10 +47,10 @@ for _m in SKALA:
     for _i in range(3):
         KNIH[f'skala_{_m}{_i}'] = lambda m=_m, i=_i: list_skaly(Dil(), 8, 9.5, SKALA[m], i + 1.3 + len(m))
         KNIH[f'hrana_{_m}{_i}'] = lambda m=_m, i=_i: list_skaly(Dil(), 8, 9.0, SKALA[m], i + 1.3 + len(m), rovny=True)  # okraj propasti: nahoře zarovnaný s podlahou
-        KNIH[f'kamen_{_m}{_i}'] = lambda m=_m, i=_i: Dil().balvan((0, 0.42, 0), ((1.0, 0.85, 0.9), (1.15, 0.62, 0.85), (0.75, 1.25, 0.8))[i], SKALA[m], 0.46, 2, 0.34, 0.95, i + len(m))
+        KNIH[f'kamen_{_m}{_i}'] = lambda m=_m, i=_i: Dil().balvan((0, 0.42, 0), ((1.0, 0.85, 0.9), (1.15, 0.62, 0.85), (0.75, 1.25, 0.8))[i], SKALA[m], 0.46, 3, 0.36, 0.95, i + len(m))
     KNIH[f'suti_{_m}'] = lambda m=_m: suti(SKALA[m])
     KNIH[f'jehla_{_m}'] = lambda m=_m: jehla(SKALA[m])
-    KNIH[f'utes_{_m}'] = lambda m=_m: list_skaly(Dil(), 9, 24, SKALA[m], 4 + len(m), 3.0, 1.0, 11, 15, rovny=True)
+    KNIH[f'utes_{_m}'] = lambda m=_m: list_skaly(Dil(), 9, 24, SKALA[m], 4 + len(m), 3.0, 1.0, 20, 32, rovny=True)
     KNIH[f'krapnik_{_m}'] = lambda m=_m: krapnik(SKALA[m])
 
 
@@ -62,14 +65,15 @@ def suti(b):
 
 def jehla(b, h=6.5):
     d = Dil()
-    n = 11
+    n = 20
     prof = [(1.5, -0.3), (1.35, 0.5), (1.15, 1.4), (0.98, 2.4), (0.80, 3.5), (0.60, 4.6), (0.36, 5.6), (0.12, h)]
+    prof = [q for a, c in zip(prof, prof[1:]) for q in (a, ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2))] + [prof[-1]]
     P, T = [], []
     for j, (r, y) in enumerate(prof):
         for i in range(n):
             f = 2 * pi * i / n
             q = A([[sin(f) * r, y, cos(f) * r]])
-            m = 1 + 0.45 * fbm(q, 0.7, 3, 2)[0]
+            m = 1 + 0.45 * fbm(q, 0.7, 3, 2)[0] + 0.16 * (1 - 3 * abs(sum3(q * A([1, 0.4, 1]), 1.3, 5)[0]))
             P.append((sin(f) * r * m + 0.10 * y * sin(y * 0.6), y, cos(f) * r * m))
     for j in range(len(prof) - 1):
         for i in range(n):
@@ -549,7 +553,7 @@ def listi(d, p, R, b, seed, plochost=0.6, sit=2):
                 N.append(o)
                 B.append((*(x * z for x in b), 0.120 if j == 0 else 0.066))
             T += [(k, k + 1 + j, k + 1 + (j + 1) % 6)[::strana] for j in range(6)]
-    d.P.append(A(P)), d.N.append(A(N)), d.B.append(A(B)), d.T.append(A(T) + d.n)
+    d.P.append(A(P)), d.N.append(A(N)), d.B.append(A(B)), d.T.append(A(T) + d.n), d.S.append("listi")
     d.n += len(P)
     return d
 

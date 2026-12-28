@@ -1,7 +1,7 @@
 """Hra 2 – tři druhy skřetů: 0 sekáč (zubatý meč a štít), 1 sekerník (velká obouruční sekera, rohatá přilba), 2 hrdlořez (dvě dýky, kápě).
 
 Spuštění (z kořene projektu):  blender --background --factory-startup --python 3d/sin/skreti.py
-Uloží modely/skreti.json (čte js/sin.js) a 3d/sin/skreti.blend na prohlížení. Pomůcky a barvy bere ze sin.py, formát je stejný.
+STARÁ VERZE, hra ji už nepoužívá: dnešní skřeti jsou v 3d/nepratele/lide.py (skret). Uloží modely/skreti.json a 3d/sin/skreti.blend na prohlížení. Pomůcky a barvy bere ze sin.py, formát je stejný.
 d = část těla: 0 trup, 1 hlava, 2/3 paže, 4/5 stehna, 6/7 lýtka, 8/9 předloktí se zbraní (sudé = pravá strana, x < 0). Pohyby jsou v js/nepratele.js.
 """
 import importlib.util

@@ -1,7 +1,7 @@
 /* Hořící hříva Balroga: šlehající jazyky ohně, které vyrůstají z temene, šíje a páteře (místa a délky určuje kostra ohně v balrog.glb,
    model.js, HRIVA). U kořene jsou žluté, výš rudnou, dělí se do cípů a mizí v kouři.
    Levné kreslení jako zavoj.js: jedno volání za snímek, pohyb počítá grafická karta. */
-import { program } from './model.js';
+import { HRIVA, program } from './model.js';
 
 const VYSKA = 0.62; // jak dlouhé plameny jsou proti kostře ohně v modelu
 const NA_PLAMEN = 4, // kolik jazyků má jeden plamen; slabší telefon má polovinu
@@ -16,12 +16,11 @@ uniform mat4 uPV; uniform vec3 uPrava,uOko,uVitr; uniform vec4 uKoren[${n}],uSpi
 out vec2 vR; out vec3 vS; out float vH;
 void main(){
   int i=int(aB.x); vec3 a=uKoren[i].xyz, s=uSpice[i].xyz; float d=uKoren[i].w, y=aR.y; bool hr=i<${h};
-  float o=aB.y*6.283, dych=.86+.14*sin(uCas*(1.1+aB.z*.9)+aB.y*40.); // každý jazyk se zvolna natahuje a krčí
+  float o=aB.y*6.283, dych=.92+.08*sin(uCas*(.8+aB.z*.6)+aB.y*40.); // každý jazyk se zvolna natahuje a krčí
   vec3 osa=normalize(s-a), k=normalize(uOko-a), bok=normalize(cross(osa,k)+uPrava*.03);
   float l=d*(hr?mix(.62,1.22,aB.z):1.)*dych;
   vec3 p=a-osa*l*.10+(vec3(cos(o),0.,sin(o)))*d*(hr?.17:.04)+osa*l*1.18*y+uVitr*y*y*.5*d;
-  float t=uCas*(.9+.4*aB.z)+aB.y*30.;
-  p+=bok*l*y*(.13*sin(t-y*3.4)+.07*sin(t*1.7-y*6.));        // šlehá do stran, špička nejvíc
+  p+=bok*l*y*y*.16*sin(aB.y*30.+aB.z*17.);                  // každý jazyk je jinak prohnutý, ale do stran se nekývá: pohyb je jen vzhůru (F)
   p+=bok*aR.x*uVel*l*(hr?.40:.28);
   vR=aR; vS=vec3(aB.y*7.3,aB.z*5.1,l); vH=hr?1.:0.;
   gl_Position=uPV*vec4(p,1.);
@@ -32,9 +31,9 @@ precision highp float;
 in vec2 vR; in vec3 vS; in float vH; out vec4 ven; uniform sampler2D uSum; uniform float uKryti,uCas;
 float sum(vec2 p){ return texture(uSum,p).r; }
 void main(){
-  float y=vR.y, t=uCas*.115;
-  float w1=sum(vec2(vR.x*.10+vS.x,y*.20*vS.z-t)+vS.y)-.5, w2=sum(vec2(vR.x*.23+vS.y,y*.42*vS.z-t*2.1)+vS.x)-.5;
-  float x=vR.x+(w1*1.9+w2*.9)*(.25+y);                                       // cípy se vlní a stáčejí
+  float y=vR.y, t=uCas*.085;
+  float w1=sum(vec2(vR.x*.10+vS.x,y*.34*vS.z-t*1.6)+vS.y)-.5, w2=sum(vec2(vR.x*.23+vS.y,y*.70*vS.z-t*2.8)+vS.x)-.5;
+  float x=vR.x+(w1*.42+w2*.36)*(.10+y*.9);                                       // cípy se vlní a stáčejí
   float sire=mix(.72,.10,pow(y,.85))*smoothstep(-.05,.16,y);                  // dole široký, nahoře cíp
   float e=1.-abs(x)/max(.02,sire);                                            // 1 uvnitř, 0 na okraji
   float tr=sum(vec2(x*.34+vS.x*2.,y*.30*vS.z-t*1.7)+.37);
@@ -54,6 +53,20 @@ export function novaHriva(gl, M) {
     spice = [];
   M.jmena.forEach((n, i) => (/^plamen\d+_0$/.test(n) ? koreny.push(i) : /^plamen\d+_3$/.test(n) && spice.push(i)));
   const hriva = koreny.length;
+  // Kořeny a směry plamenů jsou pevné vůči hrudi nebo hlavě (průměr z klidu). Kosti ohně se v modelu kývou ze strany na stranu, to nechceme.
+  const stred = i => {
+      const kanal = M.pohyby.Klid.kanaly.find(q => q.kam === i * 10),
+        s = [0, 0, 0];
+      if (!kanal) return [...M.klid.subarray(i * 10, i * 10 + 3)];
+      for (let f = 0; f < kanal.n; f++) for (let c = 0; c < 3; c++) s[c] += kanal.h[f * 3 + c] / kanal.n;
+      return s;
+    },
+    PEVNE = koreny.map((i, k) => {
+      const a = stred(i),
+        b = stred(spice[k]),
+        f = HRIVA[M.plamen[i][0]];
+      return [M.rodic[i], a, a.map((v, c) => v + (b[c] - v) * f)];
+    });
   // malé plaménky po celém těle: [kost, další kost, jak daleko k ní, délka v m, posun ven]; každý chvíli hoří a pak zhasne
   const LIZE = [
     ...['L', 'R'].flatMap(s => [['paze.' + s, 'predlokti.' + s, 0.35, 0.95], ['paze.' + s, 'predlokti.' + s, 0.9, 0.7], ['predlokti.' + s, 'ruka.' + s, 0.55, 0.8], ['stehno.' + s, 'holen.' + s, 0.3, 0.95], ['stehno.' + s, 'holen.' + s, 0.85, 0.75], ['holen.' + s, 'kopyto.' + s, 0.6, 0.7], ['kridlo1.' + s, 'kridlo2.' + s, 0.45, 0.9]]),
@@ -65,7 +78,11 @@ export function novaHriva(gl, M) {
     A = new Float32Array(n * 4),
     B = new Float32Array(n * 4),
     d = new Float32Array(n * NA_PLAMEN * 4),
-    vao = gl.createVertexArray();
+    vao = gl.createVertexArray(),
+    [X, Y, Z] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    naKosti = (m, p, o) => {
+      for (let c = 0; c < 3; c++) o[c] = m[c] * p[0] + m[4 + c] * p[1] + m[8 + c] * p[2] + m[12 + c];
+    };
   for (let j = 0, i = 0; j < NA_PLAMEN; j++)
     for (let k = 0; k < n; k++, i++) d.set([k, (i * 0.7548777) % 1, (i * 0.5698403) % 1, 0], i * 4); // i první polovina má všechny plameny
   gl.bindVertexArray(vao);
@@ -83,17 +100,20 @@ export function novaHriva(gl, M) {
   return (kam, kde, svet, svit, sila = 1) => {
     if (sila < 0.02) return;
     for (let k = 0; k < hriva; k++) {
-      const a = svet[koreny[k]],
-        b = svet[spice[k]];
+      const [kost, a, b] = PEVNE[k];
+      naKosti(svet[kost], a, X);
+      naKosti(svet[kost], b, Y);
       let l = 0;
       for (let c = 0; c < 3; c++) {
-        A[k * 4 + c] = kde[c] * a[12] + kde[4 + c] * a[13] + kde[8 + c] * a[14] + kde[12 + c];
-        const s = kde[c] * b[12] + kde[4 + c] * b[13] + kde[8 + c] * b[14] + kde[12 + c],
-          r = (s - A[k * 4 + c]) * sila * VYSKA;
-        B[k * 4 + c] = A[k * 4 + c] + r;
-        l += r * r;
+        A[k * 4 + c] = kde[c] * X[0] + kde[4 + c] * X[1] + kde[8 + c] * X[2] + kde[12 + c];
+        Z[c] = kde[c] * (Y[0] - X[0]) + kde[4 + c] * (Y[1] - X[1]) + kde[8 + c] * (Y[2] - X[2]);
+        l += Z[c] * Z[c];
       }
-      A[k * 4 + 3] = Math.sqrt(l);
+      l = Math.sqrt(l) * sila * VYSKA; // oheň stoupá vzhůru, i když se Balrog předkloní
+      Z[1] += l * 0.6;
+      const m = l / (Math.hypot(Z[0], Z[1], Z[2]) || 1);
+      for (let c = 0; c < 3; c++) B[k * 4 + c] = A[k * 4 + c] + Z[c] * m;
+      A[k * 4 + 3] = l;
     }
     LIZE.forEach(([i, j, t, delka], q) => {
       const a = svet[i],
@@ -105,7 +125,7 @@ export function novaHriva(gl, M) {
         const w = 12 + c,
           s = v => kde[c] * v[12] + kde[4 + c] * v[13] + kde[8 + c] * v[14] + kde[w];
         A[k * 4 + c] = s(a) + (s(b) - s(a)) * t;
-        B[k * 4 + c] = A[k * 4 + c] + (c === 1 ? l : Math.sin(svit.cas * 1.7 + q * 1.3 + c) * l * 0.18);
+        B[k * 4 + c] = A[k * 4 + c] + (c === 1 ? l : 0);
       }
       A[k * 4 + 3] = Math.max(0.001, l);
     });

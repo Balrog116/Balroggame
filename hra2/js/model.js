@@ -379,7 +379,7 @@ function otoceni(m, u) {
   }
 }
 const MOHUTNY = 1.1; // o kolik je trup s hlavou, rukama a křídly větší než nohy
-const HRIVA = [0.45, 0.8, 1.5, 1.7, 1.6, 1.45, 1.3, ...Array(2).fill([0.45, 1.3, 1.15, 0.62, 0.5, 0.45, 1.5, 1.4]).flat()]; // délka jednotlivých plamenů
+export const HRIVA = [0.45, 0.8, 1.5, 1.7, 1.6, 1.45, 1.3, ...Array(2).fill([0.45, 1.3, 1.15, 0.62, 0.5, 0.45, 1.5, 1.4]).flat()]; // délka jednotlivých plamenů
 const SLOZENI = [1.05, 0.6, -0.25]; // složená křídla: otočení dozadu (rad), zúžení, sklopení (rad)
 const LETKY = -0.85; // o kolik se křídla při plachtění sklopí (rad)
 // slozky: [[jméno, čas, váha], …] celé tělo; vrstvy: totéž, ale jen přes část kostí –
@@ -626,7 +626,8 @@ export function novyKreslic(gl, M) {
     ohen = program(gl, V_TELO, F_JISKRY),
     zem = program(gl, V_ZEM, F_ZEM),
     nebe = program(gl, V_NEBE, F_NEBE),
-    rohy = program(gl, V_ROHY, F_ROHY);
+    rohy = program(gl, V_ROHY, F_ROHY),
+    teloStin = program(gl, V_TELO, `#version 300 es\nprecision mediump float; void main(){}`);
   const reliefy = new Set(M.casti.map(c => c.relief)); // směry, ne barvy: bez převodu sRGB
   const textury = M.obrazky.map((im, i) => {
     const t = gl.createTexture();
@@ -738,6 +739,28 @@ export function novyKreslic(gl, M) {
     gl.depthFunc(gl.LEQUAL);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     // nejdřív síň, pak země a pozadí: co zakryje stěna nebo sloup, se nepočítá
+    gl.activeTexture(gl.TEXTURE2);
+    kosti.forEach((t, i) => {
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, M.kuze[i].kosti.length, gl.RGBA, gl.FLOAT, P.kosti[i]);
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    svit.sin.stinovaMapa(stred, vyska, svit.stiny, svit.okno, MB => {
+      const { u } = teloStin;
+      gl.useProgram(teloStin.p);
+      gl.uniformMatrix4fv(u.uPV, false, MB);
+      gl.uniform1i(u.uKosti, 2);
+      gl.activeTexture(gl.TEXTURE2);
+      for (const c of casti) {
+        if (c.pruhledna) continue;
+        gl.uniform1i(u.uKuze, c.kuze >= 0 ? 1 : 0);
+        gl.uniformMatrix4fv(u.uM, false, c.kuze >= 0 ? kde : nasob(m, kde, P.svet[c.uzel]));
+        if (c.kuze >= 0) gl.bindTexture(gl.TEXTURE_2D, kosti[c.kuze]);
+        gl.bindVertexArray(c.vao);
+        gl.drawElements(gl.TRIANGLES, c.n, c.typ, 0);
+      }
+      gl.activeTexture(gl.TEXTURE0);
+    });
     svit.sin.kresli(kam, kam.cil, svit.cas);
     const nove = svit.sin.nove; // nová místa mají vlastní zem a oblohu (misto.js)
     if (nove) svit.sin.zem(kam, stred, vyska, svit.plamen.svetlo, svit.cas);
@@ -782,11 +805,6 @@ export function novyKreslic(gl, M) {
     }
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_2D, svit.mlha.textura);
-    gl.activeTexture(gl.TEXTURE2);
-    kosti.forEach((t, i) => {
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, M.kuze[i].kosti.length, gl.RGBA, gl.FLOAT, P.kosti[i]);
-    });
     let zahaleny = false;
     for (const c of casti) {
       const u = (c.pruhledna ? ohen : telo).u;
