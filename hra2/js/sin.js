@@ -14,6 +14,7 @@ import { pulka } from './vykon.js';
 export const MAX_SKRETU = 40;
 const DETAIL = [7, 18], // m od kamery, odkud se nepřátelé kreslí jednodušší a odkud hrubí (na telefonu blíž)
   SLITI = [0.034, 0.085], // m, jak blízké body se při tom slijí
+  TMA = [0, 0, 0],
   MORIA = { klic: [2.1, 1.75, 1.6], smerN: [-0.41, 0.73, 0.55], okoli: [0.8, 0.62, 0.6], ohen: [1, 0.42, 0.14], mlha: MLHA.split(',').map(Number), dal: 46 }; // světlo na nepřátele v Morii; nová místa mají své (mista.js)
 const NA_SKRETA = 24, // čísel na skřeta: x, y, z, úhel | zásah, hoří, světlo, pád | 16 čísel pózy
   BOD = 0.37, // m na jeden bod předem spočítaného světla na zemi
@@ -99,7 +100,7 @@ const F_SKRET_STIN = `${HLAVA}
 in vec4 vB; void main(){}`;
 const F_SKRET = `${HLAVA}
 flat in int vMt; uniform float uVel;
-in vec3 vP,vN,vR,vM,vX,vY; in vec2 vU; in vec4 vB; flat in vec3 vL; out vec4 ven; uniform vec3 uOko,uBal; uniform sampler2D uKuze,uBarva,uVrasky; uniform float uHladka,uMlhaD,uDuch; uniform vec3 uKlic,uSmer,uOkoli,uOhen,uMlhaB; vec3 vS=vec3(0.); const float SKLON=40.;
+in vec3 vP,vN,vR,vM,vX,vY; in vec2 vU; in vec4 vB; flat in vec3 vL; out vec4 ven; uniform vec3 uOko,uBal; uniform sampler2D uKuze,uBarva,uVrasky; uniform float uHladka,uMlhaD,uDuch; uniform vec3 uKlic,uSmer,uOkoli,uOhen,uMlhaB,uZareB,uZareS; vec3 vS=vec3(0.); const float SKLON=40.;
 ${DOLADENI}
 ${POVRCH}
 ${STINY}
@@ -111,9 +112,9 @@ void main(){
     if(vlas){ vec3 a=dFdx(vP),e=dFdy(vP); vec2 s=dFdx(vU),t=dFdy(vU); float d=s.x*t.y-t.x*s.y; if(abs(d)>1e-12){ vec3 x=normalize((a*t.y-e*s.y)/d),y=normalize((e*s.x-a*t.x)/d); n=normalize(n*max(q.z,.3)+x*q.x+y*q.y); } }
     else n=normalize(vX*q.x+vY*q.y+cross(vX,vY)*q.z);
     float zar=vlas?0.:smoothstep(.86,.95,L.b); vec3 f0=mix(vec3(.045),zakl*1.4+.03,kov),syt=zakl;
-    vS=(odlesk(n,o,normalize(k),dr,f0)*vec3(3.4,1.05,.26)*2.6/(1.+d2*.07)+odlesk(n,o,uSmer,dr,f0)*uKlic*st*2.2)*ao;
+    vS=(odlesk(n,o,normalize(k),dr,f0)*vec3(3.4,1.25,.42)*1.8/(1.+d2*.07)+odlesk(n,o,uSmer,dr,f0)*uKlic*st*2.2)*ao;
     vec3 rr=reflect(-o,n); float od=smoothstep(-.6,.9,rr.y);
-    zakl=mix(zakl,zakl*(.10+uOkoli*(.75*od*od+.06)+uKlic*pow(max(dot(rr,uSmer),0.),6.)*.55*st+uOhen*vL.z*2.*od)+zakl*vec3(3.4,1.05,.26)*pow(max(dot(rr,normalize(k)),0.),6.)*.9/(1.+d2*.07),kov); // kov: tmavý, svítí jen tam, kde se v něm něco odráží
+    zakl=mix(zakl,zakl*(.13+uOkoli*(1.25*od*od+.12)+uKlic*pow(max(dot(rr,uSmer),0.),6.)*.55*st+uOhen*vL.z*2.*od)+zakl*vec3(3.4,1.05,.26)*pow(max(dot(rr,normalize(k)),0.),6.)*.55/(1.+d2*.07),kov); // kov: tmavý, svítí jen tam, kde se v něm něco odráží
     zakl*=ao*(1.-zar); vS+=syt*zar*2.4;
   } else if(uHladka>1.5){ // nové postavy: zrno, kov a žár podle průhlednosti barvy (telo.py)
     float kov=step(.5,vB.a)*step(vB.a,.95); vec3 M=normalize(vM); int m=vMt>0?vMt-1:kov>.5?11:14; if(m!=11&&m!=15) kov=0.;
@@ -142,8 +143,8 @@ void main(){
   c+=lesk*vec3(.34,.17,.08); if(vB.a>.9&&(uHladka<.5||(uHladka>1.5&&uHladka<2.5&&vB.a>.96))) c=vB.rgb*(uHladka<.5?1.1:1.8); if(uDuch>.5) c+=vec3(.05,.13,.16)*(.6+2.*obrys);
   c+=vL.y*vec3(.75,.17,.02)*(.35+.65*max(n.y,0.)+obrys);
   c+=vL.x*vec3(.42,.15,.06);
-  float f=1.-exp(-pow(length(vP-uOko)/uMlhaD,2.));
-  ven=vec4(dolad(mix(c,uMlhaB,f)),1.);
+  vec3 md=vP-uOko; float ml=length(md),f=1.-exp(-pow(ml/uMlhaD,1.7));
+  ven=vec4(dolad(mix(c,uMlhaB+uZareB*.22*pow(max(dot(md/ml,uZareS),0.),4.),f)),1.);
 }`;
 const V_STIN = `${HLAVA}
 layout(location=0) in vec2 aR; layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; uniform mat4 uPV; uniform float uVel,uSvah,uMene; out vec2 vR; flat out float vA;
@@ -266,11 +267,26 @@ export function novaSin(gl, lokace, druhy) {
     }
     const I = serad(new Uint16Array(T.buffer), s.n),
       site = [I];
+    // kusy textury (ostrovy): u malovaných postav se smí slévat jen body téhož kusu, jinak by se textura roztáhla přes celé tělo
+    const kus = new Uint16Array(s.n);
+    if (velky) {
+      for (let i = 0; i < s.n; i++) kus[i] = i;
+      const koren = i => {
+        while (kus[i] !== i) i = kus[i] = kus[kus[i]];
+        return i;
+      };
+      for (let i = 0; i < I.length; i += 3) {
+        const a = koren(I[i]);
+        kus[koren(I[i + 1])] = a;
+        kus[koren(I[i + 2])] = a;
+      }
+      for (let i = 0; i < s.n; i++) kus[i] = koren(i);
+    }
     // zjednodušené sítě do dálky: blízké body stejné části se slijí do jednoho
-    if (!velky) for (const sliti of SLITI) {
+    if (!velky || s.textura) for (const sliti of SLITI) {
       const kos = new Map(),
       na = Uint16Array.from({ length: s.n }, (_, i) => {
-        const j = [0, 1, 2].map(c => Math.round(P[i * 3 + c] / sliti)).join() + ',' + E[i] + ',' + (C[i * 4 + 3] >> 5) + ',' + (C[i * 4] >> 6);
+        const j = [0, 1, 2].map(c => Math.round(P[i * 3 + c] / sliti)).join() + ',' + E[i] + ',' + (velky ? kus[i] : (C[i * 4 + 3] >> 5) + ',' + (C[i * 4] >> 6));
         if (!kos.has(j)) kos.set(j, i);
         return kos.get(j);
       }),
@@ -309,6 +325,7 @@ export function novaSin(gl, lokace, druhy) {
     return { urovne, E, hladka: s.textura ? 3 : velky ? 1 : 2 };
   };
   // textury postav (než se stáhnou, jsou hladké a šedé)
+  const stahuje = new Set(); // rozdělané obrázky: hra začne, až když jsou hotové
   const textura = (jedn, soubor, zatim, uprav) => {
     const t = gl.createTexture(),
       s = f => {
@@ -319,8 +336,12 @@ export function novaSin(gl, lokace, druhy) {
       };
     s(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(zatim)));
     const obr = new Image();
+    stahuje.add(obr);
+    obr.onerror = () => stahuje.delete(obr);
     obr.onload = () => {
-      const w = Math.min(obr.width, pulka() ? 1024 : 4096), // na telefonu stačí poloviční
+      stahuje.delete(obr);
+      if (!gl.isTexture(t)) return; // druh mezitím zmizel z paměti
+      const w = pulka() ? Math.min(1024, soubor.endsWith('_barva') ? 1024 : obr.width >> (obr.width > 1024 ? 1 : soubor.startsWith('nep/') ? 1 : 0), obr.width) : soubor.endsWith('_lesk') ? Math.min(1024, obr.width) : obr.width, // na telefonu stačí poloviční
         c = Object.assign(document.createElement('canvas'), { width: w, height: w }).getContext('2d', { willReadFrequently: true });
       c.drawImage(obr, 0, 0, w, w);
       const D = c.getImageData(0, 0, w, w).data;
@@ -350,7 +371,7 @@ export function novaSin(gl, lokace, druhy) {
   const druh = s => {
     const K = s.body ? hladka(s) : sit(s, i => s.d[i]);
     if (!s.body) pole(3, K.E, 1);
-    const kusu = s.vel > 1 && K.hladka !== 2 ? 10 : MAX_SKRETU,
+    const kusu = K.hladka === 1 ? 10 : MAX_SKRETU,
       urovne = K.urovne || [{ vao: K.vao, n: K.n, od: 0 }],
       hruba = urovne[urovne.length - 1], // do stínu stačí nejhrubší tvar
       spolecne = { hladka: K.hladka, tex: s.textura ? [[BARVA, 'barva', [90, 90, 90, 255]], [VRASKY, 'normala', [128, 200, 200, 255]], [KUZE, 'lesk', [160, 0, 200, 255]]].map(([j, x, z]) => textura(j, `nep/${s.textura}_${x}`, z)) : K.hladka === 1 ? TROLL : null, s, vel: s.vel, kusu, stinN: hruba.n, stinOd: hruba.od, klouby: new Float32Array(s.klouby.flat()) };
@@ -481,9 +502,39 @@ export function novaSin(gl, lokace, druhy) {
     },
     maDruh: j => !!D2[j],
     pridejDruh(j, s) {
-      D2[j] = druh(s);
+      // zapíše si, co druh zabral v paměti karty, ať to jde zase uvolnit
+      const L = [];
+      for (const n of ['Buffer', 'VertexArray', 'Texture'])
+        gl['create' + n] = () => {
+          const o = Object.getPrototypeOf(gl)['create' + n].call(gl);
+          L.push([n, o]);
+          return o;
+        };
+      try {
+        D2[j] = druh(s);
+      } finally {
+        for (const n of ['Buffer', 'VertexArray', 'Texture']) delete gl['create' + n];
+      }
+      D2[j].pamet = L;
       vsechny.push(...D2[j]);
     },
+    // nepřátelé z předchozích míst zmizí z paměti (telefon jí má málo); zůstanou ti v seznamu a ti, kteří se objevují všude
+    nechDruhy(chce) {
+      for (const j in D2) {
+        const L = D2[j].pamet;
+        if (!L || j === 'truhla' || chce.includes(j)) continue;
+        for (const [n, o] of L) gl['delete' + n](o);
+        for (const K of D2[j]) vsechny.splice(vsechny.indexOf(K), 1);
+        delete D2[j];
+      }
+    },
+    // počká, až se stáhnou obrázky na postavy (nejvýš ms)
+    obrazky: ms =>
+      new Promise(hotovo => {
+        const konec = performance.now() + ms,
+          f = () => (stahuje.size && performance.now() < konec ? setTimeout(f, 60) : hotovo());
+        f();
+      }),
     // kdo na tento snímek stojí ve světě (boj.js: poloha a stav každého)
     // nejdřív ti před Balrogem (predni), ať se druhé kreslení obejde bez ostatních; koho kamera nevidí, vynechá
     nastav(nep, [bx, bz] = [0, 0], oko, cil, zem = 0) {
@@ -543,6 +594,8 @@ export function novaSin(gl, lokace, druhy) {
       gl.uniform3fv(skret.u.uOhen, W.ohen);
       gl.uniform3fv(skret.u.uMlhaB, W.mlha);
       gl.uniform1f(skret.u.uMlhaD, W.dal * (kam.daleko || 1));
+      gl.uniform3fv(skret.u.uZareB, W.zare || TMA);
+      gl.uniform3fv(skret.u.uZareS, W.zareN || W.smerN);
       for (const K of vsechny) {
         const kusu = predni ? K.predni : K.pocet;
         if (!kusu) continue;

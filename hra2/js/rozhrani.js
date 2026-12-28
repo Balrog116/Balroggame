@@ -83,11 +83,11 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
   <div class="b3-hra">
     <section class="b3-hrac"><div class="b3-znak">${znak('znak')}<b class="b3-ur" data-uroven></b></div><div class="b3-pruhy">
       <div class="b3-radek"><span>Balrog</span><span class="b3-cislo"><b data-zivot></b> / <i data-max></i></span></div>
-      <div class="b3-zivot"><i data-duch></i><i data-plny></i><span data-dilky></span></div>
-      <div class="b3-xp"><i data-xp></i></div><div class="b3-hnev"><i data-hnev></i></div><div class="b3-pripraveno">Tlaková vlna připravena</div></div></section>
+      <div class="b3-zivot b3-mira"><div><i data-duch></i><i data-plny></i><span data-dilky></span></div></div>
+      <div class="b3-xp"><i data-xp></i></div><div class="b3-hnev b3-mira"><div><i data-hnev></i></div></div><div class="b3-pripraveno">Tlaková vlna připravena</div></div></section>
     <section class="b3-vlna"><div class="b3-vt" data-vlna></div><div class="b3-pul" data-puly></div>
       <div class="b3-zbyva">${IKONY.lebka}<b data-zbyva></b></div></section>
-    <section class="b3-cil" hidden><div><b data-ciln></b><span data-cilu></span></div><div class="b3-zivot"><i data-cilz></i></div><div class="b3-zlom" hidden><i data-zlom></i></div></section>
+    <section class="b3-cil" hidden><div><b data-ciln></b><span data-cilu></span></div><div class="b3-zivot b3-mira"><div><i data-cilz></i></div></div><div class="b3-zlom" hidden><i data-zlom></i></div></section>
     <section class="b3-skore"><button class="b3-brasna" aria-label="Inventář">${IKONY.brasna}<em data-body hidden></em>${DOTYK ? '' : kbd('I')}</button>
       <span class="b3-zlato">${IKONY.zlato}<b data-zlato></b></span><canvas class="b3-mapka" hidden></canvas><div class="b3-kombo"><b data-kombo></b><span>kombo</span><i data-kombot></i><em data-styl></em></div></section>
     <button class="b3-pouzij" hidden>${DOTYK ? '' : kbd('F')}<span data-pouzij></span></button>
@@ -98,7 +98,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
   </div>
   <div class="b3-rec"><b></b><span></span></div>
   <div class="b3-okno b3-pauza" hidden></div><div class="b3-okno b3-konec" hidden></div>
-  <div class="b3-nacti"><div class="b3-znak">${znak('znak-ohen')}</div><h2>Balrog</h2><div class="b3-nactip"><i></i></div><p>Probouzím Balroga…</p></div>
+  <div class="b3-nacti"><div class="b3-znak">${znak('znak-ohen')}</div><h2>Balrog</h2><div class="b3-nactip b3-mira"><div><i></i></div></div><p>Probouzím Balroga…</p></div>
   <div class="b3-prelet" hidden><b></b><small>${DOTYK ? 'ťukni a hraj' : 'mezerník = přeskočit'}</small></div>
   <div class="b3-padrada"><kbd data-pad="A" data-ps="✕"></kbd> vybrat <kbd data-pad="B" data-ps="○"></kbd> zpět <span><kbd data-pad="LB" data-ps="L1"></kbd><kbd data-pad="RB" data-ps="R1"></kbd> karta</span></div>
   <div class="b3-fps" hidden></div>`;
@@ -132,13 +132,14 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
     return { b, kruh: b.querySelector('.b3-kruh'), ik: b.querySelector('.b3-ik'), cd: b.querySelector('.b3-cd'), poc: b.querySelector('.b3-poc'), v: {} };
   });
 
-  // zápis jen při změně
+  // zápis jen při změně; v kovaných ukazatelích se žhavá hmota posouvá, ostatní pruhy se zkracují
+  const POSUV = new Set(['plny', 'duch', 'hnev', 'cilz']);
   const pam = new Map();
   const zmena = (klic, h) => pam.get(klic) !== h && (pam.set(klic, h), true),
     pis = (klic, h) => zmena(klic, h) && (e[klic].textContent = h),
     sirka = (klic, p) => {
       const h = Math.round(Math.max(0, Math.min(1, p)) * 500) / 500;
-      if (zmena(klic, h)) e[klic].style.transform = `scaleX(${h})`;
+      if (zmena(klic, h)) e[klic].style.transform = POSUV.has(klic) ? `translateX(${(h - 1) * 100}%)` : `scaleX(${h})`;
     },
     znova = (prvek, jm) => {
       prvek.classList.remove(jm);
@@ -271,7 +272,7 @@ export function noveRozhrani(obal, { volba, znovu, domu, odejit, pouzij, okno })
         q('.b3-nacti').hidden = false;
         q('.b3-nacti p').textContent = 'Cesta: ' + misto;
       }
-      q('.b3-nactip i').style.transform = `scaleX(${p})`;
+      q('.b3-nactip i').style.transform = `translateX(${(p - 1) * 100}%)`;
       if (chyba) {
         q('.b3-nacti').classList.add('b3-chyba');
         q('.b3-nacti').hidden = false;

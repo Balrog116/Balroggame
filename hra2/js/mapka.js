@@ -44,7 +44,8 @@ export function novaMapka(cv) {
       cas = 0;
       if (D !== k.boj.D) podklad(k.boj.D);
       const dpr = Math.min(2, devicePixelRatio || 1),
-        w = Math.round((cv.clientWidth || 130) * dpr);
+        sir = cv.clientWidth || 130,
+        w = Math.round(sir * 0.79 * dpr); // zbytek je kovaný rám (padding v css)
       if (cv.width !== w) cv.width = cv.height = w;
       const R = w / 2,
         s = R / 30, // vidí 30 m kolem

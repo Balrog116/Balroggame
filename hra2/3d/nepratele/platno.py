@@ -198,10 +198,10 @@ class Vlas:
     def __init__(s, b, b2, seda=0.0, sm=None):
         s.b, s.b2, s.seda, s.sm = A(b), A(b2), seda, sm
 
-    def odstin(s, cislo, podel):
+    def odstin(s, cislo, podel, barva=None):
         x = (np.sin(cislo * 12.9898) * 43758.5453) % 1
         y = (np.sin(cislo * 78.233) * 12543.123) % 1
-        k = nmix(s.b, s.b2, x)
+        k = nmix(s.b, s.b2, x) if s.b.any() else barva * (0.45 + 1.0 * x)[:, None]  # bez barvy: podle bodů
         k = nmix(k, A((0.42, 0.40, 0.375)), s.seda * nhl(0.45, 0.95, y))
         return k * (0.55 + 0.45 * nhl(0.0, 0.05, podel))[:, None]  # u kořínků tma
 
@@ -400,10 +400,12 @@ def klenot(b=(0.75, 0.9, 1.0)):
 
 
 # ---------------------------------------------------------------- model
-class Malovany(Clovek):
+class Platno:
+    """Přidá modelu z telo.py malovanou texturu; barva bodů (BV) se materiálu předá v Q jako sloupce 3–5."""
+
     def __init__(s, *a, tex=2048, **k):
         s.TEX, s.M, s._mat = tex, [], 0
-        s.Q, s.SP, s.F, s.VL = [], [], [], []
+        s.Q, s.SP, s.F, s.VL, s.BV = [], [], [], [], []
         super().__init__(*a, **k)
 
     def mat(s, m):
@@ -418,12 +420,13 @@ class Malovany(Clovek):
             p = V(p)
             s.P.append(p), s.N.append(V(N[i])), s.D.append(cast(p) if callable(cast) else cast), s.W.append(vaha(p) if callable(vaha) else vaha)
         s.SP += list(spina) if spina else [0.0] * n
+        s.BV += [tuple(barva(V(p))) for p in P] if callable(barva) else [tuple(barva) if barva else (1.0, 1.0, 1.0)] * n
         s.Q += list(Q) if Q else [(0.0, 0.0, 0.0)] * n
         s.T += [tuple(od + i for i in t) for t in T]
         s.F += [s._mat] * len(T)
         s.VL += [bool(Q)] * len(T)
 
-    def pramen(s, body, sirky, tl, cast, vaha=1.0, ven=(0, -1, 0), n=6, cislo=None):
+    def pramen(s, body, sirky, tl, cast, vaha=1.0, ven=(0, -1, 0), n=6, cislo=None, barva=None):
         """Pramen vlasů nebo vousů: zploštělá hadice; Q = (po obvodu, podél, číslo pramene). ven = kam kouká plochá strana."""
         B = [V(b) for b in body]
         j_ = cislo if cislo is not None else len(s.P) * 0.618
@@ -448,7 +451,7 @@ class Malovany(Clovek):
         g = (P[T[0][1]] - P[T[0][0]]).cross(P[T[0][2]] - P[T[0][0]])
         if g.dot(N[T[0][0]]) < 0:
             T = [(a, c, b) for a, b, c in T]
-        s.pridej(P, N, T, cast, None, None, vaha, None, Q)
+        s.pridej(P, N, T, cast, barva, None, vaha, None, Q)
 
     def cop(s, cesta, r, cast, vaha=1.0, ven=(0, -1, 0), otacek=6, n=26, konec=0.75):
         """Zapletený cop ze tří pramenů podél cesty(u) → bod."""
@@ -466,7 +469,7 @@ class Malovany(Clovek):
                 S.append(q * 0.72)
             s.pramen(L, S, 0.72, cast, vaha, ven, 6)
 
-    def plat(s, fn, nu, nv, cast, sir, dl, tl=0.006, vaha=1.0, cislo=0.0, ven=None):
+    def plat(s, fn, nu, nv, cast, sir, dl, tl=0.006, vaha=1.0, cislo=0.0, ven=None, barva=None):
         """Tenký plát fn(u, v) → bod, z obou stran; Q = (u · šířka, v · délka, číslo). ven = bod, od kterého kouká líc pryč."""
         P = [V(fn(i / nu, j / nv)) for j in range(nv + 1) for i in range(nu + 1)]
         W = nu + 1
@@ -481,8 +484,8 @@ class Malovany(Clovek):
         if sum((n.dot(p - c) for n, p in zip(N, P))) < 0:
             N, T = [-n for n in N], [(a, c_, b) for a, b, c_ in T]
         Q = [(i / nu * sir, j / nv * dl, cislo) for j in range(nv + 1) for i in range(nu + 1)]
-        s.pridej([p + n * tl for p, n in zip(P, N)], N, T, cast, None, None, vaha, None, Q)
-        s.pridej([p - n * tl for p, n in zip(P, N)], [-n for n in N], [(a, c_, b) for a, b, c_ in T], cast, None, None, vaha, None, Q)
+        s.pridej([p + n * tl for p, n in zip(P, N)], N, T, cast, barva, None, vaha, None, Q)
+        s.pridej([p - n * tl for p, n in zip(P, N)], [-n for n in N], [(a, c_, b) for a, b, c_ in T], cast, barva, None, vaha, None, Q)
         # hrana plátu
         ob = [i for i in range(W)] + [j * W + nu for j in range(1, nv + 1)] + [nv * W + i for i in range(nu - 1, -1, -1)] + [j * W for j in range(nv - 1, 0, -1)]
         st = sum(P, V()) / len(P)
@@ -499,8 +502,28 @@ class Malovany(Clovek):
             for t in ((2 * k, 2 * k + 1, 2 * k + 3), (2 * k, 2 * k + 3, 2 * k + 2)):
                 x = (R[t[1]] - R[t[0]]).cross(R[t[2]] - R[t[0]])
                 RT.append(t if x.dot(RN[t[0]]) > 0 else (t[0], t[2], t[1]))
-        s.pridej(R, RN, RT, cast, None, None, vaha, None, RQ)
+        s.pridej(R, RN, RT, cast, barva, None, vaha, None, RQ)
         s.VL[-len(RT):] = [False] * len(RT)
+
+    def vloz(s, m, posun=(0, 0, 0), mer=1.0, sklon=0.0, cast=0, vaha=1.0, jen=None):
+        """Vloží jiný malovaný model (jezdce) jako součást těla; jeho materiály dál počítají ve svých vlastních mírách."""
+        R, od, kam = Matrix.Rotation(sklon, 3, 'X'), len(s.P), {}
+        Rn, po = A(R, np.float32), A(tuple(posun), np.float32)
+        zpet = lambda P: ((P - po) @ Rn) / mer
+        presun = {}
+        for j, M in enumerate(m.M):
+            if not isinstance(M, Vlas):
+                M = Mat(lambda P, N, Q, M=M: M.vyska(zpet(P), N @ Rn, Q) * mer, lambda P, N, Q, h, *z, M=M: M.barva(zpet(P), N @ Rn, Q, h / mer, *z), M.hust)
+            s.M.append(M)
+            presun[j] = len(s.M) - 1
+        for i, (p, n) in enumerate(zip(m.P, m.N)):
+            if jen and not jen(p, m.D[i]):
+                continue
+            kam[i] = len(s.P)
+            s.P.append(R @ p * mer + V(posun)), s.N.append(R @ n), s.D.append(cast), s.W.append(vaha), s.Q.append(m.Q[i]), s.SP.append(m.SP[i]), s.BV.append(m.BV[i])
+        for t, f, v in zip(m.T, m.F, m.VL):
+            if all(i in kam for i in t):
+                s.T.append(tuple(kam[i] for i in t)), s.F.append(presun[f]), s.VL.append(v)
 
     # ---- rozložení do textury ----
     def _uv(s, P, T, stin):
@@ -678,7 +701,8 @@ class Malovany(Clovek):
         sm = lambda D: D[T[f, 0]] * a[:, None] + D[T[f, 1]] * b[:, None] + D[T[f, 2]] * c[:, None]
         pp, nn = sm(P), sm(N)
         nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
-        qq = sm(A(s.Q, np.float32))
+        QB = np.hstack([A(s.Q, np.float32), A(s.BV, np.float32)])
+        qq = sm(QB)
         sq = sm(np.column_stack([A(s.SP, np.float32), stin]))
         # hrany
         H = s._hrany(P, T)
@@ -710,7 +734,7 @@ class Malovany(Clovek):
                 h = M.vyska(p, n, q).astype(np.float32)
                 sk = np.zeros((len(i), 3), np.float32)
                 for t in (t1[i], t2[i]):
-                    dq = np.column_stack([(GR[k][f[i]] * t).sum(1) for k in (0, 1)] + [np.zeros(len(i), np.float32)])
+                    dq = np.column_stack([(GR[k][f[i]] * t).sum(1) for k in (0, 1)] + [np.zeros((len(i), 4), np.float32)])
                     sk += t * clip((M.vyska(p + t * krok, n, q + dq * krok) - h) / krok, -1.6, 1.6)[:, None]
                 x = n - sk
                 NO[i] = x / np.linalg.norm(x, axis=1, keepdims=True)
@@ -739,7 +763,7 @@ class Malovany(Clovek):
         if s.CTV:
             s._prameny()
         kb = 0
-        for jm, kval in (('barva', 86), ('normala', 88), ('lesk', 80)):
+        for jm, kval in (('barva', s.KVAL[0]), ('normala', s.KVAL[1]), ('lesk', s.KVAL[2])):
             im = bpy.data.images.new(jm, R, R, alpha=False)
             im.colorspace_settings.name = 'Non-Color'
             im.pixels.foreach_set(np.dstack([s.OBR[jm], np.ones((R, R), np.float32)]).ravel())
@@ -771,7 +795,7 @@ class Malovany(Clovek):
             if isinstance(M, Vlas):
                 v = np.unique(T[A(s.F) == j])
                 Q = A(s.Q, np.float32)[v]
-                k = M.odstin(Q[:, 2], Q[:, 1]) * (0.14 + 0.95 * clip(stin[v], 0, 1) ** 1.2)[:, None]
+                k = M.odstin(Q[:, 2], Q[:, 1], A(s.BV, np.float32)[v]) * (0.14 + 0.95 * clip(stin[v], 0, 1) ** 1.2)[:, None]
                 bb = np.zeros((len(P), 4), np.uint8)
                 bb[v] = np.column_stack([np.round(np.sqrt(clip(k, 0, 1)) * 255), np.full(len(v), 90)])
                 q = np.isin(i, v)
@@ -782,6 +806,8 @@ class Malovany(Clovek):
         so.write_text(json.dumps({'n': n, 'textura': s.jmeno, 'body': b64(bod), 'troj': b64(idx.astype('<u2').ravel()), 'klouby': [[round(x, 4), round(q, 4), round(-y, 4)] for x, y, q in s.klouby]}, separators=(',', ':')), encoding='utf-8')
         s.VEN = (P, N, T, UV, vlasy, (bod['b'][idx][..., :3] / 255.0) ** 2)
         print(f'{s.jmeno}: {len(T)} troj., {n} bodu, {so.stat().st_size // 1024} + {kb} kB, {time.time() - s.t0:.0f} s', flush=True)
+
+    KVAL = (86, 88, 80)  # kvalita uložení barvy, normály a lesku
 
     def _prameny(s):
         """Společný kus textury s jemnými vlasy: barva = násobek odstínu, normála v rovině textury (hra ji natočí po prameni)."""
@@ -882,3 +908,7 @@ class Malovany(Clovek):
         im.file_format, im.filepath_raw = 'PNG', soubor
         im.save()
         print('FOTO', soubor, f'{time.time() - s.t0:.0f} s', flush=True)
+
+
+class Malovany(Platno, Clovek):
+    pass

@@ -58,7 +58,7 @@ def vrrk(jmeno='vrrk', jezdec=False):
         x = nah.uniform(-1, 1) * 0.13
         z = 1.30 - 0.5 * x * x * 8 - 0.22 * hl(-0.1, 0.4, y) - 0.07 * hl(-0.55, -0.9, y)
         m.trn((x, y, z - 0.10), (x * 1.5, y + nah.uniform(0.10, 0.19), z + nah.uniform(0.02, 0.10)), 0.034, mix(T_, H, nah.random() * 0.4), 1 if y < -0.62 else 0, (0, -0.02, 0.03), 5, 0.3)
-    m.chomace(0, 620, bar, 0.115, 0.012, (0, 1, -0.45), 0.30, 3, lambda p, q: p.y > -0.95 and not (p.y < -0.9 and p.z < 1.0))
+    m.chomace(0, 900, bar, 0.115, 0.0085, (0, 1, -0.45), 0.30, 3, lambda p, q: p.y > -0.95 and not (p.y < -0.9 and p.z < 1.0))
     for n, c in ((-1, 8), (1, 9)):
         od = len(m.T)
         t = m.hmota(c, bar, s, 0.35, 560, 0.0125, 4, lambda p: hl(0.62, 0.44, p.z))
@@ -67,14 +67,14 @@ def vrrk(jmeno='vrrk', jezdec=False):
         t = m.hmota(c - 2, bar, s, 0.35, 560, 0.0125, 4, lambda p: hl(0.60, 0.42, p.z))
         t.kost(((n * 0.14, 0.44, 0.86), 0.130), ((n * 0.170, 0.33, 0.52), 0.082), ((n * 0.170, 0.55, 0.30), 0.042), ((n * 0.170, 0.50, 0.08), 0.042)), t.k((n * 0.170, 0.44, 0.045), (0.066, 0.100, 0.044))
         t.hotovo()
-        m.chomace(od, 150, bar, 0.075, 0.009, (0, 0.6, -1), 0.28, 5 + n, lambda p, q: p.z > 0.14)
+        m.chomace(od, 190, bar, 0.075, 0.0065, (0, 0.6, -1), 0.28, 5 + n, lambda p, q: p.z > 0.14)
         for i in (-1.5, -0.5, 0.5, 1.5):
             m.trn((n * 0.180 + i * 0.034, -0.485, 0.045), (n * 0.180 + i * 0.040, -0.555, 0.008), 0.014, DRAP, c, n=5, a_=0.5), m.trn((n * 0.170 + i * 0.032, 0.355, 0.045), (n * 0.170 + i * 0.038, 0.290, 0.008), 0.013, DRAP, c - 2, n=5, a_=0.5)
     if jezdec:
         o = uruk('o', True)
         m.vloz(o, (0, 0.05, 0.50), 0.80, 0.18, 0, 1.0, lambda p, d: d in (0, 1, 2, 3, 8, 9))
         for n in (-1, 1):  # nohy obkročmo
-            t = m.hmota(0, lambda p: mix((0.085, 0.040, 0.026), TMKOZE, hl(0.90, 0.84, p.z)), kuze(1.2), 0.35, 380, 0.012, 4)
+            t = m.hmota(0, lambda p: mix((0.085, 0.040, 0.026), TMKOZE, hl(0.90, 0.84, p.z)), cuchta(0.008), 0.35, 380, 0.012, 4)
             t.kost(((n * 0.08, 0.05, 1.26), 0.085), ((n * 0.27, -0.10, 1.13), 0.075), ((n * 0.29, 0.02, 0.80), 0.052)), t.k((n * 0.29, -0.05, 0.75), (0.045, 0.10, 0.04)), t.hotovo()
         m.loft([((0, 0.06, z), 0.20, 0.30) for z in (1.06, 1.15)], KOZE, 0, 0.35, 18)
     return m
@@ -84,7 +84,7 @@ def vrrk(jmeno='vrrk', jezdec=False):
 def pavouk(jmeno='pavouk', odula=False):
     kl = [(0, 0.10, 0.72), (0, -0.30, 0.72), (-0.20, -0.14, 0.74), (0.20, -0.14, 0.74), (-0.20, 0.12, 0.74), (0.20, 0.12, 0.74), (-0.72, 0.42, 1.28), (0.72, 0.42, 1.28), (-0.72, -0.46, 1.28), (0.72, -0.46, 1.28)]
     m = Model(jmeno, kl)
-    C, S = ((0.030, 0.024, 0.026), (0.105, 0.088, 0.075)) if odula else ((0.028, 0.020, 0.016), (0.075, 0.048, 0.030))
+    C, S = ((0.016, 0.013, 0.015), (0.062, 0.050, 0.044)) if odula else ((0.013, 0.010, 0.009), (0.040, 0.026, 0.018))
     skv = lambda p: mix(C, S, hl(0.05, 0.35, sum3(p, 4.5) + 0.35 * (0.95 - p.z)))
     v = supiny(0.012, 1, 9) if odula else srst(0.012, 0.9, (1, 0.4, 1))
     t = m.hmota(0, skv, v, 0.42, 2600 if odula else 1500, 0.017, 5)
@@ -96,7 +96,7 @@ def pavouk(jmeno='pavouk', odula=False):
             t.k((cos(f) * 0.46 * math.sqrt(1 - h * h * 0.9), 0.86 + sin(f) * 0.56 * math.sqrt(1 - h * h * 0.9), 0.98 + 0.40 * h), nah.uniform(0.05, 0.10))
         t.k((0, 0.92, 0.70), (0.36, 0.44, 0.26))
     t.hotovo()
-    m.chomace(0, 420 if odula else 180, C, 0.10 if odula else 0.075, 0.0055, (0, 1, 0.1), 0.95, 7)
+    m.chomace(0, 620 if odula else 420, C, 0.09 if odula else 0.065, 0.0036, (0, 1, 0.1), 0.95, 7)
     m.trn((0, 1.44, 0.80), (0, 1.66, 0.66), 0.075, C, 0, a_=0.5)  # žihadlo
     oci = [(0.045, -0.475, 0.835, 0.034), (0.115, -0.440, 0.845, 0.028), (0.070, -0.455, 0.900, 0.022), (0.155, -0.375, 0.880, 0.020)]
     t = m.hmota(1, skv, srst(0.007, 1.2), 0.42, 1100, 0.012, 4, lambda p: hl(-0.05, -0.28, p.y))
@@ -115,11 +115,13 @@ def pavouk(jmeno='pavouk', odula=False):
         for n in (-1, 1):
             f = (0.86, 1.0, 1.0, 0.92)[i]
             B = [((n * 0.19, y0, 0.75), 0.070), ((n * 0.42, y0 + (y1 - y0) * 0.45, 1.05), 0.058), ((n * 0.72 * f, y1, 1.36), 0.050), ((n * 0.98 * f, y2 * 0.85, 1.02), 0.044), ((n * 1.16 * f, y2, 0.55), 0.034), ((n * 1.30 * f, y3, 0.02), 0.012)]
+            od = len(m.T)
             t = m.hmota(c if n < 0 else c + 1, lambda p: mix(skv(p), C, 0.5 * hl(1.0, 0.2, p.z)), srst(0.006, 1.4), 0.42, 420 if odula else 300, 0.0125, 3, lambda p, n=n: hl(0.60, 0.85, abs(p.x)))
             t.kost(*B)
             for b, r in B[1:5]:
                 t.k(b, r * 1.25)
             t.hotovo()
+            m.chomace(od, 44 if odula else 26, C, 0.055, 0.0030, (0, 0, -1), 0.95, i * 3 + n)
             nah = random.Random(i * 2 + n)
             for a, b in zip(B[1:], B[2:]):  # trny na nohou
                 for q in range(4 if odula else 2):

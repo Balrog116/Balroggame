@@ -163,8 +163,8 @@ export function priprav(obal, { menu, nastaveni, napoveda }) {
     k.poza = novaPoza(M);
     k.svit.plamen = novyPlamen(gl, M);
     k.svit.stopa = novaStopa(gl, M);
-    k.svit.sin = novaSin(gl, k.data, { ...Object.fromEntries(skreti.map((s, i) => ['skret' + i, { ...s, uv: false, vel: 1.08 }])), troll: { ...troll, vel: 3.4 } });
-    k.svit.sin.pridejDruh('truhla', { ...truhla, uv: false, vel: DRUHY.truhla.vel });
+    k.svit.sin = novaSin(gl, k.data, { ...Object.fromEntries(skreti.map((s, i) => ['skret' + i, { ...s, uv: !!s.textura, vel: 1.08 }])), troll: { ...troll, vel: 3.4 } });
+    k.svit.sin.pridejDruh('truhla', { ...truhla, uv: !!truhla.textura, vel: DRUHY.truhla.vel });
     k.svit.mlha = novaMlha(gl);
     k.poza.usta = 0; // 0–1 otevřená tlama
     k.kresli = novyKreslic(gl, M);
@@ -200,7 +200,7 @@ export function hraj() {
 export function vejdi(id, kolo = 1) {
   const k = K,
     L = LOKACE[id];
-  if (L.vzhled && !k.data[id]) return nactiMisto(k, id, kolo);
+  if (L.vzhled && (!k.data[id] || modelyMista(L).some(T => !k.svit.sin.maDruh(T.model)))) return nactiMisto(k, id, kolo);
   if (!S.menu && !G.konec) seber(k, true);
   novaHra(k, id, kolo);
   S.menu = false;
@@ -229,12 +229,13 @@ export function konecPreletu() {
   vstup(K);
   return true;
 }
+const modelyMista = L => (L.druhy || []).map(j => DRUHY[j]).filter(T => T.model);
 // nové místo se stahuje až při první cestě: mapa a nepřátelé, kteří tam žijí
 function nactiMisto(k, id, kolo) {
   if (k.nacita) return;
   k.nacita = true;
   const L = LOKACE[id],
-    chce = L.druhy.map(j => DRUHY[j].model && DRUHY[j]).filter(T => T && !k.svit.sin.maDruh(T.model));
+    chce = modelyMista(L).filter((T, i, V) => !k.svit.sin.maDruh(T.model) && V.findIndex(q => q.model === T.model) === i);
   let hotovo = 0;
   const stahni = u =>
     nactiSin(`modely/${u}.json?v=${BUILD}`).then(d => {
@@ -242,11 +243,15 @@ function nactiMisto(k, id, kolo) {
       return d;
     });
   k.hud.nacitani(0.02, '', L.n);
-  Promise.all([stahni('mista/' + id), ...chce.map(T => stahni('nep/' + T.model))])
-    .then(([D, ...modely]) => {
+  Promise.all([k.data[id] || stahni('mista/' + id), ...chce.map(T => stahni('nep/' + T.model))])
+    .then(async ([D, ...modely]) => {
+      k.svit.sin.nechDruhy(modelyMista(L).map(T => T.model));
       modely.forEach((s, i) => k.svit.sin.pridejDruh(chce[i].model, { ...s, uv: !!s.textura, vel: chce[i].vel, kridla: chce[i].kridla, naBok: chce[i].naBok, duch: chce[i].duch }));
-      k.data[id] = D;
-      poskladej(L, D);
+      if (!k.data[id]) {
+        k.data[id] = D;
+        poskladej(L, D);
+      }
+      await k.svit.sin.obrazky(8000);
       k.nacita = false;
       k.hud.nacteno();
       vejdi(id, kolo);

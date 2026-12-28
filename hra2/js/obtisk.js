@@ -18,6 +18,18 @@ function obr(src) {
   return i.complete && i.naturalWidth ? i : null;
 }
 const pruhledna = b => !b || b === 'transparent' || /, 0\)$/.test(b) || / \/ 0\)$/.test(b);
+// rozdělí seznam podle čárek, které nejsou v závorkách
+const rozdel = t => {
+  const V = [''];
+  let h = 0;
+  for (const z of t) {
+    if (z === '(') h++;
+    if (z === ')') h--;
+    if (z === ',' && !h) V.push('');
+    else V[V.length - 1] += z;
+  }
+  return V.map(x => x.trim());
+};
 const BARVY = /rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi;
 
 export function novyObtisk(koren) {
@@ -32,48 +44,129 @@ export function novyObtisk(koren) {
     g.beginPath();
     g.roundRect(r.left, r.top, r.width, r.height, Math.min(zaobl, r.width / 2, r.height / 2));
   }
+  // obrázek z background-image; 0 = zatím se stahuje
+  const zUrl = t => {
+    const u = /url\("([^"]+)"\)/.exec(t);
+    return u ? obr(u[1]) || 0 : null;
+  };
+  const mira = (t, cele) => (/%/.test(t) ? (parseFloat(t) / 100) * cele : parseFloat(t));
+  function prechod(t, x, y, w, h) {
+    const D = rozdel(t.slice(t.indexOf('(') + 1, -1)),
+      zac = /rgba?\(|#/.test(D[0]) ? '' : D.shift(),
+      vodorovne = /90deg|to right/.test(zac),
+      kruhovy = t.startsWith('radial'),
+      sikmo = /135deg/.test(zac),
+      [, sx, sy] = /at (\S+) (\S+)/.exec(zac) || [0, '50%', '50%'],
+      delka = kruhovy ? Math.max(w, h) * 0.72 : vodorovne ? w : h,
+      cx = x + mira(sx, w),
+      cy = y + mira(sy, h),
+      p = kruhovy ? g.createRadialGradient(cx, cy, 0, cx, cy, delka) : g.createLinearGradient(x, y, vodorovne || sikmo ? x + w : x, vodorovne ? y : y + h);
+    let predtim = 0;
+    D.forEach((d, i) => {
+      const barva = (d.match(BARVY) || ['rgba(0,0,0,0)'])[0],
+        kde = d.replace(BARVY, '').trim().split(/\s+/).filter(Boolean),
+        K = kde.length ? kde.map(q => mira(q, delka) / delka) : [D.length > 1 ? i / (D.length - 1) : 0];
+      for (const q of K) p.addColorStop((predtim = Math.min(1, Math.max(predtim, q || 0))), barva);
+    });
+    return p;
+  }
+  // vrstvy pozadí odspodu: obrázky (roztažené i dlaždice) a přechody
+  function vrstvy(cs, r, z) {
+    const V = rozdel(cs.backgroundImage),
+      M = rozdel(cs.backgroundSize),
+      P = rozdel(cs.backgroundPosition),
+      O = rozdel(cs.backgroundRepeat);
+    g.save();
+    ram(r, cs, z);
+    g.clip();
+    for (let j = V.length - 1; j >= 0; j--) {
+      const t = V[j],
+        i = zUrl(t);
+      if (i === 0 || /^(none|conic|repeating)/.test(t)) continue;
+      const [mx, my = 'auto'] = M[j % M.length].split(' '),
+        [px = '0%', py = '0%'] = P[j % P.length].split(' ');
+      let w = r.width,
+        h = r.height;
+      if (mx === 'cover' && i) {
+        const m = Math.max(w / i.naturalWidth, h / i.naturalHeight);
+        w = i.naturalWidth * m;
+        h = i.naturalHeight * m;
+      } else if (i) {
+        const pomer = i.naturalWidth / i.naturalHeight;
+        w = mx === 'auto' ? 0 : mira(mx, r.width);
+        h = my === 'auto' ? (w ? w / pomer : i.naturalHeight) : mira(my, r.height);
+        w = w || h * pomer;
+      } else {
+        if (mx !== 'auto') w = mira(mx, r.width);
+        if (my !== 'auto') h = mira(my, r.height);
+      }
+      if (!(w > 1 && h > 0.5)) continue;
+      const x = r.left + (/%/.test(px) ? mira(px, r.width - w) : parseFloat(px) || 0),
+        y = r.top + (/%/.test(py) ? mira(py, r.height - h) : parseFloat(py) || 0);
+      if (!i) {
+        g.fillStyle = prechod(t, x, y, w, h);
+        g.fillRect(x, y, w, h);
+      } else if (/no-repeat/.test(O[j % O.length])) g.drawImage(i, x, y, w, h);
+      else for (let v = y; v < r.bottom; v += h) for (let u = x; u < r.right; u += w) g.drawImage(i, u, v, w, h);
+    }
+    g.restore();
+  }
+  // kovový rám: devět dílů obrázku (rohy, strany, střed jen u „fill“)
+  function kovovyRam(cs, r) {
+    const i = zUrl(cs.borderImageSource);
+    if (!i) return i === null;
+    const [sy, sx = sy] = cs.borderImageSlice.match(/[\d.]+/g).map(Number),
+      [vy, vx = vy] = cs.borderImageWidth.match(/[\d.]+/g).map(Number),
+      o = parseFloat(cs.borderImageOutset) || 0,
+      X = [r.left - o, r.left - o + vx, r.right + o - vx, r.right + o],
+      Y = [r.top - o, r.top - o + vy, r.bottom + o - vy, r.bottom + o],
+      U = [0, sx, i.naturalWidth - sx, i.naturalWidth],
+      W = [0, sy, i.naturalHeight - sy, i.naturalHeight],
+      stred = /fill/.test(cs.borderImageSlice);
+    if (Y[2] < Y[1]) Y[1] = Y[2] = (Y[1] + Y[2]) / 2;
+    if (X[2] < X[1]) X[1] = X[2] = (X[1] + X[2]) / 2;
+    for (let a = 0; a < 3; a++)
+      for (let b = 0; b < 3; b++) {
+        const w = X[b + 1] - X[b],
+          h = Y[a + 1] - Y[a];
+        if ((a === 1 && b === 1 && !stred) || w <= 0 || h <= 0 || U[b + 1] <= U[b] || W[a + 1] <= W[a]) continue;
+        g.drawImage(i, U[b], W[a], U[b + 1] - U[b], W[a + 1] - W[a], X[b], Y[a], w, h);
+      }
+    return true;
+  }
   function pozadi(e, r, cs) {
     const z = parseFloat(cs.borderTopLeftRadius) * (/%/.test(cs.borderTopLeftRadius) ? r.width / 100 : 1) || 0,
-      bi = cs.backgroundImage,
       t = parseFloat(cs.borderTopWidth);
     if (!pruhledna(cs.backgroundColor)) {
       ram(r, cs, z);
       g.fillStyle = cs.backgroundColor;
       g.fill();
     }
-    if (e.matches('[data-plny]')) {
-      g.fillStyle = '#d63a16';
-      g.fillRect(r.left, r.top, r.width, r.height);
-    } else if (bi !== 'none') {
-      const u = /url\("([^"]+)"\)/.exec(bi);
-      if (u) {
-        const i = obr(u[1]);
-        if (i) {
-          const m = Math.max(r.width / i.naturalWidth, r.height / i.naturalHeight),
-            sw = r.width / m,
-            sh = r.height / m;
-          g.save();
-          ram(r, cs, z);
-          g.clip();
-          g.drawImage(i, (i.naturalWidth - sw) / 2, (i.naturalHeight - sh) / 2, sw, sh, r.left, r.top, r.width, r.height);
-          g.restore();
-        }
-      } else if (/linear-gradient/.test(bi)) {
-        const b = bi.match(BARVY) || [],
-          svisle = !/to (right|left)|90deg|270deg/.test(bi),
-          p = g.createLinearGradient(r.left, r.top, svisle ? r.left : r.right, svisle ? r.bottom : r.top);
-        b.forEach((x, i) => p.addColorStop(b.length > 1 ? i / (b.length - 1) : 0, x));
-        ram(r, cs, z);
-        g.fillStyle = p;
-        g.fill();
-      }
-    }
-    if (t > 0 && cs.borderTopStyle !== 'none' && !pruhledna(cs.borderTopColor)) {
+    if (cs.backgroundImage !== 'none') vrstvy(cs, r, z);
+    if (/url/.test(cs.borderImageSource)) kovovyRam(cs, r);
+    else if (t > 0 && cs.borderTopStyle !== 'none' && !pruhledna(cs.borderTopColor)) {
       ram(r, cs, z);
       g.lineWidth = t;
       g.strokeStyle = cs.borderTopColor;
       g.stroke();
     }
+  }
+  // kování z ::before a ::after (pouzdro ukazatelů, štít hlavy, podklad úkolu, ozdoby)
+  const KOVANI = '.b3-mira,.b3-znak,.b3-ukol,.b3-titul,.m2 header';
+  function kovani(e, r, kde) {
+    const cs = getComputedStyle(e, kde);
+    if (cs.content === 'none' || cs.display === 'none' || !/url/.test(cs.backgroundImage + cs.borderImageSource)) return;
+    const w = parseFloat(cs.width),
+      h = parseFloat(cs.height),
+      volne = cs.position === 'absolute',
+      stred = cs.transform !== 'none' ? w / 2 : 0,
+      x = r.left + (volne ? parseFloat(cs.left) || 0 : parseFloat(cs.marginLeft) || 0) - stred,
+      y = volne ? r.top + (parseFloat(cs.top) || 0) : r.bottom - h - (parseFloat(cs.marginBottom) || 0);
+    if (!(w > 0 && h > 0)) return;
+    g.save();
+    g.globalAlpha *= +cs.opacity;
+    pozadi(e, { left: x, top: y, width: w, height: h, right: x + w, bottom: y + h }, cs);
+    g.restore();
   }
   const pismo = (cs, vel = parseFloat(cs.fontSize)) => `${cs.fontStyle} ${cs.fontWeight} ${vel}px ${cs.fontFamily}`;
   function radek(t, x, y, cs) {
@@ -83,7 +176,7 @@ export function novyObtisk(koren) {
     const t = uzel.data;
     if (!t.trim() || parseFloat(cs.fontSize) < 2) return;
     g.font = pismo(cs);
-    g.fillStyle = cs.backgroundClip === 'text' ? '#ffa845' : cs.color; // přechodový nadpis
+    g.fillStyle = cs.backgroundClip === 'text' ? '#ecc48c' : cs.color; // přechodový nadpis
     g.textBaseline = 'middle';
     g.textAlign = 'left';
     const v = document.createRange();
@@ -152,6 +245,7 @@ export function novyObtisk(koren) {
     g.save();
     g.globalAlpha *= kryti;
     const jm = e.tagName;
+    let po = null;
     if (r.width && r.height) {
       if (e.classList.contains('b3-kruh')) {
         const p = +cs.getPropertyValue('--p') || 0,
@@ -161,7 +255,13 @@ export function novyObtisk(koren) {
         g.beginPath();
         g.arc(r.left + r.width / 2, r.top + r.height / 2, R, -Math.PI / 2, -Math.PI / 2 + p * 2 * Math.PI);
         g.stroke();
-      } else if (cs.backgroundClip !== 'text') pozadi(e, r, cs);
+      } else {
+        const kov = e.matches(KOVANI);
+        if (kov) kovani(e, r, '::before');
+        if (cs.backgroundClip !== 'text') pozadi(e, r, cs);
+        if (kov) po = r;
+        if (kov && e.classList.contains('b3-znak')) kovani(e, r, (po = null) || '::after');
+      }
       if (jm === 'IMG') {
         const i = obr(e.currentSrc || e.src);
         if (i) g.drawImage(i, r.left, r.top, r.width, r.height);
@@ -182,6 +282,7 @@ export function novyObtisk(koren) {
       }
     }
     if (jm !== 'svg' && jm !== 'SELECT') for (const u of e.childNodes) u.nodeType === 3 ? napis(u, cs) : u.nodeType === 1 && prvek(u);
+    if (po) kovani(e, po, '::after');
     if (e.classList.contains('ov')) {
       ram({ left: r.left - 3, top: r.top - 3, width: r.width + 6, height: r.height + 6 }, cs, parseFloat(cs.borderTopLeftRadius) || 6);
       g.lineWidth = 4;
@@ -206,7 +307,8 @@ export function novyObtisk(koren) {
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, w, h);
       g.setTransform(m, 0, 0, m, 0, 0);
-      for (const e of koren.children) if (!/^(svet|cisla|joy|btns|pause)$/.test(e.id)) prvek(e);
+      const vyse = e => +getComputedStyle(e).zIndex || 0;
+      for (const e of [...koren.children].filter(q => !/^(svet|cisla|joy|btns|pause)$/.test(q.id)).sort((a, b) => vyse(a) - vyse(b))) prvek(e);
       return true;
     },
     zmena: () => (zmeneno = performance.now())

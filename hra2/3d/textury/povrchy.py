@@ -479,7 +479,7 @@ def uprav(j):
     vys = kryti[0] if kryti else (h - np.percentile(h, 1)) / (np.percentile(h, 99) - np.percentile(h, 1))
     L = [zmensi(x) for x in (clip(vys, 0, 1), clip(drs * np.ones_like(h), 0, 1), nx * 0.5 + 0.5, ny * 0.5 + 0.5, clip(ao, 0, 1))]
     b = np.stack([zmensi(np.clip(rgb[..., c], 0.004, 2.0)) for c in range(3)], -1)
-    b = b / b.mean()  # průměr = beze změny barvy modelu
+    b = b / (b[zmensi(kryti[1]) > 0.5].mean() if len(kryti) > 1 else b.mean())  # průměr = beze změny barvy modelu
     b = np.sqrt(clip(b, 0, 2) / 2)
     g = lambda x: np.repeat(x[..., None], 3, -1)
     obr = np.concatenate([np.concatenate([b, g(L[0]), g(L[1])], 1), np.concatenate([g(L[2]), g(L[3]), g(L[4])], 1)], 0)

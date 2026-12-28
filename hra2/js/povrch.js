@@ -4,8 +4,10 @@
 import { pulka } from './vykon.js';
 import { BUILD } from './verze.js';
 
-const JMENA = ['skala', 'kvadry', 'kvadry_hladke', 'hladky', 'dlazba', 'hlina', 'trava', 'snih', 'popel', 'drevo', 'kura', 'kov', 'latka', 'listi', 'kuze', 'zlato'],
-  DLAZDICE = [4, 4.2, 3.4, 2.6, 4.4, 2.4, 1.6, 3, 3.6, 1.3, 1.5, 1.1, 0.55, 1.2, 0.5, 0.75], // m, stejně jako v povrchy.py
+const JMENA = ['skala', 'kvadry', 'kvadry_hladke', 'hladky', 'dlazba', 'hlina', 'trava', 'snih', 'popel', 'drevo', 'kura', 'kov', 'latka', 'listi', 'kuze', 'zlato',
+    // 16–23 karty s průhledností (3d/textury/karty.py), 24–26 další povrchy; 30 = krajina a 31 = sklo v oknech jsou jen v misto.js
+    'vetev_list', 'vetev_jehl', 'vetvicky', 'rakos', 'kapradi', 'lisejnik', 'brectan', 'pavucina', 'mech', 'bahno', 'sindel'],
+  DLAZDICE = [4, 4.2, 3.4, 2.6, 4.4, 2.4, 1.6, 3, 3.6, 1.3, 1.5, 1.1, 0.55, 1.2, 0.5, 0.75, 1, 1, 1, 1, 1, 1, 1, 1, 1.1, 3, 2.4], // m, stejně jako v povrchy.py a karty.py
   VEL = 512;
 const BARVY = 8, // jednotky textur, které už nikdo jiný nepoužívá
   TVARY = 9;
@@ -15,7 +17,7 @@ export const STIN = 10;
    vlakno: kterým směrem jdou léta dřeva (0 svisle, 1 podél x, 2 podél z). Výsledek: pB násobek barvy, pN normála, pV výška, pD drsnost, pA zastínění spár. */
 export const POVRCH = `
 uniform mediump sampler2DArray uBarvy,uTvary; uniform float uJednou;
-const float DL[16]=float[16](${DLAZDICE.map(d => (1 / d).toFixed(4)).join()});
+const float DL[${DLAZDICE.length}]=float[${DLAZDICE.length}](${DLAZDICE.map(d => (1 / d).toFixed(4)).join()});
 vec3 pB,pN; float pV,pD,pA;
 void pVrstva(float m,vec2 uv,vec2 a,vec2 b,vec3 T,vec3 S,float w){
   vec4 c=textureGrad(uBarvy,vec3(uv,m),a,b),t=textureGrad(uTvary,vec3(uv,m),a,b); vec2 k=t.xy*2.-1.;
@@ -28,6 +30,9 @@ void povrch(int m,int vlakno,vec3 p,vec3 n,float mer,float sila){
   if(w.y>0.){ if(vlakno==1) pVrstva(l,p.zx,a.zx,b.zx,Z,X,w.y); else pVrstva(l,p.xz,a.xz,b.xz,X,Z,w.y); }
   if(w.z>0.){ if(vlakno==1) pVrstva(l,p.yx,a.yx,b.yx,Y,X,w.z); else pVrstva(l,p.xy,a.xy,b.xy,X,Y,w.z); }
   pN=normalize(n+pN*sila); }
+// jemná struktura zblízka: tentýž povrch čtyřikrát menší, jen sklony a spáry
+void jemne(int m,vec3 p,vec3 n,float sila){ vec3 w=abs(n); p*=DL[m]*4.3; vec2 u=w.y>w.x&&w.y>w.z?p.xz:w.x>w.z?p.zy:p.xy; vec4 t=texture(uTvary,vec3(u,float(m))); vec2 k=(t.xy*2.-1.)*sila;
+  pN=normalize(pN+(w.y>w.x&&w.y>w.z?vec3(k.x,0.,k.y):w.x>w.z?vec3(0.,k.y,k.x):vec3(k.x,k.y,0.))); pA*=mix(1.,t.w,min(1.,sila*1.4)); }
 `;
 // stín slunce, měsíce nebo výhně: 0 = ve stínu, 1 = na světle. uStinP = [natočení vzorků, síla, dosah v m, velikost bodu mapy]
 export const STINY = `

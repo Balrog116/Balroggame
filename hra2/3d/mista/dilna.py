@@ -51,7 +51,7 @@ class Dil:
 
     def __init__(self):
         self.P, self.N, self.B, self.T, self.n = [], [], [], [], 0
-        self.S, self._s = [], 'volny'  # z čeho je které těleso (podle tvaru), viz povrch()
+        self.S, self._s, self._m = [], 'volny', None  # z čeho je které těleso (podle tvaru), viz povrch()
 
     def pridej(self, P, T, barva, a=0.3, uhel=40, uzavrene=True, sumek=0.22, spina=None, tma=0.35):
         P, T = np.asarray(P, float), np.asarray(T, int)
@@ -98,6 +98,25 @@ class Dil:
         self.n += len(VP)
         return self
 
+    def mat(self, m=None):
+        """Od teď mají tělesa pevně daný povrch (číslo z js/povrch.js, 31 = okno); None = zase podle tvaru a barvy."""
+        self._m = m
+        return self
+
+    def karta(self, num, koren, nahoru, vpravo, w, h, barva, n=None, a=0.10):
+        """Obrázek s průhledností (3d/textury/karty.py) na čtverci w × h: koren = střed spodní hrany, nahoru a vpravo = směry, n = směr pro světlo."""
+        v, u, k = A(nahoru, float), A(vpravo, float), A(koren, float)
+        v = v / np.linalg.norm(v)
+        u = u - v * (u @ v)
+        u = u / (np.linalg.norm(u) or 1)
+        P = A([k - u * w / 2, k + u * w / 2, k - u * w / 2 + v * h, k + u * w / 2 + v * h])
+        m = np.cross(u, v) if n is None else A(n, float)
+        m = m / (np.linalg.norm(m) or 1)
+        self.P.append(P), self.N.append(np.tile(m, (4, 1))), self.B.append(np.tile(A([*barva, a], float), (4, 1)))
+        self.T.append(A([(0, 1, 3), (0, 3, 2), (0, 3, 1), (0, 2, 3)]) + self.n), self.S.append(f'karta:{num}')
+        self.n += 4
+        return self
+
     # ---- tělesa ----
     def kvadr(self, s, r, barva, a=0.3, zk=0.04, toc=(0, 0, 0), uzsi=1.0, **k):
         """Kvádr se zkosenými hranami: s střed spodku, r (šířka, výška, hloubka), uzsi = zúžení nahoře."""
@@ -112,6 +131,10 @@ class Dil:
                 T += [(x, y, y + 8), (x, y + 8, x + 8)]
         for i in range(8):
             T += [(32, (i + 1) % 8, i), (33, 24 + i, 24 + (i + 1) % 8)]
+        P = A(P, float)
+        if not callable(a) and 0.3 < a < 0.58 and max(r) < 3.6 and self._m != 31:  # ručně tesaný kámen a dřevo nejsou dokonale rovné
+            q, e = P + A(s, float), 0.03 * min(r)
+            P = P + np.column_stack([sum3(q, 1.9, 3), 0.5 * sum3(q, 1.7, 8) * (P[:, 1] > 0.02), sum3(q, 1.9, 13)]) * min(e, 0.05)
         return self.pridej(self._toc(P, toc) + A(s, float), T, barva, a, max(62, k.pop('uhel', 0)), **k)
 
     @staticmethod
@@ -262,7 +285,7 @@ class Dil:
 for _f in ('kvadr', 'rotace', 'trubka', 'balvan', 'plocha', 'deska'):
     def _obal(f=getattr(Dil, _f), j=_f):
         def fn(self, *x, **k):
-            self._s = j
+            self._s = j if self._m is None else f'm:{self._m}'
             r = f(self, *x, **k)
             self._s = 'volny'
             return r
@@ -281,6 +304,11 @@ def povrch(jmeno, tvar, P, B):
     a, r = float(np.median(B[:, 3])), np.ptp(P, 0)
     b = B[:, :3].mean(0)
     hneda = b[0] / max(b[2], 1e-3)
+    if tvar.startswith('karta:'):
+        return (int(tvar[6:]) + 32 * (np.arange(len(P)) % 4)).astype(np.uint8)
+    if tvar.startswith('m:'):
+        p = int(tvar[2:])
+        return np.full(len(P), p + 32 * ([1, 0, 2][int(np.argmax(r))] if p in (DREVO_, KURA) else 0), np.uint8)
     velke = sorted(r)[1] > 1.3
     if a > 0.95:
         p = HLADKY
@@ -370,6 +398,10 @@ def ear(L):
 
 
 # ---- mapa ----
+PATA = {}  # místo → (drobnosti ke stěnám, kolik na jeden kus stěny); plní realne_dily.py
+BREH = {}  # místo → (co roste na břehu vody, rozestup v m)
+
+
 class Mapa:
     """Místnosti jsou obdélníky (x0, z0, x1, z1), které se na průchodech překrývají; po obvodu se samy postaví stěny."""
 
@@ -620,9 +652,38 @@ class Mapa:
                             continue
                         r = S.get('natoc', 0)
                         k = l / n / S['sire'] if S.get('sire') else 1
+                        if not vrstva:
+                            self.pata(x, z, u, l / n)
                         self.dej(self.r.choice(dil), x - nx * ven + self.r.uniform(-r, r) * 1.5, z - nz * ven + self.r.uniform(-r, r) * 1.5, u + self.r.uniform(-r, r), self.r.uniform(*S.get('m', (1, 1))) * k, self.r.uniform(*S.get('my', S.get('m', (1, 1)))) * (1.25 if vrstva else 1), S.get('y', 0))
 
+    def pata(self, x, z, u, sire):
+        """Drobnosti u paty stěny (kamínky, tráva, kořeny, kosti): bez kolize, ať přechod zdi do země není rovná čára."""
+        dily, hustota = PATA.get(self.id, ((), 0))
+        if not dily:
+            return
+        for _ in range(int(hustota) + (self.r.random() < hustota % 1)):
+            o, h = self.r.uniform(-0.5, 0.5) * sire, self.r.uniform(-0.15, 0.95)
+            a, b = x + cos(u) * o + sin(u) * h, z - sin(u) * o + cos(u) * h
+            if self.zem(a, b) not in ('propast', 'voda'):
+                self.dej(self.r.choice(dily), a, b, self.r.uniform(0, 6.283), self.r.uniform(0.75, 1.35))
+
+    def brehy(self):
+        """Břehy vody a bažin: drny, rákos, kameny."""
+        dily, krok = BREH.get(self.id, ((), 1))
+        for t in [t for t in self.tvary if t[0] == 2] if dily else []:
+            _, a, b, c, d, r = t
+            l = math.hypot(c - a, d - b)
+            for i in range(int((2 * l + 2 * pi * r) / krok)):
+                f, u = self.r.uniform(0, 2 * pi), self.r.random()
+                q = r + self.r.uniform(-1.3, 0.5)
+                x, z = a + (c - a) * u + sin(f) * q, b + (d - b) * u + cos(f) * q
+                if min(math.hypot(x - a - (c - a) * k / 8, z - b - (d - b) * k / 8) for k in range(9)) < r - 1.6 - l / 16:
+                    continue
+                if self.uvnitr(x, z, 0.5, False) and self.zem(x, z) not in ('propast', 'cesta'):
+                    self.dej(self.r.choice(dily), x, z, self.r.uniform(0, 6.283), self.r.uniform(0.7, 1.35))
+
     def uloz(self, start, boss, vychod):
+        self.brehy()
         for n, x, z, R in self.znama:
             for a, b, q, v in self.kruhy:
                 if not v and math.hypot(a - x, b - z) > 0.05 and math.hypot(a - x, b - z) < 0.75 * (R + q):

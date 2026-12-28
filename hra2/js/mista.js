@@ -345,3 +345,9 @@ export function poskladej(L, D) {
   ];
 }
 
+// vlhko (louže a lesklý kámen, 0–1) a okřehek na bažinách [barva, kolik ho je], viz F a F_ZEM v misto.js
+for (const [id, mokro, okrehek] of [['most', 0.4], ['jezero', 0.85], ['schody', 0.4], ['angmar', 0.12], ['roklinka', 0.3, [0.06, 0.085, 0.03, 0.25]], ['zelezny_pas', 0.55], ['orthank', 0.25], ['fangorn', 0.5, [0.075, 0.105, 0.030, 0.8]],
+  ['temny_hvozd', 0.6, [0.050, 0.070, 0.028, 0.75]], ['cirith_ungol', 0.6], ['minas_morgul', 0.55, [0.055, 0.105, 0.055, 0.5]], ['minas_morgul_vez', 0.35], ['minas_tirith', 0.42]])
+  if (MISTA[id]) Object.assign(MISTA[id].vzhled, { mokro }, okrehek && { okrehek });
+MORIA.mokro = 0.22;
+SINE.mokro = 0.4;

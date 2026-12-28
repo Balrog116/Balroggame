@@ -18,6 +18,6 @@ const mapa = JSON.stringify({ imports: Object.fromEntries(moduly.map(m => [m, m 
 uprav('index.html', t =>
   t
     .replace(/<!--mapa-->[\s\S]*<!--\/mapa-->/, `<!--mapa-->\n<script type="importmap">\n${mapa}\n</script>\n${preload}\n<!--/mapa-->`)
-    .replace(/((?:css\/hra\.css|js\/main\.js)\?v=)[^"]*/g, '$1' + build)
+    .replace(/((?:css\/hra\.css|css\/kov\.css|js\/main\.js)\?v=)[^"]*/g, '$1' + build)
 );
 console.log('Hra 2, verze', build, '· modulů', moduly.length);

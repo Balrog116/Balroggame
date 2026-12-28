@@ -11,6 +11,7 @@ import knihovna
 import znama  # noqa: F401 – přidá díly do knihovny
 import veze
 from veze import barad_dur, minas_morgul_vez, orthank  # noqa: F401
+import realne_dily  # noqa: F401 – realistické stromy, keře, domy a věci místo starých
 from dilna import Mapa, uloz_vec
 
 tri = lambda j: [j + '0', j + '1', j + '2']

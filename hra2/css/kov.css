@@ -1,0 +1,714 @@
+/* Kovaný vzhled rozhraní přes základní rozložení z hra.css: železné rámy, bronz, kámen a žhavá hmota.
+   Obrázky v obrazky/rozhrani/ dělá 3d/rozhrani/rozhrani.py (Blender). Tady je jen vzhled, rozměry a místa patří do hra.css. */
+:root {
+  --kamen: url(../obrazky/rozhrani/kamen.webp);
+  --kuze: url(../obrazky/rozhrani/kuze.webp);
+  --ram: url(../obrazky/rozhrani/ram.webp);
+  --deska: url(../obrazky/rozhrani/tlacitko.webp);
+  --deska-zar: url(../obrazky/rozhrani/tlacitko_zar.webp);
+  --pole: url(../obrazky/rozhrani/pole.webp);
+  --kruh: url(../obrazky/rozhrani/kruh.webp);
+  --knoflik: url(../obrazky/rozhrani/knoflik.webp);
+  --lava: url(../obrazky/rozhrani/lava.webp);
+  --krev: url(../obrazky/rozhrani/krev.webp);
+  --ozdoba: url(../obrazky/rozhrani/ozdoba.webp);
+  --linka: rgba(196, 128, 70, 0.28);
+}
+
+/* ---- ukazatele: pouzdro ze železa, uvnitř se posouvá žhavá hmota (--v = výška hmoty) ---- */
+.b3-mira {
+  --k: calc(var(--v) / 30);
+  position: relative;
+  overflow: visible;
+  height: var(--v);
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+.b3-mira > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(#050202, #1c0d09 80%, #2a140c);
+  clip-path: polygon(calc(var(--v) / 2) 0, calc(100% - var(--v) / 2) 0, 100% 50%, calc(100% - var(--v) / 2) 100%, calc(var(--v) / 2) 100%, 0 50%);
+}
+.b3-mira::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--k) * -21) calc(var(--k) * -23);
+  border: 1px solid transparent;
+  border-image: url(../obrazky/rozhrani/pruh.webp) 35 56 stretch;
+  border-image-width: calc(var(--k) * 36) calc(var(--k) * 56);
+  pointer-events: none;
+}
+.b3-mira i {
+  position: absolute;
+  inset: 0;
+  transform: translateX(0);
+}
+.b3-zivot {
+  --v: 17px;
+}
+.b3-hrac .b3-pruhy {
+  margin-left: -8px;
+}
+.b3-hrac .b3-radek {
+  padding: 0 4px 9px 24px;
+}
+.b3-zivot [data-plny],
+.b3-cil .b3-zivot i,
+.b3-boss .b3-zivot i {
+  background: var(--krev) 0 / auto 100%;
+  box-shadow: 2px 0 0 #ffb067, 5px 0 8px #ff5a1c;
+}
+.b3-cil .b3-zivot i {
+  filter: none;
+}
+.b3-zivot [data-duch] {
+  background: #e9b27a;
+}
+.b3-zivot [data-dilky] {
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n, 4) - 2px), rgba(8, 3, 2, 0.6) calc(100% / var(--n, 4) - 2px) calc(100% / var(--n, 4)));
+}
+.b3-hnev {
+  --v: 7px;
+  height: 7px;
+  width: 72%;
+  margin: 11px 0 0 26px;
+}
+.b3-hnev i,
+.b3-zar .b3-hnev i,
+.b3-nactip i {
+  background: var(--lava) 0 / auto 100%;
+}
+.b3-xp {
+  width: calc(100% - 40px);
+  height: 3px;
+  margin: 8px 0 0 24px;
+  background: #0a0605;
+  box-shadow: 0 0 0 1px #4a3222;
+}
+.b3-xp i,
+.i2-uroven u {
+  background: linear-gradient(#ffe9b8, #b98238);
+}
+.b3-pripraveno {
+  padding: 9px 0 0 26px;
+}
+.b3-cil .b3-zivot {
+  --v: 11px;
+  height: 11px;
+  margin: 5px 8px 0;
+}
+.b3-boss .b3-zivot {
+  --v: 17px;
+  height: 17px;
+  margin-top: 9px;
+}
+.b3-cil > div:first-child {
+  padding: 0 10px 3px;
+}
+.b3-zlom {
+  margin: 13px 40px 0;
+  height: 4px;
+  border-radius: 0;
+  background: #0a0605;
+  box-shadow: 0 0 0 1px #5a3d26;
+}
+.b3-cil:not(.b3-boss) .b3-zlom {
+  margin-top: 9px;
+}
+.b3-nactip {
+  --v: 13px;
+  height: 13px;
+  width: min(360px, 70vw);
+  margin-top: 8px;
+}
+
+/* hlava Balroga v kovaném štítu */
+.b3-hrac .b3-znak {
+  isolation: isolate;
+}
+.b3-hrac .b3-znak::after {
+  content: '';
+  position: absolute;
+  inset: -11%;
+  z-index: -1;
+  background: url(../obrazky/rozhrani/erb.webp) center / 100% 100%;
+}
+.b3-hrac .b3-znak::before {
+  inset: -30%;
+  z-index: -2;
+}
+.b3-hrac .b3-znak img {
+  transform: translateY(-5%) scale(1.02);
+}
+.b3-ur {
+  bottom: -9px;
+  min-width: 20px;
+  padding: 2px 8px;
+  border: 1px solid #8d5a2c;
+  border-radius: 2px;
+  background: linear-gradient(#3a2a20, #120a07);
+  box-shadow: 0 0 0 2px #0b0605, inset 0 1px 0 rgba(255, 220, 170, 0.35);
+}
+
+/* ---- schopnosti ---- */
+.b3-tl,
+#btns button {
+  background: var(--kruh) center / 100% 100%;
+  color: #f0b777;
+}
+.b3-slot .b3-tl {
+  width: 68px;
+  height: 68px;
+}
+.b3-akce {
+  gap: 6px;
+}
+.b3-akce hr {
+  width: 2px;
+  background: linear-gradient(transparent, #9a6433, transparent);
+}
+.b3-volny .b3-tl {
+  box-shadow: none;
+}
+.b3-kruh {
+  inset: 7.6%;
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.4px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.4px));
+  background: conic-gradient(#ff8226 calc(var(--p, 1) * 360deg), rgba(20, 8, 4, 0.4) 0);
+}
+.b3-ik {
+  inset: 29%;
+}
+.b3-ik svg {
+  filter: drop-shadow(0 1px 1px #000);
+}
+.b3-tl.b3-zvlast,
+#btns button.b3-zvlast {
+  background: radial-gradient(circle, #ffb545 6%, rgba(232, 84, 10, 0.85) 26%, rgba(150, 30, 2, 0.5) 36%, transparent 38%), var(--kruh) center / 100% 100%;
+}
+.b3-ceka {
+  filter: brightness(0.72);
+}
+.b3 kbd,
+.n-radek kbd,
+.i2-skill kbd,
+.i2-popis kbd {
+  border: 1px solid #7a5230;
+  border-bottom: 2px solid #3a2415;
+  border-radius: 3px;
+  background: linear-gradient(#352820, #140c09);
+  box-shadow: 0 1px 3px #000, inset 0 1px 0 rgba(255, 225, 180, 0.22);
+  color: #f1d9b8;
+}
+.b3-slot kbd {
+  margin-top: 1px;
+}
+
+/* ---- zlato, brašna, minimapa, úkol ---- */
+.b3-brasna,
+.b3-dotyk .b3-brasna {
+  width: 56px;
+  height: 56px;
+  padding: 15px;
+  border: 0;
+  border-radius: 0;
+  background: var(--pole) center / 100% 100%;
+  color: #e8a864;
+}
+.b3-brasna em {
+  border-radius: 2px;
+  border: 1px solid #ffb066;
+  background: linear-gradient(#e2560f, #8a2405);
+}
+.b3-mapka {
+  box-sizing: border-box;
+  width: 196px;
+  height: 196px;
+  margin-top: 14px;
+  padding: 20.6px;
+  background: url(../obrazky/rozhrani/kompas.webp) center / 100% 100%;
+  box-shadow: none;
+}
+.b3-ukol {
+  padding: 13px 22px 14px 18px;
+  background: none;
+  isolation: isolate;
+}
+.b3-ukol::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #a8713a 0 2px, transparent 3px), linear-gradient(#a8713a, transparent 1px calc(100% - 1px), #a8713a), linear-gradient(rgba(12, 6, 4, 0.35), rgba(12, 6, 4, 0.35)), var(--kuze) 0 / 260px;
+  -webkit-mask: linear-gradient(90deg, #000 55%, transparent);
+  mask: linear-gradient(90deg, #000 55%, transparent);
+  opacity: 0.94;
+}
+.b3-vyuka::before {
+  background: linear-gradient(90deg, #ffb25a 0 3px, transparent 4px), linear-gradient(#ffb25a, transparent 1px calc(100% - 1px), #ffb25a), linear-gradient(rgba(150, 46, 6, 0.55), rgba(70, 18, 4, 0.6)), var(--kuze) 0 / 260px;
+}
+.b3-ukol i,
+.b3-sipka i {
+  background: linear-gradient(135deg, #ffe0a0, #e8701c 50%, #7a1f04);
+}
+.b3-pul i {
+  height: 7px;
+  background: #0a0605;
+  box-shadow: 0 0 0 1px #5a3d26;
+}
+.b3-pul i::after {
+  background: linear-gradient(#ffb35a, #b83a08);
+}
+.b3-pul i.je {
+  box-shadow: 0 0 0 1px #d99a52;
+}
+.b3-pouzij {
+  min-height: 54px;
+  padding: 4px 34px;
+}
+.b3-titul {
+  background: linear-gradient(90deg, transparent, rgba(5, 2, 1, 0.8) 30% 70%, transparent);
+  padding: 26px 0 30px;
+}
+.b3-titul::before,
+.b3-titul::after {
+  left: 50%;
+  right: auto;
+  top: -18px;
+  width: min(480px, 74vw);
+  height: 42px;
+  transform: translateX(-50%);
+  background: var(--ozdoba) center / 100% auto no-repeat;
+}
+.b3-titul::after {
+  top: auto;
+  bottom: -18px;
+}
+.b3-titul b,
+.b3-okno h1,
+.b3-okno h2,
+.b3-nacti h2,
+.m2-karta h2,
+.i2-kovarna h2,
+.m3 h2 {
+  background: linear-gradient(#fff0d2 18%, #d9a766 52%, #8d5526 86%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 1px #000);
+}
+
+/* ---- tlačítka: kovaná deska, vybrané je rozpálené ---- */
+.b3-okno button,
+.b3-pouzij,
+.m2 nav button,
+.m2-karta > footer button,
+.m2-velke,
+.i2-tl button,
+.i2-skill > button,
+.i2-pod button,
+.i2-svitky button,
+.m3-karta button {
+  border: 1px solid transparent;
+  border-radius: 0;
+  border-image: var(--deska) 40 60 fill stretch;
+  border-image-width: 18px 27px;
+  background: none;
+  color: #e9d3b6;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000;
+}
+.b3-okno button.je,
+.b3-pouzij,
+.m2 nav button.je,
+.m2-karta > footer button.je,
+.m2-velke,
+.i2 .i2-tl .hl,
+.i2 .i2-skill > .hl,
+.i2-pod button.je,
+.i2-svitky button.je,
+.m3-karta button {
+  border-image-source: var(--deska-zar);
+  background: none;
+  color: #fff4dd;
+}
+.b3-okno button {
+  min-height: 56px;
+  padding: 6px 30px;
+}
+.b3-okno button svg,
+.m2 nav svg {
+  color: #d98a45;
+  filter: drop-shadow(0 1px 1px #000);
+}
+.i2-tl button,
+.i2-skill > button {
+  min-height: 46px;
+  padding: 4px 24px;
+}
+.i2-tl button,
+.i2-skill > button,
+.i2-pod button,
+.i2-svitky button,
+.m3-karta button {
+  border-image-width: 14px 21px;
+}
+.i2-svitky button {
+  padding: 5px 16px;
+}
+.m3-karta button {
+  padding: 0 24px;
+}
+.m2-karta > footer button,
+.m2-velke {
+  min-height: 50px;
+  padding: 0 30px;
+}
+
+/* ---- hlavní menu ---- */
+.m2 h1 {
+  background: linear-gradient(rgba(255, 240, 215, 0.35), transparent 45%), url(../obrazky/rozhrani/rozpal.webp) center / 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 3px 2px #000) drop-shadow(0 0 20px rgba(255, 80, 0, 0.35));
+}
+.m2 header::after {
+  content: '';
+  display: block;
+  width: min(330px, 80vw);
+  height: 30px;
+  margin: 2px 0 14px -8px;
+  background: var(--ozdoba) center / 100% auto no-repeat;
+}
+.m2-pod {
+  margin-bottom: 0;
+}
+.m2 nav {
+  gap: 4px;
+  width: min(330px, 84vw);
+}
+.m2 nav button {
+  min-height: 58px;
+  padding: 4px 30px;
+  font-size: 20px;
+  transition: none;
+}
+.m2 nav button.je {
+  padding-left: 30px;
+}
+.m2 nav button::before {
+  display: none;
+}
+.m2-dily i,
+.i2-stupne i {
+  background: #0c0705;
+  box-shadow: 0 0 0 1px #5a3d26;
+  transform: none;
+}
+.m2-dily .je,
+.i2-stupne .je {
+  background: linear-gradient(#ffb35a, #b83a08);
+}
+
+/* ---- okna: kamenná deska v železném rámu ---- */
+.m2-karta,
+.i2-panel,
+.i2-kovarna,
+.m3-karta,
+.b3-karta {
+  --roh: 46px;
+  border: calc(var(--roh) * 0.36) solid transparent;
+  border-radius: 0;
+  border-image: var(--ram) 128 round;
+  border-image-width: var(--roh);
+  border-image-outset: 4px;
+  background: radial-gradient(ellipse at 50% 0, rgba(120, 48, 16, 0.3), transparent 70%), linear-gradient(rgba(7, 4, 3, 0.42), rgba(7, 4, 3, 0.42)), var(--kamen) 0 / 380px;
+  box-shadow: 0 22px 60px #000;
+}
+.m2-x,
+.i2 .i2-x,
+.m3 header button,
+#pause {
+  border: 0;
+  border-radius: 0;
+  background: var(--pole) center / 100% 100%;
+  color: #e3b27c;
+}
+.m2-x:hover,
+.i2 .i2-x:hover {
+  color: #fff3dc;
+}
+.m2-karta > nav .je,
+.i2-panel nav .je {
+  border-color: #ff8a30;
+  background: linear-gradient(transparent, rgba(220, 84, 16, 0.32));
+}
+.m2-radek select {
+  border: 1px solid #7a5230;
+  border-radius: 0;
+  background: linear-gradient(#2c211b, #120b08);
+}
+.m2-radek input[type='range'] {
+  background: var(--lava) left / var(--v, 50%) 7px no-repeat, linear-gradient(#0a0605, #0a0605) center / 100% 7px no-repeat, linear-gradient(#6b4629, #6b4629) center / 100% 9px no-repeat;
+}
+.m2-radek input::-webkit-slider-thumb {
+  width: 30px;
+  height: 30px;
+  background: var(--knoflik) center / 100%;
+  box-shadow: none;
+}
+.m2-radek input::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  background: var(--knoflik) center / 100%;
+  box-shadow: none;
+}
+.m2-radek input[type='checkbox'] {
+  width: 58px;
+  height: 32px;
+  border-radius: 16px;
+  background: linear-gradient(#0a0605, #1d120c) center / 48px 14px no-repeat, linear-gradient(#6b4629, #6b4629) center / 50px 16px no-repeat;
+}
+.m2-radek input[type='checkbox']::before {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 32px;
+  background: var(--knoflik) center / 100%;
+  filter: grayscale(1) brightness(0.75);
+}
+.m2-radek input[type='checkbox']:checked {
+  background: var(--lava) center / 48px 14px no-repeat, linear-gradient(#a8713a, #a8713a) center / 50px 16px no-repeat;
+}
+.m2-radek input[type='checkbox']:checked::before {
+  margin-left: 26px;
+  filter: none;
+}
+.b3-karta {
+  padding: 18px 20px 20px;
+  width: min(420px, 90vw);
+  box-sizing: border-box;
+}
+.b3-nacti {
+  background: radial-gradient(ellipse at 50% 45%, rgba(130, 36, 8, 0.45), rgba(5, 2, 1, 0.82) 62%), var(--kamen) center / 460px;
+}
+.b3-udaje {
+  border-image: linear-gradient(90deg, transparent, #a8713a, transparent) 1;
+}
+
+/* ---- postava, mapa, výheň ---- */
+.i2-panel {
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 0 14px;
+}
+.i2-pole {
+  padding: 13%;
+  border: 0;
+  border-radius: 0;
+  background: var(--pole) center / 100% 100%;
+}
+.i2-scena .i2-pole {
+  padding: 13px;
+}
+.i2 .i2-pole.je {
+  box-shadow: none;
+  outline: 2px solid #ffc873;
+  outline-offset: -2px;
+}
+.i2 .i2-pole[data-zar='4'] {
+  background: radial-gradient(circle, rgba(255, 205, 90, 0.6), transparent 62%), var(--pole) center / 100% 100%;
+}
+.i2 .i2-pole[data-zar='7'] {
+  background: radial-gradient(circle, rgba(255, 130, 30, 0.75), transparent 66%), var(--pole) center / 100% 100%;
+}
+.i2 .i2-pole[data-zar='10'] {
+  background: radial-gradient(circle, rgba(255, 40, 20, 0.85), transparent 68%), var(--pole) center / 100% 100%;
+}
+.i2 .i2-pole[data-zar='11'] {
+  background: radial-gradient(circle, rgba(70, 100, 255, 0.9), transparent 70%), var(--pole) center / 100% 100%;
+}
+.i2-pole b {
+  right: 9px;
+  bottom: 6px;
+}
+.i2-ik {
+  padding: 15px;
+  background: var(--kruh) center / 100% 100%;
+  color: #f0b777;
+}
+.i2-uzel .i2-ik {
+  width: 60px;
+  height: 60px;
+  padding: 17px;
+}
+.i2-uzel.i2-jde .i2-ik {
+  box-shadow: 0 0 12px 1px #ff9a3a;
+}
+.i2-uzel.je {
+  border-color: transparent;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 35%, rgba(255, 120, 40, 0.28), transparent 72%);
+}
+.i2-popis {
+  background: linear-gradient(rgba(14, 8, 6, 0.86), rgba(14, 8, 6, 0.94)), var(--kamen) 0 / 380px;
+}
+.i2-uroven i {
+  background: #0a0605;
+  box-shadow: 0 0 0 1px #5a3d26;
+}
+.m3-misto i {
+  border-color: #8d5f2e;
+  box-shadow: 0 0 0 2px #0d0705, 0 3px 9px #000;
+}
+.m3 header button {
+  color: #f0d3a8;
+}
+
+.i2-telo {
+  padding-right: 10px;
+  scrollbar-color: #8d5a2c transparent;
+}
+
+/* ---- dotyk ---- */
+#joy {
+  border: 0;
+  background: radial-gradient(circle, rgba(8, 4, 3, 0.55) 60%, transparent 78%), url(../obrazky/rozhrani/kompas.webp) center / 100% 100%;
+  opacity: 0.9;
+}
+#joyk {
+  width: 58px;
+  height: 58px;
+  border: 0;
+  background: var(--knoflik) center / 100%;
+}
+#btns button {
+  box-shadow: none;
+}
+#pause {
+  background: linear-gradient(90deg, transparent 17px, #e3b27c 17px 20px, transparent 20px 26px, #e3b27c 26px 29px, transparent 29px) center / 46px 16px no-repeat, var(--pole) center / 100% 100%;
+  width: 46px;
+  height: 46px;
+}
+.b3-dotyk .b3-brasna {
+  width: 46px;
+  height: 46px;
+  padding: 12px;
+}
+.b3-dotyk .b3-zivot {
+  --v: 13px;
+  height: 13px;
+}
+.b3-dotyk .b3-cil .b3-zivot {
+  --v: 10px;
+  height: 10px;
+}
+.b3-dotyk .b3-hnev {
+  --v: 5px;
+  height: 5px;
+  margin: 8px 0 0 22px;
+}
+.b3-dotyk .b3-radek {
+  padding: 0 0 6px 18px;
+}
+.b3-dotyk .b3-xp {
+  margin: 6px 0 0 20px;
+  width: calc(100% - 32px);
+}
+.b3-dotyk .b3-pripraveno {
+  padding: 6px 0 0 20px;
+  font-size: 12px;
+}
+.b3-dotyk .b3-mapka {
+  width: 112px;
+  height: 112px;
+  padding: 11.8px;
+}
+.b3-dotyk .b3-ukol {
+  padding: 9px 16px 10px 12px;
+}
+
+@media (orientation: portrait) {
+  .m2 header::after {
+    margin: 0 auto 10px;
+  }
+  .m2 nav {
+    margin: 0 auto;
+  }
+  .i2-panel {
+    padding: 4px 6px 0;
+  }
+  .m2-karta,
+  .i2-panel,
+  .i2-kovarna,
+  .m3-karta,
+  .b3-karta {
+    --roh: 38px;
+  }
+  .i2-uzel .i2-ik {
+    width: 50px;
+    height: 50px;
+    padding: 14px;
+  }
+}
+@media (max-width: 480px) {
+  .i2-tl button,
+  .i2-skill > button {
+    padding: 4px 18px;
+  }
+}
+@media (max-height: 480px) {
+  .m2-karta,
+  .i2-panel,
+  .i2-kovarna,
+  .m3-karta,
+  .b3-karta {
+    --roh: 30px;
+  }
+  .m2 header::after {
+    height: 18px;
+    margin-bottom: 4px;
+  }
+  .m2 nav {
+    gap: 0;
+  }
+  .m2 nav button {
+    min-height: 44px;
+    font-size: 17px;
+  }
+  .m2 nav button,
+  .b3-okno button {
+    border-image-width: 14px 21px;
+  }
+  .b3-karta {
+    width: min(620px, 92vw);
+    padding: 6px 12px 10px;
+  }
+  .b3-okno button {
+    min-height: 46px;
+  }
+  .i2-panel {
+    padding: 2px 8px 0;
+  }
+  .i2-uzel .i2-ik {
+    width: 38px;
+    height: 38px;
+    padding: 11px;
+  }
+  body:not(.lev) .b3-dotyk .b3-mapka {
+    width: 98px;
+    height: 98px;
+    padding: 10.3px;
+  }
+  body:not(.lev) .b3-dotyk .b3-ukol {
+    left: calc(var(--l) + 108px);
+  }
+}
+
+/* přílet: jméno místa nahoře, dole je místo pro vyprávění */
+.b3-prelet b {
+  bottom: auto;
+  top: 3vh;
+  font-family: var(--nadpis);
+}

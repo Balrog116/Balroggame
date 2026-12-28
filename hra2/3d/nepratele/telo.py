@@ -37,7 +37,7 @@ def z_ceho(cislo):
     def obal(f):
         def fn(*x, **k):
             g = f(*x, **k)
-            g.z = cislo
+            g.z, g.druh = cislo, f.__name__
             return g
         return fn
     return obal
@@ -47,6 +47,7 @@ def hladky(p, n):
     return 0, 0
 
 
+@z_ceho(0)
 def kuze(sila=1.0, f=1.0):
     def fn(p, n):
         d = noise.voronoi(p * 34 * f)[0]
@@ -98,6 +99,7 @@ def kura(sila=0.022, f=1.0):
     return fn
 
 
+@z_ceho(0)
 def supiny(sila=0.008, f=1.0, vel=26):
     def fn(p, n):
         d = noise.voronoi(V((p.x, p.y * 0.8, p.z)) * vel * f)[0]
@@ -106,6 +108,7 @@ def supiny(sila=0.008, f=1.0, vel=26):
     return fn
 
 
+@z_ceho(0)
 def pruhy(osa=(0, 0, 1), f=26, sila=0.006, klik=0.0):
     """Pláty přes sebe: zub pily podél osy."""
     o = V(osa)

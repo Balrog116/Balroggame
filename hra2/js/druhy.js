@@ -14,10 +14,8 @@ export const DRUHY = {
   // Moria a Erebor
   trpaslik: clovek({ n: 'Trpaslík', model: 'trpaslik', hp: 210, v: 3.6, dmg: 110, vys: 2.1, vaha: 0.6, hlas: 0.8 }),
   trpaslik_tezky: clovek({ n: 'Železný gardista', model: 'trpaslik_tezky', sada: 'obe', postoj: 'obe', hp: 480, hpVlna: 60, v: 3.1, dmg: 170, dosah: 3.2, sek: 1, vys: 2.2, vaha: 0.35, xp: 22, zlato: 24, hlas: 0.65, ohen: 0.7 }),
-  // Durin, boss prvního kola: tři návrhy vzhledu, uživatel vybere jeden (3d/nepratele/durin.py)
-  durin_kral: boss({ n: 'Durin', model: 'durin_kral', sada: 'obe', postoj: 'obe', vel: 2.2 }),
+  // Durin, boss prvního kola (3d/nepratele/durin.py, uživatel vybral vzhled „film“)
   durin_film: boss({ n: 'Durin', model: 'durin_film', sada: 'obe', postoj: 'obe', vel: 2.2 }),
-  durin_kov: boss({ n: 'Durin', model: 'durin_kov', sada: 'obe', postoj: 'obe', vel: 2.2 }),
   gandalf: boss({ n: 'Gandalf Šedý', model: 'gandalf', kouzla: ['blesk', 'vejir_svetla', 'prstenec', 'odraz'], hp: 17000, hlas: 0.75, plast: true }),
   // tentýž čaroděj na pokračování: v pádu, u jezera a na vrcholu hory; kořist dá až nakonec
   gandalf_pad: boss({ n: 'Gandalf Šedý', model: 'gandalf', kouzla: ['vejir_svetla', 'vypad', 'slunecni_kruh'], hp: 9000, hlas: 0.75, plast: true, bezKoristi: true, vzduchem: true }),
