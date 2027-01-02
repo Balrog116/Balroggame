@@ -438,6 +438,7 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
       for (let c = 3; c < 7; c++) p[i + c] /= l;
     }
   }
+  const letKridel = P.letKridel ?? P.let ?? 0; // při posunu za letu se křídla složí, tělo letí dál
   for (const i of M.poradi) {
     zTRS(P.lok, p, i * 10);
     if (M.rodic[i] < 0) P.svet[i].set(P.lok);
@@ -445,12 +446,14 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
     const u = P.usta && (i === M.celist ? 0.8 : i === M.hlava ? -0.16 : 0) * P.usta;
     if (u) predklon(P.svet[i], u); // chrlí oheň: otevře tlamu a zvedne hlavu
     if (P.mec) {
-      // rána mečem [rameno, loket, trup, sklon rány do strany, zatočení paže, zatočení trupu]
+      // rána mečem [rameno, loket, trup, sklon rány do strany, zatočení paže, zatočení trupu, výpad]
       const s = P.mec;
       if (i === M.trup) {
         predklon(P.svet[i], s[2]);
         otoceni(P.svet[i], s[5]);
-      } else if (i === M.pazeMec) {
+      } else if (i === M.krk) otoceni(P.svet[i], -0.65 * s[5]); // hlava se dívá dál na nepřítele
+      else if (M.stehna.includes(i)) predklon(P.svet[i], (/L$/.test(M.jmena[i]) ? -1 : 1) * s[6]); // výpad: nohy od sebe
+      else if (i === M.pazeMec) {
         predklon(P.svet[i], s[0]);
         naklon(P.svet[i], s[3]);
         otoceni(P.svet[i], s[4]);
@@ -493,13 +496,13 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
     if (M.letky[i]) {
       // křídla: větší a zvednutá do stran jako stín za rameny
       const q = P.sloz || 0, // 0–1 složená za zády
-        v = 1 + 0.24 * (1 - (P.let || 0) * 0.6) - 0.34 * q;
+        v = 1 + 0.24 * (1 - letKridel * 0.6) - 0.34 * q;
       for (let c = 0; c < 12; c++) c % 4 < 3 && (P.svet[i][c] *= v);
-      naklon(P.svet[i], M.letky[i] * 0.34 * (1 - (P.let || 0)) * (1 - q));
+      naklon(P.svet[i], M.letky[i] * 0.34 * (1 - letKridel) * (1 - q));
       if (q) {
         const [uh, uz, dolu] = SLOZENI;
         otoceni(P.svet[i], M.letky[i] * uh * q);
-        predklon(P.svet[i], dolu * q);
+        predklon(P.svet[i], dolu * q - 0.9 * (P.skrci || 0)); // při posunu za letu přiléhají podél zad
         for (let c = 0; c < 12; c += 4) P.svet[i][c] *= 1 + (uz - 1) * q; // užší, blány se překryjí
       }
     }
@@ -518,9 +521,9 @@ export function spocitejPozu(P, slozky, vrstvy = []) {
       if (M.stehna.includes(i)) predklon(P.svet[i], 0.7 * P.let);
       else if (i === M.krk) predklon(P.svet[i], -0.7 * P.let);
       else if (M.letky[i]) {
-        naklon(P.svet[i], LETKY * M.letky[i] * P.let);
-        mavni(P.svet[i], M.letky[i] * P.mavy[0], P.sklon);
-      } else if (M.konce[i]) mavni(P.svet[i], M.konce[i] * P.mavy[1], P.sklon); // konec křídla se za ramenem opožďuje, blána se prohne
+        naklon(P.svet[i], LETKY * M.letky[i] * letKridel);
+        mavni(P.svet[i], M.letky[i] * P.mavy[0] * (1 - (P.sloz || 0)), P.sklon);
+      } else if (M.konce[i]) mavni(P.svet[i], M.konce[i] * P.mavy[1] * (1 - (P.sloz || 0)), P.sklon); // konec křídla se za ramenem opožďuje, blána se prohne
     }
   }
   const m = P.pom;
@@ -927,7 +930,7 @@ export function novyKreslic(gl, M) {
     svit.zivly.kresli(kam, svit.mlha.textura, svit.trhlina, svit.sin.vys);
     if (svit.slehy) svit.slehBic.kresli(kam, svit.slehy, svit.mlha.textura, svit.cas);
     svit.plamen.kresli(kam, svit.mlha.textura);
-    svit.stopa.kresli(kam, svit.mec);
+    svit.stopa.kresli(kam, svit.mec, svit.mlha.textura, svit.sin.vys);
     gl.depthMask(true);
     gl.bindVertexArray(null);
   };

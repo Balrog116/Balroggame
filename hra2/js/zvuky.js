@@ -9,6 +9,8 @@ import { BUILD } from './verze.js';
 const SEZNAM = {
   bic: [1, 0.75, 0.09, 0.05],
   prask: [3, 0.8, 0.05, 0.1], // šleh bičem (E): švih a za 0,2 s prásknutí
+  sek: [2, 0.72, 0.06, 0.1], // rána mečem (2): svist s ohněm, čepel projede za 0,25 s
+  sek_tezky: [1, 0.9, 0.03, 0.2],
   prask_tezky: [1, 0.95, 0.03, 0.2],
   vir: [1, 0.85, 0.02, 0.5],
   trhlina: [1, 1, 0.03, 0.4],

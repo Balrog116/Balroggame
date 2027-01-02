@@ -291,6 +291,14 @@ if nacti("slehnuti_nove1") is not None:
     kam = vrstvy(*[(norm(pasmo(sum_(0.16), 300 + 90 * i, 3600) * obalka(int(0.16 * SR), 0.001, 0.03)), 0.05 + i * 0.075, 0.8 - 0.06 * i) for i in range(8)])
     Z["trhlina"] = drive(norm(vrstvy((rana(120, 26, 1.0, 0.06), 0, 1), (norm(dun), 0, 0.8), (kam, 0, 0.55), (norm(vyska(Z["vlna_ohne"], 0.72)), 0.12, 0.65), (zrnka(1.7, 60, 500, 5000, 0.02), 0.15, 0.3))), 1.7)
     Z["meteor"] = naraz(nacti("meteor"), 0.5)
+    # sek mečem (2): těžký svist s ohněm, čepel projede kolem 0,25 s; třetí rána je otočka, svist oběhne dokola
+    for i, v in enumerate((0.95, 1.08), 1):
+        hor = norm(vyska(ohen_, 0.9))[: int(0.5 * SR)]
+        hor = hor * obalka(len(hor), 0.16, 0.14)
+        Z["sek%d" % i] = konec(drive(norm(vrstvy((svist(0.46, 110 * v, 1900 * v, 0.54), 0, 1.0), (svist(0.30, 500 * v, 5200 * v, 0.6), 0.09, 0.30), (norm(hor), 0.06, 0.55), (rana(95 * v, 42, 0.3, 0.05), 0.22, 0.35))), 1.5), 0.6)
+    hor = norm(vyska(ohen_, 0.72))[: int(1.0 * SR)]
+    hor = hor * obalka(len(hor), 0.25, 0.3)
+    Z["sek_tezky"] = konec(drive(norm(vrstvy((svist(0.5, 80, 1300, 0.6), 0.08, 1.0), (svist(0.44, 130, 2300, 0.55), 0.3, 1.0), (norm(hor), 0.1, 0.65), (rana(85, 30, 0.6, 0.06), 0.40, 0.6))), 1.6), 1.0)
 
 # ---------- uložit ----------
 SMYCKA = {"okoli"}
@@ -329,7 +337,7 @@ def srovnej(x, vzor):
     return norm(drive(x, k)) if k > 1 else x
 
 
-HOTOVE = {"kriticky", "obmotani", "cuknuti", "mec_zasah", "portal", "koupe", "leze", "prask1", "prask2", "prask3", "prask_tezky", "vir", "trhlina", "meteor", *["zasah%d" % i for i in range(1, 6)]}  # už složené z nahrávek
+HOTOVE = {"kriticky", "obmotani", "cuknuti", "mec_zasah", "portal", "koupe", "leze", "prask1", "prask2", "prask3", "prask_tezky", "vir", "trhlina", "meteor", "sek1", "sek2", "sek_tezky", *["zasah%d" % i for i in range(1, 6)]}  # už složené z nahrávek
 SILA = {"okoli": 0.6, "klik": 0.6, "skret_sek": 0.7}
 os.makedirs(VEN, exist_ok=True)
 JEN = sys.argv[sys.argv.index("--jen") + 1].split(",") if "--jen" in sys.argv else sorted(Z)

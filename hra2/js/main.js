@@ -6,7 +6,7 @@ import { zavriKonec } from './konec.js';
 import { postavMapu, zavriMapu } from './mapa.js';
 import { otevriNapovedu, otevriNastaveni, postavMenu, ukazMenu, zavriNastaveni } from './menu.js';
 import { pouzijNastaveni } from './nastaveni.js';
-import { kUlozeni, nactiPostavu } from './postava.js';
+import { kUlozeni, nactiPostavu, prijmiPostavu } from './postava.js';
 import { serverStart } from './server.js';
 import { G } from './souboj.js';
 import { S, varuj } from './stav.js';
@@ -32,7 +32,7 @@ if (!smiHrat(kdo)) {
     .then(zvukyZapni)
     .then(() =>
       serverStart(kdo.nick, kUlozeni, data => {
-        nactiPostavu(kdo.nick, data);
+        prijmiPostavu(kdo.nick, data);
         svet().vybaveno();
         if (S.menu) ukazMenu();
       })

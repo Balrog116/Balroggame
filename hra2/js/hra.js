@@ -97,7 +97,7 @@ const SKOK = { odraz: 3 / 30, mav: 5 / 30, let: 23 / 30, dopad: 25 / 30, konec: 
   PLACHTENI = 2.4, // m/s klesání při plachtění; vodorovně letí o čtvrtinu rychleji, takže výška = dálka
   DASH = 0.2, // s, jak dlouho trvá posun
   CUK = [2.5, -0.9, -0.38], // rad, póza cuknutí: rameno, loket, trup
-  MEC = { zasah: 0.31, konec: 0.66 }, // s rány mečem
+  MEC = { zasah: 0.28, konec: 0.7 }, // s rány mečem
   MEC3 = { zasah: 0.46, konec: 0.98 }, // třetí rána: napřáhne se a s celým tělem se otočí dokola
   // švih bičem (animace Svih_bicem): E krátký a rychlý, Q natažený bič; dalsi = od kdy jde švihnout znovu
   SVIH = {
@@ -386,6 +386,7 @@ function novaHra(k, id, kolo) {
     mavT: 0, // fáze mávání křídly v letu a jak je zrovna silné
     mavS: 0,
     let: 0, // 0–1 položení do plachtění a náklon do zatáčky
+    skrci: 0, // 0–1 křídla přitažená k tělu při posunu za letu
     bok: 0,
     siny: L.siny,
     mista: L.mista.filter(m => !m.po),
@@ -693,6 +694,12 @@ function skokKrok(k, dt, jede) {
         k.mec = 0.2;
         k.mecBil = true;
         bojZreceni(k, k.vrchol);
+        k.svit.stopa.zarez(k.x, 0, k.z, k.uhel, 1, 2, HRDINA.mec.dosah, 0, 0.12);
+        vybuch(k.x + Math.sin(k.uhel) * 2.2, 0, k.z + Math.cos(k.uhel) * 2.2, 1.9, 10);
+        for (let i = 0; i < 14; i++) {
+          const u = i * 0.449;
+          chomac(k.x + Math.sin(u) * 1.6, 0.2, k.z + Math.cos(u) * 1.6, Math.sin(u) * 3.2, 0.5 + Math.random() * 0.5, Math.cos(u) * 3.2, 0.4, 0.95, 0.5 + Math.random() * 0.25, 0.7);
+        }
       } else bojDopad(k, k.vrchol);
     }
   } else if (k.skok >= SKOK.konec) k.skok = -1;
@@ -789,7 +796,7 @@ function mecKrok(k, dt) {
     k.mec = 0;
     k.mecRada = k.mecOkno = 0;
     k.vy = 3;
-    zvuk('bic', { vyska: 0.45, sila: 1.2 });
+    zvuk('sek_tezky', { vyska: 1.15 });
     return;
   }
   if (p.mec > 0 && G.cd.mec <= 0 && (k.mec < 0 || k.mec > M.zasah + 0.13)) {
@@ -799,6 +806,8 @@ function mecKrok(k, dt) {
     k.mecRada = (k.mecRada + 1) % 3;
     k.mecOkno = k.mecRada ? 1.15 : 0;
     nabij('mec', k.mecRada ? 0.36 : HRDINA.mec.dobijeni);
+    minulaPoza.set(uhlyMece);
+    if (k.mec < 0) minulaPoza.fill(0);
     k.mec = 0;
     k.mecBil = false;
     k.mecStrana = k.mecTed ? -k.mecStrana : 1;
@@ -815,11 +824,17 @@ function mecKrok(k, dt) {
       }
     }
     if (k.mecTed === 2) k.mava = 0.12; // těžká rána: zabere i křídly
-    zvuk('bic', { vyska: k.mecTed === 2 ? 0.45 : 0.6, sila: k.mecTed === 2 ? 1.25 : 1 });
+    zvuk(k.mecTed === 2 ? 'sek_tezky' : 'sek');
   }
   if (k.mec < 0) return;
+  const pred = k.mec;
   k.mec += dt;
   const Z = k.mecTed === 2 ? MEC3 : MEC;
+  if (pred < SEK[0] && k.mec >= SEK[0] && k.y < 0.6) {
+    // čepel vyrazí: do země se za ní vypálí zářez
+    if (k.mecTed === 2) k.svit.stopa.zarez(k.x, k.y, k.z, k.uhel, 1, 2, HRDINA.mec.dosah + 0.3, 0.02, 0.4);
+    else k.svit.stopa.zarez(k.x, k.y, k.z, k.uhel, k.mecStrana, 0, HRDINA.mec.dosah + 0.5, 0, SEK[1] - SEK[0]);
+  }
   if (k.mec >= Z.zasah && !k.mecBil) {
     k.mecBil = true;
     bojMec(k, k.mecTed);
@@ -859,34 +874,59 @@ function ranaDoTela(k, smer, sila) {
   k.teloV[2] += 6 * Math.cos(u) * sila;
 }
 // úhly pro kreslení (model.js, P.mec): nápřah nahoře na jedné straně, šikmý sek přes tělo dolů na druhou, návrat
-const SEK = [0.2, 0.34], // s, kdy čepel letí
+const SEK = [0.18, 0.31], // s, kdy čepel letí
   // [rameno, loket, trup, sklon rány do strany, zatočení paže, zatočení trupu] při nápřahu a po seku
-  ZLEVA = [[-0.04, -0.81, -0.2, 0.24, -0.16, 0.43], [-0.36, 0.52, 0.35, -0.27, -0.88, -0.45]],
-  ZPRAVA = [[-1.14, 0.2, -0.16, 0.51, -0.68, -0.45], [0.3, 0.02, 0.32, 0.07, -0.13, 0.31]],
-  uhlyMece = new Float32Array(6);
+  ZLEVA = [[-0.04, -0.81, -0.22, 0.24, -0.16, 0.66], [-0.36, 0.52, 0.44, -0.27, -0.88, -0.78]],
+  ZPRAVA = [[-1.14, 0.2, -0.18, 0.51, -0.68, -0.68], [0.3, 0.02, 0.42, 0.07, -0.13, 0.64]],
+  uhlyMece = new Float32Array(7),
+  minulaPoza = new Float32Array(7); // kde paže skončila po předchozí ráně, další z toho plynule naváže
 // třetí rána: čepel vodorovně od těla, tělo se s ní otočí dokola (k.toci)
 const DOKOLA = [[-0.35, -0.5, -0.1, 0.55, -0.55, -0.75], [-0.3, 0.42, 0.22, 1.05, 0.1, 0.5]];
+// z letící čepele odlétají chomáče ohně
+function jiskryCepele(s, dokola) {
+  const n = pulka() ? 1 : 2;
+  for (let i = 0; i < n; i++) {
+    const q = 0.35 + Math.random() * 0.75,
+      a = s.pulka,
+      b = s.spicka,
+      r = () => Math.random() - 0.5;
+    chomac(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q, r() * 0.9, 0.2 + Math.random() * 0.6, r() * 0.9, 0.14, dokola ? 0.62 : 0.55, 0.3 + Math.random() * 0.25, 0.5);
+  }
+}
 const toci = t => {
-  const u = Math.max(0, Math.min(1, (t - 0.24) / 0.42));
+  const u = Math.max(0, Math.min(1, (t - 0.2) / 0.38));
   return u * u * (3 - 2 * u);
 };
 function pozaMece(t, strana, treti) {
-  if (t < 0) return null;
+  if (t < 0) {
+    minulaPoza.fill(0);
+    return null;
+  }
+  tvarMece(t, strana, treti);
+  const x = Math.min(1, t / 0.15),
+    z = 1 - x * x * (3 - 2 * x);
+  if (z > 0) for (let i = 0; i < 7; i++) uhlyMece[i] += minulaPoza[i] * z;
+  return uhlyMece;
+}
+function tvarMece(t, strana, treti) {
   if (treti) {
     const hl = x => x * x * (3 - 2 * x),
       od = (a, b) => hl(Math.max(0, Math.min(1, (t - a) / (b - a)))),
-      zpet = 1 - od(0.72, MEC3.konec);
-    for (let i = 0; i < 6; i++) uhlyMece[i] = (DOKOLA[0][i] * od(0, 0.22) * (1 - od(0.22, 0.36)) + DOKOLA[1][i] * od(0.22, 0.36)) * zpet;
-    return uhlyMece;
+      zpet = 1 - od(0.7, MEC3.konec);
+    uhlyMece[6] = (-0.22 * od(0, 0.18) * (1 - od(0.2, 0.3)) + 0.3 * od(0.2, 0.3)) * zpet;
+    for (let i = 0; i < 6; i++) uhlyMece[i] = (DOKOLA[0][i] * od(0, 0.19) * (1 - od(0.19, 0.31)) + DOKOLA[1][i] * od(0.19, 0.31)) * zpet;
+    return;
   }
   const hl = x => x * x * (3 - 2 * x),
     od = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))),
-    nahoru = od(0, 0.18),
+    nahoru = od(0, 0.17),
     dolu = od(...SEK),
-    zpet = 1 - hl(od(0.44, MEC.konec)),
+    vlete = dolu * dolu * (2.2 - 1.2 * dolu), // rozjede se, v zásahu je nejrychlejší
+    dojezd = 1 + 0.13 * Math.sin(3.1416 * od(0.29, 0.46)), // setrvačnost ho přetáhne a vrátí
+    zpet = 1 - hl(od(0.46, MEC.konec)),
     [A, B] = strana > 0 ? ZLEVA : ZPRAVA;
-  for (let i = 0; i < 6; i++) uhlyMece[i] = (A[i] * nahoru * (2 - nahoru) * (1 - hl(dolu)) + B[i] * hl(dolu)) * zpet;
-  return uhlyMece;
+  for (let i = 0; i < 6; i++) uhlyMece[i] = (A[i] * nahoru * (2 - nahoru) * (1 - vlete) + B[i] * vlete * dojezd) * zpet;
+  uhlyMece[6] = (-0.12 * nahoru * (1 - vlete) + 0.34 * vlete * dojezd) * zpet * strana;
 }
 // Q: rameno, loket a trup při cuknutí bičem dozadu
 function pozaCuku(l) {
@@ -1304,7 +1344,12 @@ function kresli(k, dt) {
   k.poza.mavy = [rozmach * Math.sin(faze), rozmach * 0.8 * Math.sin(faze - MAVANI.zpozdeni)];
   k.poza.sklon = NAKLON * k.let;
   k.slozena = blizko(k.slozena ?? 1, k.leti || k.priskok || k.mava >= 0 || k.vaha > 0.5 ? 0 : 1, dt * 4); // na zemi má křídla složená za zády, ať nezakrývají boj
-  k.poza.sloz = k.slozena * k.slozena * (3 - 2 * k.slozena);
+  // posun za letu: křídla na okamžik přitáhne k tělu jako dravec a zase je rozevře
+  k.skrci = blizko(k.skrci, k.dash > 0 && k.poza.let ? 1 : 0, dt * (k.dash > 0 ? 14 : 3));
+  const skrci = k.skrci * k.skrci * (3 - 2 * k.skrci);
+  k.poza.sloz = Math.max(k.slozena * k.slozena * (3 - 2 * k.slozena), skrci);
+  k.poza.skrci = skrci;
+  k.poza.letKridel = k.poza.let * (1 - skrci);
   spocitejPozu(
     k.poza,
     [
@@ -1315,7 +1360,8 @@ function kresli(k, dt) {
     ],
     [
       ['Skok', k.mava < 0.6 ? 8 / 30 : 8 / 30 + (k.mava - 0.6) * 1.2, f0 * (1 - k.let), k.poza.M.kridla],
-      ['Skok', SKOK.let, k.poza.let, k.poza.M.kridla], // v letu křídla drží rozevřená, pohyb jim dá mávání
+      ['Klid', k.tKlid, skrci, k.poza.M.kridla],
+      ['Skok', SKOK.let, k.poza.letKridel, k.poza.M.kridla], // v letu křídla drží rozevřená, pohyb jim dá mávání
       ['Svih_bicem', k.bicZ, k.bicZv > 0 ? k.bicVaha : 0],
       ['Svih_bicem', k.bic >= 0 ? k.bic : k.druh.konec, k.bicVaha * (1 - k.bicZv)],
       ['Klid', k.tKlid, k.vaha * 0.8, k.poza.M.ohen]
@@ -1334,7 +1380,10 @@ function kresli(k, dt) {
   kde[12] = k.x - kde[4] * HRUD;
   kde[13] = y + HRUD - kde[5] * HRUD - k.poza.mavy[0] * 0.28; // záběr křídel ho nadnese
   kde[14] = k.z - kde[6] * HRUD;
-  k.svit.stopa.krok(k.poza, kde, dt, k.mecTed === 2 && !k.zriti && !k.zritil ? k.mec > 0.26 && k.mec < 0.68 : k.mec > SEK[0] - 0.02 && k.mec < SEK[1] + 0.05);
+  const dokola = k.mecTed === 2 && !k.zriti && !k.zritil,
+    seka = dokola ? k.mec > 0.2 && k.mec < 0.62 : k.mec > SEK[0] - 0.02 && k.mec < SEK[1] + 0.07;
+  k.svit.stopa.krok(k.poza, kde, dt, seka);
+  if (seka && dt > 0) jiskryCepele(k.svit.stopa, dokola);
   // kamera jede za Balrogem s malým zpožděním, skok sleduje jen zčásti (je vidět, jak vysoko je)
   const f = 1 - Math.exp(-9 * dt),
     sl = k.scena && k.scena.co === 'vrchol' ? k.scena : null; // kamera se ohlédne za padajícím čarodějem

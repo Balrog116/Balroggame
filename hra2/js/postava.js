@@ -5,6 +5,7 @@ import { cti, pis } from './nastaveni.js';
 import { serverZmena } from './server.js';
 import { def, ENCH_MAX, rizikoNa, silaVeci, SVITKY } from './predmety.js';
 import { maPrsten, uroven as stavba, vyuctuj } from './rise.js';
+import { S } from './stav.js';
 
 export const MAX_UROVEN = 30;
 export const xpNa = u => Math.round(120 * Math.pow(u, 1.5)); // kolik zkušeností chce úroveň u → u + 1
@@ -86,6 +87,11 @@ export function skonciVyuku(preskocit) {
   const h = P.hotovo.sachta || (preskocit ? 1 : 0);
   if (schovana) nahrad(schovana);
   schovana = null;
+  if (odlozena) {
+    const u = odlozena;
+    odlozena = null;
+    nactiPostavu(klic.slice(8), u);
+  }
   if (h) {
     if (!P.hotovo.sachta || !preskocit) P.vyuka = preskocit ? 99 : 0; // v Morii ještě pár rad
     P.hotovo.sachta = h;
@@ -95,11 +101,19 @@ export function skonciVyuku(preskocit) {
 }
 // co se ukládá
 export const kUlozeni = () => {
-  const { test, ...u } = P;
+  if (odlozena) return odlozena;
+  const { test, cvicna, ...u } = schovana || P; // při cvičné výuce se ukládá skutečná postava
   return u;
 };
+// postava ze serveru přišla během výuky: vymění se, až výuka skončí
+let odlozena = null;
+export function prijmiPostavu(nick, u) {
+  if (P.cvicna || S.vyuka) odlozena = u;
+  else nactiPostavu(nick, u);
+}
 const uloz = () => {
-  if (P.cvicna || !P.skilly) return;
+  if (P.cvicna || !P.skilly || odlozena) return;
+  P.kdy = Date.now(); // která z dvou stejně daleko došlých postav je novější (server.js)
   pis(klic, kUlozeni());
   serverZmena();
 };

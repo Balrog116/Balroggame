@@ -159,7 +159,7 @@ layout(location=0) in vec2 aR; layout(location=1) in vec4 aM; uniform mat4 uPV; 
 out vec2 vR; out float vV,vN;
 void main(){
   vR=aR; vN=aM.w*41.; vec3 p; float r;
-  if(uVlna.z>0.){ float a=aM.w*6.2832; vV=uVlna.w; p=vec3(uVlna.x+cos(a)*uVlna.z,.5+.6*fract(aM.w*17.),uVlna.y+sin(a)*uVlna.z); r=(.7+1.1*uVlna.w)*(.8+.5*fract(aM.w*29.)); }
+  if(uVlna.z>0.){ float a=float(gl_InstanceID)*2.39996; vV=uVlna.w; p=vec3(uVlna.x+cos(a)*uVlna.z,.5+.6*fract(aM.w*17.),uVlna.y+sin(a)*uVlna.z); r=(.7+1.1*uVlna.w)*(.8+.5*fract(aM.w*29.)); }
   else { vV=fract(uCas*(.9+.5*fract(aM.w*13.))+aM.w*7.); float a=aM.w*50.;
     p=aM.xyz+vec3(sin(a)*.2*(1.-vV),1.38+vV*1.15,cos(a)*.2*(1.-vV)); p.x+=.08*sin(uCas*5.+a+vV*4.); r=mix(.40,.16,vV); }
   gl_Position=uPV*vec4(p+(uPrava*aR.x+uNahoru*aR.y)*r,1.);
@@ -783,7 +783,7 @@ export function novaSin(gl, lokace, druhy) {
         gl.useProgram(ohynky.p);
         gl.bindVertexArray(ted.vOhen);
         gl.uniform4f(ohynky.u.uVlna, vlna.x, vlna.z, vlna.r, vlna.v);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ted.N);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(ted.N, 22)); // všechny plamínky místa by zem přepálily do bíla
       }
       if (lano) {
         gl.useProgram(pas.p);
