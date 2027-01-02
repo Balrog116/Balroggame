@@ -6,8 +6,8 @@ import { varuj } from './stav.js';
 
 const URL_DB = 'https://uwgeroezmjgmvwkcynej.supabase.co/rest/v1/rpc/',
   KLIC = 'sb_publishable_IeJQ4cg_EsMtTEJUXJn2rQ_RTsGchrO', // veřejný klíč, stejný jako v Hře 1
-  // zapnuto: až po nasazení server/postava.sql; kde: jen vydaná hra a localhost, ne zkušební 127.0.0.1 s vymyšleným PINem
-  SITE = { zapnuto: false, kde: /^(balrog116\.github\.io|localhost)$/ },
+  // kde: jen vydaná hra a localhost, ne zkušební 127.0.0.1 s vymyšleným PINem
+  SITE = { zapnuto: true, kde: /^(balrog116\.github\.io|localhost)$/ },
   POCKEJ = 4000, // ms od změny do odeslání
   ROZESTUP = 20000; // ms mezi dvěma odesláními (říše se ukládá každou chvíli)
 

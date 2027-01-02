@@ -1,4 +1,4 @@
--- Hra 2: uložení postavy na server (úroveň, zkušenosti, zlato, skilly, pasivky, věci, svitky). NENASAZENO, čeká na souhlas uživatele.
+-- Hra 2: uložení postavy na server (úroveň, zkušenosti, zlato, skilly, pasivky, věci, svitky). Nasazeno 2. 1. 2027 (migrace hra2_ulozeni_postavy).
 -- Jen přidává: jedna nová tabulka a tři funkce, na data Hry 1 nesahá. Ukládat smí každý účet, vždy jen svou postavu.
 -- Server hlídá meze a součet bodů, ne to, jestli si hráč věci opravdu vybojoval: to přijde s online hrou.
 -- Vrácení: drop function hra2_nacti(text, text), hra2_uloz(text, text, integer, jsonb), hra2_v_mezich(jsonb, bigint, bigint, boolean); drop table hra2_postavy;
