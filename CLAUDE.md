@@ -6,7 +6,7 @@ Tento soubor je mapa: čti z kódu jen to, co úkol potřebuje (hlavička modulu
 ## Dvě hry
 - **Hra 1** = tato původní hra (kořen repozitáře). Je hotová, bez výslovného přání uživatele ji neměnit.
 - **Hra 2** = nová 3D hra, celá ve složce `hra2/` s vlastním `hra2/CLAUDE.md`. Když jde o Hru 2 (3D Balrog, RPG, nová mapa, questy),
-  čti jen `hra2/` a zbytek tohoto souboru neber v úvahu. Jediné spojení: volba her `js/zaklad/volba-hry.js` (zatím jen účet TEST).
+  čti jen `hra2/` a zbytek tohoto souboru neber v úvahu. Jediné spojení: volba her `js/zaklad/volba-hry.js` (vidí ji každý přihlášený účet).
 
 ## Pravidla (Hra 1)
 - Pushovat rovnou do `main`. Před commitem `git stash; git pull --rebase; git stash pop` (pushuje i jiná session).

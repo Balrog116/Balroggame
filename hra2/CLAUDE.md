@@ -8,7 +8,7 @@ WebGL2, GitHub Pages (`…/Balroggame/hra2/`). S uživatelem **česky, stručně
   nečti ji, neimportuj z ní a nekopíruj její zvyklosti. Její pokyny (BUILD, bot, registr levelů, skilly) tady neplatí.
 - Jediná společná věc je přihlášení: `js/ucet.js` čte z localStorage `balrog_acct` (nick + PIN, jen čtení). Postup, inventář a předměty
   Hry 2 jsou vlastní a začínají od nuly. Vlastní klíče v localStorage začínají `hra2_`.
-- Zatím hraje jen účet TEST (`smiHrat` v `js/ucet.js`). Volbu Hra 1 / Hra 2 kreslí Hra 1 (`js/zaklad/volba-hry.js`), odkaz zpět je `../index.html#volba`.
+- Hraje každý přihlášený účet (`smiHrat` v `js/ucet.js`), nepřihlášený dostane odkaz na přihlášení ve Hře 1; účet TEST má vše na maximu. Volbu Hra 1 / Hra 2 kreslí Hra 1 (`js/zaklad/volba-hry.js`), odkaz zpět je `../index.html#volba`.
 - Na server (databáze) nic bez souhlasu uživatele.
 
 ## Vydání

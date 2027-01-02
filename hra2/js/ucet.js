@@ -1,5 +1,5 @@
 /* Kdo hraje. Přihlášení (přezdívka + PIN) je společné s Hrou 1 a dělá se tam; Hra 2 si z něj čte jen přezdívku.
-   Inventář, postup a vylepšení staré hry se tu nikdy nečtou. Než je Hra 2 hotová, pustí jen účet TEST. */
+   Inventář, postup a vylepšení staré hry se tu nikdy nečtou. Hrát smí každý přihlášený účet. */
 export function hrac() {
   try {
     const u = JSON.parse(localStorage.getItem('balrog_acct') || 'null');
@@ -8,4 +8,4 @@ export function hrac() {
     return null;
   }
 }
-export const smiHrat = h => !!h && h.nick.toLowerCase() === 'test';
+export const smiHrat = h => !!h;

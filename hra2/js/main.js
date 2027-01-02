@@ -21,7 +21,7 @@ pouzijNastaveni();
 if (!smiHrat(kdo)) {
   const d = document.createElement('div');
   d.className = 'm2-okno';
-  d.innerHTML = `<div class="m2-karta"><h2>Hru 2 připravujeme</h2><p>Zatím ji může zkoušet jen vybraný účet. Přihlásit se dá v první hře.</p><a class="je" href="../index.html">Zpět</a></div>`;
+  d.innerHTML = `<div class="m2-karta"><h2>Nejdřív se přihlas</h2><p>Přihlášení je v první hře. Hra 2 pak použije stejný účet.</p><a class="je" href="../index.html">Přihlásit se</a></div>`;
   obal.appendChild(d);
 } else {
   nactiPostavu(kdo.nick);

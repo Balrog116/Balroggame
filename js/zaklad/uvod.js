@@ -1,6 +1,6 @@
 /* Úvodní obrazovka „klikni a začni“: tmavý první snímek videa menu_top, Balrog zahalený kouřem a ohněm;
    po kliknutí se přehraje video (zvuk 50 %) a plynule se prolne do statického menu
-   (účtu TEST do volby Hra 1 / Hra 2, volba-hry.js). */
+   (přihlášenému hráči do volby Hra 1 / Hra 2, volba-hry.js). */
 import { S } from './stav.js';
 import { LOGO_POS, goTitle } from './menu.js';
 import { img } from './grafika.js';
@@ -8,7 +8,7 @@ import { W, ctx, cv } from './platno.js';
 import { playVideo, vid } from './video.js';
 import { ac } from './zvuk.js';
 import { barvaEnchantu, chuchvalec } from './aura.js';
-import { jeTest, potvrdVolbu, volbaHned, volbaHry } from './volba-hry.js';
+import { potvrdVolbu, volbaHned, volbaHry, vybira } from './volba-hry.js';
 
 const HLASITOST = 0.5,
   PRECHOD = 1.1, // s před koncem videa, kdy se začne prolínat do menu (video na konci tmavne do černé, prolnutí má skončit dřív)
@@ -302,7 +302,7 @@ export function launchIntro() {
   );
   // kousek před koncem: pod videem už je menu a video se rozplyne (před volbou her dohraje celé)
   vid.ontimeupdate = () => {
-    if (prechod || jeTest() || !vid.duration || vid.currentTime < vid.duration - PRECHOD) return;
+    if (prechod || vybira() || !vid.duration || vid.currentTime < vid.duration - PRECHOD) return;
     prechod = true;
     S.uvodBezi = false;
     goTitle();

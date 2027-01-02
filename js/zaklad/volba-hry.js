@@ -1,11 +1,12 @@
 /* Volba Hra 1 / Hra 2: objeví se, až dohraje úvodní ukázka (uvod.js). Hra 1 = tahle původní hra, Hra 2 = samostatná hra ve složce hra2/
-   (vlastní stránka, kód i pokyny, nic odsud nepoužívá). Dokud se Hra 2 chystá, volbu vidí jen účet TEST; ostatní jdou rovnou do Hry 1. */
+   (vlastní stránka, kód i pokyny, nic odsud nepoužívá). Volbu vidí každý přihlášený účet; kdo přihlášený není, jde rovnou do Hry 1 (Hra 2 přihlášení
+   potřebuje a dělá se jen tady). */
 import { S } from './stav.js';
 
 let okno = null,
   vyber = 0,
   potvrdVyber = null;
-export const jeTest = () => !!(S.acct && String(S.acct.nick || '').toLowerCase() === 'test');
+export const vybira = () => !!(S.acct && S.acct.nick);
 const CSS = `
 @keyframes volbahry{from{opacity:0}}
 #volbahry{position:fixed;inset:0;z-index:90;display:grid;place-content:center;gap:max(14px,2.4vmin);padding:16px;overflow:auto;
@@ -27,9 +28,9 @@ export function potvrdVolbu() {
   potvrdVyber();
   return true;
 }
-/* Otevře volbu; vrátí false, když hráč nevybírá (není TEST). dal() = pokračovat do Hry 1. */
+/* Otevře volbu; vrátí false, když hráč nevybírá (není přihlášený). dal() = pokračovat do Hry 1. */
 export function volbaHry(dal) {
-  if (!jeTest()) return false;
+  if (!vybira()) return false;
   if (okno) return true;
   okno = document.createElement('div');
   okno.id = 'volbahry';
@@ -80,5 +81,5 @@ export function volbaHry(dal) {
 export function volbaHned(dal) {
   if (typeof location === 'undefined' || location.hash !== '#volba') return;
   history.replaceState(null, '', location.pathname);
-  setTimeout(() => jeTest() && volbaHry(dal), 0);
+  setTimeout(() => volbaHry(dal), 0);
 }
